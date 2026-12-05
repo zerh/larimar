@@ -45,7 +45,7 @@ public function noteCompact(c: Call in default, m: Symbol in default): void {
             error(c.line, "Memory.compact() cannot run inside a 'for' over a list, a table or a text: the loop keeps pointing to what it goes over. Compact before or after the loop.");
             return;
         }
-        for (k, v in sc.names.fields) { cc.visible.push(analysis.allSymbols[v as int32 ?? 0]); }
+        for (k, v in sc.names.fields) { cc.visible.push(analysis.allSymbols[(v is int32 v_ ? v_ : 0)]); }
         if (sc == m.scope) { break; }
         sc = sc.parent;
     }
@@ -320,7 +320,7 @@ function whenBranch(body: Stmt[*] in default, platform: String in default, branc
     }
     for (k in start..analysis.allSymbols.length) {
         let symbol: Symbol = analysis.allSymbols[k];
-        if (symbol.scope != blockScope || (blockScope.names[symbol.name] as int32 ?? -1) != k) { continue; }
+        if (symbol.scope != blockScope || ((blockScope.names[symbol.name] is int32 v_ ? v_ : -1)) != k) { continue; }
         syms.push(k);
         branchOf.push(branch);
         blockScope.names[symbol.name] = -1;                     // the next branch may declare it again

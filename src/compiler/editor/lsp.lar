@@ -86,7 +86,7 @@ function capabilities(): String {
 
 /** The normalized path of a message's text document. */
 function docPath(msg: Any): String {
-    let uri: String = msg.params.textDocument.uri as String ?? "";
+    let uri: String = (msg.params.textDocument.uri is String v_ ? v_ : "");
     return Paths.normalize(Paths.absolute(pathOfUri(uri)));
 }
 
@@ -148,7 +148,7 @@ function handle(body: String, kept: byte[*], docs: Documents in kept): int32 {
         log("a message that is not JSON");
         return -1;
     }
-    let method: String = msg.method as String ?? "";
+    let method: String = (msg.method is String v_ ? v_ : "");
     let hasId: bool = msg.containsKey("id") && msg.id != null;
     let id: String = hasId ? Json.stringify(msg.id) : "null";
     switch (method) {
@@ -159,10 +159,10 @@ function handle(body: String, kept: byte[*], docs: Documents in kept): int32 {
             respond(id, "null");
         }
         case "exit" -> { return shutdown ? 0 : 1; }
-        case "textDocument/didOpen" -> { keep(kept, docs, docPath(msg), msg.params.textDocument.text as String ?? ""); }
+        case "textDocument/didOpen" -> { keep(kept, docs, docPath(msg), (msg.params.textDocument.text is String v_ ? v_ : "")); }
         case "textDocument/didChange" -> {
             let changes: Any = msg.params.contentChanges;
-            if (changes.length > 0) { keep(kept, docs, docPath(msg), changes[changes.length - 1].text as String ?? ""); }
+            if (changes.length > 0) { keep(kept, docs, docPath(msg), (changes[changes.length - 1].text is String v_ ? v_ : "")); }
         }
         case "textDocument/didSave" -> { docs.pending = docPath(msg).clone() in kept; }
         case "textDocument/didClose" -> {
@@ -216,16 +216,16 @@ function parsed(body: String): Any {
 }
 
 function pathOf(msg: Any): String {
-    let p: String? = msg.path as String;
+    let p: String? = (msg.path is String v_ ? v_ : null);
     if (p != null) { return p!; }
     return docPath(msg);
 }
 
 /** The answer after analyzing `main`, or null when that program does not reach the file. */
 function answer(msg: Any, path: String, main: String): String? {
-    let method: String = msg.method as String ?? "";
-    let line: int32 = (msg.params.position.line as int64 ?? 0) as int32;
-    let character: int32 = (msg.params.position.character as int64 ?? 0) as int32;
+    let method: String = (msg.method is String v_ ? v_ : "");
+    let line: int32 = (msg.params.position.line is int32 v_ ? v_ : 0);
+    let character: int32 = (msg.params.position.character is int32 v_ ? v_ : 0);
     if (method == "textDocument/completion" || method == "textDocument/signatureHelp") {
         if (openDocument(path) == null) {
             let text: String? = readFile(path);
@@ -240,7 +240,7 @@ function answer(msg: Any, path: String, main: String): String? {
         case "textDocument/hover" -> { return hoverJson(path, line, character); }
         case "textDocument/definition" -> { return definitionJson(path, line, character); }
         case "textDocument/references" -> {
-            let withDecl: bool = msg.params.context.includeDeclaration as bool ?? true;
+            let withDecl: bool = (msg.params.context.includeDeclaration is bool v_ ? v_ : true);
             return referencesJson(path, line, character, withDecl);
         }
         case "textDocument/documentSymbol" -> { return symbolsJson(path); }
@@ -324,10 +324,10 @@ public function worker(reqPath: String, respPath: String): int32 {
     let text: String = readFile(reqPath) ?? "";
     let req: Any = parsed(text);
     let docs: Any = req.documents;
-    for (p, t in docs.fields) { setOpenDocument(p, t as String ?? ""); }
+    for (p, t in docs.fields) { setOpenDocument(p, (t is String v_ ? v_ : "")); }
     let msg: Any = req.message;
     let path: String = pathOf(msg);
-    let alone: bool = req.alone as bool ?? false;
+    let alone: bool = (req.alone is bool v_ ? v_ : false);
     let main: String = alone ? path : projectMain(path);
     let out: String? = answer(msg, path, main);
     if (out == null && alone) { out = "null"; }

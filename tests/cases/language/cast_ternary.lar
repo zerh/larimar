@@ -6,10 +6,10 @@ function label(n: int64): String { return n > MAX as int64 ? "big" : "small"; }
 function main(): int32 {
     println("${label(20)} ${label(5)}");
     let data: Any = { a: 7, b: "x" };
-    let a: int64 = data.a as int64 ?? 0;
-    let b: int64 = data.b as int64 ?? 0;
+    let a: int64 = data.a is int64 n ? n : 0;
+    let b: int64 = data.b is int64 m ? m : 0;
     let s: Any = "text";
-    println("${a} ${b} ${s as String != null ? "yes" : "no"}");
+    println("${a} ${b} ${s is String ? "yes" : "no"}");
     let small: int32 = 3;
     let pick: int32 = small < MAX as int32 ? small : MAX;
     let f: float64 = 2.5;

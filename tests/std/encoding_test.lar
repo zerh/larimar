@@ -36,10 +36,10 @@ test function urlEncodingAndQueries(): void {
     checkText("a+b", Url.decode("a+b") ?? "?");
     check(Url.decode("50%") == null, "a % without two digits");
     let q: Any = Url.parseQuery("?city=Santo+Domingo&rooms=3&empty=&flag");
-    checkText("Santo Domingo", q.city as String ?? "?");
-    checkText("3", q.rooms as String ?? "?");
-    checkText("", q.empty as String ?? "?");
-    checkText("", q.flag as String ?? "?");
+    checkText("Santo Domingo", (q.city is String v_ ? v_ : "?"));
+    checkText("3", (q.rooms is String v_ ? v_ : "?"));
+    checkText("", (q.empty is String v_ ? v_ : "?"));
+    checkText("", (q.flag is String v_ ? v_ : "?"));
     checkText("city=La%20Romana&page=2&ok=true", Url.query({ city: "La Romana", page: 2, ok: true }));
 }
 

@@ -296,7 +296,7 @@ function plugins(problems: String[*]): Plugin[*] {
             problems.push("${shown}: ${Toml.message(e)}".clone());
             continue;
         }
-        let program: String = config.plugin.program as String ?? "";
+        let program: String = (config.plugin.program is String v_ ? v_ : "");
         if (program == "" || program.contains("/") || program.contains("\\")) {
             problems.push("${shown} needs [plugin] program = \"<a program of bin/>\"".clone());
             continue;
@@ -315,7 +315,7 @@ function plugins(problems: String[*]): Plugin[*] {
                 continue;
             }
             let args: String[*] = [];
-            for (i, a in value) { args.push((a as String ?? "").clone()); }
+            for (i, a in value) { args.push(((a is String v_ ? v_ : "")).clone()); }
             out.push(Plugin { file: shown.clone(), program: program.clone(), command: command.clone(), args });
         }
     }
@@ -595,7 +595,7 @@ function isSection(value: Any): bool {
 function text(section: Any, key: String, def: String): String {
     let value: Any = section[key];
     if (value == null) { return def; }
-    let found: String? = value as String;
+    let found: String? = (value is String v_ ? v_ : null);
     if (found != null) { return found!.clone(); }
     problems.push("'${key}' must be a \"string\"");
     return def;
@@ -611,7 +611,7 @@ function list(section: Any, key: String, def: String[*]): String[*] {
     };
     if (isList) {
         for (i, item in value) {
-            let text: String? = item as String;
+            let text: String? = (item is String v_ ? v_ : null);
             if (text == null) {
                 problems.push("'${key}' must be a list of strings: ${key} = [\"...\"]");
                 return def;

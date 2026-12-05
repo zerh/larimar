@@ -4,6 +4,8 @@ function config(n: int32): Any {
 }
 function main(): int32 {
     let c: Any = config(1);
-    println("${c.port as int32 ?? 0} ${c.name as String ?? ""} ${c.list.length}");
+    let port: int32 = 0;
+    if (c.port is int32 p) { port = p; }
+    if (c.name is String name) { println("${port} ${name} ${c.list.length}"); }
     return 0;
 }

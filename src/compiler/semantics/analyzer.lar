@@ -255,7 +255,7 @@ public function declare(name: String in default, kind: SymbolKind, type: Type in
     let symbol: Symbol = Symbol { name, kind, type, line, frame: frame(), scope: target, id: analysis.symbolIds, cName: escapeName(name), region: R_STATIC } in default;
     analysis.symbolIds += 1;
     analysis.allSymbols.push(symbol);
-    let ei: int32 = target.names[name] as int32 ?? -1;
+    let ei: int32 = (target.names[name] is int32 v_ ? v_ : -1);
     if (ei >= 0) {
         let existing: Symbol = analysis.allSymbols[ei];
         let what: String = existing.kind == SymbolKind.Function ? "as a function" : "in this scope";
@@ -274,7 +274,7 @@ public function declare(name: String in default, kind: SymbolKind, type: Type in
 public function lookup(name: String): Symbol? {
     let c: Scope? = analysis.scope;
     while (c != null) {
-        let i: int32 = c.names[name] as int32 ?? -1;
+        let i: int32 = (c.names[name] is int32 v_ ? v_ : -1);
         if (i >= 0) { return analysis.allSymbols[i]; }
         c = c.parent;
     }

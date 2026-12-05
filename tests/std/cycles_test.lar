@@ -41,9 +41,9 @@ function visit(g: Graph, at: String, state: Any, path: String[*]): String {
     path.push(at.clone());
     if (g.imports[at] != null) {
         for (i, next in g.imports[at]) {
-            let n: String = next as String ?? "";
+            let n: String = (next is String v_ ? v_ : "");
             if (state[n] == null && g.imports[n] == null) { continue; }      // not a module of std (a typo is check's)
-            if ((state[n] as int32 ?? 0) == 1) {
+            if (((state[n] is int32 v_ ? v_ : 0)) == 1) {
                 let cycle: String[*] = [];
                 let inside: bool = false;
                 for (p in path) {

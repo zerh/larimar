@@ -92,9 +92,10 @@ runtime it uses.
   - `function isTest(isExpr: IsExpr in default): String`: x is T [b]: lar_as_class gives the object when it is a T (NULL otherwise); the binding keeps it
   - `function ternary(te: Ternary in default, type: Type): String`: c ? a : b: a C conditional, or an if when a side needs statements of its own
   - `function cast(c: Cast in default, to: Type in default): String`
+  - `function anyAs(v: String, type: Type in default, objectType: Type): String`: The helper that reads an Any as a T: a T? holding the value if the Any has one of that kind (numbers convert when they fit)
 - **`codegen.expressions.patterns`**: the patterns of a switch.
   - `function patternTest(patternInfo: PatternInfo in default, st: Type, inner: Type, subj: String, val: String): String`: Joined only with || (several patterns in one case), so a comparison needs no parentheses of its own (clang warns about if ((a == b)))
-  - `function bindPattern(patternInfo: PatternInfo, inner: Type, subj: String, val: String): void`
+  - `function bindPattern(patternInfo: PatternInfo in default, inner: Type, subj: String, val: String): void`
 - **`codegen.expressions.strings`**: strings: literals, interpolation and their methods.
   - `function string(s: StringLit in default, memOverride: String): String`: memOverride != "": the text is built in that memory
   - `function printDirect(s: StringLit in default, newline: bool): String?`: print/println of a literal, or of a text whose parts are integers, bool, String or enums: straight to stdout (fputs or printf), with no text built in memory

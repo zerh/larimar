@@ -185,13 +185,13 @@ public class Channel {
             if (self.wire!.ended) { self.failure = self.wire!.why().clone(); }
             return;
         }
-        let kind: String = m.kind as String ?? "";
+        let kind: String = (m.kind is String v_ ? v_ : "");
         if (kind == "message") {
             self.inbox.push(m["value"].clone());
         } else if (kind == "done") {
             self.done = true;
         } else if (kind == "fail") {
-            self.failure = (m.why as String ?? "").clone();
+            self.failure = ((m.why is String v_ ? v_ : "")).clone();
         }
     }
 }
@@ -528,13 +528,13 @@ public function serveTasks(): int32 {
     while (true) {
         let m: Any = wire!.read(-1);
         if (m == null) { return 0; }
-        if ((m.kind as String ?? "") != "task") { continue; }      // a message after its task ended
-        let task: Task? = startTask(m.name as String ?? "", m["fields"]);
+        if (((m.kind is String v_ ? v_ : "")) != "task") { continue; }      // a message after its task ended
+        let task: Task? = startTask((m.name is String v_ ? v_ : ""), m["fields"]);
         if (task == null) {
             wire!.write({ kind: "fail", why: "this program has no Task class ${m.name}" });
             continue;
         }
-        let name: String = m.name as String ?? "";
+        let name: String = (m.name is String v_ ? v_ : "");
         if (!ready.contains(name)) {                 // an UnsafeTask: its libraries, once in this process
             try {
                 setupTask(task!, loader);

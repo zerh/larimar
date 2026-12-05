@@ -310,10 +310,9 @@ function taskScalar(typeRef: TypeRef in default): bool { return typeRef.kind == 
 
 /** What a value of a scalar type is when it comes back from a table (`x`: the Any). */
 function fromTable(typeRef: TypeRef in default, x: String): String {
-    if (typeRef.name == "String") { return "(${x} as String ?? \"\").clone()"; }
-    if (typeRef.name == "bool") { return "${x} as bool ?? false"; }
-    if (typeRef.name == "float32" || typeRef.name == "float64") { return "${x} as ${typeRef.name} ?? 0.0"; }
-    return "${x} as ${typeRef.name} ?? 0";
+    let d: String = typeRef.name == "String" ? "\"\"" : typeRef.name == "bool" ? "false" : typeRef.name == "float32" || typeRef.name == "float64" ? "0.0" : "0";
+    let read: String = "(switch (${x}) { case ${typeRef.name} v_ -> v_; default -> ${d}; })";
+    return typeRef.name == "String" ? "${read}.clone()" : read;
 }
 
 /**
@@ -380,7 +379,7 @@ function classNamed(name: String in default, m: Module in default): LinkedClass?
     for (im in m.program!.imports) {
         let named: bool = dot < 0 ? im.hasNames && im.names.contains(name) : im.alias != "" && im.alias == name.substring(0, dot);
         if (!named) { continue; }
-        let index: int32 = linking.modIndex[im.path] as int32 ?? -1;
+        let index: int32 = (linking.modIndex[im.path] is int32 v_ ? v_ : -1);
         if (index < 0) { continue; }
         let target: Module = linking.mods[index];
         let simple: String = dot < 0 ? name : name.substring(dot + 1);
@@ -398,7 +397,7 @@ function classNamed(name: String in default, m: Module in default): LinkedClass?
  * then written to ask each of those modules.
  */
 function writeTasks(mainPath: String): void {
-    let processAt: int32 = linking.modIndex[PROCESS_MODULE] as int32 ?? -1;
+    let processAt: int32 = (linking.modIndex[PROCESS_MODULE] is int32 v_ ? v_ : -1);
     if (processAt < 0) { return; }
     let owners: String[*] = [] in default;
     for (m in linking.mods) {
@@ -460,9 +459,9 @@ function writeTasks(mainPath: String): void {
                         encode.add("        if (t.${n} != null) { f[\"${n}\"] = t.${n}!; }\n");
                         if (typeRef.inner!.name == "String") {
                             literal.push("${n}: null" in default);
-                            fill.add("        if (fields[\"${n}\"] != null) { t.${n} = (fields[\"${n}\"] as String ?? \"\").clone(); }\n");
+                            fill.add("        if (fields[\"${n}\"] is String s_) { t.${n} = s_.clone(); }\n");
                         } else {
-                            literal.push("${n}: fields[\"${n}\"] as ${typeRef.inner!.name}" in default);
+                            literal.push("${n}: (switch (fields[\"${n}\"]) { case ${typeRef.inner!.name} v_ -> v_; default -> null; })" in default);
                         }
                     } else if (typeRef.kind == TypeRefKind.Growable && typeRef.inner != null && taskScalar(typeRef.inner!)) {
                         encode.add("        let l_${n}: Any = {};\n        for (v in t.${n}) { l_${n}.push(v); }\n        f[\"${n}\"] = l_${n};\n");
@@ -520,7 +519,7 @@ function writeTasks(mainPath: String): void {
     let setups: StringBuilder = {} in default;
     for (i, o in owners) {
         imports.add("import ${o} as Tasks${i};\n");
-        encodes.add("    let e${i}: Any = Tasks${i}.larimarTaskEncode(task);\n    if (e${i} != null && (found == null || (e${i}.depth as int32 ?? 0) > (found.depth as int32 ?? 0))) { found = e${i}; }\n");
+        encodes.add("    let e${i}: Any = Tasks${i}.larimarTaskEncode(task);\n    if (e${i} != null && (found == null || (e${i}.depth is int32 a_ ? a_ : 0) > (found.depth is int32 b_ ? b_ : 0))) { found = e${i}; }\n");
         starts.add("    let t${i}: Task? = Tasks${i}.larimarTaskStart(name, fields);\n    if (t${i} != null) { return t${i}; }\n");
         setups.add("    Tasks${i}.larimarTaskSetup(task, loader);\n");
     }
@@ -775,7 +774,7 @@ function tables(module: Module in default): void {
         module.natives[nativeInterface.name] = members;
     }
     for (imp in module.program!.imports) {
-        let ti: int32 = (linking.modIndex[imp.path] as int32 ?? -1);
+        let ti: int32 = ((linking.modIndex[imp.path] is int32 v_ ? v_ : -1));
         if (ti < 0) { continue; }
         let target: Module = linking.mods[ti];
         if (target.program == null) { continue; }
@@ -823,7 +822,7 @@ function tables(module: Module in default): void {
 function bring(module: Module, into: Any, n: String in into, from: Module, mangled: String in into, line: int32): void {
     if (from.publics[n] == null) {
         error(line, "'${n}' is private to module '${from.path}'; mark it 'public' there to use it here.");
-    } else if (into[n] != null && (into[n] as String ?? "") != mangled) {
+    } else if (into[n] != null && ((into[n] is String v_ ? v_ : "")) != mangled) {
         let last: String = from.path.substring((from.path.lastIndexOf(".") ?? -1) + 1);
         error(line, "'${n}' is already defined in this file; import the module instead and write ${last}.${n}.");
     } else {
@@ -908,11 +907,11 @@ function larNames(module: Module in default, code: String, line: int32): String 
 /** The linked name of a Larimar name seen from module m ("a.b.name": the module a.b), or "". */
 function larName(module: Module in default, name: String): String {
     let dot: int32? = name.lastIndexOf(".");
-    if (dot == null) { return (module.values[name] as String ?? module.types[name] as String ?? "").clone(); }
+    if (dot == null) { return ((module.values[name] is String v_ ? v_ : (module.types[name] is String w_ ? w_ : ""))).clone(); }
     let path: String = name.substring(0, dot!);
     let n: String = name.substring(dot! + 1);
     for (other in linking.mods) {
-        let alias: bool = module.aliases[path] != null && (module.aliases[path] as int32 ?? -1) == other.index;
+        let alias: bool = module.aliases[path] != null && ((module.aliases[path] is int32 v_ ? v_ : -1)) == other.index;
         if (other.path == path || alias) {
             if (other.ownValues[n] != null || other.ownTypes[n] != null) { return "${other.prefix}${n}"; }
         }
@@ -924,7 +923,7 @@ function rewriteDecl(module: Module in default, d: Node in default): void {
     rm = module;
     scopeDepth = 0;
     let dn: String = declName(d);
-    let mapped: String = (isTypeDecl(d) ? module.types[dn] : module.values[dn]) as String ?? "";
+    let mapped: String = ((isTypeDecl(d) ? module.types[dn] : module.values[dn]) is String v_ ? v_ : "");
     let own: String = (linking.lang != null && module == linking.lang! && mapped != "" ? mapped : "${module.prefix}${dn}") in default;
     switch (d) {
         case FunctionDecl f -> {
@@ -987,9 +986,9 @@ function rewriteDecl(module: Module in default, d: Node in default): void {
         }
         case ExternTypeDecl t -> {
             t.name = own;
-            if (t.fieldsStruct != "") { t.fieldsStruct = (rm.types[t.fieldsStruct] as String ?? t.fieldsStruct).clone() in default; }
+            if (t.fieldsStruct != "") { t.fieldsStruct = ((rm.types[t.fieldsStruct] is String v_ ? v_ : t.fieldsStruct)).clone() in default; }
             if (t.releasedBy != "") {            // the function that releases it: a name of this module (or one it sees)
-                let v: String = rm.values[t.releasedBy] as String ?? "";
+                let v: String = (rm.values[t.releasedBy] is String v_ ? v_ : "");
                 if (v != "") { t.releasedBy = v; }
             }
         }
@@ -1006,7 +1005,7 @@ function rewriteDecl(module: Module in default, d: Node in default): void {
             if (f.cBody.contains("lar\"")) { f.cBody = larNames(module, f.cBody, f.line); }
             if (f.owner != "") { f.owner = typeName(f.owner, f.line); }
             if (f.releasedBy != "") {            // what releases its text: a name of this module (or one it sees)
-                let v: String = rm.values[f.releasedBy] as String ?? "";
+                let v: String = (rm.values[f.releasedBy] is String v_ ? v_ : "");
                 if (v != "") { f.releasedBy = v; }
             }
         }
@@ -1069,12 +1068,12 @@ function typeName(name: String in default, line: int32): String {
     let dot: int32? = name.indexOf(".");
     let head: String = dot != null ? name.substring(0, dot) : name;
     let rest: String = dot != null ? name.substring(dot) : "";
-    if (rm.types[head] != null) { return "${(rm.types[head] as String ?? "")}${rest}" in default; }
+    if (rm.types[head] != null) { return "${((rm.types[head] is String v_ ? v_ : ""))}${rest}" in default; }
     if (dot != null && rm.aliases[head] != null) {
         let r: String = rest.substring(1);
         let dot2: int32? = r.indexOf(".");
         let member: String = dot2 != null ? r.substring(0, dot2) : r;
-        let mangled: String = exported(linking.mods[(rm.aliases[head] as int32 ?? -1)], member, false, line);
+        let mangled: String = exported(linking.mods[((rm.aliases[head] is int32 v_ ? v_ : -1))], member, false, line);
         return mangled == "" ? name : ("${mangled}${dot2 != null ? r.substring(dot2) : ""}" in default);
     }
     hidden(head, line);
@@ -1171,14 +1170,14 @@ function expr(e: Expr in default): Expr {
         case Ident id -> identName(id);
         case Member m -> {
             if (m.object is Ident io && !local(io.name) && rm.natives[io.name] != null) {    // Native.f is the C function f
-                let found: String = rm.natives[io.name][m.name] as String ?? "";
+                let found: String = (rm.natives[io.name][m.name] is String v_ ? v_ : "");
                 if (found == "") { error(m.line, "Native interface '${io.name}' has no '${m.name}'."); }
                 let id: Ident = Ident { line: m.line, name: found == "" ? m.name : found, rewritten: true } in default;
                 m.replaced = id;
                 return id;
             }
             if (m.object is Ident obj && isAlias(obj.name)) {          // alias.name is the name itself
-                let name: String = exported(linking.mods[(rm.aliases[obj.name] as int32 ?? -1)], m.name, true, m.line);
+                let name: String = exported(linking.mods[((rm.aliases[obj.name] is int32 v_ ? v_ : -1))], m.name, true, m.line);
                 let id: Ident = Ident { line: m.line, name: name == "" ? m.name : name, rewritten: true } in default;
                 m.replaced = id;
                 return id;
@@ -1200,7 +1199,7 @@ function expr(e: Expr in default): Expr {
         }
         case IsExpr x -> {
             x.expr = expr(x.expr);
-            x.typeName = x.typeName.contains(".") ? typeName(x.typeName, x.line) : rm.types[x.typeName] as String ?? x.typeName;
+            x.typeName = x.typeName.contains(".") ? typeName(x.typeName, x.line) : (rm.types[x.typeName] is String v_ ? v_ : x.typeName);
             declare(x.binding);
         }
         case Call c -> {
@@ -1303,10 +1302,10 @@ function identName(id: Ident in default): void {
     let n: String = id.name;
     if (local(n)) { return; }
     if (rm.natives[n] != null && rm.natives[n][OPENED_BINDING] != null) {     // an UnsafeTask's interface, as a value: what binds it
-        id.name = (rm.natives[n][OPENED_BINDING] as String ?? n).clone() in default;
+        id.name = ((rm.natives[n][OPENED_BINDING] is String v_ ? v_ : n)).clone() in default;
         return;
     }
-    let v: String = rm.values[n] as String ?? rm.types[n] as String ?? "";
+    let v: String = (rm.values[n] is String v_ ? v_ : (rm.types[n] is String w_ ? w_ : ""));
     if (v != "") {
         id.name = v;
         return;
@@ -1329,9 +1328,9 @@ function pattern(p: Pattern in default): void {
     if (name.contains(".")) {
         name = typeName(name, p.line);
     } else if (rm.types[name] != null) {
-        name = rm.types[name] as String ?? "";
+        name = (rm.types[name] is String v_ ? v_ : "");
     } else if (p.kind == PT_NAME && !local(name) && rm.values[name] != null) {
-        name = rm.values[name] as String ?? "";
+        name = (rm.values[name] is String v_ ? v_ : "");
     }
     p.name = name;
     declare(p.binding);
@@ -1400,8 +1399,8 @@ public function namesOfFile(index: int32): Any {
     let out: Any = {} in default;
     let module: Module? = moduleOfFile(index);
     if (module == null) { return out; }
-    for (k, v in module!.values.fields) { out[k] = (v as String ?? k).clone() in default; }
-    for (k, v in module!.types.fields) { out[k] = (v as String ?? k).clone() in default; }
+    for (k, v in module!.values.fields) { out[k] = ((v is String v_ ? v_ : k)).clone() in default; }
+    for (k, v in module!.types.fields) { out[k] = ((v is String v_ ? v_ : k)).clone() in default; }
     return out;
 }
 
@@ -1418,7 +1417,7 @@ public function aliasesOfFile(index: int32): Any {
     let module: Module? = moduleOfFile(index);
     if (module == null) { return out; }
     for (k, v in module!.aliases.fields) {
-        let i: int32 = v as int32 ?? -1;
+        let i: int32 = (v is int32 v_ ? v_ : -1);
         if (i >= 0 && i < linking.mods.length) { out[k] = linking.mods[i].path.clone() in default; }
     }
     return out;
@@ -1427,7 +1426,7 @@ public function aliasesOfFile(index: int32): Any {
 /** The public names of a module, each with its name after linking. */
 public function publicsOfModule(path: String): Any {
     let out: Any = {} in default;
-    let i: int32 = linking.modIndex[path] as int32 ?? -1;
+    let i: int32 = (linking.modIndex[path] is int32 v_ ? v_ : -1);
     if (i < 0 || i >= linking.mods.length) { return out; }
     let module: Module = linking.mods[i];
     for (k, v in module.publics.fields) { out[k] = "${module.prefix}${k}" in default; }
@@ -1436,7 +1435,7 @@ public function publicsOfModule(path: String): Any {
 
 /** The file of a module, from its path ("geo.shapes"), or "". */
 public function fileOfModule(path: String): String {
-    let i: int32 = linking.modIndex[path] as int32 ?? -1;
+    let i: int32 = (linking.modIndex[path] is int32 v_ ? v_ : -1);
     if (i < 0 || i >= linking.mods.length) { return ""; }
     let idx: int32 = linking.mods[i].index;
     return idx >= 0 && idx < linking.filePaths.length ? linking.filePaths[idx] : "";

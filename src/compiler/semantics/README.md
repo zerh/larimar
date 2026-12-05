@@ -200,6 +200,7 @@ and its symbol; or the errors that say why not.
   - `function checkBinary(binary: Binary in default, expected: Type? in default, place: Place in default): Type`
 - **`semantics.expressions.switches`**: switch: its patterns and what they cover.
   - `function analyzeSwitch(switchExpr: SwitchExpr in default, isExpr: bool, expected: Type? in default, place: Place in default): Type`
+  - `function namedTypeByName(name: String in default): Type?`: A type a value of a table can be asked for: a primitive, String, or a class, struct or enum
 - **`semantics.linker`**: modules (Linker.java)
   - `class Module`
   - `class Linking`: The state of linking: the settings it was given (target, std, libraries, --unsafe-c), every module read and its order, the files of the program, and the errors

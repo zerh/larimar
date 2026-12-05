@@ -19,12 +19,12 @@ test function compactKeepsWhatIsAliveAndFreesTheRest(): void {
     let before: int64 = world.length;
     Memory.compact(world);
     check(world.length < before / 10, "the garbage is gone (${before} -> ${world.length})");
-    checkText("value number 19957", map["k7"] as String ?? "?");
+    checkText("value number 19957", (map["k7"] is String v_ ? v_ : "?"));
     checkInt(10, paths.length);
     checkText("x3", paths[3].from);
     check(world.peak >= before, "the peak is kept");
     map["new"] = "after".clone();                              // the memory goes on working
-    checkText("after", map["new"] as String ?? "?");
+    checkText("after", (map["new"] is String v_ ? v_ : "?"));
 }
 
 test function compactKeepsCyclesAndSharing(): void {
@@ -58,7 +58,7 @@ test function compactInALoop(): void {
         for (i in 0..200) { last["n${i}"] = "turn ${turn}".clone(); }
         if (world.length > 32 * 1024) { Memory.compact(world); }
     }
-    checkText("turn 49", last["n199"] as String ?? "?");
+    checkText("turn 49", (last["n199"] is String v_ ? v_ : "?"));
     check(world.length < 64 * 1024, "it stays small (${world.length})");
 }
 

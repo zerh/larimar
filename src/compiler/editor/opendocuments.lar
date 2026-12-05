@@ -12,4 +12,4 @@ let texts: Any = {} in default;
 public function setOpenDocument(path: String, text: String): void { texts[path] = text.clone() in default; }
 
 /** The editor's text of a file, or null when it is not open. */
-public function openDocument(path: String): String? { return texts[path] as String; }
+public function openDocument(path: String): String? { return (texts[path] is String v_ ? v_ : null); }

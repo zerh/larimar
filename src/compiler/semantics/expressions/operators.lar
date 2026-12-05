@@ -4,7 +4,7 @@ import syntax.ast { Binary, Expr, FloatLit, Ident, IntLit, IsExpr, NullLit, Para
 import semantics.types {
     chain, ClassInfo, classOf, Conversion, ConversionKind, enumOf, enumSimple, findMethod, FrameKind, implementor, isClass,
     isEnumT, isError, isExternT, isInteger, isInterface, isMemory, isNumeric, isOpt, isPtr, isStruct, isSubclass,
-    meet, MethodInfo, named, NamedKind, optionalOf, P_TEMP, Place, pointable, pointerTo, R_STATIC, structMethod, structOf, Symbol,
+    meet, MethodInfo, named, NamedKind, optionalOf, P_TEMP, Place, Region, pointable, pointerTo, R_STATIC, structMethod, structOf, Symbol,
     SymbolKind, T_ANY, T_BOOL, T_ERROR, T_STRING, TypeKind, Type
 };
 import semantics.analyzer { analysis, bindingSymbol, declare, error, frame, lookup, Mutation, MutK, noteCapture, wrong };
@@ -16,6 +16,8 @@ import semantics.expressions.calls { madeBy, same };
 import semantics.expressions.constants { literalValue };
 import semantics.expressions.conversions { coerce, conversionOf, conversion, regionOf, setRegion };
 import semantics.expressions.literals { checkWith, coerceWith };
+import semantics.expressions.switches { namedTypeByName };
+import semantics.expressions.conversions { hasRefs };
 
 /**
  * c ? a : b. The side that is not a bare literal (a number or null) gives the type, and the other side
@@ -63,6 +65,7 @@ public function checkIs(isExpr: IsExpr in default): Type {
     let t: Type = check(isExpr.expr, null, P_TEMP);
     if (isError(t)) { return T_BOOL; }
     let inner: Type = isOpt(t) ? t.elem! : t;
+    if (inner == T_ANY) { return checkIsOnTable(isExpr); }
     let target: ClassInfo? = classOf(isExpr.typeName);
     if (target == null) {
         error(isExpr.line, "'is' tests for a class, and '${isExpr.typeName}' is not one.");
@@ -83,6 +86,29 @@ public function checkIs(isExpr: IsExpr in default): Type {
             return T_BOOL;
         }
         let s: Symbol = bindingSymbol(isExpr.binding, named(target.name, NamedKind.Class), isExpr.line, regionOf(isExpr.expr));
+        isExpr.symbol = s;
+        note(s.type);
+    }
+    return T_BOOL;
+}
+
+/** t["x"] is int32 n: true when the table holds a value of that kind (an integer that fits, for integers). */
+function checkIsOnTable(isExpr: IsExpr in default): Type {
+    let target: Type? = namedTypeByName(isExpr.typeName);
+    if (isExpr.typeName == "Any") { target = T_ANY; }
+    if (target == null) {
+        error(isExpr.line, "A value of a table is a number, bool, String, Any (a table), or a class, struct or enum: '${isExpr.typeName}' is none of them.");
+        return T_BOOL;
+    }
+    isExpr.anyTested = target;
+    if (target != T_ANY && !isClass(target!)) { note(optionalOf(target!)); }    // its helper reads it as a T?
+    if (isExpr.binding != "") {
+        if (frame().kind == FrameKind.Global) {
+            error(isExpr.line, "A name after 'is' can only be used inside a function.");
+            return T_BOOL;
+        }
+        let region: Region = hasRefs(target!) ? regionOf(isExpr.expr) : R_STATIC;
+        let s: Symbol = bindingSymbol(isExpr.binding, target!, isExpr.line, region);
         isExpr.symbol = s;
         note(s.type);
     }

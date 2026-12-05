@@ -67,7 +67,7 @@ public function nameLocals(text: String): String {
         let keyEnd: int32 = text.indexOf(MARK, roleEnd + 1) ?? text.length;
         let role: String = text.substring(i + 1, roleEnd);
         let key: String = text.substring(roleEnd + 1, keyEnd);
-        let name: String? = names[key] as String;
+        let name: String? = (names[key] is String v_ ? v_ : null);
         if (name == null) {
             let candidate: String = role;
             let n: int32 = 1;

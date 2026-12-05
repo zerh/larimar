@@ -115,7 +115,8 @@ public function analyzeSwitch(switchExpr: SwitchExpr in default, isExpr: bool, e
     return switchInfo.resultType!;
 }
 
-function namedTypeByName(name: String in default): Type? {
+/** A type a value of a table can be asked for: a primitive, String, or a class, struct or enum. */
+public function namedTypeByName(name: String in default): Type? {
     let p: Type? = primByName(name);
     if (p != null) { return p; }
     if (classOf(name) != null) { return named(name, NamedKind.Class); }

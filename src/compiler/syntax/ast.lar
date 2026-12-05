@@ -42,6 +42,7 @@ public class Node {
     let throwing: bool = false;
     let method: MethodInfo? = null;
     let tested: ClassInfo? = null;          // IsExpr: the class tested
+    let anyTested: Type? = null;            // IsExpr over a table: the kind of value asked for
     let variant: VariantInfo? = null;
     let boxPlace: Place? = null;
     let anyFields: bool = false;
@@ -397,6 +398,8 @@ public class Lambda extends Expr {
     let body: Stmt[*] = [];
     /** Module::function or object::method: the call its body makes (the analyzer adds the parameters). */
     let ref: Call? = null;
+    /** (x) -> x + 1: the body is one expression (kept as a return of it). */
+    let expression: bool = false;
 }
 
 /** name "": a positional entry ({ 1, 2 } in an Any). shorthand: written { x } for { x: x }. */

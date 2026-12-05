@@ -235,12 +235,12 @@ function writeValue(sb: StringBuilder, v: Any): void {
         }
         case Any t -> writeTable(sb, t);
         default -> {
-            let n: int64? = v as int64;
+            let n: int64? = (v is int64 v_ ? v_ : null);
             if (n != null) {
                 sb.add("${n!}");
                 return;
             }
-            let f: float64? = v as float64;
+            let f: float64? = (v is float64 v_ ? v_ : null);
             if (f != null) {
                 sb.add("${f!}");
                 return;

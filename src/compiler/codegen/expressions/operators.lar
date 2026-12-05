@@ -2,7 +2,7 @@
 
 import syntax.ast { Binary, Cast, Expr, IntLit, IsExpr, NullLit, Ternary, Unary };
 import semantics.types {
-    bits, isClass, isEnumT, isFloat, isInteger, isInterface, isOpt, isPtr, isSigned, MethodInfo, optIsPointer,
+    bits, isClass, isEnumT, isFloat, isInteger, isInterface, isOpt, isPtr, isSigned, MethodInfo, optIsPointer, optionalOf,
     structOf, Symbol, T_ANY, T_STRING, TypeKind, Type
 };
 import codegen.gen { generation, indent4, line, tmp };
@@ -90,6 +90,10 @@ public function binary(b: Binary in default, type: Type): String {
 public function isTest(isExpr: IsExpr in default): String {
     let st: Type = isExpr.expr.ty!;
     let v: String = expr(isExpr.expr);
+    if (isExpr.anyTested != null) {             // over a table: a helper fills the binding when it holds one
+        let b: Symbol? = isExpr.symbol;
+        return "${anyIs(isExpr.anyTested!)}(${v}, ${b != null ? "&${b.cName}" : "NULL"})";
+    }
     let obj: String = "(void*)(${v})";
     if (isOpt(st) && !optIsPointer(st)) {             // an optional interface
         let h: String = hoist(cType(st), v);
@@ -101,6 +105,30 @@ public function isTest(isExpr: IsExpr in default): String {
     let test: String = "lar_as_class(${obj}, &lar_class_${isExpr.tested!.name})";
     let b: Symbol? = isExpr.symbol;
     return b == null ? "(${test} != NULL)" : "((${b.cName} = (${typeCName(isExpr.tested!.name)}*)${test}) != NULL)";
+}
+
+/** The helper of `t is T`: whether the table value holds a T (an integer that fits), written to *out. */
+function anyIs(type: Type in default): String {
+    let name: String = "lar_any_has_${mangle(type)}";
+    let ct: String = cType(type);
+    let h: String = "";
+    if (type == T_ANY) {
+        h = "static inline bool ${name}(LarAny a, LarAny* out) { if (a.kind != LAR_ANY_TABLE) return false; if (out) *out = a; return true; }\n";
+    } else if (isClass(type)) {
+        let read: String = anyAs("a", type, type);
+        h = "static inline bool ${name}(LarAny a, ${ct}* out) { ${ct} p = ${read}; if (p == NULL) return false; if (out) *out = p; return true; }\n";
+    } else if (isFloat(type)) {                 // a float pattern takes only floats of its size
+        h = "static inline bool ${name}(LarAny a, ${ct}* out) { if (a.kind != ${anyKind(type)}) return false; if (out) *out = ${anyPayload(type, "a")}; return true; }\n";
+    } else {
+        let opt: Type = optionalOf(type);
+        let read: String = anyAs("a", type, opt);
+        h = "static inline bool ${name}(LarAny a, ${ct}* out) { ${cType(opt)} r = ${read}; if (!r.has) return false; if (out) *out = r.value; return true; }\n";
+    }
+    if (!generation.resizeSeen.contains(h)) {
+        generation.resizeSeen[h] = true;
+        generation.resizeHelpers.push(h.clone());
+    }
+    return name;
 }
 
 /** c ? a : b: a C conditional, or an if when a side needs statements of its own. */
@@ -182,8 +210,8 @@ public function cast(c: Cast in default, to: Type in default): String {
     return "((${cType(to)})(${v}))";
 }
 
-/** `a as T`: T? holding the value if the Any has one of that kind (numbers convert when they fit). */
-function anyAs(v: String, type: Type in default, objectType: Type): String {
+/** The helper that reads an Any as a T: a T? holding the value if the Any has one of that kind (numbers convert when they fit). */
+public function anyAs(v: String, type: Type in default, objectType: Type): String {
     let name: String = "lar_any_as_${mangle(type)}";
     let o: String = cType(objectType);
     if (isClass(type)) {

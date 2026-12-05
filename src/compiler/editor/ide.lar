@@ -502,14 +502,14 @@ function targetAt(index: int32, line: int32, w: Word): Target {
     }
     // a name the file can see: a type, a function, a module
     let names: Any = namesOfFile(index);
-    let linked: String? = names[word] as String;
+    let linked: String? = (names[word] is String v_ ? v_ : null);
     if (linked != null) {
         let target: Target = ofType(linked!);
         if (target.kind != K_NONE) { return target; }
         let f: FunctionInfo? = functionOf(linked!);
         if (f != null) { return ofFunc(f!); }
     }
-    let alias: String? = aliasesOfFile(index)[word] as String;
+    let alias: String? = (aliasesOfFile(index)[word] is String v_ ? v_ : null);
     if (alias != null) {
         return Target { kind: K_MODULE, name: word.clone() in default, module: alias!.clone() in default } in default;
     }
@@ -1211,15 +1211,15 @@ function probeObject(index: int32): Expr? {
 
 function memberItems(items: Items, index: int32): void {
     // a module: its public names
-    let alias: String? = aliasesOfFile(index)[probeChain] as String;
+    let alias: String? = (aliasesOfFile(index)[probeChain] is String v_ ? v_ : null);
     if (alias != null) {
         let pubs: Any = publicsOfModule(alias!);
-        for (k, v in pubs.fields) { nameItem(items, k, v as String ?? k); }
+        for (k, v in pubs.fields) { nameItem(items, k, (v is String v_ ? v_ : k)); }
         return;
     }
     // a type written before the '.': its variants and static functions
     let names: Any = namesOfFile(index);
-    let typeName: String? = names[probeChain] as String;
+    let typeName: String? = (names[probeChain] is String v_ ? v_ : null);
     if (typeName != null && (enumOf(typeName!) != null || structOf(typeName!) != null || classOf(typeName!) != null)) {
         let enumInfo: EnumInfo? = enumOf(typeName!);
         if (enumInfo != null) {
@@ -1349,10 +1349,10 @@ function nameItems(items: Items, index: int32): void {
     }
     let names: Any = namesOfFile(index);
     for (k, v in names.fields) {
-        if (!isLangHelper(k)) { nameItem(items, k, v as String ?? k); }
+        if (!isLangHelper(k)) { nameItem(items, k, (v is String v_ ? v_ : k)); }
     }
     let aliases: Any = aliasesOfFile(index);
-    for (k, v in aliases.fields) { add(items, k, CK_MODULE, "import ${v as String ?? k}", ""); }
+    for (k, v in aliases.fields) { add(items, k, CK_MODULE, "import ${(v is String v_ ? v_ : k)}", ""); }
     add(items, "print", CK_FUNCTION, "print(text: String): void", "");
     add(items, "println", CK_FUNCTION, "println(text: String): void", "");
     add(items, "panic", CK_FUNCTION, "panic(message: String): void", "Stops the program with the message and the line (exit code 101).");
@@ -1392,7 +1392,7 @@ public function signatureJson(path: String): String {
     let doc: String = "";
     if (probeMember) {
         let names: Any = namesOfFile(index);
-        let typeName: String? = names[probeChain] as String;
+        let typeName: String? = (names[probeChain] is String v_ ? v_ : null);
         if (typeName != null) {                             // Type.staticFunction(
             let functionInfo: FunctionInfo? = functionOf("${typeName!}.${probeCall}");
             if (functionInfo != null) {
@@ -1401,10 +1401,10 @@ public function signatureJson(path: String): String {
                 doc = docOf(functionInfo!.line);
             }
         } else {
-            let alias: String? = aliasesOfFile(index)[probeChain] as String;
+            let alias: String? = (aliasesOfFile(index)[probeChain] is String v_ ? v_ : null);
             if (alias != null) {                            // module.function(
                 let pubs: Any = publicsOfModule(alias!);
-                let linked: String? = pubs[probeCall] as String;
+                let linked: String? = (pubs[probeCall] is String v_ ? v_ : null);
                 let functionInfo: FunctionInfo? = linked != null ? functionOf(linked!) : null;
                 if (functionInfo != null) {
                     label = funcLabel(functionInfo!);
@@ -1423,7 +1423,7 @@ public function signatureJson(path: String): String {
         }
     } else {
         let names: Any = namesOfFile(index);
-        let linked: String? = names[probeCall] as String;
+        let linked: String? = (names[probeCall] is String v_ ? v_ : null);
         let functionInfo: FunctionInfo? = linked != null ? functionOf(linked!) : null;
         if (functionInfo != null) {
             label = funcLabel(functionInfo!);

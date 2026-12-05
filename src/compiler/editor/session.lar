@@ -118,7 +118,7 @@ function tomlMain(path: String): String {
     if (source == null) { return ""; }
     try {
         let config: Any = Toml.parse(source!);
-        return (config.project.main as String ?? "src/main.lar").clone();
+        return ((config.project.main is String v_ ? v_ : "src/main.lar")).clone();
     } catch (TomlError e) {
         return "";
     }

@@ -66,7 +66,11 @@ public function body(stmts: Stmt[*] in default, ret: Type in default, throwsOut:
     allExprs(stmts, false, all);
     for (e in all) {
         let b: Symbol? = e is IsExpr ? e.symbol : null;
-        if (b != null) {
+        if (b != null && e is IsExpr ie && ie.anyTested != null) {     // a value read from a table: zeroed
+            line("${cType(b.type)} ${b.cName};");
+            line("memset(&${b.cName}, 0, sizeof ${b.cName});");
+            if (!b.used) { line("(void)${b.cName};"); }
+        } else if (b != null) {
             line("${cType(b.type)} ${b.cName} = NULL;");
             if (!b.used) { line("(void)${b.cName};"); }
         }

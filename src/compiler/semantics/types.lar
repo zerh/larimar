@@ -73,7 +73,7 @@ public function useDeclarations(state: Declarations in default): void { declared
 public let allTypes: Type[*] = [] in default;
 
 function intern(type: Type in default): Type {
-    let i: int32 = (typeIndex[type.text] as int32 ?? -1);
+    let i: int32 = ((typeIndex[type.text] is int32 v_ ? v_ : -1));
     if (i >= 0) { return allTypes[i]; }
     allTypes.push(type);
     typeIndex[type.text] = allTypes.length - 1;
@@ -107,7 +107,7 @@ public function primByName(name: String): Type? {
     if (name == "Any" || name == "String" || name == "void" || name == "bool" || name == "int8" || name == "int16"
         || name == "int32" || name == "int64" || name == "byte" || name == "uint16" || name == "uint32" || name == "uint64"
         || name == "float32" || name == "float64") {
-        let i: int32 = (typeIndex[name] as int32 ?? -1);
+        let i: int32 = ((typeIndex[name] is int32 v_ ? v_ : -1));
         return allTypes[i];
     }
     return null;
@@ -837,27 +837,27 @@ public class CatchInfo {
 
 
 public function structOf(name: String): StructInfo? {
-    let i: int32 = (declared.structIndex[name] as int32 ?? -1);
+    let i: int32 = ((declared.structIndex[name] is int32 v_ ? v_ : -1));
     return i < 0 ? null : declared.structs[i];
 }
 
 public function classOf(name: String): ClassInfo? {
-    let i: int32 = (declared.classIndex[name] as int32 ?? -1);
+    let i: int32 = ((declared.classIndex[name] is int32 v_ ? v_ : -1));
     return i < 0 ? null : declared.classes[i];
 }
 
 public function interfaceOf(name: String): InterfaceInfo? {
-    let i: int32 = (declared.interfaceIndex[name] as int32 ?? -1);
+    let i: int32 = ((declared.interfaceIndex[name] is int32 v_ ? v_ : -1));
     return i < 0 ? null : declared.interfaces[i];
 }
 
 public function enumOf(name: String): EnumInfo? {
-    let i: int32 = (declared.enumIndex[name] as int32 ?? -1);
+    let i: int32 = ((declared.enumIndex[name] is int32 v_ ? v_ : -1));
     return i < 0 ? null : declared.enums[i];
 }
 
 public function functionOf(name: String): FunctionInfo? {
-    let i: int32 = (declared.functionIndex[name] as int32 ?? -1);
+    let i: int32 = ((declared.functionIndex[name] is int32 v_ ? v_ : -1));
     return i < 0 ? null : declared.functions[i];
 }
 
@@ -890,12 +890,12 @@ public function platformWithin(inner: String, outer: String): bool {
 public function nativeOwner(owner: String): Type {
     let p: Type? = primByName(owner);
     if (p != null) { return p!; }
-    let i: int32 = (typeIndex[owner] as int32 ?? -1);
+    let i: int32 = ((typeIndex[owner] is int32 v_ ? v_ : -1));
     return i >= 0 ? allTypes[i] : named(owner.clone() in default, NamedKind.Extern);
 }
 
 public function externInfoOf(name: String): ExternTypeInfo? {
-    let i: int32 = (declared.externTypeIndex[name] as int32 ?? -1);
+    let i: int32 = ((declared.externTypeIndex[name] is int32 v_ ? v_ : -1));
     return i < 0 ? null : declared.externInfos[i];
 }
 

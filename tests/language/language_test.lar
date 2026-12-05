@@ -1,5 +1,5 @@
 // The compiler's tests of language: language (the programs that run are in tests/cases/language/).
-import tests.support.compiler { failsWith, runs };
+import tests.support.compiler { caseFile, failsWith, runs };
 
 // After `as T`, a '?' followed by '??' (or ')', ';', ',', ...) is still part of the type: T?.
 test function castOptionalType(): void {
@@ -10,10 +10,32 @@ test function castOptionalType(): void {
             println("${a}");
             return 0;
         }
-        """, "got int64?");
+        """, "'as' converts numbers and pointers; to read a int64? from a table, ask with is");
 }
 
-// After `as T`, a '?' followed by the start of an expression is the ternary's, not T? (the type).
+/** v2: 'as' does not read a table; the message says how to ask with is. */
+test function asOnATableSaysIs(): void {
+    failsWith(raw"""
+        function main(): int32 {
+            let data: Any = { a: 7 };
+            let a: int64 = data.a as int64 ?? 0;
+            return 0;
+        }
+        """, "if (data.a is int64 v)");
+}
+
+/** v2: an integer in a table is an int32 when it fits; a float pattern takes only floats. */
+test function isReadsIntegersThatFit(): void {
+    runs(caseFile("is_fits.lar", raw"""
+        function main(): int32 {
+            let t: Any = { a: 7, big: 5000000000, f: 2.5 };
+            println("${t.a is int32 ? "si" : "no"} ${t.big is int32 ? "si" : "no"} ${t.big is int64 ? "si" : "no"}");
+            println("${t.a is float64 ? "si" : "no"} ${t.f is float64 ? "si" : "no"} ${t.f is int32 ? "si" : "no"}");
+            return 0;
+        }
+        """), ["si no si", "no si no"]);
+}
+
 test function castTernary(): void {
     runs("tests/cases/language/cast_ternary.lar", [
         "big small",

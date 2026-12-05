@@ -282,9 +282,9 @@ public class Rpc {
             } catch (JsonError e) {
                 throw RpcError.Ended("the answer is not JSON".clone());
             }
-            if ((answer.id as int64 ?? -1) != id) { continue; }      // a notice, or the answer of an older call
+            if (((answer.id is int64 v_ ? v_ : -1)) != id) { continue; }      // a notice, or the answer of an older call
             if (answer.error != null) {
-                throw RpcError.Failed(answer.error.code as int64 ?? 0, (answer.error.message as String ?? "").clone());
+                throw RpcError.Failed((answer.error.code is int64 v_ ? v_ : 0), ((answer.error.message is String v_ ? v_ : "")).clone());
             }
             return answer.result.clone();
         }
@@ -373,7 +373,7 @@ function answer(wire: Wire, handler: (RpcCall) -> Any): void {
             reply(wire, { jsonrpc: "2.0", id: null, error: { code: -32700, message: "the request is not JSON" } });
             continue;
         }
-        let method: String? = request.method as String;
+        let method: String? = (request.method is String v_ ? v_ : null);
         if (method == null) {
             if (request.id != null) { reply(wire, { jsonrpc: "2.0", id: request.id, error: { code: -32600, message: "a request has a method" } }); }
             continue;

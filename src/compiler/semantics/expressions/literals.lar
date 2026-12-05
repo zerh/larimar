@@ -1,6 +1,6 @@
 // semantics.expressions.literals: lambdas, objects, lists, tables and casts.
 
-import syntax.ast { ArrayLit, Call, Cast, Expr, ExprStmt, Ident, Lambda, Member, NullLit, ObjectLit, Param };
+import syntax.ast { ArrayLit, Call, Cast, Expr, ExprStmt, Ident, Lambda, Member, NullLit, ObjectLit, Param, ReturnStmt };
 import semantics.types {
     allFields, ArrayKind, arrayTypeOf, ClassInfo, classOf, declared, EnumInfo, enumOf, externInfoOf,
     FieldInfo, FrameKind, hasBigCaptures, InterfaceInfo, interfaceMethod, interfaceOf, isClass, isEnumT,
@@ -37,6 +37,9 @@ public function checkLambda(l: Lambda in default, expected: Type? in default, pl
             call.args.push(Ident { line: l.line, name: "__ref${i}" } in default);
         }
         if (functionType.elem! == T_VOID) { l.body = [ExprStmt { line: l.line, expr: call } in default] in default; }
+    }
+    if (l.expression && functionType.elem! == T_VOID && l.body.length == 1 && l.body[0] is ReturnStmt rs && rs.value != null) {
+        l.body = [ExprStmt { line: rs.line, expr: rs.value! } in default] in default;     // (x) -> log(x): a statement
     }
     if (l.params.length != functionType.params.length) { return wrong(l.line, "This lambda has ${l.params.length} parameter(s) but ${functionType.text} expects ${functionType.params.length}."); }
     for (i, p in l.params) {
@@ -331,17 +334,16 @@ public function checkCast(c: Cast in default): Type {
     let target: Type = resolveType(c.type);
     let t: Type = check(c.expr, isNumeric(target) ? target : null, P_TEMP);
     if (isError(t) || isError(target)) { return T_ERROR; }
-    if (t == T_ANY) {     // the value, if the Any holds one of that kind (numbers convert when they fit)
-        if (!(isNumeric(target) || target == T_BOOL || target == T_STRING || isClass(target) || isStruct(target) || isEnumT(target))) { return wrong(c.line, "An Any can be read as a number, bool, String, class, struct or enum (got ${target.text}); use a switch for tables."); }
-        if (hasRefs(target)) { setRegion(c, regionOf(c.expr)); }
-        return noted(optionalOf(target));
+    if (t == T_ANY) {     // as converts; reading a value of a table is a question: is
+        let shown: String = describeExpr(c.expr);
+        return wrong(c.line, "'as' converts numbers and pointers; to read a ${target.text} from a table, ask with is: if (${shown} is ${target.text} v) { ... }");
     }
     if (t == target || (isNumeric(t) && isNumeric(target))) { return target; }
     // C pointers: one pointer as another (a sockaddr_in* as a sockaddr*), or an opaque extern type as a pointer
     let opaque: bool = (isExternT(t) && !isResource(t)) || (isExternT(target) && !isResource(target));
     if ((isPtr(t) && isPtr(target)) || (isPtr(t) && opaque) || (isPtr(target) && opaque)) { return target; }
     if (isClass(t) && isClass(target)) {
-        return wrong(c.line, "Use a switch with a type pattern to convert ${t.text} to ${target.text}: switch (x) { case ${target.text} y -> ... }");
+        return wrong(c.line, "'as' converts numbers and pointers; to ask whether ${describeExpr(c.expr)} is a ${target.text}, use is: if (${describeExpr(c.expr)} is ${target.text} v) { ... }");
     }
     return wrong(c.line, "Cannot convert ${t.text} to ${target.text} with 'as' (only between number types, and between C pointers).");
 }

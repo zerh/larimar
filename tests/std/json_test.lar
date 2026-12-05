@@ -4,14 +4,14 @@ import std.encoding.json as Json;
 
 test function parsesValues(): void throws Json.JsonError {
     let v: Any = Json.parse(" {\"port\": 8080, \"names\": [\"a\", \"b\"], \"ok\": true, \"none\": null, \"r\": 2.5, \"neg\": -7, \"big\": 1e21 } ");
-    checkInt(8080, v.port as int32 ?? 0);
+    checkInt(8080, (v.port is int32 v_ ? v_ : 0));
     checkText("a b true null 2.5 -7 1e+21", "${v.names[0]} ${v.names[1]} ${v.ok} ${v.none} ${v.r} ${v.neg} ${v.big}");
     checkText("{\"port\":8080,\"names\":[\"a\",\"b\"],\"ok\":true,\"none\":null,\"r\":2.5,\"neg\":-7,\"big\":1e+21}", Json.stringify(v));
 }
 
 test function escapes(): void throws Json.JsonError {
     let u: Any = Json.parse("[\"hola \\\"mundo\\\" \\\\ \\u00f1 \\u20ac \\ud83d\\ude00\"]");
-    checkText("hola \"mundo\" \\ ñ € 😀", u[0] as String ?? "?");
+    checkText("hola \"mundo\" \\ ñ € 😀", (u[0] is String v_ ? v_ : "?"));
     let w: Any = { s: "line\nnext\ttab \"q\" \\ ${stringOf([1])}", list: { 1, 2, { x: {} } }, e: {} };
     checkText("{\"s\":\"line\\nnext\\ttab \\\"q\\\" \\\\ \\u0001\",\"list\":[1,2,{\"x\":{}}],\"e\":{}}", Json.stringify(w));
 }

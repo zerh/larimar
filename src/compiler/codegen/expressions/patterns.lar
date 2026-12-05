@@ -5,6 +5,8 @@ import semantics.types {
 };
 import codegen.gen { line };
 import codegen.expressions { anyKind, anyPayload, boxType, cType, value };
+import codegen.expressions.operators { anyAs };
+import semantics.types { isInteger, optionalOf };
 
 // Joined only with || (several patterns in one case), so a comparison needs no parentheses of its own
 // (clang warns about if ((a == b))).
@@ -17,6 +19,7 @@ public function patternTest(patternInfo: PatternInfo in default, st: Type, inner
         if (patternInfo.kind == PatK.Null) { return "${subj}.kind == LAR_ANY_NULL"; }
         let at: Type = patternInfo.anyType!;
         if (isClass(at)) { return "lar_any_is_obj(${subj}, &lar_class_${at.name})"; }
+        if (isInteger(at)) { return "${anyAs(subj, at, optionalOf(at))}.has"; }   // an integer that fits
         return at.kind == TypeKind.Named ? "lar_any_is_val(${subj}, &${boxType(at)})" : "${subj}.kind == ${anyKind(at)}";
     }
     let test: String = "1";
@@ -39,7 +42,7 @@ public function patternTest(patternInfo: PatternInfo in default, st: Type, inner
     return opt && patternInfo.kind != PatK.Default && patternInfo.kind != PatK.Null ? "(${has} && ${test})" : test;
 }
 
-public function bindPattern(patternInfo: PatternInfo, inner: Type, subj: String, val: String): void {
+public function bindPattern(patternInfo: PatternInfo in default, inner: Type, subj: String, val: String): void {
     let w: Symbol? = patternInfo.whole;
     if (w != null) {
         line("${cType(w.type)} ${w.cName} = ${val};");
@@ -54,7 +57,9 @@ public function bindPattern(patternInfo: PatternInfo, inner: Type, subj: String,
         }
     } else if (patternInfo.kind == PatK.AnyType && patternInfo.bindings.length > 0) {
         let b: Symbol = patternInfo.bindings[0]!;
-        line("${cType(b.type)} ${b.cName} = ${anyPayload(patternInfo.anyType!, val)};");
+        let at: Type = patternInfo.anyType!;
+        let payload: String = isInteger(at) ? "${anyAs(val, at, optionalOf(at))}.value" : anyPayload(at, val);
+        line("${cType(b.type)} ${b.cName} = ${payload};");
         if (!b.used) { line("(void)${b.cName};"); }
     } else if (patternInfo.kind == PatK.Class && patternInfo.bindings.length > 0) {
         let b: Symbol = patternInfo.bindings[0]!;

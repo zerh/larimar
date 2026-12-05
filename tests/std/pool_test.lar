@@ -29,7 +29,7 @@ class Square implements Task {
 class Doubler implements Task {
     override function run(channel: Channel): void throws ProcessError {
         while (true) {
-            let n: int64 = valueOf(channel.receive(10000)) as int64 ?? 0;
+            let n: int64 = (valueOf(channel.receive(10000)) is int64 v_ ? v_ : 0);
             if (n == 0) { return; }
             channel.send(n * 2);
         }
@@ -61,8 +61,8 @@ test function aTaskRunsInAnotherProcess(): void throws ProcessError {
     let c: Channel = p.channel();
     let r: Any = valueOf(c.receive(0));
     checkText("98.0", "${r.value}");
-    checkText("casa:a+b:n", r.text as String ?? "");
-    check((r.pid as int64 ?? 0) != os.processId(), "it ran in another process");
+    checkText("casa:a+b:n", (r.text is String v_ ? v_ : ""));
+    check(((r.pid is int64 v_ ? v_ : 0)) != os.processId(), "it ran in another process");
     checkText("finished", kindOf(c.receive(0)));
 }
 
