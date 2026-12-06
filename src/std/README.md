@@ -166,10 +166,11 @@ std's own, imported only from std (the rule `std-own-import`).
   - `function exit(code: int32): void`: Ends the program now with this exit code (memories are not freed first)
   - `function catchTermination(): void`: From now on, Ctrl+C and SIGTERM (what systemd, docker stop and kill send) do not end the program at once: they only make terminating() true, so the program can finish what it is doing and end on its own
   - `function terminating(): bool`: Whether Ctrl+C or SIGTERM arrived after catchTermination()
-- **`std.os.library`**: the C libraries an UnsafeTask opens when it runs, for the native interfaces of its class
+- **`std.os.library`**: the C libraries of a program's native interfaces, loaded in its own process
   - `enum LoadError`: Why a library could not be used
   - `function message(e: LoadError): String`: What a LoadError says, as text
-  - `class LibraryLoader`: Opens the libraries of a task's native interfaces, once in each process: what it opens stays open as long as the process (a ProcessPool keeps it for the next tasks)
+  - `class Library`: A C library opened while the program runs: its functions are bound to native interfaces with bind
+  - `function load(functions: int64, library: String, isFile: bool, optional: bool): bool`: What a program does before main for each native interface that comes `from` a library: opens it and binds the interface
   - `function fileNames(library: String): String[*]`: The files a library is looked for in, in order
 - **`std.os.process`**: processes
   - `enum ProcessError`: Why a process could not be used

@@ -37,7 +37,7 @@ function namesItsC(parser: Parser in default): bool {
 }
 
 public function nativeDeclaration(parser: Parser in default, line: int32): Node {
-    if (parser.optional(TokenType.Interface)) { return nativeInterface(parser, "", parser.openInterfaces); }
+    if (parser.optional(TokenType.Interface)) { return nativeInterface(parser, "", false, false); }
     if (parser.optional(TokenType.Function)) {
         if (parser.at(TokenType.Ident) && parser.next().kind == TokenType.Dot) {   // native function Type.name(...) { C }: static
             let owner: String = parser.advance().text;
@@ -73,13 +73,23 @@ public function nativeDeclaration(parser: Parser in default, line: int32): Node 
  * own, static: only on the class's system. In a class that implements UnsafeTask (`opened`) its functions
  * are found when the task runs, in the library that loader.bind(Name, "library") opens.
  */
-public function nativeInterface(parser: Parser in default, owner: String in default, opened: bool): NativeInterfaceDecl {
+public function nativeInterface(parser: Parser in default, owner: String in default, unused: bool, isOptional: bool): NativeInterfaceDecl {
     let name: Token = parser.expect(TokenType.Ident, "Expected the name of the native interface");
-    let declaration: NativeInterfaceDecl = NativeInterfaceDecl { line: name.line, name: name.text, owner, opened } in default;
+    let declaration: NativeInterfaceDecl = NativeInterfaceDecl { line: name.line, name: name.text, owner, isOptional } in default;
     if (parser.at(TokenType.Str)) {
         declaration.headers.push(parser.advance().text);
         while (parser.optional(TokenType.Comma)) { declaration.headers.push(parser.expect(TokenType.Str, "Expected another header after ','").text); }
     }
+    if (parser.atWord("from")) {                // from "name" / from file "path": loaded before main, in this process
+        parser.advance();
+        if (parser.atWord("file")) {
+            parser.advance();
+            declaration.libraryIsFile = true;
+        }
+        declaration.library = parser.expect(TokenType.Str, "Expected the library after 'from': from \"sqlite3\", or from file \"libs/libx.so\"").text;
+        declaration.opened = true;
+    }
+    let opened: bool = declaration.opened;
     if (parser.optional(TokenType.Extends)) {
         while (true) {
             declaration.parents.push(qualifiedName(parser, "Expected the name of the native interface it extends"));
@@ -128,6 +138,7 @@ public function nativeInterface(parser: Parser in default, owner: String in defa
                 cNames(t.cType, gives);
                 types.push(t);
                 declaration.types.push(t.name);
+                declaration.types.push("${t.name}__fields" in default);     // its fields, through the pointer
             }
             parser.nativeParts.push(n);
         } else {
@@ -161,14 +172,14 @@ function openedFunctions(parser: Parser in default, declaration: NativeInterface
     let binds: StringBuilder = {} in default;
     for (f in functions) {
         if (f.cBody != "") {
-            parser.error(f.line, "A function of the native interface of an UnsafeTask is found in its library: it has no body of C");
+            parser.error(f.line, "A function of a native interface that comes from a library is found in it: it has no body of C");
             continue;
         }
         let symbol: String = f.cName;
         let pointer: String = "lar_opened_${key}_${symbol}";
         pointers.add("static __typeof__(${symbol})* ${pointer};\n");
         // a task that calls it without binding its library in its process: a panic that says so, not a crash
-        pointers.add("static __typeof__(${symbol})* ${pointer}__bound(void) {\n    if (!${pointer}) lar_panic(\"${declaration.name}.${symbol} is not bound in this process: bind ${declaration.name} in the setup of the task (loader.bind(${declaration.name}, library))\", 0);\n    return ${pointer};\n}\n");
+        pointers.add("static __typeof__(${symbol})* ${pointer}__bound(void) {\n    if (!${pointer}) lar_panic(\"${declaration.name}.${symbol} is not loaded: its library was not found (an optional native interface: ask ${declaration.name}.loaded first)\", 0);\n    return ${pointer};\n}\n");
         binds.add("    if (!(*(void**)(&${pointer}) = lar_library_symbol(library, \"${symbol}\"))) return \"${symbol}\";\n");
         f.cName = "(*${pointer}__bound())" in default;
         f.opened = true;
@@ -211,9 +222,11 @@ public const OPENED_BINDING: String = "lar_binding";
  */
 function typeWithFields(parser: Parser in default): bool {
     let i: int32 = parser.position;
+    let pointer: bool = false;                         // type T = c_t* { ... }: a pointer, with its fields
     while (i < parser.tokens.length) {
         let kind: TokenType = parser.tokens[i].kind;
-        if (kind == TokenType.LBrace) { return true; }
+        if (kind == TokenType.Star) { pointer = true; }
+        if (kind == TokenType.LBrace) { return !pointer; }
         if (kind == TokenType.Semi || kind == TokenType.RBrace) { return false; }
         i += 1;
     }
@@ -371,6 +384,13 @@ function nativeCType(parser: Parser in default, name: Token in default): Node {
     }
     if (parser.at(TokenType.LBrace)) {
         nativeMembers(parser, declaration);
+        if (parser.atWord("released")) {               // type T = c_t* { fields } released by close;: at the end
+            parser.advance();
+            let by: Token = parser.expect(TokenType.Ident, "Expected 'by' and the function that releases it: released by close");
+            if (by.text != "by") { parser.error(by.line, "Expected 'by' after 'released': released by close"); }
+            if (declaration.releasedBy != "") { parser.error(by.line, "'${declaration.name}' says 'released by' twice: write it once, at the end"); }
+            declaration.releasedBy = parser.expect(TokenType.Ident, "Expected the function that releases '${declaration.name}' after 'released by'").text;
+        }
         parser.optional(TokenType.Semi);
         return declaration;
     }

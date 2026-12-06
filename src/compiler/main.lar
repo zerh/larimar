@@ -460,14 +460,19 @@ class Project {
     let buildDir: String;
     let compiler: String;
     let flags: String[*];
+    let staticBefore: String[*] = [];   // [static]: the folders of headers (-I)
+    let staticAfter: String[*] = [];    // [static]: C files compiled with the program, and libraries linked into it
     let larimarLibraries: LarimarLibrary[*];     // the libraries written in Larimar that it uses: those of [dependencies]
 }
 
 function load(dir: String): Project? {
     let source: String? = readSource(Paths.join(dir, "larimar.toml"));
-    if (source == null) {
-        toolError = "no larimar.toml in ${dir}. Create a project with 'larimar new <name>'." in default;
-        return null;
+    if (source == null) {                  // no larimar.toml: the folder says it (its name, src/<name>.lar)
+        if (!Files.isDirectory(Paths.join(dir, "src"))) {
+            toolError = "no larimar.toml and no src/ in ${dir}. Create a project with 'larimar new <name>'." in default;
+            return null;
+        }
+        return project(dir, {});
     }
     let config: Any = null;
     try {
@@ -481,11 +486,12 @@ function load(dir: String): Project? {
 
 let problems: String[*] = [] in default;
 
-const PROJECT_KEYS: String = "[build_dir, kind, main, name, output, version]";
+const PROJECT_KEYS: String = "[build_dir, kind, main, name, output]";
 const C_KEYS: String = "[compiler, flags]";
+const STATIC_KEYS: String = "[include, libraries, sources]";
 
 function keysOf(section: String): String {
-    return section == "project" ? PROJECT_KEYS : C_KEYS;
+    return section == "project" ? PROJECT_KEYS : section == "static" ? STATIC_KEYS : C_KEYS;
 }
 
 function allowedKey(section: String, key: String): bool {
@@ -501,8 +507,8 @@ function project(dir: String, config: Any): Project? {
         }
         if (sectionName == "dependencies") { continue; }          // name = "folder": project.libraries reads them
         // [c]: which C compiler builds the program, and its flags (the C itself is the standard library's)
-        if (sectionName != "project" && sectionName != "c") {
-            problems.push("unknown section [${sectionName}] (sections: [project], [c], [dependencies])");
+        if (sectionName != "project" && sectionName != "c" && sectionName != "static") {
+            problems.push("unknown section [${sectionName}] (sections: [project], [dependencies], [static], [c])");
             continue;
         }
         let allowed: String = keysOf(sectionName);
@@ -519,17 +525,23 @@ function project(dir: String, config: Any): Project? {
                     }
                 }
             } else if (sectionName == "project" && key == "unsafe_c") {
-                problems.push("unsafe_c is gone: a C library of a program goes in the native interface of an UnsafeTask (std.os.process), in a process of its own; remove it from [project]");
+                problems.push("unsafe_c is gone: a program reaches a C library through a native interface (native interface X \"x.h\" from \"x\" { ... }); remove it from [project]");
+            } else if (sectionName == "project" && key == "version") {
+                problems.push("version is gone: libraries are folders, and nothing reads it; remove it from [project]");
             } else if (!allowedKey(sectionName, key)) {
                 problems.push("unknown key '${key}' in [${sectionName}] (keys: ${allowed})");
             }
         }
     }
-    if (topKeys.length > 0) { problems.push("keys must go inside [project], [c] or [dependencies]: [${topKeys.join(", ")}]"); }
+    if (topKeys.length > 0) { problems.push("keys must go inside [project], [dependencies], [static] or [c]: [${topKeys.join(", ")}]"); }
     let p: Any = config.project;
     let c: Any = config.c;
-    let name: String = text(p, "name", "");
-    let kind: String = text(p, "kind", "program");
+    let name: String = text(p, "name", Paths.fileName(Paths.normalize(Paths.absolute(dir))));
+    let ownMain: String = Paths.join("src", "${name}.lar");
+    let main: String = text(p, "main", Files.isFile(Paths.join(dir, ownMain)) ? ownMain : "src/main.lar");
+    let mainSource: String = readSource(Paths.join(dir, main)) ?? "";
+    // a program has a main; without one, the project is a library
+    let kind: String = text(p, "kind", mainSource.contains("function main(") ? "program" : "library");
     if (kind != "program" && kind != "library") { problems.push("kind = \"${kind}\" in [project]: it is \"program\" (the default) or \"library\""); }
     if (name == "") {
         problems.push("[project] needs a name: name = \"my-program\"");
@@ -538,8 +550,7 @@ function project(dir: String, config: Any): Project? {
     } else if (kind == "library" && !moduleName(name)) {
         problems.push("a ${kind}'s name is also its module (import ${name.replace("-", "_").replace(".", "_")}) and its files: use only letters, digits and '_'");
     }
-    let version: String = text(p, "version", "0.1.0");
-    let main: String = text(p, "main", "src/main.lar");
+    let version: String = "";
     let buildDir: String = text(p, "build_dir", "build");
     let exeSuffix: String = windows() ? ".exe" : "";
     let output: String = text(p, "output", kind == "library" ? "${buildDir}/${name}" : "${buildDir}/${name}${exeSuffix}");
@@ -554,13 +565,23 @@ function project(dir: String, config: Any): Project? {
     for (platform in platformSections) {
         for (x in list(platform, "flags", [])) { flags.push(x.clone()); }
     }
+    // [static]: C linked into the program (no `from` in its native interfaces)
+    let st: Any = config["static"];
+    let staticBefore: String[*] = [];
+    let staticAfter: String[*] = [];
+    for (folder in list(st, "include", [])) { staticBefore.push("-I${Paths.join(dir, folder)}"); }
+    for (file in list(st, "sources", [])) { staticAfter.push(Paths.join(dir, file)); }
+    for (lib in list(st, "libraries", [])) {
+        let file: bool = lib.contains("/") || lib.endsWith(".a") || lib.endsWith(".lib") || lib.endsWith(".so") || lib.endsWith(".dylib");
+        staticAfter.push(file ? Paths.join(dir, lib) : "-l${lib}");
+    }
     let larimarLibs: LarimarLibrary[*] = larimarLibraries(dir, config, problems);
     if (problems.length > 0) {
         for (m in problems) { compileErrors.push("Project Error [larimar.toml]: ${m}"); }
         return null;
     }
     return Project {
-        dir, name, version, kind, main, output, buildDir, compiler, flags, larimarLibraries: larimarLibs
+        dir, name, version, kind, main, output, buildDir, compiler, flags, staticBefore, staticAfter, larimarLibraries: larimarLibs
     };
 }
 
@@ -684,9 +705,11 @@ function buildFrom(p: Project, main: String, debug: bool): String {
         cmd.push("-g");
         cmd.push("-O0");
     }
+    for (a in p.staticBefore) { cmd.push(a); }
     cmd.push("-o");
     cmd.push(exe);
     cmd.push(cFile);
+    for (a in p.staticAfter) { cmd.push(a); }
     for (l in systemLibraries(c)) { cmd.push(l.clone()); }
     let code: int32 = os.runCommand(commandLine(cmd));
     if (code == 127) {
@@ -792,7 +815,6 @@ function create(path: String, library: bool): int32 {
         Files.writeString(Paths.join(path, "larimar.toml"), """
             [project]
             name = "${name}"
-            version = "0.1.0"
             main = "src/main.lar"
 
             [c]
@@ -820,8 +842,6 @@ function createLibrary(path: String, name: String): int32 {
         Files.writeString(Paths.join(path, "larimar.toml"), """
             [project]
             name = "${name}"
-            version = "0.1.0"
-            kind = "library"
             main = "src/${name}.lar"
 
             # A program uses it by its folder: [dependencies] ${name} = "../${name}", then import ${name}.

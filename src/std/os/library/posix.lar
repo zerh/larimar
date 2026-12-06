@@ -1,4 +1,4 @@
-// std.os.library.posix: the libraries a task opens on Unix (dlopen).
+// std.os.library.posix: the C libraries of a program, on Unix (dlopen).
 
 import std.platform { UnixPlatform };
 

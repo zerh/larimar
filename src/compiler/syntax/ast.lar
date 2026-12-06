@@ -115,7 +115,10 @@ public class NativeInterfaceDecl extends Node {
     let members: String[*] = [];        // the names of its functions and values (as written: f, not Name__f)
     let types: String[*] = [];          // the names of its types and structs
     let owner: String = "";             // the class it is in ("" at the top level)
-    let opened: bool = false;           // in an UnsafeTask: its functions are found in a library when it runs
+    let opened: bool = false;           // from a library: its functions are found in it when the program starts
+    let library: String = "";           // from "name" or from file "path"
+    let libraryIsFile: bool = false;
+    let isOptional: bool = false;       // optional native interface: the program starts without it (Name.loaded)
 }
 
 /** native type X;  = T*;  = c"C TYPE";  ... released by f; */

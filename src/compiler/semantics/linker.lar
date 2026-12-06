@@ -15,7 +15,7 @@ import syntax.ast {
     Node, Expr, Stmt, TypeRefKind, TypeRef, Program, ImportDecl, NativeInterfaceDecl, CIncludeDecl, CCodeDecl, ExternTypeDecl, ExternFunctionDecl, ExternValueDecl, ConstDecl,
     Param, FunctionDecl, FieldDecl, StructDecl, ClassDecl, InterfaceDecl, NativeTypeDecl, EnumDecl, declName, isTypeDecl, VarDecl,
     AssignStmt, ReturnStmt, ExprStmt, IfStmt, WhileStmt, ForStmt, ThrowStmt, YieldStmt, TryStmt, SwitchStmt,
-    BlockStmt, StringLit, Ident, Member, Index, Call, Unary, Binary, Ternary, IsExpr, Cast, Unwrap, Lambda, ObjectLit,
+    BlockStmt, BoolLit, typeNamed, StringLit, Ident, Member, Index, Call, Unary, Binary, Ternary, IsExpr, Cast, Unwrap, Lambda, ObjectLit,
     ArrayLit, Placed, Pattern, SwitchExpr, PT_NAME, PT_CONSTANT, PT_NULL
 };
 import syntax.parser { parseModule, parseProgram };
@@ -135,6 +135,7 @@ public function link(mainShown: String in default, mainSource: String in default
     // the main file is std/lang.lar itself (open in the editor): it is the language, not loaded again
     let langItself: bool = Paths.normalize(Paths.absolute(mainPath)) == Paths.normalize(Paths.absolute(moduleFile("std.lang")));
     if (linking.root.program != null) { writeData(mainPath); }
+    if (linking.root.program != null) { writeLibraries(); }
     if (linking.root.program != null && !langItself) { loadLang(); }
     for (m in linking.order) { tables(m); }
     flushRuleErrors();
@@ -662,6 +663,64 @@ function writeData(mainPath: String): void {
     linking.order.clear();
     for (m in kept) { linking.order.push(m); }
     visit(data);
+}
+
+// ---- C libraries loaded before main (native interface ... from) ----------------------------------------
+
+/**
+ * Each native interface of a program that says `from` its library gets a global, written first in its
+ * module: let Name__loaded: bool = std.os.library.load(Name, "library", isFile, optional). Globals are
+ * made before main, so the library is loaded then; Name.loaded reads it.
+ */
+function writeLibraries(): void {
+    for (m in linking.mods) {
+        if (m.program == null || isStd(m.path)) { continue; }
+        let made: Node[*] = [] in default;
+        for (d in m.program!.decls) {
+            if (!(d is NativeInterfaceDecl ni) || ni.library == "" || ni.owner != "") { continue; }
+            let line: int32 = ni.line;
+            ni.members.push("loaded");
+            let load: Call = Call {
+                line,
+                callee: Member { line, object: Ident { line, name: "LarimarLibrary" } in default, name: "load" } in default,
+                args: [
+                    Ident { line, name: ni.name } in default,
+                    StringLit { line, texts: [ni.library] in default } in default,
+                    BoolLit { line, value: ni.libraryIsFile } in default,
+                    BoolLit { line, value: ni.isOptional } in default
+                ] in default
+            } in default;
+            made.push(VarDecl { line, name: "${ni.name}__loaded" in default, type: typeNamed("bool", line), init: load } in default);
+            m.ownValues["${ni.name}__loaded"] = 1;
+            linking.words["load"] = true;
+            linking.words["LarimarLibrary"] = true;
+        }
+        if (made.length == 0) { continue; }
+        m.program!.imports.push(ImportDecl { line: 1, path: "std.os.library", alias: "LarimarLibrary" } in default);
+        linkFirst("std.os.library");
+        for (d in m.program!.decls) { made.push(d); }
+        m.program!.decls.clear();
+        for (d in made) { m.program!.decls.push(d); }
+    }
+}
+
+/** Links a std module that the compiler's own code needs, first in the order (std needs nothing of the program). */
+function linkFirst(path: String in default): void {
+    if (linking.modIndex[path] != null) { return; }
+    let probe: Module = newModule("", linking.fileNames.length);
+    probe.program = Program { line: 1 } in default;
+    probe.program!.imports.push(ImportDecl { line: 1, path } in default);
+    let before: int32 = linking.order.length;
+    visit(probe);
+    let added: Module[*] = [] in default;
+    for (i in before..linking.order.length) {
+        if (linking.order[i] != probe) { added.push(linking.order[i]); }
+    }
+    let kept: Module[*] = [] in default;
+    for (i in 0..before) { kept.push(linking.order[i]); }
+    linking.order.clear();
+    for (x in added) { linking.order.push(x); }
+    for (x in kept) { linking.order.push(x); }
 }
 
 /** Adds the words of a text (not those of its comments) to `words`. */

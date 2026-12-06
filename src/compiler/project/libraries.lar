@@ -58,30 +58,41 @@ function collect(dir: String, config: Any, of: String, out: LarimarLibrary[*], p
     }
 }
 
-/** The larimar.toml of a library's folder, checked to be that library's (null: a problem was given). */
+/**
+ * The larimar.toml of a library's folder (an empty one when it has none: the folder says it), checked to
+ * be that library's (null: a problem was given). A library is a project whose main file has no main.
+ */
 function libraryConfig(name: String, folder: String, from: String, problems: String[*]): Any {
     let toml: String = Paths.join(folder, "larimar.toml");
-    if (!Files.isFile(toml)) {
-        problems.push("library '${name}': ${folder} has no larimar.toml${from}".clone());
+    let config: Any = {};
+    if (Files.isFile(toml)) {
+        try {
+            config = Toml.parse(Files.readString(toml));
+        } catch (IoError e) {
+            problems.push("cannot read ${toml}".clone());
+            return null;
+        } catch (TomlError e) {
+            problems.push("${toml}: ${Toml.message(e)}".clone());
+            return null;
+        }
+    } else if (!Files.isDirectory(Paths.join(folder, "src"))) {
+        problems.push("library '${name}': ${folder} has no larimar.toml and no src/${from}".clone());
         return null;
     }
-    let config: Any = null;
+    let own: String = config.project.name is String n_ ? n_ : Paths.fileName(Paths.normalize(folder));
+    let byName: String = Paths.join(folder, "src/${own}.lar");
+    let main: String = config.project.main is String m_ ? Paths.join(folder, m_) : Files.isFile(byName) ? byName : Paths.join(folder, "src/main.lar");
+    let source: String = "";
     try {
-        config = Toml.parse(Files.readString(toml));
-    } catch (IoError e) {
-        problems.push("cannot read ${toml}".clone());
-        return null;
-    } catch (TomlError e) {
-        problems.push("${toml}: ${Toml.message(e)}".clone());
-        return null;
-    }
-    let kind: String = (config.project.kind is String v_ ? v_ : "program");
+        if (Files.isFile(main)) { source = Files.readString(main); }
+    } catch (IoError e) {}
+    let kind: String = config.project.kind is String k_ ? k_ : source.contains("function main(") ? "program" : "library";
     if (kind != "library") {
-        problems.push("library '${name}': ${folder} is a program, not a library ([project] kind = \"library\")${from}".clone());
+        problems.push("library '${name}': ${folder} is a program, not a library (its main file has a main)${from}".clone());
         return null;
     }
-    if (((config.project.name is String v_ ? v_ : "")) != name) {
-        problems.push("library '${name}': the library in ${folder} is called '${(config.project.name is String v_ ? v_ : "")}'${from}".clone());
+    if (own != name) {
+        problems.push("library '${name}': the library in ${folder} is called '${own}'${from}".clone());
         return null;
     }
     return config;

@@ -111,7 +111,7 @@ function writeLibrary(folder: String, extra: String): String throws IoError {
     let dir: String = Paths.absolute("build/test/${folder}");
     clean(dir);
     Files.createDirectories(Paths.join(dir, "src"));
-    Files.writeString(Paths.join(dir, "larimar.toml"), "[project]\nname = \"textkit\"\nversion = \"1.0.0\"\nkind = \"library\"\nmain = \"src/textkit.lar\"\n");
+    Files.writeString(Paths.join(dir, "larimar.toml"), "[project]\nname = \"textkit\"\nmain = \"src/textkit.lar\"\n");
     Files.writeString(Paths.join(dir, "src/textkit.lar"), "${LIBRARY}${extra}");
     return dir;
 }
@@ -131,7 +131,7 @@ function writeNamedLibrary(folder: String, name: String, source: String, toml: S
     let dir: String = Paths.absolute("build/test/${folder}");
     clean(dir);
     Files.createDirectories(Paths.join(dir, "src"));
-    Files.writeString(Paths.join(dir, "larimar.toml"), "[project]\nname = \"${name}\"\nkind = \"library\"\nmain = \"src/${name}.lar\"\n\n${toml}");
+    Files.writeString(Paths.join(dir, "larimar.toml"), "[project]\nname = \"${name}\"\nmain = \"src/${name}.lar\"\n\n${toml}");
     Files.writeString(Paths.join(dir, "src/${name}.lar"), source);
     return dir;
 }
@@ -412,13 +412,6 @@ test function aLibraryIsChecked(): void throws IoError {
 
 // ---- a library's rules, and the C of std ---------------------------------------------------------------
 
-test function aLibraryHasNoMain(): void throws IoError {
-    let dir: String = writeLibrary("lib-main", "\nfunction main(): int32 { return 0; }\n");
-    let output: String[*] = [];
-    checkInt(1, larimarc(["build", dir], output));
-    check(output.join("").contains("A library has no main"), "main in a library: ${output.join("")}");
-}
-
 test function releasedByGoesOnTexts(): void {
     failsWith(raw"""
         native function count(): int32 released by free;
@@ -471,4 +464,55 @@ test function aTextOfCIsCopiedAndReleased(): void {
             return 0;
         }
         """), ["text 999", "text 7", "null", "text 2", "text 5"]);
+}
+
+// v2: larimar.toml is optional. Without it, the folder's name is the project's and src/<name>.lar its main
+// file; a library is a folder whose main file has no main, used by its folder in [dependencies].
+test function aProjectWithoutToml(): void throws IoError {
+    let dir: String = Paths.absolute("build/test/sintoml");
+    clean(dir);
+    Files.createDirectories(Paths.join(dir, "src"));
+    Files.writeString(Paths.join(dir, "src/sintoml.lar"), "function main(): int32 {\n    println(\"sin toml\");\n    return 0;\n}\n");
+    let output: String[*] = [];
+    checkInt(0, larimarc(["run", dir], output));
+    check(output.join("").contains("sin toml"), "a project without larimar.toml runs: ${output.join("")}");
+    let lib: String = Paths.absolute("build/test/minilib");
+    clean(lib);
+    Files.createDirectories(Paths.join(lib, "src"));
+    Files.writeString(Paths.join(lib, "src/minilib.lar"), "public function doble(n: int32): int32 { return n * 2; }\n");
+    let app: String = writeProgram("usa-minilib", "[dependencies]\nminilib = \"${lib}\"\n",
+        "import minilib;\nfunction main(): int32 {\n    println(\"\${minilib.doble(21)}\");\n    return 0;\n}\n");
+    let ran: String[*] = [];
+    checkInt(0, larimarc(["run", app], ran));
+    check(ran.join("").contains("42"), "a library without larimar.toml is used by its folder: ${ran.join("")}");
+}
+
+// v2: [static] puts C into the program: sources compiled with it, folders of headers, libraries linked.
+test function staticCIsLinkedIntoTheProgram(): void throws IoError {
+    let dir: String = writeProgram("static-c", "[static]\nsources = [\"c/suma.c\"]\ninclude = [\"c\"]\n",
+        "native interface Suma \"suma.h\" {\n    function suma(a: int32, b: int32): int32;\n}\nfunction main(): int32 {\n    println(\"\${Suma.suma(2, 3)}\");\n    return 0;\n}\n");
+    Files.createDirectories(Paths.join(dir, "c"));
+    Files.writeString(Paths.join(dir, "c/suma.c"), "int suma(int a, int b) { return a + b; }\n");
+    Files.writeString(Paths.join(dir, "c/suma.h"), "int suma(int a, int b);\n");
+    let output: String[*] = [];
+    checkInt(0, larimarc(["run", dir], output));
+    check(output.join("").contains("5"), "the static C ran: ${output.join("")}");
+}
+
+// v2: a C type that is a pointer can have fields, and say at the end what releases it.
+test function aPointerTypeWithFieldsIsReleasedAtTheEnd(): void {
+    runs(caseFile("pointer_type_fields.lar", raw"""
+        native interface Std "<stdio.h>" {
+            type Archivo = FILE* {
+                let _flags: int32;
+            } released by fclose;
+            function fopen(path: String, mode: String): Archivo?;
+            function fclose(f: Archivo): int32;
+        }
+        function main(): int32 {
+            let f: Archivo? = Std.fopen("build/test/pointer_type.txt", "w");
+            println("${f != null && f!._flags != 0}");
+            return 0;
+        }
+        """), ["true"]);
 }

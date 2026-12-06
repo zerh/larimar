@@ -1,4 +1,4 @@
-// std.os.library.windows: the libraries a task opens on Windows (LoadLibrary).
+// std.os.library.windows: the C libraries of a program, on Windows (LoadLibrary).
 
 import std.platform { WindowsPlatform };
 

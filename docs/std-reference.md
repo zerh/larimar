@@ -4,7 +4,7 @@ Every module of `std` a program can import, and everything it makes public: type
 
 > This file is **generated** from `src/std/` with `tools/std_reference.py`; it is not edited by hand. The [manual](manual.md#25-standard-library) explains the library with examples. The parts of std for std itself (`*.posix`, `*.windows`, `*.macos`, `*.common`, `*.internal`) are not here: a program cannot import them.
 
-**31 modules, 206 public names.**
+**31 modules, 207 public names.**
 
 ## Modules
 
@@ -28,7 +28,7 @@ Every module of `std` a program can import, and everything it makes public: type
 - [`std.net.tls`](#stdnettls): encrypted connections, for https:// (and whatever else needs TLS).
 - [`std.net.tls.openssl`](#stdnettlsopenssl): the TLS client on Linux, over the OpenSSL of std.net's servers.
 - [`std.os`](#stdos): the environment the program runs in.
-- [`std.os.library`](#stdoslibrary): the C libraries an UnsafeTask opens when it runs, for the native interfaces of its class.
+- [`std.os.library`](#stdoslibrary): the C libraries of a program's native interfaces, loaded in its own process.
 - [`std.os.process`](#stdosprocess): processes. A Process runs another program, or a task of this one in a copy of it; a
 - [`std.os.process.shared`](#stdosprocessshared): the transport of a Channel between processes (internal to std.os.process). A
 - [`std.platform`](#stdplatform): the system the program is built for, and the marks of the classes that are for one.
@@ -1430,20 +1430,21 @@ Whether Ctrl+C or SIGTERM arrived after catchTermination().
 ## std.os.library
 
 ```
-the C libraries an UnsafeTask opens when it runs, for the native interfaces of its class.
+the C libraries of a program's native interfaces, loaded in its own process.
 
-  class Thumbnail implements UnsafeTask {
-      native interface Vips "<vips/vips.h>" {
-          function vips_init(name: String): int32;
-      }
-      override function setup(loader: LibraryLoader): void throws LoadError {
-          loader.bind(Vips, "vips");          // libvips.so, libvips.dylib or vips.dll
-      }
-      override function run(channel: Channel): void throws ProcessError { Vips.vips_init("thumbnail"); ... }
+  native interface Sqlite "<sqlite3.h>" from "sqlite3" {          // loaded before main: libsqlite3.so...
+      function sqlite3_libversion(): String;
   }
+  optional native interface Gpu "gpu.h" from file "plugins/libgpu.so" { ... }   // the program starts without it
+  if (Gpu.loaded) { ... }
+
+  // a plugin chosen while it runs: its functions, found in the file that is opened then
+  let lib: Library = Library.open("plugins/libother.so");          // throws LoadError
+  lib.bind(Gpu);
 
 The header is the interface's (its types, constants and the checking of each function); the library is
-said once, at bind. Its C runs only in the task's process: when it fails, the task fails.
+said once, at `from`. Its C runs in the program's process. A library opened stays open while the
+program runs.
 ```
 
 `src/std/os/library.lar`
@@ -1454,16 +1455,18 @@ Why a library could not be used.
 `function message(e: LoadError): String`  
 What a LoadError says, as text.
 
-### class `LibraryLoader`
-Opens the libraries of a task's native interfaces, once in each process: what it opens stays open as long as the process (a ProcessPool keeps it for the next tasks).
+### class `Library`
+A C library opened while the program runs: its functions are bound to native interfaces with bind.
 
-- `opened: String[*]`
+- `name: String`
 
-- `function bind(functions: int64, library: String): void throws LoadError`  
-  Opens `library` and finds in it every function of the native interface `functions` (its name, as a value). The library is a name without "lib" and its extension ("SDL2": libSDL2.so, libSDL2.dylib, SDL2.dll), or a file. Throws LoadError when it is not found, or when a function is missing.
+- `handle: int64`
 
-- `function libraries(): String[*]`  
-  The libraries it has bound so far.
+- `function bind(functions: int64): void throws LoadError`  
+  Finds in this library every function of the native interface `functions` (its name, as a value): lib.bind(Gpu). Throws LoadError.Missing when one is not there.
+
+`function load(functions: int64, library: String, isFile: bool, optional: bool): bool`  
+What a program does before main for each native interface that comes `from` a library: opens it and binds the interface. When it cannot, an optional interface is left unloaded (false); any other is a panic that says which library and what was tried.
 
 `function fileNames(library: String): String[*]`  
 The files a library is looked for in, in order. A file (with a folder, or .so, .dylib or .dll) is that file, and a relative one is next to the program, not where it was started from: "libs/libSDL2.so" is in the folder libs beside the program. A name is looked for as each system names its files.

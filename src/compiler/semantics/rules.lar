@@ -109,23 +109,11 @@ class InternalImport implements Rule {
 
 // ---- where C may be ------------------------------------------------------------------------------
 
-/** Whether the module takes UnsafeTask from std.os.process (by name, or through an alias). */
-function importsUnsafeTask(module: Module in default): bool {
-    if (module.program == null) { return false; }
-    for (im in module.program!.imports) {
-        if (im.path != "std.os.process") { continue; }
-        if (im.alias != "" || !im.hasNames) { return true; }
-        for (n in im.names) {
-            if (n == "UnsafeTask") { return true; }
-        }
-    }
-    return false;
-}
-
 /**
- * C is the standard library's, and an UnsafeTask's: a program, and a library written in Larimar, use what
- * std gives; a C library of their own is a native interface (in a module, or in the class of a task),
- * opened: only the methods of an UnsafeTask call it, in the task's own process (checkFunctionCall).
+ * C is the standard library's, and a program's through native interfaces: a program and a library written
+ * in Larimar reach a C library only through a native interface at the top of a module (its header, and
+ * `from` the library it is loaded from, or linked with the program). ccode, cinclude and native functions
+ * of their own are for std.
  */
 class NoCOutsideStd implements Rule {
     override function id(): String { return "no-c-outside-std"; }
@@ -140,9 +128,9 @@ class NoCOutsideStd implements Rule {
             }
         }
         for (d in declarationsOf(module)) {
-            if (d is NativeInterfaceDecl ni && ni.opened) {         // an UnsafeTask's: its C runs in a process of its own
-                if (ni.owner != "" && !importsUnsafeTask(module)) {
-                    ruleError(ni.line, self.id(), "Native interface '${ni.name}' is in a class that implements an UnsafeTask that is not std.os.process's: import it from std.os.process.");
+            if (d is NativeInterfaceDecl ni) {
+                if (ni.owner != "") {
+                    ruleError(ni.line, self.id(), "Native interface '${ni.name}' goes at the top of a module, not in a class: native interface ${ni.name} \"...\" from \"...\" { ... }");
                 }
                 continue;
             }
@@ -150,7 +138,7 @@ class NoCOutsideStd implements Rule {
             if (!(d is NativeInterfaceDecl) && parts[declName(d)] != null) { continue; }
             let what: String = cKind(d);
             if (what != "") {
-                ruleError(d.line, self.id(), "${what} is only for the standard library: C is written there, and a program uses what std gives (or an UnsafeTask, for a C library).");
+                ruleError(d.line, self.id(), "${what} is only for the standard library: a program reaches C through a native interface (native interface X \"x.h\" from \"x\" { ... }).");
             }
         }
     }

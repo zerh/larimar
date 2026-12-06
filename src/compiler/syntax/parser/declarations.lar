@@ -3,7 +3,7 @@
 
 import syntax.ast {
     BlockStmt, Call, CCodeDecl, CIncludeDecl, ClassDecl, ConstDecl, EnumDecl, EnumVariant, ExprStmt,
-    ExternFunctionDecl, FieldDecl, FunctionDecl, Ident, InterfaceDecl, Node, Param, ReturnStmt, Stmt, StructDecl,
+    ExternFunctionDecl, FieldDecl, FunctionDecl, Ident, InterfaceDecl, NativeInterfaceDecl, Node, Param, ReturnStmt, Stmt, StructDecl,
     TypeRefKind, typeNamed, TypeRef
 };
 import syntax.lexer { Token, TokenType };
@@ -30,6 +30,17 @@ public function topLevelDeclaration(parser: Parser in default): Node {
     }
     if (parser.optional(TokenType.Const)) { return constant(parser); }
     if (parser.at(TokenType.Let)) { return variable(parser); }
+    if (parser.atWord("optional") && parser.next().kind == TokenType.Native) {    // optional native interface X ... from ...
+        parser.advance();
+        parser.advance();
+        if (!parser.optional(TokenType.Interface)) {
+            parser.error(start.line, "'optional' goes before a native interface that comes from a library: optional native interface X \"x.h\" from \"x\" { ... }");
+            return BlockStmt { line: start.line } in default;
+        }
+        let ni: NativeInterfaceDecl = nativeInterface(parser, "", false, true);
+        if (ni.library == "") { parser.error(start.line, "An optional native interface says its library: optional native interface ${ni.name} \"...\" from \"name\" { ... }"); }
+        return ni;
+    }
     if (parser.at(TokenType.Function)) { return functionDeclaration(parser, false, true); }
     if (parser.optional(TokenType.Struct)) { return structDeclaration(parser); }
     if (parser.optional(TokenType.Class)) { return classDeclaration(parser, false); }
@@ -232,11 +243,7 @@ function classDeclaration(parser: Parser in default, isSynchronized: bool): Clas
             }
         } else if (parser.optional(TokenType.Native)) {
             if (parser.optional(TokenType.Interface)) {
-                let opened: bool = false;           // an UnsafeTask's: its functions are found in a library when it runs
-                for (i in declaration.interfaces) {
-                    if (i == "UnsafeTask" || i.endsWith(".UnsafeTask")) { opened = true; }
-                }
-                parser.nativeParts.push(nativeInterface(parser, declaration.name, opened));
+                parser.nativeParts.push(nativeInterface(parser, declaration.name, false, false));
             } else if (parser.optional(TokenType.Let)) {
                 let property: FunctionDecl = nativeProperty(parser, parser.previous().line);
                 if (!property.hasBody) { parser.error(property.line, "A native let of a class needs its value: native let ${property.name}: T = expression;"); }

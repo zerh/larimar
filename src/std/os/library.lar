@@ -1,17 +1,18 @@
-// std.os.library: the C libraries an UnsafeTask opens when it runs, for the native interfaces of its class.
+// std.os.library: the C libraries of a program's native interfaces, loaded in its own process.
 //
-//   class Thumbnail implements UnsafeTask {
-//       native interface Vips "<vips/vips.h>" {
-//           function vips_init(name: String): int32;
-//       }
-//       override function setup(loader: LibraryLoader): void throws LoadError {
-//           loader.bind(Vips, "vips");          // libvips.so, libvips.dylib or vips.dll
-//       }
-//       override function run(channel: Channel): void throws ProcessError { Vips.vips_init("thumbnail"); ... }
+//   native interface Sqlite "<sqlite3.h>" from "sqlite3" {          // loaded before main: libsqlite3.so...
+//       function sqlite3_libversion(): String;
 //   }
+//   optional native interface Gpu "gpu.h" from file "plugins/libgpu.so" { ... }   // the program starts without it
+//   if (Gpu.loaded) { ... }
+//
+//   // a plugin chosen while it runs: its functions, found in the file that is opened then
+//   let lib: Library = Library.open("plugins/libother.so");          // throws LoadError
+//   lib.bind(Gpu);
 //
 // The header is the interface's (its types, constants and the checking of each function); the library is
-// said once, at bind. Its C runs only in the task's process: when it fails, the task fails.
+// said once, at `from`. Its C runs in the program's process. A library opened stays open while the
+// program runs.
 
 import std.platform { Platform };
 import std.os;
@@ -35,38 +36,54 @@ public function message(e: LoadError): String {
     };
 }
 
-/**
- * Opens the libraries of a task's native interfaces, once in each process: what it opens stays open as
- * long as the process (a ProcessPool keeps it for the next tasks).
- */
-public class LibraryLoader {
-    let opened: String[*] = [];
+/** A C library opened while the program runs: its functions are bound to native interfaces with bind. */
+public class Library {
+    let name: String;
+    let handle: int64 = 0;
 
     /**
-     * Opens `library` and finds in it every function of the native interface `functions` (its name, as
-     * a value). The library is a name without "lib" and its extension ("SDL2": libSDL2.so, libSDL2.dylib,
-     * SDL2.dll), or a file. Throws LoadError when it is not found, or when a function is missing.
+     * Finds in this library every function of the native interface `functions` (its name, as a value):
+     * lib.bind(Gpu). Throws LoadError.Missing when one is not there.
      */
-    function bind(functions: int64, library: String): void throws LoadError {
-        let handle: int64 = 0;
-        let names: String[*] = fileNames(library);
-        for (n in names) {
-            handle = openFile(n);
-            if (handle != 0) { break; }
-        }
-        if (handle == 0) { throw LoadError.NotFound(library.clone(), names.join(", ").clone()); }
+    function bind(functions: int64): void throws LoadError {
         let missing: byte[*] = [];
         for (i in 0..256) { missing.push(0); }
-        if (!bindFunctions(functions, handle, missing)) {
+        if (!bindFunctions(functions, self.handle, missing)) {
             let size: int32 = 0;
             while (size < missing.length && missing[size] != 0) { size += 1; }
-            throw LoadError.Missing(library.clone(), stringOfRange(missing, 0, size).clone());
+            throw LoadError.Missing(self.name.clone(), stringOfRange(missing, 0, size).clone());
         }
-        self.opened.push(library.clone());
     }
+}
 
-    /** The libraries it has bound so far. */
-    function libraries(): String[*] { return self.opened; }
+/**
+ * Opens a library: a name without "lib" and its extension ("SDL2": libSDL2.so, libSDL2.dylib, SDL2.dll),
+ * or a file (next to the program when relative). Throws LoadError.NotFound when it is not there.
+ */
+function Library.open(library: String): Library throws LoadError {
+    let names: String[*] = fileNames(library);
+    for (n in names) {
+        let handle: int64 = openFile(n);
+        if (handle != 0) { return Library { name: library.clone(), handle }; }
+    }
+    throw LoadError.NotFound(library.clone(), names.join(", ").clone());
+}
+
+/**
+ * What a program does before main for each native interface that comes `from` a library: opens it and
+ * binds the interface. When it cannot, an optional interface is left unloaded (false); any other is a
+ * panic that says which library and what was tried.
+ */
+public function load(functions: int64, library: String, isFile: bool, optional: bool): bool {
+    let name: String = isFile && !library.contains("/") && !library.contains("\\") && !library.contains(".") ? "./${library}" : library;
+    try {
+        let lib: Library = Library.open(name);
+        lib.bind(functions);
+    } catch (LoadError e) {
+        if (optional) { return false; }
+        panic("${message(e)}: the program needs it (native interface ... from \"${library}\")");
+    }
+    return true;
 }
 
 /**

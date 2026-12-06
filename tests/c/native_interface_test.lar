@@ -1,5 +1,5 @@
 // The compiler's tests of native interface: what a C header gives, under one name (std, and --unsafe-c).
-import tests.support.compiler { failsWith, failsInAProgram, runs, generatedC };
+import tests.support.compiler { caseFile, failsWith, failsInAProgram, runs, generatedC };
 import std.test { check };
 
 // Name.f calls the C function f; a type keeps its name (FILE: a FILE* of C, released by its fclose); an
@@ -49,18 +49,21 @@ test function namesAreChecked(): void {
         """, "A native interface says its header");
 }
 
-// A native interface of a program is called only from the methods of an UnsafeTask (and the lambdas
-// written in them): its C runs in the task's own process.
-test function onlyInAnUnsafeTask(): void {
-    failsInAProgram(raw"""
+// v2: a native interface of a program runs in its own process: linked with it (no `from`), or loaded
+// from a library before main (`from`); an optional one the program starts without (Name.loaded).
+test function aProgramCallsCInItsProcess(): void {
+    runs(caseFile("c_in_process.lar", raw"""
         native interface M "<math.h>" { function cbrt(x: float64): float64; }
-        function main(): int32 { return M.cbrt(8.0) as int32; }
-        """, "'M.cbrt' is C of a library, which runs in the process of an UnsafeTask");
+        optional native interface Missing "<math.h>" from "no_such_library_here" { function cbrt(x: float64): float64; }
+        function main(): int32 {
+            println("${M.cbrt(8.0)} ${Missing.loaded}");
+            return 0;
+        }
+        """), ["2.0 false"]);
     failsInAProgram(raw"""
-        native interface M "<math.h>" { function cbrt(x: float64): float64; }
-        class Plain { function side(): float64 { return M.cbrt(8.0); } }
+        class Plain { native interface M "<math.h>" { function cbrt(x: float64): float64; } }
         function main(): int32 { return 0; }
-        """, "call it from a method of a class that implements UnsafeTask");
+        """, "goes at the top of a module, not in a class");
 }
 
 // What the compiler writes has no body, and only std.lang has it: elsewhere a function needs its body.
