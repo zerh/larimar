@@ -29,7 +29,7 @@ public class Type {
     let plain: Type? = null;          // Func thread safe: the same type without it (the same C type)
 }
 
-let typeIndex: Any = {} in default;
+let typeIndex: Table = {} in default;
 
 /** What a program declares, gathered by the analysis: its types, functions, globals and lambdas, and what its C needs (includes, ccode, files). */
 public class Declarations {
@@ -45,18 +45,18 @@ public class Declarations {
     let files: String[*] = [];
     let structs: StructInfo[*] = [];
     let nativeMethods: MethodInfo[*] = [];
-    let structIndex: Any = {};
+    let structIndex: Table = {};
     let classes: ClassInfo[*] = [];
-    let classIndex: Any = {};
+    let classIndex: Table = {};
     let interfaces: InterfaceInfo[*] = [];
-    let interfaceIndex: Any = {};
+    let interfaceIndex: Table = {};
     let enums: EnumInfo[*] = [];
-    let enumIndex: Any = {};
+    let enumIndex: Table = {};
     let externTypes: String[*] = [];
-    let externTypeIndex: Any = {};
+    let externTypeIndex: Table = {};
     let externInfos: ExternTypeInfo[*] = [];     // in the order of externTypes
     let functions: FunctionInfo[*] = [];
-    let functionIndex: Any = {};
+    let functionIndex: Table = {};
     let globals: VarDecl[*] = [];
     let lambdaList: LambdaInfo[*] = [];
     let funcTypes: Type[*] = [];     // closure types, by id
@@ -97,14 +97,16 @@ public let T_FLOAT64: Type = primitive("float64");
 public let T_BOOL: Type = primitive("bool");
 public let T_STRING: Type = primitive("String");
 public let T_VOID: Type = primitive("void");
-public let T_ANY: Type = primitive("Any");
+/** The table of the language: written Table (std.lang still calls its type Table). */
+public let T_ANY: Type = intern(Type { kind: TypeKind.Prim, name: "Any", text: "Table" } in default);
 public let T_ERROR: Type = intern(Type { kind: TypeKind.Err, text: "<error>" } in default);
 public let T_NULL: Type = intern(Type { kind: TypeKind.Null, text: "null" } in default);
 
 /** A built-in type by name (uint8 is byte), or null. */
 public function primByName(name: String): Type? {
     if (name == "uint8") { return T_BYTE; }
-    if (name == "Any" || name == "String" || name == "void" || name == "bool" || name == "int8" || name == "int16"
+    if (name == "Table" || name == "Any") { return T_ANY; }
+    if (name == "String" || name == "void" || name == "bool" || name == "int8" || name == "int16"
         || name == "int32" || name == "int64" || name == "byte" || name == "uint16" || name == "uint32" || name == "uint64"
         || name == "float32" || name == "float64") {
         let i: int32 = ((typeIndex[name] is int32 v_ ? v_ : -1));
@@ -360,7 +362,7 @@ public class Scope {
     let parent: Scope? = null;
     let frame: Frame;
     let depth: int32 = 0;
-    let names: Any;
+    let names: Table;
     let narrowSyms: Symbol[*] = [];
     let narrowTypes: Type[*] = [];
     let loop: bool = false;
@@ -464,7 +466,7 @@ public function isMemory(symbol: Symbol): bool { return symbol.memKind != Memory
 const C_RESERVED: String = " header _super LINE auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while bool true false NULL main env env_ self_ err err_out errno stdin stdout stderr FILE fpos_t size_t ptrdiff_t wchar_t div_t ldiv_t lldiv_t time_t clock_t tm jmp_buf va_list sig_atomic_t intptr_t uintptr_t intmax_t uintmax_t ssize_t pid_t off_t int8_t int16_t int32_t int64_t uint8_t uint16_t uint32_t uint64_t printf fprintf sprintf snprintf vprintf vfprintf vsprintf vsnprintf scanf fscanf sscanf puts fputs gets fgets putchar putc fputc getchar getc fgetc ungetc fopen freopen fclose fflush fread fwrite fseek ftell rewind fgetpos fsetpos feof ferror clearerr perror remove rename tmpfile tmpnam setbuf setvbuf malloc calloc realloc free abort exit atexit _Exit quick_exit getenv system abs labs llabs div ldiv lldiv atoi atol atoll atof strtol strtoll strtoul strtoull strtod strtof strtold rand srand qsort bsearch mblen mbtowc wctomb memcpy memmove memset memcmp memchr strcpy strncpy strcat strncat strcmp strncmp strcoll strxfrm strchr strrchr strstr strspn strcspn strpbrk strtok strlen strerror strdup strndup index rindex bzero bcopy isalnum isalpha isblank iscntrl isdigit isgraph islower isprint ispunct isspace isupper isxdigit tolower toupper acos asin atan atan2 cos sin tan acosh asinh atanh cosh sinh tanh exp exp2 expm1 frexp ldexp log log10 log1p log2 logb modf pow sqrt cbrt hypot ceil floor round lround llround trunc fmod remainder fabs fmin fmax fma nan isnan isinf isfinite signbit copysign nearbyint rint lrint erf erfc tgamma lgamma time clock difftime mktime asctime ctime gmtime localtime strftime setjmp longjmp signal raise assert read write open close fork pipe dup dup2 alarm sleep usleep poll select getpid getppid kill wait waitpid execv execvp unlink access chdir getcwd isatty _exit unix linux ";
 
 /** The words of C_RESERVED, as a table: asked for every name the generator writes. */
-let reserved: Any = {} in default;
+let reserved: Table = {} in default;
 let reservedReady: bool = false;
 
 public function isCReserved(name: String): bool {
@@ -819,7 +821,7 @@ public class SwitchInfo {
 
 public class ForInfo {
     let range: bool = false;
-    let any: int32 = 0;                  // 1: positions of an Any; 2: its named entries
+    let any: int32 = 0;                  // 1: positions of a Table; 2: its named entries
     let elemType: Type? = null;
     let index: Symbol? = null;
     let value: Symbol? = null;
@@ -972,7 +974,7 @@ public function syncField(classInfo: ClassInfo in default): String {
 /** Root first; safe on broken hierarchies. */
 public function chain(name: String in default): ClassInfo[*] {
     let rev: ClassInfo[*] = [] in default;
-    let seen: Any = {} in default;
+    let seen: Table = {} in default;
     let c: ClassInfo? = classOf(name);
     while (c != null) {
         let classInfo: ClassInfo = c;

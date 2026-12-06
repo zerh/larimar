@@ -198,7 +198,7 @@ class Session {
     let adapter: Process;
     let sequence: int32 = 0;
 
-    function send(command: String, arguments: Any): int32 throws ProcessError {
+    function send(command: String, arguments: Table): int32 throws ProcessError {
         self.sequence += 1;
         let body: String = Json.stringify({ seq: self.sequence, type: "request", command: command, arguments: arguments });
         self.adapter.write("Content-Length: ${body.length}\r\n\r\n${body}");
@@ -206,7 +206,7 @@ class Session {
     }
 
     /** The next message, or null when none came in 30 s (or larimar dap ended). */
-    function receive(): Any? {
+    function receive(): Table? {
         let length: int32 = -1;
         while (true) {
             let line: String? = self.adapter.readLine(30000);
@@ -221,9 +221,9 @@ class Session {
     }
 
     /** The next message that `wanted` accepts; null (no hang) when none comes in time. */
-    function waitFor(wanted: (Any) -> bool): Any {
+    function waitFor(wanted: (Table) -> bool): Table {
         while (true) {
-            let message: Any? = self.receive();
+            let message: Table? = self.receive();
             if (message == null) { return null; }
             if (wanted(message!)) { return message!; }
         }
@@ -231,26 +231,26 @@ class Session {
     }
 
     /** Sends a request and gives its response. */
-    function request(command: String, arguments: Any): Any throws ProcessError {
+    function request(command: String, arguments: Table): Table throws ProcessError {
         let sent: int32 = self.send(command, arguments);
-        return self.waitFor((m: Any) -> { return ((m.type is String v_ ? v_ : "")) == "response" && ((m.request_seq is int32 v_ ? v_ : -1)) == sent; });
+        return self.waitFor((m: Table) -> { return ((m.type is String v_ ? v_ : "")) == "response" && ((m.request_seq is int32 v_ ? v_ : -1)) == sent; });
     }
 
     /** Waits for the program to stop: the stopped event, or null if it ended (or nothing came). */
-    function stopped(): Any {
-        let event: Any = self.waitFor((m: Any) -> {
+    function stopped(): Table {
+        let event: Table = self.waitFor((m: Table) -> {
             let name: String = (m.event is String v_ ? v_ : "");
             return name == "stopped" || name == "terminated" || name == "exited";
         });
         return ((event.event is String v_ ? v_ : "")) == "stopped" ? event : null;
     }
 
-    function frames(thread: int64): Any throws ProcessError {
+    function frames(thread: int64): Table throws ProcessError {
         return self.request("stackTrace", { threadId: thread }).body.stackFrames.clone();
     }
 
-    function locals(frame: int64): Any throws ProcessError {
-        let scopes: Any = self.request("scopes", { frameId: frame });
+    function locals(frame: int64): Table throws ProcessError {
+        let scopes: Table = self.request("scopes", { frameId: frame });
         let reference: int64 = (scopes.body.scopes[0].variablesReference is int64 v_ ? v_ : 0);
         return self.request("variables", { variablesReference: reference }).body.variables.clone();
     }
@@ -268,7 +268,7 @@ class Session {
 }
 
 /** The value of a variable in a list of variables, or "". */
-function valueOf(variables: Any, name: String): String {
+function valueOf(variables: Table, name: String): String {
     for (i, v in variables) {
         if (((v.name is String v_ ? v_ : "")) == name) { return ((v.value is String v_ ? v_ : "")).clone(); }
     }
@@ -291,31 +291,31 @@ test function dapStopsAndShowsLarimarValues(): void throws ProcessError {
     if (program == "") { return; }
     let line: int32 = breakLine();
     let d: Session = startSession(backend!);
-    let capabilities: Any = d.request("initialize", { adapterID: "larimar", linesStartAt1: true, columnsStartAt1: true }).body.clone();
+    let capabilities: Table = d.request("initialize", { adapterID: "larimar", linesStartAt1: true, columnsStartAt1: true }).body.clone();
     let hasPanicFilter: bool = false;
     for (i, f in capabilities.exceptionBreakpointFilters) {
         if (((f.filter is String v_ ? v_ : "")) == "panic") { hasPanicFilter = true; }
     }
     check(hasPanicFilter, "the panic exception filter is offered");
     d.send("launch", { program: program, debugMap: Paths.join(outDir(), "values.debug.json") });
-    d.waitFor((m: Any) -> { return ((m.event is String v_ ? v_ : "")) == "initialized"; });
-    let breakpoints: Any = d.request("setBreakpoints", { source: { path: source() }, breakpoints: { { line: line } } }).body.breakpoints.clone();
+    d.waitFor((m: Table) -> { return ((m.event is String v_ ? v_ : "")) == "initialized"; });
+    let breakpoints: Table = d.request("setBreakpoints", { source: { path: source() }, breakpoints: { { line: line } } }).body.breakpoints.clone();
     check((breakpoints[0].verified is bool v_ ? v_ : false), "a breakpoint in the .lar is verified");
-    let functionBreakpoints: Any = d.request("setFunctionBreakpoints", { breakpoints: { { name: "describe" } } }).body.breakpoints.clone();
+    let functionBreakpoints: Table = d.request("setFunctionBreakpoints", { breakpoints: { { name: "describe" } } }).body.breakpoints.clone();
     check((functionBreakpoints[0].verified is bool v_ ? v_ : false), "a function breakpoint by its Larimar name is verified");
     d.request("configurationDone", {});
 
-    let stop: Any = d.stopped();
+    let stop: Table = d.stopped();
     if (stop == null) {
         fail("the program ended without stopping at the breakpoint");
         d.close();
         return;
     }
     let thread: int64 = (stop.body.threadId is int64 v_ ? v_ : 0);
-    let frames: Any = d.frames(thread);
+    let frames: Table = d.frames(thread);
     check(((frames[0].name is String v_ ? v_ : "")) == "main" && ((frames[0].line is int32 v_ ? v_ : -1)) == line, "the stack has Larimar names: ${frames[0]}");
     let frame: int64 = (frames[0].id is int64 v_ ? v_ : 0);
-    let variables: Any = d.locals(frame);
+    let variables: Table = d.locals(frame);
     for (e in expected()) {
         let shown: String = valueOf(variables, e.name);
         check(shown.contains(e.text), "dap shows ${e.name} as ${e.text}: got '${shown}'");
@@ -328,7 +328,7 @@ test function dapStopsAndShowsLarimarValues(): void throws ProcessError {
     for (i, v in variables) {
         if (((v.name is String v_ ? v_ : "")) == "a") { dogReference = (v.variablesReference is int64 v_ ? v_ : 0); }
     }
-    let fields: Any = d.request("variables", { variablesReference: dogReference }).body.variables.clone();
+    let fields: Table = d.request("variables", { variablesReference: dogReference }).body.variables.clone();
     check(fieldNames(fields) == "name age breed", "the fields of the real class: ${fieldNames(fields)}");
     checkEvaluate(d, frame, "a.name", "\"Rex\"");
     checkEvaluate(d, frame, "list[1]", "\"b\"");
@@ -347,14 +347,14 @@ test function dapStopsAndShowsLarimarValues(): void throws ProcessError {
     checkInt(0, d.close());
 }
 
-function fieldNames(fields: Any): String {
+function fieldNames(fields: Table): String {
     let names: String[*] = [];
     for (i, f in fields) { names.push(((f.name is String v_ ? v_ : "?")).clone()); }
     return names.join(" ");
 }
 
 function checkEvaluate(d: Session, frame: int64, expression: String, wanted: String): void throws ProcessError {
-    let answer: Any = d.request("evaluate", { expression: expression, frameId: frame, context: "watch" });
+    let answer: Table = d.request("evaluate", { expression: expression, frameId: frame, context: "watch" });
     check(((answer.body.result is String v_ ? v_ : "")) == wanted, "evaluate ${expression} gives ${wanted}: ${answer}");
 }
 
@@ -369,10 +369,10 @@ test function dapShowsAPanicAsAnException(): void throws ProcessError {
     let d: Session = startSession(backend!);
     d.request("initialize", { adapterID: "larimar", linesStartAt1: true });
     d.send("launch", { program: program });
-    d.waitFor((m: Any) -> { return ((m.event is String v_ ? v_ : "")) == "initialized"; });
+    d.waitFor((m: Table) -> { return ((m.event is String v_ ? v_ : "")) == "initialized"; });
     d.request("setExceptionBreakpoints", { filters: { "panic" } });
     d.request("configurationDone", {});
-    let stop: Any = d.stopped();
+    let stop: Table = d.stopped();
     if (stop == null) {
         fail("the program ended without stopping at the panic");
         d.close();
@@ -380,16 +380,16 @@ test function dapShowsAPanicAsAnException(): void throws ProcessError {
     }
     checkText("exception", (stop.body.reason is String v_ ? v_ : ""));
     let thread: int64 = (stop.body.threadId is int64 v_ ? v_ : 0);
-    let info: Any = d.request("exceptionInfo", { threadId: thread }).body.clone();
+    let info: Table = d.request("exceptionInfo", { threadId: thread }).body.clone();
     check(((info.description is String v_ ? v_ : "")).contains("index 3 out of range"), "the panic's message: ${info}");
-    let frames: Any = d.frames(thread);
+    let frames: Table = d.frames(thread);
     let pick: int64 = -1;
     for (i, f in frames) {
         if (pick < 0 && ((f.name is String v_ ? v_ : "")) == "pick") { pick = (f.id is int64 v_ ? v_ : -1); }
     }
     check(pick >= 0 && ((frames[0].presentationHint is String v_ ? v_ : "")) == "subtle", "the Larimar frame is under the runtime's: ${frames}");
     if (pick >= 0) {
-        let variables: Any = d.locals(pick);
+        let variables: Table = d.locals(pick);
         check(valueOf(variables, "i") == "3" && valueOf(variables, "xs").startsWith("[3]"), "the values where it panicked: ${variables}");
     }
     d.close();

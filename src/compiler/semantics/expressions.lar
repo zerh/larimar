@@ -6,6 +6,7 @@ import syntax.ast {
     Member, NullLit, ObjectLit, PL_DEFAULT, PL_HEAP, PL_STACK, Placed, SelfExpr, StringLit, SuperMember, SwitchExpr,
     Ternary, TypeRefKind, TypeRef, Unary, Unwrap
 };
+import semantics.linker { inLanguageFile };
 import semantics.types {
     ArrayKind, arrayTypeOf, classOf, Conversion, cTypeOf, declared, EnumInfo, enumOf, externInfoOf,
     FieldInfo, findField, findMethod, Frame, FrameKind, FunctionInfo, functionTypeOf, hasThreadSafe,
@@ -100,6 +101,10 @@ public function resolveType(typeRef: TypeRef in default): Type {
 
 function resolveNamed(typeRef: TypeRef in default): Type {
     let n: String = typeRef.name;
+    if (n == "Any" && !inLanguageFile(typeRef.line)) {
+        error(typeRef.line, "Any is called Table in Larimar 2: write Table.");
+        return T_ERROR;
+    }
     let p: Type? = primByName(n);
     if (p != null) { return p; }
     if (structOf(n) != null) { return named(n, NamedKind.Struct); }
@@ -207,7 +212,7 @@ function checkUnwrap(unwrap: Unwrap in default, expected: Type? in default, plac
 public function checkIntValue(v: ConstVal, line: int32, expected: Type? in default): Type {
     let t: Type? = expected;
     if (t != null && isOpt(t)) { t = t.elem; }
-    if (t != null && t == T_ANY) { t = T_INT64; }         // an integer stored in an Any is an int64
+    if (t != null && t == T_ANY) { t = T_INT64; }         // an integer stored in a Table is an int64
     if (t != null && isFloat(t)) { return t; }
     let p: Type = t != null && isInteger(t) ? t : T_INT32;
     if (intFits(v.i, v.big, v.huge, p)) { return p; }
@@ -416,7 +421,7 @@ function checkMember(m: Member in default, place: Place in default): Type {
     return wrong(m.line, "'${ot.text}' has no field '${m.name}'.");
 }
 
-/** A value read without parentheses: the length of a String, an array, a list or an Any, or a native let. */
+/** A value read without parentheses: the length of a String, an array, a list or a Table, or a native let. */
 public function isProperty(type: Type in default, name: String): bool {
     if (type == T_STRING || type == T_ANY || type.kind == TypeKind.Array) { return name == "length"; }
     let mi: MethodInfo? = type.kind == TypeKind.Named ? methodOf(type, name) : null;
@@ -465,7 +470,7 @@ function checkIndex(indexExpr: Index in default): Type {
         return T_BYTE;
     }
     if (objectType == T_ANY) {
-        if (!isError(it) && !isInteger(it) && it != T_STRING) { error(line, "An Any is indexed by position (an integer) or by name (a String), got ${it.text}."); }
+        if (!isError(it) && !isInteger(it) && it != T_STRING) { error(line, "A Table is indexed by position (an integer) or by name (a String), got ${it.text}."); }
         setRegion(indexExpr, regionOf(indexExpr.object));
         return T_ANY;
     }

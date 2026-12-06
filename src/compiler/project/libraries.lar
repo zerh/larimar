@@ -23,14 +23,14 @@ public class LarimarLibrary {
 }
 
 /** The libraries of a project's [dependencies], and theirs. Problems go to `problems`. */
-public function larimarLibraries(dir: String, config: Any, problems: String[*]): LarimarLibrary[*] {
+public function larimarLibraries(dir: String, config: Table, problems: String[*]): LarimarLibrary[*] {
     let out: LarimarLibrary[*] = [];
     collect(dir, config, "", out, problems);
     return out;
 }
 
 /** The [dependencies] of one larimar.toml (of the program, or of a library: `of` is its name). */
-function collect(dir: String, config: Any, of: String, out: LarimarLibrary[*], problems: String[*]): void {
+function collect(dir: String, config: Table, of: String, out: LarimarLibrary[*], problems: String[*]): void {
     let from: String = of == "" ? "" : " (in the [dependencies] of '${of}')";
     for (name, where in config.dependencies.fields) {
         let path: String? = (where is String v_ ? v_ : null);
@@ -46,7 +46,7 @@ function collect(dir: String, config: Any, of: String, out: LarimarLibrary[*], p
             }
             continue;
         }
-        let found: Any = libraryConfig(name, folder, from, problems);
+        let found: Table = libraryConfig(name, folder, from, problems);
         if (found == null) { continue; }
         let main: String = Paths.join(folder, ((found.project.main is String v_ ? v_ : "src/${name}.lar")));
         if (Paths.fileName(main) != "${name}.lar" || !Files.isFile(main)) {
@@ -62,9 +62,9 @@ function collect(dir: String, config: Any, of: String, out: LarimarLibrary[*], p
  * The larimar.toml of a library's folder (an empty one when it has none: the folder says it), checked to
  * be that library's (null: a problem was given). A library is a project whose main file has no main.
  */
-function libraryConfig(name: String, folder: String, from: String, problems: String[*]): Any {
+function libraryConfig(name: String, folder: String, from: String, problems: String[*]): Table {
     let toml: String = Paths.join(folder, "larimar.toml");
-    let config: Any = {};
+    let config: Table = {};
     if (Files.isFile(toml)) {
         try {
             config = Toml.parse(Files.readString(toml));

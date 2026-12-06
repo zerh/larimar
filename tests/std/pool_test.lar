@@ -146,7 +146,7 @@ test function aProcessRunsOneThing(): void {
 test function manyTasksAtOnce(): void throws ProcessError {
     let pool: ProcessPool = { processes: 3 };
     let values: String[*] = [];
-    let pids: Any = {};
+    let pids: Table = {};
     for (i in 0..12) {
         pool.submit(Square { n: i as int64 }).on(Answer, (a) -> {
             values.push("${a.value}");

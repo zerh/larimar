@@ -85,7 +85,7 @@ function capabilities(): String {
 }
 
 /** The normalized path of a message's text document. */
-function docPath(msg: Any): String {
+function docPath(msg: Table): String {
     let uri: String = (msg.params.textDocument.uri is String v_ ? v_ : "");
     return Paths.normalize(Paths.absolute(pathOfUri(uri)));
 }
@@ -141,7 +141,7 @@ let shutdown: bool = false;
 
 /** A message of the editor: -1 to go on, or the exit code of the server. */
 function handle(body: String, kept: byte[*], docs: Documents in kept): int32 {
-    let msg: Any = {};
+    let msg: Table = {};
     try {
         msg = Json.parse(body);
     } catch (JsonError e) {
@@ -161,7 +161,7 @@ function handle(body: String, kept: byte[*], docs: Documents in kept): int32 {
         case "exit" -> { return shutdown ? 0 : 1; }
         case "textDocument/didOpen" -> { keep(kept, docs, docPath(msg), (msg.params.textDocument.text is String v_ ? v_ : "")); }
         case "textDocument/didChange" -> {
-            let changes: Any = msg.params.contentChanges;
+            let changes: Table = msg.params.contentChanges;
             if (changes.length > 0) { keep(kept, docs, docPath(msg), (changes[changes.length - 1].text is String v_ ? v_ : "")); }
         }
         case "textDocument/didSave" -> { docs.pending = docPath(msg).clone() in kept; }
@@ -207,7 +207,7 @@ function publish(path: String, docs: Documents): void {
     }
 }
 
-function parsed(body: String): Any {
+function parsed(body: String): Table {
     try {
         return Json.parse(body);
     } catch (JsonError e) {
@@ -215,14 +215,14 @@ function parsed(body: String): Any {
     }
 }
 
-function pathOf(msg: Any): String {
+function pathOf(msg: Table): String {
     let p: String? = (msg.path is String v_ ? v_ : null);
     if (p != null) { return p!; }
     return docPath(msg);
 }
 
 /** The answer after analyzing `main`, or null when that program does not reach the file. */
-function answer(msg: Any, path: String, main: String): String? {
+function answer(msg: Table, path: String, main: String): String? {
     let method: String = (msg.method is String v_ ? v_ : "");
     let line: int32 = (msg.params.position.line is int32 v_ ? v_ : 0);
     let character: int32 = (msg.params.position.character is int32 v_ ? v_ : 0);
@@ -322,10 +322,10 @@ function runWorker(req: String, resp: String): int32 {
 /** larimarc lsp-worker: answers one question written to a file by the server. */
 public function worker(reqPath: String, respPath: String): int32 {
     let text: String = readFile(reqPath) ?? "";
-    let req: Any = parsed(text);
-    let docs: Any = req.documents;
+    let req: Table = parsed(text);
+    let docs: Table = req.documents;
     for (p, t in docs.fields) { setOpenDocument(p, (t is String v_ ? v_ : "")); }
-    let msg: Any = req.message;
+    let msg: Table = req.message;
     let path: String = pathOf(msg);
     let alone: bool = (req.alone is bool v_ ? v_ : false);
     let main: String = alone ? path : projectMain(path);

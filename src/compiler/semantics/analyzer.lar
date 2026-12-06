@@ -97,9 +97,9 @@ public class FrameState {
     let handled: HandledSet[*] = [];
     let yields: SwitchInfo[*] = [];
     let exprSwitchDepth: int32 = 0;
-    let reassigned: Any;
+    let reassigned: Table;
     /** Locals whose value is returned: they are created where the caller says (PlaceK.Result). */
-    let returned: Any;
+    let returned: Table;
 }
 
 
@@ -210,7 +210,7 @@ public function analyze(program: Program in default): void {
         }
         sorted[i] = d;
     }
-    let seen: Any = {} in default;
+    let seen: Table = {} in default;
     for (d in sorted) {
         if (!seen.contains(d.msg)) {
             seen[d.msg] = true;

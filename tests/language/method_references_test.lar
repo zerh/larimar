@@ -29,7 +29,7 @@ test function methodReferenceWithoutType(): void {
     failsWith(raw"""
         import std.encoding.hex as Hex;
         function main(): int32 {
-            let f: Any = Hex::encode;
+            let f: Table = Hex::encode;
             return 0;
         }
         """, "std.encoding.hex::encode is a reference to a function: use it where a function type is expected");

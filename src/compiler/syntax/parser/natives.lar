@@ -453,7 +453,7 @@ function nativeMembers(parser: Parser in default, declaration: ExternTypeDecl in
  * (after `native function` or `native let`, in a native type)
  *   NAME parameters [ : Type ] [ in lives ] [ throws Type ] = ( C | expression ) ;      (let: NAME : Type = ...)
  * With `= C` (a name, or "C text"), the method calls that C function with self first: before it only the
- * memory of the call, when the first parameter is one (m: byte[*]). Any other expression is Larimar.
+ * memory of the call, when the first parameter is one (m: byte[*]). Table other expression is Larimar.
  */
 function nativeMember(p: Parser in default, owner: String in default, line: int32, property: bool, isStatic: bool): FunctionDecl {
     let name: Token = p.expect(TokenType.Ident, "Expected a name");
@@ -520,7 +520,7 @@ function nativeMember(p: Parser in default, owner: String in default, line: int3
 
 /**
  * (after `type`) NAME { ( static ... | let NAME : Type [ = expression ] ; | operator ... ; | function ... ( ; | block ) )* }
- * A type of the language (String, Any), in std.lang: what has no body the compiler writes.
+ * A type of the language (String, Table), in std.lang: what has no body the compiler writes.
  */
 public function languageType(parser: Parser in default, line: int32): NativeTypeDecl {
     let name: Token = parser.expect(TokenType.Ident, "Expected the type's name after 'type'");
@@ -531,7 +531,7 @@ public function languageType(parser: Parser in default, line: int32): NativeType
 
 /**
  * (after `native type NAME`) { ( static ... | native function ... | native let ... | native operator ... | function ... )* }
- * The methods of a type the compiler knows (String, Any): only in the standard library.
+ * The methods of a type the compiler knows (String, Table): only in the standard library.
  */
 function nativeType(parser: Parser in default, line: int32, name: Token in default): NativeTypeDecl {
     let declaration: NativeTypeDecl = NativeTypeDecl { line, name: name.text } in default;

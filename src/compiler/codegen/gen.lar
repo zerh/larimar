@@ -84,7 +84,7 @@ public class Generation {
     let generatorErrors: String[*] = [];
     // helpers discovered while generating bodies
     let samInterfaces: String[*] = [];
-    let samSeen: Any = {};
+    let samSeen: Table = {};
     let literalTypes: StringBuilder = {};
     let literalPrototypes: StringBuilder = {};
     let literalTables: StringBuilder = {};
@@ -92,11 +92,11 @@ public class Generation {
     let lambdaDefs: String[*] = [];     // by lambda id ("" until generated)
     let lambdaDone: bool[*] = [];
     /** The trampolines of callbacks given to C (codegen.expressions.callbacks): one per pair, by name. */
-    let callbackSeen: Any = {};
+    let callbackSeen: Table = {};
     let callbackNames: String[*] = [];
     let callbackTexts: String[*] = [];
     let resizeHelpers: String[*] = [];
-    let resizeSeen: Any = {};
+    let resizeSeen: Table = {};
     let loopBlock: Block? = null;                  // innermost loop body (per function, saved/restored)
     /** #line before each statement, so a debugger (lldb, gdb) shows and stops on the .lar lines. */
     let debugLines: bool = false;
@@ -352,7 +352,7 @@ public function emitC(): CProgram {
 
     let out: StringBuilder = {} in default;     // the text being written; it goes into `program` before each function
     let program: CProgram = {} in default;      // the program; the runtime it needs goes before it
-    let incSeen: Any = {} in default;
+    let incSeen: Table = {} in default;
     let headers: StringBuilder = {} in default;     // of native interfaces: each kept only when what it gives is used
     for (ii, inc in declared.includes) {
         let platformName: String = declared.includeWhens[ii];
@@ -431,7 +431,7 @@ public function emitC(): CProgram {
     }
 
     section(out, "Prototypes");
-    let written: Any = {} in default;
+    let written: Table = {} in default;
     for (f in declared.functions) {                      // native function f(...): T { C }: its C function, here
         if (f.isExtern && f.ext!.cBody != "" && !written.contains(f.cName)) {
             written[f.cName] = true;

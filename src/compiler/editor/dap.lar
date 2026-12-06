@@ -12,7 +12,7 @@
 //   - the variables are those of the Larimar code, with their Larimar names (total, not total_12),
 //     without the compiler's temporaries, and each value is read and shown as Larimar shows it: String
 //     as text, lists with their elements, optionals, enums as Variant(fields), objects with their real
-//     class, Any with what it holds. The values are read with C expressions lldb evaluates
+//     class, Table with what it holds. The values are read with C expressions lldb evaluates
 //     ((long long)(x).len, memory read ...): nothing to install in lldb;
 //   - the debug console and hovers understand Larimar paths (a.name, list[2], data.inner);
 //   - function breakpoints take Larimar names, "step into" skips the runtime, and "Panics" stops where
@@ -45,11 +45,11 @@ const STEP_AVOID: String = "^(lar_|List_|Slice_|Arr_|Opt_|Any_|text_|byte_text|s
 // State
 // =====================================================================================
 
-let map: Any = {} in default;               // the debug map
-let functionsByDisplay: Any = {} in default; // "Dog.bark" -> "Dog_bark"
+let map: Table = {} in default;               // the debug map
+let functionsByDisplay: Table = {} in default; // "Dog.bark" -> "Dog_bark"
 let nextSeq: int32 = 1;
-let toBackend: Any = {} in default;          // our seq to the backend -> the editor's seq (forwarded requests)
-let toEditor: Any = {} in default;           // our seq to the editor -> the backend's seq (reverse requests)
+let toBackend: Table = {} in default;          // our seq to the backend -> the editor's seq (forwarded requests)
+let toEditor: Table = {} in default;           // our seq to the editor -> the backend's seq (reverse requests)
 let panicBreakpoint: bool = false;
 let panicId: int32 = 0;                       // lldb's id of the breakpoint on lar_panic
 let backendPath: String = "";
@@ -146,7 +146,7 @@ struct Handle {
 
 let handles: Handle[*] = [] in default;
 /** Each text a handle names, kept once: a debugging session of hours names the same few again and again. */
-let texts: Any = {} in default;
+let texts: Table = {} in default;
 
 function keep(text: String): void {
     if (texts[text] == null) {
@@ -220,13 +220,13 @@ function emit(body: String): void {
     toEditorRaw(withNumber(body, "seq", s));
 }
 
-function respond(req: Any, body: String): void {
+function respond(req: Table, body: String): void {
     let cmd: String = (req.command is String v_ ? v_ : "");
     let rs: int32 = (req.seq is int32 v_ ? v_ : 0);
     emit("{\"seq\":0,\"type\":\"response\",\"request_seq\":${rs},\"success\":true,\"command\":${Json.quote(cmd)},\"body\":${body}}");
 }
 
-function respondError(req: Any, message: String): void {
+function respondError(req: Table, message: String): void {
     let cmd: String = (req.command is String v_ ? v_ : "");
     let rs: int32 = (req.seq is int32 v_ ? v_ : 0);
     emit("{\"seq\":0,\"type\":\"response\",\"request_seq\":${rs},\"success\":false,\"command\":${Json.quote(cmd)},\"message\":${Json.quote(message)},\"body\":{\"error\":{\"id\":1,\"format\":${Json.quote(message)}}}}");
@@ -236,7 +236,7 @@ function output(text: String): void {
     emit("{\"seq\":0,\"type\":\"event\",\"event\":\"output\",\"body\":{\"category\":\"console\",\"output\":${Json.quote(text)}}}");
 }
 
-function parse(text: String): Any {
+function parse(text: String): Table {
     try {
         return Json.parse(text);
     } catch (JsonError e) {
@@ -266,7 +266,7 @@ function call(command: String, args: String): String {
             continue;
         }
         let body: String = got!;
-        let msg: Any = parse(body);
+        let msg: Table = parse(body);
         if ((msg.type is String v_ ? v_ : "") == "response" && (msg.request_seq is int64 v_ ? v_ : -1) == s as int64) {
             return body.clone();
         }
@@ -277,7 +277,7 @@ function call(command: String, args: String): String {
 
 /** A C expression's value in a frame, or null when lldb cannot evaluate it. */
 function eval(frame: int32, expr: String): String? {
-    let r: Any = parse(call("evaluate", "{\"expression\":${Json.quote(expr)},\"frameId\":${frame},\"context\":\"watch\"}"));
+    let r: Table = parse(call("evaluate", "{\"expression\":${Json.quote(expr)},\"frameId\":${frame},\"context\":\"watch\"}"));
     if (!((r.success is bool v_ ? v_ : false))) { return null; }
     return ((r.body.result is String v_ ? v_ : "")).clone();
 }
@@ -301,14 +301,14 @@ function evalAddress(frame: int32, expr: String): int64? {
 
 /** An lldb command in a frame; its output. */
 function command(frame: int32, text: String): String {
-    let r: Any = parse(call("evaluate", "{\"expression\":${Json.quote("`${text}")},\"frameId\":${frame},\"context\":\"repl\"}"));
+    let r: Table = parse(call("evaluate", "{\"expression\":${Json.quote("`${text}")},\"frameId\":${frame},\"context\":\"repl\"}"));
     return ((r.body.result is String v_ ? v_ : "")).clone();
 }
 
 /** A table of the debug map (or an empty one when it is missing). */
-function tableOf(v: Any): Any {
+function tableOf(v: Table): Table {
     switch (v) {
-        case Any t -> { return t; }
+        case Table t -> { return t; }
         default -> { return {}; }
     }
 }
@@ -364,16 +364,16 @@ class Shown {
     let type: String = "";
 }
 
-function typeEntry(name: String): Any { return tableOf(map.types[name]); }
+function typeEntry(name: String): Table { return tableOf(map.types[name]); }
 
-function typeText(t: Any): String {
+function typeText(t: Table): String {
     let k: String = (t.k is String v_ ? v_ : "raw");
     switch (k) {
         case "int" -> { return (t.name is String v_ ? v_ : "int"); }
         case "float" -> { return "float64"; }
         case "bool" -> { return "bool"; }
         case "String" -> { return "String"; }
-        case "any" -> { return "Any"; }
+        case "any" -> { return "Table"; }
         case "list", "slice", "array" -> { return (t.text is String v_ ? v_ : "[]"); }
         case "opt" -> { return "${typeText(t.elem)}?"; }
         case "struct", "class", "interface", "enum" -> {
@@ -404,7 +404,7 @@ function classOfObject(frame: int32, pointer: String): String {
 }
 
 /** How the editor shows the value of `expr` (a C expression) of type `t`. preview: a short text only. */
-function show(frame: int32, expr: String, t: Any, preview: bool): Shown? {
+function show(frame: int32, expr: String, t: Table, preview: bool): Shown? {
     let s: Shown = Shown {} in default;
     s.type = typeText(t).clone() in default;
     let k: String = (t.k is String v_ ? v_ : "raw");
@@ -482,7 +482,7 @@ function show(frame: int32, expr: String, t: Any, preview: bool): Shown? {
             }
         }
         case "struct" -> {
-            let entry: Any = typeEntry((t.name is String v_ ? v_ : ""));
+            let entry: Table = typeEntry((t.name is String v_ ? v_ : ""));
             s.value = fieldsPreview(frame, entry, "(${expr}).", preview, (entry.display is String v_ ? v_ : "")).clone() in default;
             if (!preview) { s.ref = newHandle(H_VALUE, frame, 0, expr, Json.stringify(t)); }
         }
@@ -495,7 +495,7 @@ function show(frame: int32, expr: String, t: Any, preview: bool): Shown? {
             }
             let real: String = classOfObject(frame, expr);
             if (real == "") { real = ((t.name is String v_ ? v_ : "")).clone() in default; }
-            let entry: Any = typeEntry(real);
+            let entry: Table = typeEntry(real);
             let display: String = (entry.display is String v_ ? v_ : real);
             s.value = fieldsPreview(frame, entry, "((${real}*)(${expr}))->", preview, display).clone() in default;
             if (!preview) {
@@ -509,16 +509,16 @@ function show(frame: int32, expr: String, t: Any, preview: bool): Shown? {
             return inner;
         }
         case "enum" -> {
-            let entry: Any = typeEntry((t.name is String v_ ? v_ : ""));
+            let entry: Table = typeEntry((t.name is String v_ ? v_ : ""));
             let tag: int64? = evalInt(frame, "(${expr}).tag");
             if (tag == null) { return null; }
-            let variant: Any = {};
-            let variants: Any = tableOf(entry.variants);
+            let variant: Table = {};
+            let variants: Table = tableOf(entry.variants);
             for (v in variants) {
                 if (((v.index is int64 v_ ? v_ : -1)) == tag!) { variant = v; }
             }
             let vname: String = (variant.name is String v_ ? v_ : "${tag!}");
-            let fields: Any = tableOf(variant["fields"]);
+            let fields: Table = tableOf(variant["fields"]);
             if (fields.length == 0) {
                 s.value = vname.clone() in default;
             } else {
@@ -536,7 +536,7 @@ function show(frame: int32, expr: String, t: Any, preview: bool): Shown? {
         }
         case "any" -> {
             let inner: Shown? = showAny(frame, expr, preview, s);
-            if (inner != null) { inner!.type = "Any"; }
+            if (inner != null) { inner!.type = "Table"; }
             return inner;
         }
         case "table" -> {
@@ -580,7 +580,7 @@ function showAny(frame: int32, expr: String, preview: bool, s: Shown): Shown? {
     }
     if (k == 15) {
         let name: String = readCString(frame, "((const LarValueType*)(${expr}).as.box.type)->name") ?? "";
-        let entry: Any = typeEntry(name);
+        let entry: Table = typeEntry(name);
         let tk: String = entry.containsKey("variants") ? "enum" : "struct";
         return show(frame, "(*(${name}*)(${expr}).as.box.ptr)", { k: tk, name }, preview);
     }
@@ -589,8 +589,8 @@ function showAny(frame: int32, expr: String, preview: bool, s: Shown): Shown? {
 }
 
 /** Point {x=1, y=2}: the first scalar fields, read with `access` + their C path. */
-function fieldsPreview(frame: int32, entry: Any, access: String, preview: bool, display: String): String {
-    let fields: Any = tableOf(entry["fields"]);
+function fieldsPreview(frame: int32, entry: Table, access: String, preview: bool, display: String): String {
+    let fields: Table = tableOf(entry["fields"]);
     if (preview) { return display.clone(); }
     let parts: String[*] = [];
     let count: int32 = 0;
@@ -625,7 +625,7 @@ function children(id: int32, start: int32, count: int32): String[*] {
     if (h == null) { return out; }
     let frame: int32 = h!.frame;
     let expr: String = h!.expr.clone();
-    let t: Any = parse(h!.type);
+    let t: Table = parse(h!.type);
     let k: String = (t.k is String v_ ? v_ : "");
     switch (k) {
         case "list", "slice", "array" -> {
@@ -640,16 +640,16 @@ function children(id: int32, start: int32, count: int32): String[*] {
             }
         }
         case "struct" -> {
-            let entry: Any = typeEntry((t.name is String v_ ? v_ : ""));
+            let entry: Table = typeEntry((t.name is String v_ ? v_ : ""));
             fieldVariables(frame, tableOf(entry["fields"]), "(${expr}).", out);
         }
         case "object" -> {
-            let entry: Any = typeEntry((t.name is String v_ ? v_ : ""));
+            let entry: Table = typeEntry((t.name is String v_ ? v_ : ""));
             fieldVariables(frame, tableOf(entry["fields"]), "${expr}->", out);
         }
         case "payload" -> {
-            let entry: Any = typeEntry((t["enum"] is String v_ ? v_ : ""));
-            let variants: Any = tableOf(entry.variants);
+            let entry: Table = typeEntry((t["enum"] is String v_ ? v_ : ""));
+            let variants: Table = tableOf(entry.variants);
             for (v in variants) {
                 if (((v.name is String v_ ? v_ : "")) == ((t.variant is String v_ ? v_ : ""))) { fieldVariables(frame, tableOf(v["fields"]), "(${expr}).", out); }
             }
@@ -657,7 +657,7 @@ function children(id: int32, start: int32, count: int32): String[*] {
         case "table" -> {
             let n: int64 = evalInt(frame, "(${expr})->length") ?? 0;
             let c: int64 = evalInt(frame, "(${expr})->count") ?? 0;
-            let any: Any = { k: "any" };
+            let any: Table = { k: "any" };
             for (i in 0..atMost(n, MAX_CHILDREN)) {
                 let e: Shown? = show(frame, "(${expr})->items[${i}]", any, false);
                 if (e != null) { out.push(variableJson("[${i}]", e!, "")); }
@@ -674,7 +674,7 @@ function children(id: int32, start: int32, count: int32): String[*] {
     return out;
 }
 
-function fieldVariables(frame: int32, fields: Any, access: String, out: String[*]): void {
+function fieldVariables(frame: int32, fields: Table, access: String, out: String[*]): void {
     for (f in fields) {
         let e: Shown? = show(frame, "${access}${(f.c is String v_ ? v_ : "")}", f.type, false);
         if (e != null) { out.push(variableJson((f.name is String v_ ? v_ : ""), e!, "")); }
@@ -686,26 +686,26 @@ function fieldVariables(frame: int32, fields: Any, access: String, out: String[*
 // =====================================================================================
 
 /** frame id -> (C function, line), from the last stackTrace. */
-let frameFunction: Any = {} in default;
-let frameLine: Any = {} in default;
+let frameFunction: Table = {} in default;
+let frameLine: Table = {} in default;
 
 function hasFunction(cName: String): bool { return tableOf(map.functions).containsKey(cName); }
-function functionEntry(cName: String): Any { return tableOf(tableOf(map.functions)[cName]).clone(); }
+function functionEntry(cName: String): Table { return tableOf(tableOf(map.functions)[cName]).clone(); }
 
 /** The Larimar variables of a frame. */
 function localVariables(frame: int32): String[*] {
     let out: String[*] = [];
     let writing: String = (frameFunction["${frame}"] is String v_ ? v_ : "");
     if (!hasFunction(writing)) { return out; }
-    let entry: Any = functionEntry(writing);
+    let entry: Table = functionEntry(writing);
     let line: int64 = (frameLine["${frame}"] is int64 v_ ? v_ : 0);
-    let vars: Any = tableOf(entry.vars);
-    let seen: Any = {};
+    let vars: Table = tableOf(entry.vars);
+    let seen: Table = {};
     // the latest declaration of a name wins (an inner variable with the same name hides the outer one)
     let i: int32 = vars.length - 1;
-    let picked: Any = {};
+    let picked: Table = {};
     while (i >= 0) {
-        let v: Any = vars[i];
+        let v: Table = vars[i];
         let name: String = (v.name is String v_ ? v_ : "");
         let declared: int64 = (v.line is int64 v_ ? v_ : 0);
         if (!picked.contains(name) && (declared == 0 || declared <= line)) {
@@ -730,7 +730,7 @@ function localVariables(frame: int32): String[*] {
 
 function globalVariables(frame: int32): String[*] {
     let out: String[*] = [];
-    let gs: Any = tableOf(map.globals);
+    let gs: Table = tableOf(map.globals);
     for (g in gs) {
         let s: Shown? = show(frame, (g.c is String v_ ? v_ : ""), g.type, false);
         if (s != null) { out.push(variableJson((g.name is String v_ ? v_ : ""), s!, (g.name is String v_ ? v_ : ""))); }
@@ -744,7 +744,7 @@ function globalVariables(frame: int32): String[*] {
 
 class Resolved {
     let expr: String = "";
-    let type: Any = {};
+    let type: Table = {};
     let ok: bool = false;
 }
 
@@ -754,12 +754,12 @@ function resolvePath(frame: int32, text: String): Resolved {
     if (parts.length == 0) { return r; }
     // the first name: a variable of the frame, or a global
     let writing: String = (frameFunction["${frame}"] is String v_ ? v_ : "");
-    let entry: Any = functionEntry(writing);
+    let entry: Table = functionEntry(writing);
     let first: String = parts[0];
     let found: bool = false;
     let line: int64 = (frameLine["${frame}"] is int64 v_ ? v_ : 0);
     if (hasFunction(writing)) {
-        let vars: Any = tableOf(entry.vars);
+        let vars: Table = tableOf(entry.vars);
         for (v in vars) {
             let declared: int64 = (v.line is int64 v_ ? v_ : 0);
             if (((v.name is String v_ ? v_ : "")) == first && (declared == 0 || declared <= line)) {
@@ -770,7 +770,7 @@ function resolvePath(frame: int32, text: String): Resolved {
         }
     }
     if (!found) {
-        let gs: Any = tableOf(map.globals);
+        let gs: Table = tableOf(map.globals);
         for (g in gs) {
             if (((g.name is String v_ ? v_ : "")) == first) {
                 r.expr = ((g.c is String v_ ? v_ : "")).clone() in default;
@@ -870,7 +870,7 @@ function step(frame: int32, r: Resolved, part: String): bool {
 // =====================================================================================
 
 function fromEditor(body: String): bool {
-    let msg: Any = parse(body);
+    let msg: Table = parse(body);
     let type: String = (msg.type is String v_ ? v_ : "");
     if (type == "response") {                 // to a reverse request of the backend (runInTerminal)
         let ours: int32 = (msg.request_seq is int32 v_ ? v_ : 0);
@@ -882,9 +882,9 @@ function fromEditor(body: String): bool {
     let cmd: String = (msg.command is String v_ ? v_ : "");
     switch (cmd) {
         case "initialize" -> {
-            let args: Any = msg.arguments;
+            let args: Table = msg.arguments;
             if (!args.containsKey("pathFormat")) { args["pathFormat"] = "path"; }    // newer lldb-dap requires it
-            let r: Any = parse(call("initialize", Json.stringify(args)));
+            let r: Table = parse(call("initialize", Json.stringify(args)));
             respond(msg, capabilities(r));
         }
         case "launch" -> { forward(body, msg, launchArguments(msg)); }
@@ -906,7 +906,7 @@ function fromEditor(body: String): bool {
 }
 
 /** Passes a request on to the backend (with new arguments when `args` is not ""). */
-function forward(body: String, msg: Any, args: String): void {
+function forward(body: String, msg: Table, args: String): void {
     let s: int32 = nextSeq;
     nextSeq += 1;
     toBackend["${s}"] = (msg.seq is int64 v_ ? v_ : 0);
@@ -915,8 +915,8 @@ function forward(body: String, msg: Any, args: String): void {
     toBackendRaw(text);
 }
 
-function capabilities(r: Any): String {
-    let caps: Any = tableOf(r.body);
+function capabilities(r: Table): String {
+    let caps: Table = tableOf(r.body);
     let keep: String[*] = [];
     for (k, v in caps.fields) {
         if (k == "exceptionBreakpointFilters" || k == "supportsSetVariable" || k == "completionTriggerCharacters"
@@ -929,8 +929,8 @@ function capabilities(r: Any): String {
 }
 
 /** launch for lldb-dap: the program, and lldb set up for Larimar. */
-function launchArguments(msg: Any): String {
-    let a: Any = tableOf(msg.arguments);
+function launchArguments(msg: Table): String {
+    let a: Table = tableOf(msg.arguments);
     let mapPath: String = (a.debugMap is String v_ ? v_ : "");
     let program: String = (a.program is String v_ ? v_ : "");
     if (mapPath == "" && program != "") { mapPath = "${program}.debug.json"; }
@@ -938,7 +938,7 @@ function launchArguments(msg: Any): String {
     let args: String = a.containsKey("args") ? Json.stringify(a.args) : "[]";
     if (args == "{}") { args = "[]"; }
     let env: String[*] = [];
-    let e: Any = tableOf(a.env);
+    let e: Table = tableOf(a.env);
     for (k, v in e.fields) { env.push(Json.quote("${k}=${(v is String v_ ? v_ : "")}")); }
     let cwd: String = (a.cwd is String v_ ? v_ : Paths.parent(program));
     let pre: String[*] = [];
@@ -958,13 +958,13 @@ function loadMap(path: String): void {
         log("the debug map ${path} is not valid JSON");
         return;
     }
-    let fns: Any = tableOf(map.functions);
+    let fns: Table = tableOf(map.functions);
     for (c, f in fns.fields) { functionsByDisplay[(f.name is String v_ ? v_ : c)] = c.clone() in default; }
 }
 
 /** Function breakpoints by Larimar name: main -> user_main, Dog.bark -> Dog_bark. */
-function functionBreakpoints(msg: Any): String {
-    let bps: Any = tableOf(msg.arguments.breakpoints);
+function functionBreakpoints(msg: Table): String {
+    let bps: Table = tableOf(msg.arguments.breakpoints);
     let parts: String[*] = [];
     for (b in bps) {
         let name: String = (b.name is String v_ ? v_ : "");
@@ -975,14 +975,14 @@ function functionBreakpoints(msg: Any): String {
     return "{\"breakpoints\":[${parts.join(",")}]}";
 }
 
-function exceptionBreakpoints(msg: Any): void {
-    let filters: Any = tableOf(msg.arguments.filters);
+function exceptionBreakpoints(msg: Table): void {
+    let filters: Table = tableOf(msg.arguments.filters);
     let want: bool = false;
     for (f in filters) {
         if (((f is String v_ ? v_ : "")) == "panic") { want = true; }
     }
     if (want && !panicBreakpoint) {
-        let r: Any = parse(call("evaluate", "{\"expression\":\"`breakpoint set --name lar_panic --breakpoint-name larimar_panic\",\"context\":\"repl\"}"));
+        let r: Table = parse(call("evaluate", "{\"expression\":\"`breakpoint set --name lar_panic --breakpoint-name larimar_panic\",\"context\":\"repl\"}"));
         let out: String = (r.body.result is String v_ ? v_ : "");
         let at: int32? = out.indexOf("Breakpoint ");
         if (at != null) {
@@ -999,13 +999,13 @@ function exceptionBreakpoints(msg: Any): void {
 }
 
 /** The call stack with Larimar names; the runtime's frames de-emphasized. */
-function stackTrace(msg: Any): void {
-    let r: Any = parse(call("stackTrace", Json.stringify(msg.arguments)));
+function stackTrace(msg: Table): void {
+    let r: Table = parse(call("stackTrace", Json.stringify(msg.arguments)));
     if (!((r.success is bool v_ ? v_ : false))) {
         respondError(msg, (r.message is String v_ ? v_ : "no stack"));
         return;
     }
-    let frames: Any = tableOf(r.body.stackFrames);
+    let frames: Table = tableOf(r.body.stackFrames);
     let parts: String[*] = [];
     for (f in frames) {
         let id: int64 = (f.id is int64 v_ ? v_ : 0);
@@ -1028,13 +1028,13 @@ function stackTrace(msg: Any): void {
     respond(msg, "{\"stackFrames\":[${parts.join(",")}]${total}}");
 }
 
-function scopes(msg: Any): void {
+function scopes(msg: Table): void {
     let frame: int32 = (msg.arguments.frameId is int32 v_ ? v_ : 0);
     let writing: String = (frameFunction["${frame}"] is String v_ ? v_ : "");
     let list: String[*] = [];
     if (hasFunction(writing)) {
         list.push("{\"name\":\"Locals\",\"presentationHint\":\"locals\",\"variablesReference\":${newHandle(H_LOCALS, frame, 0, "", "")},\"expensive\":false}");
-        let gs: Any = tableOf(map.globals);
+        let gs: Table = tableOf(map.globals);
         if (gs.length > 0) {
             list.push("{\"name\":\"Globals\",\"variablesReference\":${newHandle(H_GLOBALS, frame, 0, "", "")},\"expensive\":false}");
         }
@@ -1044,7 +1044,7 @@ function scopes(msg: Any): void {
     respond(msg, "{\"scopes\":[${list.join(",")}]}");
 }
 
-function variables(msg: Any): void {
+function variables(msg: Table): void {
     let id: int32 = (msg.arguments.variablesReference is int32 v_ ? v_ : 0);
     let start: int32 = (msg.arguments.start is int32 v_ ? v_ : 0);
     let count: int32 = (msg.arguments.count is int32 v_ ? v_ : 0);
@@ -1061,8 +1061,8 @@ function variables(msg: Any): void {
     } else if (kind == H_CSCOPE || kind == H_BACKEND) {
         let ref: int32 = h != null ? h!.ref : 0;
         if (kind == H_CSCOPE) {
-            let sc: Any = parse(call("scopes", "{\"frameId\":${frame}}"));
-            let list: Any = tableOf(sc.body.scopes);
+            let sc: Table = parse(call("scopes", "{\"frameId\":${frame}}"));
+            let list: Table = tableOf(sc.body.scopes);
             ref = list.length > 0 ? (list[0].variablesReference is int32 v_ ? v_ : 0) : 0;
         }
         vars = backendVariables(frame, ref);
@@ -1074,8 +1074,8 @@ function variables(msg: Any): void {
 function backendVariables(frame: int32, ref: int32): String[*] {
     let out: String[*] = [];
     if (ref == 0) { return out; }
-    let r: Any = parse(call("variables", "{\"variablesReference\":${ref}}"));
-    let list: Any = tableOf(r.body.variables);
+    let r: Table = parse(call("variables", "{\"variablesReference\":${ref}}"));
+    let list: Table = tableOf(r.body.variables);
     for (v in list) {
         let child: int32 = (v.variablesReference is int32 v_ ? v_ : 0);
         let mine: int32 = child != 0 ? newHandle(H_BACKEND, frame, child, "", "") : 0;
@@ -1085,7 +1085,7 @@ function backendVariables(frame: int32, ref: int32): String[*] {
 }
 
 /** The debug console, hovers and watches: Larimar paths here; the rest (C, lldb commands) to lldb. */
-function evaluate(body: String, msg: Any): void {
+function evaluate(body: String, msg: Table): void {
     let expr: String = (msg.arguments.expression is String v_ ? v_ : "");
     let frame: int32 = (msg.arguments.frameId is int32 v_ ? v_ : 0);
     if (!expr.startsWith("`") && frame != 0) {
@@ -1104,7 +1104,7 @@ function evaluate(body: String, msg: Any): void {
         }
     }
     // C expressions and lldb commands: lldb answers; its children references become ours
-    let r2: Any = parse(call("evaluate", Json.stringify(msg.arguments)));
+    let r2: Table = parse(call("evaluate", Json.stringify(msg.arguments)));
     if (!((r2.success is bool v_ ? v_ : false))) {
         respondError(msg, (r2.message is String v_ ? v_ : "cannot evaluate"));
         return;
@@ -1118,9 +1118,9 @@ function evaluate(body: String, msg: Any): void {
 // From the backend
 // =====================================================================================
 
-function isPanicStop(msg: Any): bool {
+function isPanicStop(msg: Table): bool {
     if (((msg.body.reason is String v_ ? v_ : "")) != "breakpoint") { return false; }
-    let ids: Any = tableOf(msg.body.hitBreakpointIds);
+    let ids: Table = tableOf(msg.body.hitBreakpointIds);
     for (i in ids) {
         if ((i is int64 v_ ? v_ : 0) == panicId as int64) { return true; }
     }
@@ -1129,10 +1129,10 @@ function isPanicStop(msg: Any): bool {
 }
 
 /** The panic's message: the msg argument of lar_panic, at the top of the thread's stack. */
-function exceptionInfo(msg: Any): void {
+function exceptionInfo(msg: Table): void {
     let tid: int64 = (msg.arguments.threadId is int64 v_ ? v_ : 0);
-    let st: Any = parse(call("stackTrace", "{\"threadId\":${tid},\"startFrame\":0,\"levels\":1}"));
-    let frames: Any = tableOf(st.body.stackFrames);
+    let st: Table = parse(call("stackTrace", "{\"threadId\":${tid},\"startFrame\":0,\"levels\":1}"));
+    let frames: Table = tableOf(st.body.stackFrames);
     if (frames.length == 0 || ((frames[0].name is String v_ ? v_ : "")) != "lar_panic") {
         respondError(msg, "no exception");
         return;
@@ -1142,7 +1142,7 @@ function exceptionInfo(msg: Any): void {
     respond(msg, "{\"exceptionId\":\"panic\",\"description\":${Json.quote(text)},\"breakMode\":\"always\"}");
 }
 
-function fromBackend(body: String, msg: Any): void {
+function fromBackend(body: String, msg: Table): void {
     let type: String = (msg.type is String v_ ? v_ : "");
     if (type == "response") {
         let ours: String = "${(msg.request_seq is int64 v_ ? v_ : 0)}";
@@ -1236,7 +1236,7 @@ public function serveDebugger(args: String[*]): int32 {
         while (!editorEnded) {
             let body: String? = editorMessage(-1);
             if (body == null) { continue; }
-            let msg: Any = parse(body!);
+            let msg: Table = parse(body!);
             if (((msg.type is String v_ ? v_ : "")) == "request") { respondError(msg, why); }
             if (((msg.command is String v_ ? v_ : "")) == "disconnect") { return 1; }
         }

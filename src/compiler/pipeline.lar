@@ -199,7 +199,7 @@ function findLibraryRoots(main: String): void {
             let source: String? = readSource(toml);
             if (source == null) { return; }
             try {
-                let config: Any = Toml.parse(source!);
+                let config: Table = Toml.parse(source!);
                 let ignored: String[*] = [];
                 for (l in larimarLibraries(dir, config, ignored)) {
                     linking.libraryNames.push(l.name.clone() in default);

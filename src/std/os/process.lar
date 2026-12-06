@@ -84,7 +84,7 @@ class TaskWire {
     let ended: bool = false;
 
     /** The next message, waiting up to `ms` (negative: as long as it takes); null when none came or it ended. */
-    function read(ms: int32): Any {
+    function read(ms: int32): Table {
         let until: int64 = Time.monotonic() + (ms as int64);
         while (!self.ended) {
             let text: String? = self.frames.next();
@@ -115,7 +115,7 @@ class TaskWire {
     }
 
     /** Sends a message: false when the other side is not there. */
-    function write(message: Any): bool {
+    function write(message: Table): bool {
         if (self.ended) { return false; }
         try {
             self.output.write(framed(Json.stringify(message)).bytes());
@@ -175,10 +175,10 @@ function startCopy(): TaskWire throws ProcessError {
 }
 
 /** What goes to the copy for a task: its data, and the names of its end of the channel. */
-function encoded(task: Task, theirs: Channel): Any throws ProcessError {
-    let value: Any = taskValue(task);
+function encoded(task: Task, theirs: Channel): Table throws ProcessError {
+    let value: Table = taskValue(task);
     if (value == null) { throw ProcessError.Failed("a task that goes to another process is an object of a class that implements Task (a lambda stays in this one: run it in a Thread)".clone()); }
-    let out: Any = { kind: "task", send: theirs.sendName, receive: theirs.receiveName };
+    let out: Table = { kind: "task", send: theirs.sendName, receive: theirs.receiveName };
     out["value"] = value;
     return out;
 }
@@ -220,7 +220,7 @@ public class Process extends Child {
         if (self.task != null) {
             if (self.program != "") { throw ProcessError.CannotStart { program: self.program.clone(), why: "a Process runs a program or a task, not both".clone() }; }
             if (self.ends == null) { self.ends = newEnds(); }
-            let params: Any = encoded(self.task!, self.ends!.theirs);
+            let params: Table = encoded(self.task!, self.ends!.theirs);
             self.wire = startCopy();
             if (!self.wire!.write(params)) {
                 self.wire!.stop();
@@ -248,7 +248,7 @@ public class Process extends Child {
             let open: bool = true;
             while (!done && failure == null) {
                 if (open) { open = self.ends!.mine.poll(20); }
-                let m: Any = w.read(open ? 0 : 200);
+                let m: Table = w.read(open ? 0 : 200);
                 if (m == null) {
                     if (w.ended) { failure = w.why().clone(); }
                     continue;
@@ -299,7 +299,7 @@ public class ProcessPool {
     /** For each worker, the task it runs (its place in queued), or -1. */
     let running: int32[*] = [];
     /** One for each task submitted since the last wait: what goes to start it, and its ends. */
-    let queued: Any = {};
+    let queued: Table = {};
     let ends: Ends[*] = [];
     let finished: bool[*] = [];
     let failures: String[*] = [];
@@ -350,7 +350,7 @@ public class ProcessPool {
         for (k, w in self.workers) {
             let i: int32 = self.running[k];
             if (i < 0) { continue; }
-            let m: Any = w.read(0);
+            let m: Table = w.read(0);
             if (m == null) {
                 if (w.ended) { self.failures[i] = w.why().clone(); }
                 continue;
@@ -423,7 +423,7 @@ public function serveTasks(): int32 {
         return 2;
     }
     while (true) {
-        let m: Any = wire!.read(-1);
+        let m: Table = wire!.read(-1);
         if (m == null) { return 0; }
         if ((m.kind is String k_ ? k_ : "") != "task") { continue; }
         let task: Task? = taskOfValue(m["value"]);

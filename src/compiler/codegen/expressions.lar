@@ -370,9 +370,9 @@ function innerConversion(from: Type in default, to: Type in default, outer: Conv
 }
 
 let boxTypes: Type[*] = [] in default;
-let boxSeen: Any = {} in default;
+let boxSeen: Table = {} in default;
 
-/** The descriptor of a struct or enum stored in an Any (its name and how to clone it). */
+/** The descriptor of a struct or enum stored in a Table (its name and how to clone it). */
 public function boxType(type: Type in default): String {
     if (!boxSeen.contains(type.text)) {
         boxSeen[type.text] = true;
@@ -395,7 +395,7 @@ public function boxDescriptors(): String {
     return builder.toString();
 }
 
-/** LAR_ANY_I32 and so on: the kind an Any uses for a value of type t. */
+/** LAR_ANY_I32 and so on: the kind a Table uses for a value of type t. */
 public function anyKind(type: Type): String {
     return switch (type.name) {
         case "int8" -> "LAR_ANY_I8";
@@ -414,7 +414,7 @@ public function anyKind(type: Type): String {
     };
 }
 
-/** The value inside an Any already known to hold kind t. */
+/** The value inside a Table already known to hold kind t. */
 public function anyPayload(type: Type, v: String): String {
     if (type == T_ANY) { return v; }
     if (isClass(type)) { return "((${cType(type)})${v}.as.box.ptr)"; }

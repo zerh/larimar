@@ -1,7 +1,7 @@
-// std.encoding.json: JSON text to Any, and Any to JSON text.
+// std.encoding.json: JSON text to Table, and Table to JSON text.
 //
 //   import std.encoding.json as Json;
-//   let config: Any = Json.parse("{\"port\": 8080, \"names\": [\"a\", \"b\"]}");
+//   let config: Table = Json.parse("{\"port\": 8080, \"names\": [\"a\", \"b\"]}");
 //   println("${config.port as int32 ?? 80}");
 //   println(Json.stringify({ ok: true, list: { 1, 2, 3 } }));
 //
@@ -15,17 +15,17 @@ import std.text { fromCode };
 public enum JsonError { Invalid(at: int32, why: String) }
 
 /** The value of a JSON text. */
-public function parse(text: String): Any throws JsonError {
+public function parse(text: String): Table throws JsonError {
     let p: JsonParser = JsonParser { text };
     p.space();
-    let v: Any = p.value();
+    let v: Table = p.value();
     p.space();
     if (p.pos < text.length) { throw JsonError.Invalid { at: p.pos, why: "text after the value" }; }
     return v;
 }
 
 /** The JSON text of a value. */
-public function stringify(v: Any): String {
+public function stringify(v: Table): String {
     let sb: StringBuilder = {};
     writeValue(sb, v);
     return sb.toString().clone();
@@ -54,7 +54,7 @@ class JsonParser {
         throw JsonError.Invalid { at: self.pos, why: why.clone() in default };
     }
 
-    function value(): Any throws JsonError {
+    function value(): Table throws JsonError {
         if (self.pos >= self.text.length) { self.fail("the text ends where a value was expected"); }
         let c: byte = self.text[self.pos];
         if (c == '{') { return self.object(); }
@@ -75,8 +75,8 @@ class JsonParser {
         self.pos += w.length;
     }
 
-    function object(): Any throws JsonError {
-        let o: Any = {};
+    function object(): Table throws JsonError {
+        let o: Table = {};
         self.pos += 1;
         self.space();
         if (self.pos < self.text.length && self.text[self.pos] == '}') {
@@ -106,8 +106,8 @@ class JsonParser {
         return o;
     }
 
-    function array(): Any throws JsonError {
-        let a: Any = {};
+    function array(): Table throws JsonError {
+        let a: Table = {};
         self.pos += 1;
         self.space();
         if (self.pos < self.text.length && self.text[self.pos] == ']') {
@@ -195,7 +195,7 @@ class JsonParser {
         return v;
     }
 
-    function number(): Any throws JsonError {
+    function number(): Table throws JsonError {
         let start: int32 = self.pos;
         let whole: bool = true;
         if (self.text[self.pos] == '-') { self.pos += 1; }
@@ -225,7 +225,7 @@ class JsonParser {
 
 function isDigit(c: byte): bool { return c >= '0' && c <= '9'; }
 
-function writeValue(sb: StringBuilder, v: Any): void {
+function writeValue(sb: StringBuilder, v: Table): void {
     switch (v) {
         case null -> sb.add("null");
         case bool b -> sb.add(b ? "true" : "false");
@@ -233,7 +233,7 @@ function writeValue(sb: StringBuilder, v: Any): void {
         case float64 f -> {
             if (f != f || f - f != 0.0) { sb.add("null"); } else { sb.add("${f}"); }    // NaN and infinity are not JSON
         }
-        case Any t -> writeTable(sb, t);
+        case Table t -> writeTable(sb, t);
         default -> {
             let n: int64? = (v is int64 v_ ? v_ : null);
             if (n != null) {
@@ -250,7 +250,7 @@ function writeValue(sb: StringBuilder, v: Any): void {
     }
 }
 
-function writeTable(sb: StringBuilder, t: Any): void {
+function writeTable(sb: StringBuilder, t: Table): void {
     let named: bool = false;
     for (k, x in t.fields) { named = true; }
     if (named || t.length == 0) {

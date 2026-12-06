@@ -44,7 +44,7 @@ public function analyzeSwitch(switchExpr: SwitchExpr in default, isExpr: bool, e
         note(switchInfo.resultType!);
     }
 
-    let covered: Any = {} in default;
+    let covered: Table = {} in default;
     let hasDefault: bool = false;
     let coversNull: bool = false;
     let coversTrue: bool = false;
@@ -203,7 +203,7 @@ function resolvePattern(p: Pattern in default, st: Type in default, inner: Type 
         }
         if (p.kind == PT_DESTRUCTURE) {
             for (f in v.fields) { patternInfo.bindings.push(null); }
-            let seen: Any = {} in default;
+            let seen: Table = {} in default;
             for (i, fname in p.fields) {
                 let idx: int32 = -1;
                 for (k, f in v.fields) {
@@ -250,7 +250,7 @@ function resolvePattern(p: Pattern in default, st: Type in default, inner: Type 
     return null;
 }
 
-/** case int64 n, case String s, case Any t (a table), case null. */
+/** case int64 n, case String s, case Table t (a table), case null. */
 function anyPattern(p: Pattern in default, subject: Expr in default, patternInfo: PatternInfo in default): PatternInfo? {
     if (p.kind == PT_NULL) {
         patternInfo.kind = PatK.Null;
@@ -258,7 +258,7 @@ function anyPattern(p: Pattern in default, subject: Expr in default, patternInfo
     }
     let t: Type? = p.kind != PT_CONSTANT ? namedTypeByName(p.name) : null;
     if (p.kind == PT_CONSTANT || p.kind == PT_DESTRUCTURE || t == null || t == T_VOID) {
-        error(p.line, "The cases of an Any are kinds of value: case int64 n, case String s, case Any table, case Point p, case Dog d, case null.");
+        error(p.line, "The cases of a Table are kinds of value: case int64 n, case String s, case Table table, case Point p, case Dog d, case null.");
         return null;
     }
     patternInfo.kind = PatK.AnyType;

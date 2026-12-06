@@ -26,7 +26,7 @@ function main(): int32 {
     let nums: int32[] = [1, 2, 3];
     let pts: Point[*] = [p, Point { x: 3, y: 4 }];
     let shape: Shape = Shape.Circle { r: 1.5 };
-    let data: Any = { 1, "two", name: "x", inner: { 3, true } };
+    let data: Table = { 1, "two", name: "x", inner: { 3, true } };
     let pet: Named = Cat {};
     let total: int32 = 0;
     for (i in 0..3) {

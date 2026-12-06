@@ -4,7 +4,7 @@ import std.encoding.toml as Toml;
 import std.encoding.toml { TomlError, message };
 
 test function readsSectionsAndValues(): void throws TomlError {
-    let config: Any = Toml.parse("""
+    let config: Table = Toml.parse("""
         # a project
         title = "top"
 
@@ -28,7 +28,7 @@ test function readsSectionsAndValues(): void throws TomlError {
 }
 
 test function sectionsInsideSections(): void throws TomlError {
-    let config: Any = Toml.parse("[c]\nflags = [\"-O2\"]\n[c.linux]\nlibraries = [\"SDL3\", \"m\"]\n[c.macos]\nlibraries = [\"SDL3\"]\n");
+    let config: Table = Toml.parse("[c]\nflags = [\"-O2\"]\n[c.linux]\nlibraries = [\"SDL3\", \"m\"]\n[c.macos]\nlibraries = [\"SDL3\"]\n");
     checkText("-O2", (config.c.flags[0] is String v_ ? v_ : ""));
     checkText("m", (config.c.linux.libraries[1] is String v_ ? v_ : ""));
     checkInt(1, config.c.macos.libraries.length);
@@ -36,12 +36,12 @@ test function sectionsInsideSections(): void throws TomlError {
 
 // a key named like a word of Larimar is read with brackets, as an entry named length or push
 test function keysThatAreWordsOfLarimar(): void throws TomlError {
-    let config: Any = Toml.parse("[options]\ndefault = \"yes\"\n");
+    let config: Table = Toml.parse("[options]\ndefault = \"yes\"\n");
     checkText("yes", (config.options["default"] is String v_ ? v_ : ""));
 }
 
 test function keysWithDashesAndOrder(): void throws TomlError {
-    let config: Any = Toml.parse("[dependencies]\nambar = \"github.com/zerh/ambar@v0.3.0\"\nbox2d-lar = \"github.com/zerh/box2d-lar@v1.4.0\"\n");
+    let config: Table = Toml.parse("[dependencies]\nambar = \"github.com/zerh/ambar@v0.3.0\"\nbox2d-lar = \"github.com/zerh/box2d-lar@v1.4.0\"\n");
     let names: String[*] = [];
     for (name, value in config.dependencies.fields) { names.push(name.clone()); }
     checkText("ambar box2d-lar", names.join(" "));
@@ -49,7 +49,7 @@ test function keysWithDashesAndOrder(): void throws TomlError {
 }
 
 test function escapesInStrings(): void throws TomlError {
-    let config: Any = Toml.parse("text = \"a \\\"quote\\\" # not a comment\\n\"\n");
+    let config: Table = Toml.parse("text = \"a \\\"quote\\\" # not a comment\\n\"\n");
     checkText("a \"quote\" # not a comment\n", (config.text is String v_ ? v_ : ""));
 }
 
@@ -72,14 +72,14 @@ test function errorsSayTheLine(): void {
 }
 
 test function writesWhatItReads(): void throws TomlError {
-    let config: Any = {
+    let config: Table = {
         name: "lock",
         ambar: { git: "https://github.com/zerh/ambar", tag: "v0.3.0", commit: "a91f3c2" },
         targets: { linux: { links: { "SDL3", "m" } } }
     };
     let text: String = Toml.stringify(config);
     checkText("name = \"lock\"\n\n[ambar]\ngit = \"https://github.com/zerh/ambar\"\ntag = \"v0.3.0\"\ncommit = \"a91f3c2\"\n\n[targets.linux]\nlinks = [\"SDL3\", \"m\"]\n", text);
-    let back: Any = Toml.parse(text);
+    let back: Table = Toml.parse(text);
     checkText("v0.3.0", (back.ambar.tag is String v_ ? v_ : ""));
     checkText("m", (back.targets.linux.links[1] is String v_ ? v_ : ""));
 }

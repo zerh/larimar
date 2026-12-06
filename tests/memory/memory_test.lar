@@ -1,7 +1,7 @@
 // The compiler's tests of memory: memory (the programs that run are in tests/cases/memory/).
 import tests.support.compiler { runs };
 
-// Un Any con valores creados anidados.
+// Un Table con valores creados anidados.
 test function anyNested(): void {
     runs("tests/cases/memory/any_nested.lar", [
         "8080 x-1 3"

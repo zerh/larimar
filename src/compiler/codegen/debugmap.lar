@@ -18,11 +18,11 @@ import codegen.gen.classes { methodName };
 import codegen.gen.types { envField };
 
 let typesOut: String[*] = [] in default;     // "name": {...} entries of "types"
-let typesSeen: Any = {} in default;
+let typesSeen: Table = {} in default;
 
 /** The debug map of the program just generated, as JSON. */
 public function debugMap(): String {
-    // every type: an Animal variable may hold a Dog, and an Any any struct or enum
+    // every type: an Animal variable may hold a Dog, and a Table any struct or enum
     for (c in declared.classes) { describe(c.name, NamedKind.Class); }
     for (s in declared.structs) { describe(s.name, NamedKind.Struct); }
     for (e in declared.enums) { describe(e.name, NamedKind.Enum); }

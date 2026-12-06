@@ -214,7 +214,7 @@ public function collect(program: Program in default): void {
                 }
             }
             case NativeTypeDecl n -> {
-                // the methods of a type the compiler knows (std: String, Any), or of a C type (native type X = T { ... })
+                // the methods of a type the compiler knows (std: String, Table), or of a C type (native type X = T { ... })
                 let ofC: ExternTypeInfo? = externInfoOf(n.name);
                 if ((primByName(n.name) == null || n.name == "void") && ofC == null) {
                     error(n.line, "Native type '${n.name}' must name a built-in value type.");
@@ -379,7 +379,7 @@ public function signatures(program: Program in default): void {
             case StructDecl sd -> {
                 let info: StructInfo? = structOf(sd.name);
                 if (info == null || info.decl != sd) { continue; }
-                let names: Any = {} in default;
+                let names: Table = {} in default;
                 for (f in sd.fields) {
                     if (names.contains(f.name)) {
                         error(f.line, "Field '${f.name}' is declared twice in struct '${sd.name}'.");
@@ -473,7 +473,7 @@ public function signatures(program: Program in default): void {
                     }
                     let vi: VariantInfo = VariantInfo { name: v.name, index: info.variants.length, line: v.line, hasPayload: v.hasPayload } in default;
                     if (v.hasPayload) {
-                        let names: Any = {} in default;
+                        let names: Table = {} in default;
                         for (p in v.fields) {
                             if (names.contains(p.name)) { error(p.line, "Field '${p.name}' is declared twice in variant '${v.name}'."); }
                             names[p.name] = true;
@@ -634,7 +634,7 @@ function resolveMethodSig(method: MethodInfo in default, m: FunctionDecl in defa
 }
 
 function resolveSig(params: Param[*] in default, ret: TypeRef in default): Type {
-    let names: Any = {} in default;
+    let names: Table = {} in default;
     let paramTypes: Type[*] = [] in default;
     for (p in params) {
         if (names.contains(p.name)) { error(p.line, "Duplicate parameter '${p.name}'."); }
@@ -708,7 +708,7 @@ public function isByteArrayRef(typeRef: TypeRef): bool {
 
 /** byte-array parameters used after `in` inside the body are memory parameters. */
 function memoryParams(params: Param[*] in default, body: Stmt[*] in default): bool[*] {
-    let used: Any = {} in default;
+    let used: Table = {} in default;
     let es: Expr[*] = [] in default;
     allExprs(body, true, es);
     for (e in es) {

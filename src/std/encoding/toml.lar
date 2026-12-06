@@ -1,7 +1,7 @@
-// std.encoding.toml: TOML text to Any, and Any to TOML text.
+// std.encoding.toml: TOML text to Table, and Table to TOML text.
 //
 //   import std.encoding.toml as Toml;
-//   let config: Any = Toml.parse(Files.readString("larimar.toml"));
+//   let config: Table = Toml.parse(Files.readString("larimar.toml"));
 //   println(config.project.name as String ?? "?");
 //   println(Toml.stringify({ project: { name: "demo", version: "1.0.0" } }));
 //
@@ -25,8 +25,8 @@ public function message(e: TomlError): String {
 }
 
 /** The tables of a TOML text: keys before any [section] go in the top table. */
-public function parse(text: String): Any throws TomlError {
-    let root: Any = {};
+public function parse(text: String): Table throws TomlError {
+    let root: Table = {};
     let sectionNames: String[*] = [];
     let currentName: String = "";
     let lines: String[*] = splitLines(text);
@@ -62,7 +62,7 @@ public function parse(text: String): Any throws TomlError {
                 value = "${value} ${stripComment(lines[i]).trim()}";
             }
         }
-        let table: Any = tableAt(root, currentName, lineNumber);
+        let table: Table = tableAt(root, currentName, lineNumber);
         if (table.containsKey(key)) {
             fail(lineNumber, "Key '${key}' appears twice in [${currentName}]");
         }
@@ -73,7 +73,7 @@ public function parse(text: String): Any throws TomlError {
 }
 
 /** The TOML text of a table: its plain entries first, then one [section] for each table inside it. */
-public function stringify(root: Any): String {
+public function stringify(root: Table): String {
     let sb: StringBuilder = {};
     writeTable(sb, root, "");
     return sb.toString().clone();
@@ -88,11 +88,11 @@ function fail(line: int32, why: String): void throws TomlError {
 }
 
 /** Makes the table of a section ("a.b": the table b inside a) when it is not there yet. */
-function makeSection(root: Any, name: String, line: int32): void throws TomlError {
+function makeSection(root: Table, name: String, line: int32): void throws TomlError {
     if (name == "") { return; }
-    let table: Any = root;
+    let table: Table = root;
     for (part in name.split(".")) {
-        let inside: Any = table[part];
+        let inside: Table = table[part];
         if (inside == null) {
             table[part] = {};
         } else if (!isTable(inside)) {
@@ -103,18 +103,18 @@ function makeSection(root: Any, name: String, line: int32): void throws TomlErro
 }
 
 /** The table of a section, made when it is not there yet. */
-function tableAt(root: Any, name: String, line: int32): Any throws TomlError {
+function tableAt(root: Table, name: String, line: int32): Table throws TomlError {
     makeSection(root, name, line);
-    let table: Any = root;
+    let table: Table = root;
     if (name == "") { return table; }
     for (part in name.split(".")) { table = table[part]; }
     return table;
 }
 
 /** A table with named entries (a section), not a list. */
-function isTable(v: Any): bool {
+function isTable(v: Table): bool {
     return switch (v) {
-        case Any t -> t.length == 0;
+        case Table t -> t.length == 0;
         default -> false;
     };
 }
@@ -154,7 +154,7 @@ function isNumber(v: String): bool {
 
 const VALUES: String = "use \"text\", a number, true/false or [\"a\", \"b\"]";
 
-function parseValue(v: String, line: int32): Any throws TomlError {
+function parseValue(v: String, line: int32): Table throws TomlError {
     if (v.startsWith("\"")) { return string(v, line); }
     if (v == "true") { return true; }
     if (v == "false") { return false; }
@@ -166,7 +166,7 @@ function parseValue(v: String, line: int32): Any throws TomlError {
     if (v.startsWith("[")) {
         if (!closed(v)) { fail(line, "Expected ']' to close the list"); }
         let inner: String = v.substring(1, v.lastIndexOf("]") ?? 1).trim();
-        let list: Any = {};
+        let list: Table = {};
         let i: int32 = 0;
         while (i < inner.length) {
             let c: byte = inner[i];
@@ -262,7 +262,7 @@ function stripComment(line: String): String {
 // =========================================================================================
 
 /** The plain entries of a table, then its tables as [name] sections (`prefix` is the name of this one). */
-function writeTable(sb: StringBuilder, table: Any, prefix: String): void {
+function writeTable(sb: StringBuilder, table: Table, prefix: String): void {
     for (key, value in table.fields) {
         if (!isTable(value) || isEmptyList(value)) {
             sb.add("${key} = ");
@@ -282,14 +282,14 @@ function writeTable(sb: StringBuilder, table: Any, prefix: String): void {
     }
 }
 
-function hasPlainEntries(table: Any): bool {
+function hasPlainEntries(table: Table): bool {
     for (key, value in table.fields) {
         if (!isTable(value) || isEmptyList(value)) { return true; }
     }
     return false;
 }
 
-function hasTables(table: Any): bool {
+function hasTables(table: Table): bool {
     for (key, value in table.fields) {
         if (isTable(value) && !isEmptyList(value)) { return true; }
     }
@@ -297,18 +297,18 @@ function hasTables(table: Any): bool {
 }
 
 /** An empty table: written as an empty list (it has no section to be). */
-function isEmptyList(v: Any): bool {
+function isEmptyList(v: Table): bool {
     if (!isTable(v)) { return false; }
     for (key, value in v.fields) { return false; }
     return true;
 }
 
-function writeValue(sb: StringBuilder, v: Any): void {
+function writeValue(sb: StringBuilder, v: Table): void {
     switch (v) {
         case String s -> { writeString(sb, s); }
         case bool b -> { sb.add(b ? "true" : "false"); }
         case int64 n -> { sb.add("${n}"); }
-        case Any list -> {
+        case Table list -> {
             sb.add("[");
             for (i, item in list) {
                 if (i > 0) { sb.add(", "); }

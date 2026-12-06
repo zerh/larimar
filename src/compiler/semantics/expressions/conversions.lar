@@ -57,17 +57,17 @@ function tempRegion(label: String in default): Region {
 }
 
 public function hasRefs(type: Type): bool {
-    let visiting: Any = {};
+    let visiting: Table = {};
     return hasRefsIn(type, visiting);
 }
 
 /** Has a struct or an enum (by name) references to memory? */
 public function namedHasRefs(name: String, namedKind: NamedKind): bool {
-    let visiting: Any = {};
+    let visiting: Table = {};
     return namedRefsIn(name, namedKind, visiting);
 }
 
-function hasRefsIn(type: Type, visiting: Any): bool {
+function hasRefsIn(type: Type, visiting: Table): bool {
     if (type == T_STRING || type == T_ANY) { return true; }
     return switch (type.kind) {
         case Prim, Null, Ptr, Err -> false;                  // a C pointer: C owns what it points to
@@ -82,7 +82,7 @@ function hasRefsIn(type: Type, visiting: Any): bool {
     };
 }
 
-function namedRefsIn(name: String, namedKind: NamedKind, visiting: Any): bool {
+function namedRefsIn(name: String, namedKind: NamedKind, visiting: Table): bool {
     if (visiting.contains(name)) { return false; }
     visiting[name] = true;
     if (namedKind == NamedKind.Struct) {
@@ -177,11 +177,11 @@ public function coerce(e: Expr in default, target: Type in default, place: Place
     return target;
 }
 
-/** A struct or enum put in an Any is copied into a memory: the one written with `in`, or the table's. */
+/** A struct or enum put in a Table is copied into a memory: the one written with `in`, or the table's. */
 function box(e: Expr in default, type: Type, place: Place in default): void {
     let bp: Place = e is Placed p && p.expr.place != null ? p.expr.place! : place;
     if (bp.kind == PlaceKind.Stack) {
-        error(e.line, "A value put in an Any is copied into a memory, not into a temporary buffer.");
+        error(e.line, "A value put in a Table is copied into a memory, not into a temporary buffer.");
         return;
     }
     e.boxPlace = bp;

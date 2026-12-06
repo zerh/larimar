@@ -5,7 +5,7 @@ import tests.support.compiler { caseFile, failsWith, runs };
 test function castOptionalType(): void {
     failsWith(raw"""
         function main(): int32 {
-            let data: Any = { a: 7 };
+            let data: Table = { a: 7 };
             let a: int64 = data.a as int64? ?? 0;
             println("${a}");
             return 0;
@@ -17,7 +17,7 @@ test function castOptionalType(): void {
 test function asOnATableSaysIs(): void {
     failsWith(raw"""
         function main(): int32 {
-            let data: Any = { a: 7 };
+            let data: Table = { a: 7 };
             let a: int64 = data.a as int64 ?? 0;
             return 0;
         }
@@ -28,7 +28,7 @@ test function asOnATableSaysIs(): void {
 test function isReadsIntegersThatFit(): void {
     runs(caseFile("is_fits.lar", raw"""
         function main(): int32 {
-            let t: Any = { a: 7, big: 5000000000, f: 2.5 };
+            let t: Table = { a: 7, big: 5000000000, f: 2.5 };
             println("${t.a is int32 ? "si" : "no"} ${t.big is int32 ? "si" : "no"} ${t.big is int64 ? "si" : "no"}");
             println("${t.a is float64 ? "si" : "no"} ${t.f is float64 ? "si" : "no"} ${t.f is int32 ? "si" : "no"}");
             return 0;
@@ -246,4 +246,14 @@ test function lambdaOfOneExpression(): void {
             return 0;
         }
         """), ["2 8", "v2", "v4"]);
+}
+
+/** v2: Any is called Table. */
+test function anyIsCalledTable(): void {
+    failsWith(raw"""
+        function main(): int32 {
+            let t: Any = {};
+            return 0;
+        }
+        """, "Any is called Table in Larimar 2: write Table.");
 }

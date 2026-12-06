@@ -220,7 +220,7 @@ function objectLiteral(parser: Parser in default, typeName: String in default, l
             parser.advance();                                                         // { x } = { x: x }
             literal.fields.push(FieldInit { line: start.line, name: start.text, shorthand: true, value: Ident { line: start.line, name: start.text } in default } in default);
         } else {
-            literal.fields.push(FieldInit { line: start.line, value: expression(parser) } in default);    // positional (Any)
+            literal.fields.push(FieldInit { line: start.line, value: expression(parser) } in default);    // positional (Table)
         }
     });
     parser.expect(TokenType.RBrace, "Expected '}' to close object literal");

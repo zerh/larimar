@@ -77,7 +77,7 @@ per kind of node, and the errors of syntax. Nothing here knows about other files
   - `class Cast extends Expr`
   - `class Unwrap extends Expr`
   - `class Lambda extends Expr`
-  - `class FieldInit extends Node`: name "": a positional entry ({ 1, 2 } in an Any)
+  - `class FieldInit extends Node`: name "": a positional entry ({ 1, 2 } in a Table)
   - `class ObjectLit extends Expr`
   - `class ArrayLit extends Expr`
   - `class Placed extends Expr`: e in m, in heap, in byte[N], in default

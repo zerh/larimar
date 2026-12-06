@@ -18,13 +18,13 @@ import semantics.analyzer.compact { Mixing, mixings };
 import semantics.analyzer.statements { livesHint };
 
 /** Method names whose result may point to the receiver (decided before the receiver is checked). */
-let viewMethods: Any = { substring: 1, trim: 1, trimStart: 1, trimEnd: 1, bytes: 1, split: 1, lines: 1, pop: 1, map: 1, filter: 1 } in default;
+let viewMethods: Table = { substring: 1, trim: 1, trimStart: 1, trimEnd: 1, bytes: 1, split: 1, lines: 1, pop: 1, map: 1, filter: 1 } in default;
 /** Method names known only as methods whose result is new data. */
-let freshMethods: Any = {} in default;
+let freshMethods: Table = {} in default;
 /** Of the methods of the program that return their data: `name`, and `name.i` when some one may return its argument i. */
-let argFlows: Any = {} in default;
+let argFlows: Table = {} in default;
 /** Method names of which some method creates its result (calls to them give the memory of the call). */
-let creatingMethods: Any = {} in default;
+let creatingMethods: Table = {} in default;
 
 public function flowSummaries(): void {
     for (f in declared.functions) {
@@ -38,7 +38,7 @@ public function flowSummaries(): void {
         for (f in declared.functions) {
             if (f.isExtern) { continue; }
             flowParams = steadyParams(f.decl!.params, f.decl!.body);
-            let flow: Any = flowNames(f.decl!.body, true);
+            let flow: Table = flowNames(f.decl!.body, true);
             flowParams = [] in default;
             for (i, p in f.params) {
                 if (!f.flows[i] && flow.contains(p.name)) {
@@ -49,12 +49,12 @@ public function flowSummaries(): void {
             }
         }
     }
-    let names: Any = {};
+    let names: Table = {};
     let all: MethodInfo[*] = [] in default;
     for (st in declared.structs) { for (m in st.methods) { all.push(m); } }
     for (c in declared.classes) { for (m in c.methods) { all.push(m); } }
     for (m in declared.nativeMethods) { all.push(m); }
-    let plain: Any = {};                // types whose methods no other class writes again: their flow is exact
+    let plain: Table = {};                // types whose methods no other class writes again: their flow is exact
     for (st in declared.structs) { plain[st.name] = 1; }
     for (c in declared.classes) {
         if (!c.builder && c.superName == "") { plain[c.name] = 1; }
@@ -68,7 +68,7 @@ public function flowSummaries(): void {
         m.returnsArgs = (m.decl.returnLives != "" && m.decl.returnLives != "default")
             || (primByName(m.owner) == null && (c != null && c.builder ? m.name == "toString" : returnsArgs(m.decl.params, m.decl.body, true)));
         if (m.returnsArgs && m.decl.returnLives == "" && plain.contains(m.owner)) {
-            let flow: Any = flowOf(m.decl.params, m.decl.body);
+            let flow: Table = flowOf(m.decl.params, m.decl.body);
             for (p in m.decl.params) { m.flows.push(flow.contains(p.name)); }
         }
         flowSelfClass = "";
@@ -198,7 +198,7 @@ let flowParams: Param[*] = [] in default;
 
 /** The parameters that keep their written type in the whole body: no variable of the body takes their name. */
 function steadyParams(params: Param[*] in default, body: Stmt[*]): Param[*] {
-    let names: Any = {};
+    let names: Table = {};
     let stmts: Stmt[*] = [];
     allStmts(body, stmts);
     for (s in stmts) {
@@ -229,7 +229,7 @@ function lengthIsNumber(name: String): bool {
     return false;
 }
 
-function mentioned(e: Expr, out: Any, viaPlaced: bool): void {
+function mentioned(e: Expr, out: Table, viaPlaced: bool): void {
     let items: Expr[*] = [];
     exprAll(e, true, items);
     let skip: Expr[*] = [];
@@ -295,16 +295,16 @@ function rootName(start: Expr): String {
 }
 
 /** The names whose data may be in what the body returns (flowNames), reading its parameters with their written types. */
-function flowOf(params: Param[*] in default, body: Stmt[*]): Any {
+function flowOf(params: Param[*] in default, body: Stmt[*]): Table {
     flowParams = steadyParams(params, body);
-    let flow: Any = flowNames(body, true);
+    let flow: Table = flowNames(body, true);
     flowParams = [] in default;
     return flow;
 }
 
 /** May the result point to data of a parameter (or of self)? On the safe side: the regions still check every return. */
 public function returnsArgs(params: Param[*] in default, body: Stmt[*], method: bool): bool {
-    let flow: Any = flowOf(params, body);
+    let flow: Table = flowOf(params, body);
     for (p in params) {
         if (flow.contains(p.name)) { return true; }
     }
@@ -316,8 +316,8 @@ public function returnsArgs(params: Param[*] in default, body: Stmt[*], method: 
  * variable that is, and what is passed to a method of one of them (it may keep it). `viaPlaced`: also
  * what is used inside `... in m` (it is pointed to, but not created where the result goes).
  */
-function flowNames(body: Stmt[*], viaPlaced: bool): Any {
-    let flow: Any = {};
+function flowNames(body: Stmt[*], viaPlaced: bool): Table {
+    let flow: Table = {};
     let stmts: Stmt[*] = [];
     allStmts(body, stmts);
     let exprs: Expr[*] = [];
@@ -363,13 +363,13 @@ function flowNames(body: Stmt[*], viaPlaced: bool): Any {
 }
 
 /** How many named entries a table has. */
-function entries(t: Any): int32 {
+function entries(t: Table): int32 {
     let n: int32 = 0;
     for (k, _ in t.fields) { n += 1; }
     return n;
 }
 
-function bindsFlow(switchExpr: SwitchExpr, flow: Any): bool {
+function bindsFlow(switchExpr: SwitchExpr, flow: Table): bool {
     for (c in switchExpr.cases) {
         for (p in c.patterns) {
             if (p.binding != "" && flow.contains(p.binding)) { return true; }
@@ -405,7 +405,7 @@ function isDeclared(d: Declared, name: String): bool { return d.names.contains(n
 function createsResult(body: Stmt[*], ret: Type in default, params: Param[*]): bool {
     if (!hasRefs(ret)) { return false; }
     let any: bool = ret == T_ANY || isOpt(ret) && ret.elem! == T_ANY;
-    let flow: Any = flowNames(body, false);
+    let flow: Table = flowNames(body, false);
     let declared: Declared = Declared {};
     for (p in params) {
         declared.names.push(p.name);
@@ -448,7 +448,7 @@ function refsOf(t: TypeRef?): bool {
     };
 }
 
-/** May this expression create data where it is placed? `any`: the result is an Any (a struct put in it is copied). */
+/** May this expression create data where it is placed? `any`: the result is a Table (a struct put in it is copied). */
 function creates(start: Expr?, any: bool, declared: Declared): bool {
     if (start == null) { return false; }
     let e: Expr = linked(start!);
@@ -462,7 +462,7 @@ function creates(start: Expr?, any: bool, declared: Declared): bool {
         case StringLit s -> s.exprs.length > 0;
         case Ident id -> {
             let t: TypeRef? = declaredType(declared, id.name);
-            yield any && (t == null || !(t.kind == TypeRefKind.Named && t.name == "Any"));
+            yield any && (t == null || !(t.kind == TypeRefKind.Named && (t.name == "Any" || t.name == "Table")));
         }
         case SelfExpr _ -> false;
         case Member _ -> any;
@@ -567,7 +567,7 @@ public function valuePlace(name: String, global: bool): Place {
 public function blockRegion(b: Scope in default): Region { return rLocal(b, "the memory of this block"); }
 
 /** The locals whose data may end up in the result: they are created where the caller says. */
-public function returnedNames(body: Stmt[*]): Any {
+public function returnedNames(body: Stmt[*]): Table {
     return hasRefs(frame().returnType ?? T_VOID) ? flowNames(body, false) : {};
 }
 

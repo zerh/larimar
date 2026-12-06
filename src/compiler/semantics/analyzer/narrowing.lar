@@ -100,8 +100,8 @@ public function leaves(body: Stmt[*]): bool {
 }
 
 /** The variables a body assigns somewhere (not inside lambdas). */
-public function reassignedNames(body: Stmt[*] in default): Any {
-    let out: Any = {} in default;
+public function reassignedNames(body: Stmt[*] in default): Table {
+    let out: Table = {} in default;
     let ss: Stmt[*] = [] in default;
     allStmts(body, ss);
     for (s in ss) {

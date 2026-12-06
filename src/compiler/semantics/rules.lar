@@ -120,7 +120,7 @@ class NoCOutsideStd implements Rule {
     override function spec(): String { return "Appendix D: the C of the standard library"; }
     override function check(module: Module in default): void {
         if (trusted(module, linkedMainFile())) { return; }
-        let parts: Any = {};                     // what native interfaces declare: said once, at the interface
+        let parts: Table = {};                     // what native interfaces declare: said once, at the interface
         for (d in declarationsOf(module)) {
             if (d is NativeInterfaceDecl nativeInterface) {
                 for (n in nativeInterface.members) { parts["${nativeInterface.name}__${n}"] = 1; }
@@ -176,7 +176,7 @@ class BodyNeeded implements Rule {
     }
 }
 
-/** `type X { }` (a type of the language, String and Any) is only in std.lang. */
+/** `type X { }` (a type of the language, String and Table) is only in std.lang. */
 class LanguageTypeOnlyInLang implements Rule {
     override function id(): String { return "language-type"; }
     override function spec(): String { return "§4: the types of the language"; }

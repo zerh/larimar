@@ -11,8 +11,8 @@ Every module of `std` a program can import, and everything it makes public: type
 - [`std.crypto`](#stdcrypto): hashes, HMAC and secure random bytes, written in Larimar (only the random bytes come from
 - [`std.encoding.base64`](#stdencodingbase64): bytes as base64 text (RFC 4648), and back.
 - [`std.encoding.hex`](#stdencodinghex): bytes as hexadecimal text, and back.
-- [`std.encoding.json`](#stdencodingjson): JSON text to Any, and Any to JSON text.
-- [`std.encoding.toml`](#stdencodingtoml): TOML text to Any, and Any to TOML text.
+- [`std.encoding.json`](#stdencodingjson): JSON text to Table, and Table to JSON text.
+- [`std.encoding.toml`](#stdencodingtoml): TOML text to Table, and Table to TOML text.
 - [`std.encoding.url`](#stdencodingurl): percent-encoding (RFC 3986) and query strings.
 - [`std.io`](#stdio): what every input and output shares: the error (IoError), the streams (bytes from anywhere and
 - [`std.io.bytes`](#stdiobytes): binary messages. A ByteWriter puts numbers, texts and bytes one after another; a ByteReader
@@ -127,10 +127,10 @@ The bytes of hex text (upper or lower case), or null when it is not hex or has a
 ## std.encoding.json
 
 ```
-JSON text to Any, and Any to JSON text.
+JSON text to Table, and Table to JSON text.
 
   import std.encoding.json as Json;
-  let config: Any = Json.parse("{\"port\": 8080, \"names\": [\"a\", \"b\"]}");
+  let config: Table = Json.parse("{\"port\": 8080, \"names\": [\"a\", \"b\"]}");
   println("${config.port as int32 ?? 80}");
   println(Json.stringify({ ok: true, list: { 1, 2, 3 } }));
 
@@ -144,10 +144,10 @@ positions, as an array; an empty table, as {}.
 ### enum `JsonError`
 The text is not valid JSON: where (byte position) and why.
 
-`function parse(text: String): Any throws JsonError`  
+`function parse(text: String): Table throws JsonError`  
 The value of a JSON text.
 
-`function stringify(v: Any): String`  
+`function stringify(v: Table): String`  
 The JSON text of a value.
 
 `function quote(s: String): String`  
@@ -158,10 +158,10 @@ A String as a JSON string, with its quotes.
 ## std.encoding.toml
 
 ```
-TOML text to Any, and Any to TOML text.
+TOML text to Table, and Table to TOML text.
 
   import std.encoding.toml as Toml;
-  let config: Any = Toml.parse(Files.readString("larimar.toml"));
+  let config: Table = Toml.parse(Files.readString("larimar.toml"));
   println(config.project.name as String ?? "?");
   println(Toml.stringify({ project: { name: "demo", version: "1.0.0" } }));
 
@@ -181,10 +181,10 @@ The text is not valid TOML: the line (from 1) and why.
 `function message(e: TomlError): String`  
 A message for the error: "line 3: Expected key = value".
 
-`function parse(text: String): Any throws TomlError`  
+`function parse(text: String): Table throws TomlError`  
 The tables of a TOML text: keys before any [section] go in the top table.
 
-`function stringify(root: Any): String`  
+`function stringify(root: Table): String`  
 The TOML text of a table: its plain entries first, then one [section] for each table inside it.
 
 ---
@@ -197,7 +197,7 @@ percent-encoding (RFC 3986) and query strings.
   import std.encoding.url as Url;
   println(Url.encode("casa en Punta Cana"));                         // casa%20en%20Punta%20Cana
   println(Url.decode("casa%20en%20Punta%20Cana") ?? "?");            // casa en Punta Cana
-  let q: Any = Url.parseQuery("city=Santo+Domingo&rooms=3");         // { city: "Santo Domingo", rooms: "3" }
+  let q: Table = Url.parseQuery("city=Santo+Domingo&rooms=3");         // { city: "Santo Domingo", rooms: "3" }
   println(Url.query({ city: "La Romana", page: 2 }));                 // city=La%20Romana&page=2
 ```
 
@@ -209,10 +209,10 @@ Everything but letters, digits and - _ . ~ as %XX (UTF-8 bytes): for a part of a
 `function decode(text: String): String?`  
 %XX back to bytes (a '+' stays a '+'), or null when a % is not followed by two hex digits.
 
-`function parseQuery(query: String): Any`  
+`function parseQuery(query: String): Table`  
 The entries of a query string (what follows '?', or a form sent as application/x-www-form-urlencoded): a table of names and texts, '+' read as a space. When a name repeats, the last value stays. An entry that cannot be decoded is left out.
 
-`function query(entries: Any): String`  
+`function query(entries: Table): String`  
 A query string from the named entries of a table: "a=1&b=two%20words" (numbers and bool as text).
 
 ---
@@ -824,7 +824,7 @@ a limit for a memory that grows, and compacting one that has been used for a lon
   function play(): void {
       let world: byte[*] = [] in heap;
       Memory.limit(world, 256 * 1024 * 1024);       // past 256 MB the program stops, naming 'world'
-      let map: Any = {} in world;
+      let map: Table = {} in world;
       let paths: Path[*] = [] in world;
       while (running) {
           update(map, paths);                          // adds things, and drops others, for hours
@@ -1300,7 +1300,7 @@ What the server answered.
 - `function text(): String throws HttpError`  
   The whole body (what is left of it) as text.
 
-- `function json(): Any throws HttpError`  
+- `function json(): Table throws HttpError`  
   The body parsed as JSON (std.encoding.json); not JSON is a BadResponse.
 
 - `override function close(): void throws IoError`  
@@ -1632,7 +1632,7 @@ Runs tasks in up to `processes` copies of this program, each one a task at a tim
 - `running: int32[*]`  
   For each worker, the task it runs (its place in queued), or -1.
 
-- `queued: Any`  
+- `queued: Table`  
   One for each task submitted since the last wait: what goes to start it, and its ends.
 
 - `ends: Ends[*]`
@@ -1823,7 +1823,7 @@ One end of a channel. It sends with send(value), and receives with callbacks: on
 
 - `keys: String[*]`
 
-- `handlers: ((Any) -> void)[*]`
+- `handlers: ((Table) -> void)[*]`
 
 - `closeHandler: (() -> void)?`
 
@@ -1831,10 +1831,10 @@ One end of a channel. It sends with send(value), and receives with callbacks: on
 
 - `closed: bool`
 
-- `function send(value: Any): bool`  
+- `function send(value: Table): bool`  
   Sends a value to the other end; when the other end is behind, it waits (up to the room of the channel). false when the other end is gone (or this one was closed).
 
-- `function onKey(key: String in self, handler: (Any) -> void in self): void`  
+- `function onKey(key: String in self, handler: (Table) -> void in self): void`  
   Calls `handler` with each message of type `key` (what on(Type, ...) becomes).
 
 - `function onClose(handler: () -> void in self): void`  
@@ -1863,16 +1863,16 @@ One end of a channel. It sends with send(value), and receives with callbacks: on
 `function listen(ends: Channel[]): void`  
 Runs the callbacks of several channels, one message at a time, until every one of them is gone.
 
-`function encodeValue(v: Any): Any`  
+`function encodeValue(v: Table): Table`  
 A value as data that travels: tables of numbers, bool, String and tables (objects become tables too).
 
-`function decodeValue(v: Any): Any`  
+`function decodeValue(v: Table): Table`  
 The value again from its data: objects and structs come back as themselves.
 
-`function taskValue(task: Task): Any`  
+`function taskValue(task: Task): Table`  
 A task as data that travels to another process; null when it cannot (a lambda, a SharedTask).
 
-`function taskOfValue(v: Any): Task?`  
+`function taskOfValue(v: Table): Task?`  
 The task again, in the process that runs it.
 
 ### class `Thread`
@@ -1917,16 +1917,16 @@ program without such types.
 
 `src/std/task/data.lar`
 
-`function encodeObject(v: Any): Any`  
+`function encodeObject(v: Table): Table`  
 An object or struct as a table; null when it is not one of the program's data types.
 
-`function decodeObject(name: String, fields: Any): Any`  
+`function decodeObject(name: String, fields: Table): Table`  
 The object or struct of type `name` made from its fields; null when the program has no such type.
 
-`function taskValue(task: Task): Any`  
+`function taskValue(task: Task): Table`  
 A task of a class that implements Task, as data; null for any other.
 
-`function taskOf(v: Any): Task?`  
+`function taskOf(v: Table): Task?`  
 The task made again from its data; null when it is not one.
 
 ---

@@ -49,7 +49,7 @@ function rejects(source: String, wanted: String, unsafe: String): void {
     }
     let messages: String[*] = [];
     try {
-        let errors: Any = Json.parse(text);
+        let errors: Table = Json.parse(text);
         for (e in errors) { messages.push(((e.message is String v_ ? v_ : "")).clone()); }
     } catch (JsonError e) {
         messages.push(text.clone());                    // a syntax error the JSON did not take: the plain text

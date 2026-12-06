@@ -48,11 +48,11 @@ public function callTargets(receiver: Type, method: MethodInfo in default): Meth
 
 /** Can a value of this type be used by two threads at once without a lock? */
 public function sendable(type: Type in default): bool {
-    let visiting: Any = {} in default;
+    let visiting: Table = {} in default;
     return sendableIn(type, visiting);
 }
 
-function sendableIn(t: Type in default, visiting: Any): bool {
+function sendableIn(t: Type in default, visiting: Table): bool {
     if (isError(t) || t.kind == TypeKind.Null) { return true; }
     if (isChannel(t)) { return true; }                  // an end of a channel goes to the task that uses it
     if (t == T_ANY) { return false; }
@@ -231,7 +231,7 @@ public function checkThreads(): void {
         }
         markRound += 1;
         let todo: Owner[*] = [tr.lambda.owner] in default;
-        let reported: Any = {} in default;
+        let reported: Table = {} in default;
         let k: int32 = 0;
         while (k < todo.length) {
             let o: Owner = todo[k];

@@ -29,21 +29,21 @@ std's own, imported only from std (the rule `std-own-import`).
 - **`std.encoding.hex`**: bytes as hexadecimal text, and back
   - `function encode(bytes: byte[]): String`: Two lowercase hex digits per byte
   - `function decode(text: String): byte[*]?`: The bytes of hex text (upper or lower case), or null when it is not hex or has an odd length
-- **`std.encoding.json`**: JSON text to Any, and Any to JSON text
+- **`std.encoding.json`**: JSON text to Table, and Table to JSON text
   - `enum JsonError`: The text is not valid JSON: where (byte position) and why
-  - `function parse(text: String): Any throws JsonError`: The value of a JSON text
-  - `function stringify(v: Any): String`: The JSON text of a value
+  - `function parse(text: String): Table throws JsonError`: The value of a JSON text
+  - `function stringify(v: Table): String`: The JSON text of a value
   - `function quote(s: String): String`: A String as a JSON string, with its quotes
-- **`std.encoding.toml`**: TOML text to Any, and Any to TOML text
+- **`std.encoding.toml`**: TOML text to Table, and Table to TOML text
   - `enum TomlError`: The text is not valid TOML: the line (from 1) and why
   - `function message(e: TomlError): String`: A message for the error: "line 3: Expected key = value"
-  - `function parse(text: String): Any throws TomlError`: The tables of a TOML text: keys before any [section] go in the top table
-  - `function stringify(root: Any): String`: The TOML text of a table: its plain entries first, then one [section] for each table inside it
+  - `function parse(text: String): Table throws TomlError`: The tables of a TOML text: keys before any [section] go in the top table
+  - `function stringify(root: Table): String`: The TOML text of a table: its plain entries first, then one [section] for each table inside it
 - **`std.encoding.url`**: percent-encoding (RFC 3986) and query strings
   - `function encode(text: String): String`: Everything but letters, digits and - _ 
   - `function decode(text: String): String?`: %XX back to bytes (a '+' stays a '+'), or null when a % is not followed by two hex digits
-  - `function parseQuery(query: String): Any`: The entries of a query string (what follows '?', or a form sent as application/x-www-form-urlencoded): a table of names and texts, '+' read as a space
-  - `function query(entries: Any): String`: A query string from the named entries of a table: "a=1&b=two%20words" (numbers and bool as text)
+  - `function parseQuery(query: String): Table`: The entries of a query string (what follows '?', or a form sent as application/x-www-form-urlencoded): a table of names and texts, '+' read as a space
+  - `function query(entries: Table): String`: A query string from the named entries of a table: "a=1&b=two%20words" (numbers and bool as text)
 - **`std.io`**: what every input and output shares: the error (IoError), the streams (bytes from anywhere and to anywhere), text on top of them (Reader), and streams in memory
   - `enum IoError`: What went wrong reading or writing: a file, a folder, a socket, the console
   - `function message(e: IoError): String`: "not found: notes.txt", "denied: ...", "closed", "timed out" or "failed: ..."
@@ -196,16 +196,16 @@ std's own, imported only from std (the rule `std-own-import`).
   - `class ChannelPair`: The two ends of a channel: what one sends, the other receives
   - `class Channel`: One end of a channel
   - `function listen(ends: Channel[]): void`: Runs the callbacks of several channels, one message at a time, until every one of them is gone
-  - `function encodeValue(v: Any): Any`: A value as data that travels: tables of numbers, bool, String and tables (objects become tables too)
-  - `function decodeValue(v: Any): Any`: The value again from its data: objects and structs come back as themselves
-  - `function taskValue(task: Task): Any`: A task as data that travels to another process; null when it cannot (a lambda, a SharedTask)
-  - `function taskOfValue(v: Any): Task?`: The task again, in the process that runs it
+  - `function encodeValue(v: Table): Table`: A value as data that travels: tables of numbers, bool, String and tables (objects become tables too)
+  - `function decodeValue(v: Table): Table`: The value again from its data: objects and structs come back as themselves
+  - `function taskValue(task: Task): Table`: A task as data that travels to another process; null when it cannot (a lambda, a SharedTask)
+  - `function taskOfValue(v: Table): Task?`: The task again, in the process that runs it
   - `class Thread`: A thread of the operating system that runs a task: Thread { task: 
 - **`std.task.data`**: what travels of a program's own types (deduced serialization)
-  - `function encodeObject(v: Any): Any`: An object or struct as a table; null when it is not one of the program's data types
-  - `function decodeObject(name: String, fields: Any): Any`: The object or struct of type `name` made from its fields; null when the program has no such type
-  - `function taskValue(task: Task): Any`: A task of a class that implements Task, as data; null for any other
-  - `function taskOf(v: Any): Task?`: The task made again from its data; null when it is not one
+  - `function encodeObject(v: Table): Table`: An object or struct as a table; null when it is not one of the program's data types
+  - `function decodeObject(name: String, fields: Table): Table`: The object or struct of type `name` made from its fields; null when the program has no such type
+  - `function taskValue(task: Task): Table`: A task of a class that implements Task, as data; null for any other
+  - `function taskOf(v: Table): Task?`: The task made again from its data; null when it is not one
 - **`std.test`**: the checks that test functions use (larimar test runs them)
   - `function check(condition: bool, message: String): void`: Fails when the condition is false, with this message
   - `function checkText(expected: String, actual: String): void`: Fails when the two texts differ

@@ -12,7 +12,7 @@ import semantics.expressions.conversions { coerce };
 import semantics.analyzer { declare, error, lookup };
 
 public function validateClasses(): void {
-    let inCycle: Any = {} in default;
+    let inCycle: Table = {} in default;
     for (start in declared.classes) {
         let path: String[*] = [] in default;
         let cur: String = start.name;
@@ -58,11 +58,11 @@ public function validateClasses(): void {
             c.valid = false;
         }
     }
-    let done: Any = {} in default;
+    let done: Table = {} in default;
     for (c in declared.classes) { processClass(c, done); }
 }
 
-function processClass(classInfo: ClassInfo in default, done: Any): void {
+function processClass(classInfo: ClassInfo in default, done: Table): void {
     if (done.contains(classInfo.name)) { return; }
     done[classInfo.name] = true;
     let parent: ClassInfo? = classInfo.valid ? parentOf(classInfo) : null;
@@ -70,7 +70,7 @@ function processClass(classInfo: ClassInfo in default, done: Any): void {
         processClass(parent, done);
         if (!parent.valid) { classInfo.valid = false; }
     }
-    let own: Any = {} in default;
+    let own: Table = {} in default;
     for (f in classInfo.fields) {
         if (own.contains(f.name)) {
             error(f.line, "Field '${f.name}' is declared twice in class '${classInfo.name}'.");
@@ -163,7 +163,7 @@ function checkSameSig(classInfo: ClassInfo, method: MethodInfo, parentMethod: Me
 
 public function validateInterfaces(): void {
     for (c in declared.classes) {
-        let seen: Any = {} in default;
+        let seen: Table = {} in default;
         for (iname in c.interfaces) {
             if (seen.contains(iname)) {
                 error(c.line, "Class '${c.name}' lists interface '${iname}' twice.");

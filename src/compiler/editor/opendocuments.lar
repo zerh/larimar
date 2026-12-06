@@ -6,7 +6,7 @@
 // here. The server, which runs for hours while the texts change on every key, keeps its own copies in a
 // memory it compacts (editor.lsp, Documents).
 
-let texts: Any = {} in default;
+let texts: Table = {} in default;
 
 /** Keeps (a copy of) the editor's text of a file. */
 public function setOpenDocument(path: String, text: String): void { texts[path] = text.clone() in default; }

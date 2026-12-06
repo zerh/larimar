@@ -210,7 +210,7 @@ public function cast(c: Cast in default, to: Type in default): String {
     return "((${cType(to)})(${v}))";
 }
 
-/** The helper that reads an Any as a T: a T? holding the value if the Any has one of that kind (numbers convert when they fit). */
+/** The helper that reads a Table as a T: a T? holding the value if the Table has one of that kind (numbers convert when they fit). */
 public function anyAs(v: String, type: Type in default, objectType: Type): String {
     let name: String = "lar_any_as_${mangle(type)}";
     let o: String = cType(objectType);

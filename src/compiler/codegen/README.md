@@ -49,10 +49,10 @@ runtime it uses.
   - `function zero(type: Type): String`
   - `function discard(e: String): void`: A call whose result is not used
   - `function value(e: Expr in default): String`: An expression with its conversion applied: where a value is stored or passed
-  - `function boxType(type: Type in default): String`: The descriptor of a struct or enum stored in an Any (its name and how to clone it)
+  - `function boxType(type: Type in default): String`: The descriptor of a struct or enum stored in a Table (its name and how to clone it)
   - `function boxDescriptors(): String`
-  - `function anyKind(type: Type): String`: LAR_ANY_I32 and so on: the kind an Any uses for a value of type t
-  - `function anyPayload(type: Type, v: String): String`: The value inside an Any already known to hold kind t
+  - `function anyKind(type: Type): String`: LAR_ANY_I32 and so on: the kind a Table uses for a value of type t
+  - `function anyPayload(type: Type, v: String): String`: The value inside a Table already known to hold kind t
   - `function expr(e: Expr in default): String`
   - `function intLiteral(v: int64, big: bool, t: Type?): String`: An integer literal of type t (value v, as uint64 when big)
   - `function fieldC(field: FieldInfo): String`: A field's name in C: the exact one in a C struct, otherwise escaped
@@ -92,7 +92,7 @@ runtime it uses.
   - `function isTest(isExpr: IsExpr in default): String`: x is T [b]: lar_as_class gives the object when it is a T (NULL otherwise); the binding keeps it
   - `function ternary(te: Ternary in default, type: Type): String`: c ? a : b: a C conditional, or an if when a side needs statements of its own
   - `function cast(c: Cast in default, to: Type in default): String`
-  - `function anyAs(v: String, type: Type in default, objectType: Type): String`: The helper that reads an Any as a T: a T? holding the value if the Any has one of that kind (numbers convert when they fit)
+  - `function anyAs(v: String, type: Type in default, objectType: Type): String`: The helper that reads a Table as a T: a T? holding the value if the Table has one of that kind (numbers convert when they fit)
 - **`codegen.expressions.patterns`**: the patterns of a switch.
   - `function patternTest(patternInfo: PatternInfo in default, st: Type, inner: Type, subj: String, val: String): String`: Joined only with || (several patterns in one case), so a comparison needs no parentheses of its own (clang warns about if ((a == b)))
   - `function bindPattern(patternInfo: PatternInfo in default, inner: Type, subj: String, val: String): void`

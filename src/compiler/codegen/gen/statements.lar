@@ -461,7 +461,7 @@ function forStmt(f: ForStmt in default): void {
         line("int32_t ${n} = ${table} ? ${table}->${count} : 0;");
         line("for (int32_t ${idx} = 0; ${idx} < ${n}; ${idx}++) {");
         generation.writing.indent += 1;
-        line("if (${table}->${count} != ${n}) lar_panic(\"an Any table cannot gain or lose entries while it is being iterated\", LINE(${f.line}));");
+        line("if (${table}->${count} != ${n}) lar_panic(\"a table cannot gain or lose entries while it is being iterated\", LINE(${f.line}));");
         indexVar(info.index, named ? "${table}->keys[${idx}]" : idx);
         line("LarAny ${v.cName} = ${table}->${named ? "values" : "items"}[${idx}];");
         if (!v.used) { line("(void)${v.cName};"); }

@@ -5,7 +5,7 @@
 //   function play(): void {
 //       let world: byte[*] = [] in heap;
 //       Memory.limit(world, 256 * 1024 * 1024);       // past 256 MB the program stops, naming 'world'
-//       let map: Any = {} in world;
+//       let map: Table = {} in world;
 //       let paths: Path[*] = [] in world;
 //       while (running) {
 //           update(map, paths);                          // adds things, and drops others, for hours

@@ -97,18 +97,18 @@ function checkCompacts(): void {
 }
 
 /** What a value of this type may hold that compact() cannot move ("" when nothing): "a lambda", "a thread"... */
-function notMovable(t: Type in default, seen: Any in default): String {
+function notMovable(t: Type in default, seen: Table in default): String {
     if (seen.contains(t.text)) { return ""; }
     seen[t.text] = true;
     let parts: FieldInfo[*] = [] in default;            // what to look inside
     if (t == T_ANY) {                                   // a table can hold any class, struct or enum of the program
         for (c in declared.classes) {
             let why: String = notMovable(named(c.name, NamedKind.Class), seen);
-            if (why != "") { return "${why} (an Any can hold a ${c.name})"; }
+            if (why != "") { return "${why} (a Table can hold a ${c.name})"; }
         }
         for (st in declared.structs) {
             let why: String = notMovable(named(st.name, NamedKind.Struct), seen);
-            if (why != "") { return "${why} (an Any can hold a ${st.name})"; }
+            if (why != "") { return "${why} (a Table can hold a ${st.name})"; }
         }
         return "";
     }

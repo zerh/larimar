@@ -138,7 +138,7 @@ let only: String = "";
 let json: bool = false;                         // --json: one JSON object per line
 let listing: bool = false;                      // --list: what would run, without running it
 let exact: String[*] = [] in default;           // --test <name>: only the tests with these names
-let lines: Any = {} in default;                 // the line of each test of the file that runs
+let lines: Table = {} in default;                 // the line of each test of the file that runs
 
 public function runTests(args: String[*], s: TestSettings in default): int32 {
     settings = s;

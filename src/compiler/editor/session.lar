@@ -117,7 +117,7 @@ function tomlMain(path: String): String {
     let source: String? = readSource(path);
     if (source == null) { return ""; }
     try {
-        let config: Any = Toml.parse(source!);
+        let config: Table = Toml.parse(source!);
         return ((config.project.main is String v_ ? v_ : "src/main.lar")).clone();
     } catch (TomlError e) {
         return "";

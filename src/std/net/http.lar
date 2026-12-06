@@ -228,7 +228,7 @@ public class Response implements Closeable {
     }
 
     /** The body parsed as JSON (std.encoding.json); not JSON is a BadResponse. */
-    function json(): Any throws HttpError {
+    function json(): Table throws HttpError {
         let t: String = self.text();
         try {
             return Json.parse(t);

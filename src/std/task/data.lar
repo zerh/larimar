@@ -9,13 +9,13 @@
 import std.task { SharedTask, Task };
 
 /** An object or struct as a table; null when it is not one of the program's data types. */
-public function encodeObject(v: Any): Any { return null; }
+public function encodeObject(v: Table): Table { return null; }
 
 /** The object or struct of type `name` made from its fields; null when the program has no such type. */
-public function decodeObject(name: String, fields: Any): Any { return null; }
+public function decodeObject(name: String, fields: Table): Table { return null; }
 
 /** A task of a class that implements Task, as data; null for any other. */
-public function taskValue(task: Task): Any { return null; }
+public function taskValue(task: Task): Table { return null; }
 
 /** The task made again from its data; null when it is not one. */
-public function taskOf(v: Any): Task? { return null; }
+public function taskOf(v: Table): Task? { return null; }

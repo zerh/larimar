@@ -29,13 +29,13 @@ public class Module {
     let prefix: String;            // "geo__shapes__"; "" for the main file
     let index: int32;
     let program: Program? = null;
-    let ownValues: Any;
-    let ownTypes: Any;
-    let publics: Any;
-    let values: Any;
-    let types: Any;
-    let aliases: Any;           // alias -> index in mods
-    let natives: Any;           // native interface (as seen here) -> { member: its mangled name }
+    let ownValues: Table;
+    let ownTypes: Table;
+    let publics: Table;
+    let values: Table;
+    let types: Table;
+    let aliases: Table;           // alias -> index in mods
+    let natives: Table;           // native interface (as seen here) -> { member: its mangled name }
 }
 
 function newModule(path: String in default, index: int32): Module {
@@ -49,13 +49,13 @@ function newModule(path: String in default, index: int32): Module {
 /** The state of linking: the settings it was given (target, std, libraries, --unsafe-c), every module read and its order, the files of the program, and the errors. */
 public class Linking {
     let mods: Module[*] = [];           // every module, by load order
-    let modIndex: Any = {};               // path -> index in mods (loaded or failed)
+    let modIndex: Table = {};               // path -> index in mods (loaded or failed)
     let order: Module[*] = [];          // a module comes after the ones it imports
     let errors: String[*] = [];
     let root: Module = newModule("", 0);
     let lang: Module? = null;
     /** The words of the program's sources: what it can use from std.lang. */
-    let words: Any = {};
+    let words: Table = {};
     let rootDir: String = "";
     let target: String = "";
     /** The folder of the standard library (codegen reads the runtime beside it, in runtime/). */
@@ -176,7 +176,7 @@ public function assemble(): Program {
             prog.decls.push(d);
         }
     }
-    let seen: Any = {} in default;
+    let seen: Table = {} in default;
     for (m in linking.order) {
         for (d in m.program!.decls) {
             if (langItself && m == linking.root) { d.builtin = true; }       // its declarations are the language's
@@ -193,7 +193,7 @@ public function assemble(): Program {
     return prog;
 }
 
-function dictFromSet(into: Any, names: Any in default, prefix: String): void {
+function dictFromSet(into: Table, names: Table in default, prefix: String): void {
     for (k, v in names.fields) { into[k] = "${prefix}${k}"; }
 }
 
@@ -218,10 +218,11 @@ function loadLang(): void {
         return;
     }
     let lines: String[*] = source.split("\n") in default;
-    // String and Any have methods written here: every program may call them without naming the type
+    // String and Table have methods written here: every program may call them without naming the type
     // (\"ab\".repeat(2)). What it does not call leaves the C later (prune).
     linking.words["String"] = true;
     linking.words["Any"] = true;
+    linking.words["Table"] = true;
     let all: Node[*] = p.decls;
     let kept: bool[*] = [] in default;
     for (d in all) { kept.push(false); }
@@ -240,7 +241,7 @@ function loadLang(): void {
             for (k in d.line % FILE_LINES - 1..(i + 1 < all.length ? all[i + 1].line % FILE_LINES - 1 : lines.length)) { addWords(lines[k]); }
         }
     }
-    let cSymbols: Any = {} in default;
+    let cSymbols: Table = {} in default;
     for (i, d in all) {                         // what the kept C names: its ccode stays
         if (!kept[i]) { continue; }
         switch (d) {
@@ -404,7 +405,7 @@ function dataTypeNamed(types: DataType[*] in default, name: String in default, m
 /** Whether a field of this type travels: numbers, bool, String, tables, data types, and optionals and lists of them. */
 function travels(types: DataType[*] in default, ref: TypeRef in default, m: Module in default): bool {
     if (ref.kind == TypeRefKind.Named) {
-        if (taskScalar(ref) || ref.name == "Any") { return true; }
+        if (taskScalar(ref) || ref.name == "Any" || ref.name == "Table") { return true; }
         if (ref.name == "Channel" || ref.name.endsWith(".Channel")) { return true; }    // an end of a channel: its names
         let t: DataType? = dataTypeNamed(types, ref.name, m);
         return t != null && t!.ok;
@@ -503,7 +504,7 @@ function writeData(mainPath: String): void {
                 if (t.module != m || !t.ok || t.depth != depth) { continue; }
                 if (!any) { line = t.line; }
                 any = true;
-                encode.add("    if (v is ${t.name} t) {\n        let f: Any = {};\n");
+                encode.add("    if (v is ${t.name} t) {\n        let f: Table = {};\n");
                 decode.add("    if (name == \"${t.key}\") {\n");
                 let literal: String[*] = [] in default;
                 let fill: StringBuilder = {} in default;
@@ -519,16 +520,16 @@ function writeData(mainPath: String): void {
                         encode.add("        f[\"${n}\"] = LarimarTask.encodeValue(t.${n});\n");
                         if (ref.name == "Channel" || ref.name.endsWith(".Channel")) {     // made again from the names of its streams
                             literal.push("${n}: { sendName: (${read}[\"@ch\"][0] is String a_ ? a_ : \"\").clone(), receiveName: (${read}[\"@ch\"][1] is String b_ ? b_ : \"\").clone() }" in default);
-                        } else if (ref.name == "Any") {
+                        } else if (ref.name == "Any" || ref.name == "Table") {
                             literal.push("${n}: LarimarTask.decodeValue(${read}).clone()" in default);
                         } else {
-                            decode.add("        let d_${n}: Any = LarimarTask.decodeValue(${read});\n        let v_${n}: ${ref.name}? = d_${n} is ${ref.name} x_ ? x_ : null;\n        if (v_${n} == null) { return null; }\n");
+                            decode.add("        let d_${n}: Table = LarimarTask.decodeValue(${read});\n        let v_${n}: ${ref.name}? = d_${n} is ${ref.name} x_ ? x_ : null;\n        if (v_${n} == null) { return null; }\n");
                             literal.push("${n}: v_${n}!.clone()" in default);
                         }
                     } else if (ref.kind == TypeRefKind.Opt) {
                         let inner: TypeRef = ref.inner!;
                         encode.add("        if (t.${n} != null) { f[\"${n}\"] = LarimarTask.encodeValue(t.${n}!); }\n");
-                        if (inner.name == "Any") {
+                        if (inner.name == "Any" || inner.name == "Table") {
                             literal.push("${n}: LarimarTask.decodeValue(${read}).clone()" in default);
                         } else if (taskScalar(inner) && inner.name != "String") {
                             literal.push("${n}: (${read} is ${inner.name} x_ ? x_ : null)" in default);
@@ -538,13 +539,13 @@ function writeData(mainPath: String): void {
                         }
                     } else {                                             // a list
                         let inner: TypeRef = ref.inner!;
-                        encode.add("        let l_${n}: Any = {};\n        for (x in t.${n}) { l_${n}.push(LarimarTask.encodeValue(x)); }\n        f[\"${n}\"] = l_${n};\n");
+                        encode.add("        let l_${n}: Table = {};\n        for (x in t.${n}) { l_${n}.push(LarimarTask.encodeValue(x)); }\n        f[\"${n}\"] = l_${n};\n");
                         literal.push("${n}: []" in default);
                         let take: String = taskScalar(inner) && inner.name != "String" ? "x_" : "x_.clone()";
                         fill.add("        for (i, x in ${read}) {\n            if (LarimarTask.decodeValue(x) is ${inner.name} x_) { t.${n}.push(${take}); }\n        }\n");
                     }
                 }
-                encode.add("        let out: Any = { d: ${t.depth} };\n        out[\"@t\"] = \"${t.key}\";\n        out[\"f\"] = f;\n        return out;\n    }\n");
+                encode.add("        let out: Table = { d: ${t.depth} };\n        out[\"@t\"] = \"${t.key}\";\n        out[\"f\"] = f;\n        return out;\n    }\n");
                 decode.add("        let t: ${t.name} = { ${literal.join(", ")} };\n");
                 decode.add(fill.toString());
                 decode.add("        return t;\n    }\n");
@@ -566,19 +567,19 @@ function writeData(mainPath: String): void {
         }
         m.program!.imports.push(ImportDecl { line: 1, path: TASK_MODULE, alias: "LarimarTask" } in default);
         let source: String = """
-            public function larimarDataEncode(v: Any): Any {
+            public function larimarDataEncode(v: Table): Table {
             ${encode.toString()}    return null;
             }
 
-            public function larimarDataDecode(name: String, fields: Any): Any {
+            public function larimarDataDecode(name: String, fields: Table): Table {
             ${decode.toString()}    return null;
             }
 
-            public function larimarTaskValue(task: LarimarTask.Task): Any {
+            public function larimarTaskValue(task: LarimarTask.Task): Table {
             ${tasks.toString()}    return null;
             }
 
-            public function larimarTaskOf(v: Any): LarimarTask.Task? {
+            public function larimarTaskOf(v: Table): LarimarTask.Task? {
             ${taskOf.toString()}    return null;
             }
             """ in default;
@@ -603,29 +604,29 @@ function writeData(mainPath: String): void {
     let taskValues: StringBuilder = {} in default;
     let taskOfs: StringBuilder = {} in default;
     for (i, o in owners) {
-        taskValues.add("    let t${i}: Any = Data${i}.larimarTaskValue(task);\n    if (t${i} != null) { return t${i}; }\n");
+        taskValues.add("    let t${i}: Table = Data${i}.larimarTaskValue(task);\n    if (t${i} != null) { return t${i}; }\n");
         taskOfs.add("    let k${i}: Task? = Data${i}.larimarTaskOf(v);\n    if (k${i} != null) { return k${i}; }\n");
         imports.add("import ${o} as Data${i};\n");
-        encodes.add("    let e${i}: Any = Data${i}.larimarDataEncode(v);\n    if (e${i} != null && (found == null || (e${i}.d is int32 a_ ? a_ : 0) > (found.d is int32 b_ ? b_ : 0))) { found = e${i}; }\n");
-        decodes.add("    let v${i}: Any = Data${i}.larimarDataDecode(name, fields);\n    if (v${i} != null) { return v${i}; }\n");
+        encodes.add("    let e${i}: Table = Data${i}.larimarDataEncode(v);\n    if (e${i} != null && (found == null || (e${i}.d is int32 a_ ? a_ : 0) > (found.d is int32 b_ ? b_ : 0))) { found = e${i}; }\n");
+        decodes.add("    let v${i}: Table = Data${i}.larimarDataDecode(name, fields);\n    if (v${i} != null) { return v${i}; }\n");
     }
     let registry: String = """
         import std.task { SharedTask, Task };
         ${imports.toString()}
-        public function encodeObject(v: Any): Any {
-            let found: Any = null;          // the type of the value itself: the deepest that matches
+        public function encodeObject(v: Table): Table {
+            let found: Table = null;          // the type of the value itself: the deepest that matches
         ${encodes.toString()}    return found;
         }
 
-        public function decodeObject(name: String, fields: Any): Any {
+        public function decodeObject(name: String, fields: Table): Table {
         ${decodes.toString()}    return null;
         }
 
-        public function taskValue(task: Task): Any {
+        public function taskValue(task: Task): Table {
         ${taskValues.toString()}    return null;
         }
 
-        public function taskOf(v: Any): Task? {
+        public function taskOf(v: Table): Task? {
         ${taskOfs.toString()}    return null;
         }
         """ in default;
@@ -642,10 +643,10 @@ function writeData(mainPath: String): void {
     if (task.program == null) { return; }
     task.program!.imports.push(ImportDecl { line: 1, path: DATA_MODULE, alias: "TaskData" } in default);
     let calls: Program = parseProgram("""
-        function encodeObject(v: Any): Any { return TaskData.encodeObject(v); }
-        function decodeObject(name: String, fields: Any): Any { return TaskData.decodeObject(name, fields); }
-        function taskData(task: Task): Any { return TaskData.taskValue(task); }
-        function taskFrom(v: Any): Task? { return TaskData.taskOf(v); }
+        function encodeObject(v: Table): Table { return TaskData.encodeObject(v); }
+        function decodeObject(name: String, fields: Table): Table { return TaskData.decodeObject(name, fields); }
+        function taskData(task: Task): Table { return TaskData.taskValue(task); }
+        function taskFrom(v: Table): Task? { return TaskData.taskOf(v); }
         """, task.index * FILE_LINES + 1);
     for (i, d in task.program!.decls) {
         if (!(d is FunctionDecl f)) { continue; }
@@ -723,6 +724,12 @@ function linkFirst(path: String in default): void {
     for (x in kept) { linking.order.push(x); }
 }
 
+/** Whether a line is of std.lang (its file is std/lang.lar). */
+public function inLanguageFile(line: int32): bool {
+    let file: int32 = line / FILE_LINES;
+    return file < linking.fileNames.length && linking.fileNames[file].endsWith("lang.lar");
+}
+
 /** Adds the words of a text (not those of its comments) to `words`. */
 function addWords(text: String in default): void {
     let i: int32 = 0;
@@ -740,7 +747,7 @@ function addWords(text: String in default): void {
 }
 
 /** Every name in a piece of C, into names. */
-function cWords(code: String in default, names: Any in default): void {
+function cWords(code: String in default, names: Table in default): void {
     let i: int32 = 0;
     while (i < code.length) {
         if (isIdentifierPart(code[i]) && !isDigit(code[i])) {
@@ -753,7 +760,7 @@ function cWords(code: String in default, names: Any in default): void {
     }
 }
 
-function cCodeUses(code: String in default, cSymbols: Any in default): bool {
+function cCodeUses(code: String in default, cSymbols: Table in default): bool {
     let i: int32 = 0;
     while (i < code.length) {
         if (isIdentifierPart(code[i]) && !isDigit(code[i])) {
@@ -916,7 +923,7 @@ function tables(module: Module in default): void {
     dictFromSet(module.types, module.ownTypes, module.prefix);
     for (d in module.program!.decls) {              // its native interfaces: Name.f is the C function f
         if (!(d is NativeInterfaceDecl nativeInterface)) { continue; }
-        let members: Any = {} in default;
+        let members: Table = {} in default;
         for (n in nativeInterface.members) { members[n] = "${module.prefix}${nativeInterface.name}__${n}" in default; }
         module.natives[nativeInterface.name] = members;
     }
@@ -966,7 +973,7 @@ function tables(module: Module in default): void {
     }
 }
 
-function bring(module: Module, into: Any, n: String in into, from: Module, mangled: String in into, line: int32): void {
+function bring(module: Module, into: Table, n: String in into, from: Module, mangled: String in into, line: int32): void {
     if (from.publics[n] == null) {
         error(line, "'${n}' is private to module '${from.path}'; mark it 'public' there to use it here.");
     } else if (into[n] != null && ((into[n] is String v_ ? v_ : "")) != mangled) {
@@ -981,7 +988,7 @@ function bring(module: Module, into: Any, n: String in into, from: Module, mangl
 // Declarations are renamed in place; an expression may be replaced (alias.name becomes the name).
 
 let rm: Module = linking.root;                          // the module being rewritten
-let scopes: Any[*] = [] in default;
+let scopes: Table[*] = [] in default;
 let scopeDepth: int32 = 0;
 
 function push(): void {
@@ -1542,8 +1549,8 @@ function moduleOfFile(index: int32): Module? {
 }
 
 /** What a file can name: name -> its name after linking (its own, imported and the language's). */
-public function namesOfFile(index: int32): Any {
-    let out: Any = {} in default;
+public function namesOfFile(index: int32): Table {
+    let out: Table = {} in default;
     let module: Module? = moduleOfFile(index);
     if (module == null) { return out; }
     for (k, v in module!.values.fields) { out[k] = ((v is String v_ ? v_ : k)).clone() in default; }
@@ -1559,8 +1566,8 @@ public function isLangHelper(name: String): bool {
 }
 
 /** The modules a file imports with a name: alias -> module path ("geo.shapes"). */
-public function aliasesOfFile(index: int32): Any {
-    let out: Any = {} in default;
+public function aliasesOfFile(index: int32): Table {
+    let out: Table = {} in default;
     let module: Module? = moduleOfFile(index);
     if (module == null) { return out; }
     for (k, v in module!.aliases.fields) {
@@ -1571,8 +1578,8 @@ public function aliasesOfFile(index: int32): Any {
 }
 
 /** The public names of a module, each with its name after linking. */
-public function publicsOfModule(path: String): Any {
-    let out: Any = {} in default;
+public function publicsOfModule(path: String): Table {
+    let out: Table = {} in default;
     let i: int32 = (linking.modIndex[path] is int32 v_ ? v_ : -1);
     if (i < 0 || i >= linking.mods.length) { return out; }
     let module: Module = linking.mods[i];

@@ -62,7 +62,7 @@ function client(base: String, port: int32): void {
         println("redirect: ${moved.status} ${moved.text()} (${moved.url.replace(":${port}", "")})");
 
         let echo: Response = post("${base}/echo", "{\"name\": \"Ana\", \"age\": 31}", "application/json");
-        let data: Any = echo.json();
+        let data: Table = echo.json();
         println("post: ${data.name} ${data.age}");
 
         let missing: Response = get("${base}/missing");

@@ -90,7 +90,7 @@ and its symbol; or the errors that say why not.
   - `function returnsArgs(params: Param[*] in default, body: Stmt[*], method: bool): bool`: May the result point to data of a parameter (or of self)? On the safe side: the regions still check every return
   - `function valuePlace(name: String, global: bool): Place`: Where a variable's value is created: the caller's memory if it is returned, else its block's (globals: forever)
   - `function blockRegion(b: Scope in default): Region`: The memory of a block (created the first time something lives in it)
-  - `function returnedNames(body: Stmt[*]): Any`: The locals whose data may end up in the result: they are created where the caller says
+  - `function returnedNames(body: Stmt[*]): Table`: The locals whose data may end up in the result: they are created where the caller says
   - `function requireOutlives(value: Expr in default, storage: Region in default, line: int32, target: String): void`
   - `function lifetime(value: Region in default, storage: Region in default, line: int32, msg: String in default): void`: value must live at least as long as storage; checked now, or at the end if a variable is involved
   - `function lifetimeOf(value: Expr in default, storage: Region in default, line: int32, msg: String in default, role: String): void`: The same, knowing the expression and what it is for (a field of a literal, a thrown error), to name the culprit
@@ -102,7 +102,7 @@ and its symbol; or the errors that say why not.
   - `function narrow(syms: Symbol[*] in default): void`: Narrows in the current scope; an assignment to the variable ends it (see analyzeStmts)
   - `function unnarrow(syms: Symbol[*]): void`
   - `function leaves(body: Stmt[*]): bool`: Does the block always leave (return, throw, break, continue)?
-  - `function reassignedNames(body: Stmt[*] in default): Any`: The variables a body assigns somewhere (not inside lambdas)
+  - `function reassignedNames(body: Stmt[*] in default): Table`: The variables a body assigns somewhere (not inside lambdas)
   - `function assigns(body: Stmt[*] in default, name: String): bool`
   - `function analyzeFor(f: ForStmt in default): void`
   - `function analyzeThrow(t: ThrowStmt in default): void`
@@ -149,7 +149,7 @@ and its symbol; or the errors that say why not.
   - `function typeNamed(e: Expr): String`: The type an expression names (Order, String, a type of another module), or ""
   - `function enumNamed(e: Expr): EnumInfo?`
   - `function memoryNamed(e: Expr): Symbol?`: The memory a name refers to, if it is one
-  - `function isProperty(type: Type in default, name: String): bool`: A value read without parentheses: the length of a String, an array, a list or an Any, or a native let
+  - `function isProperty(type: Type in default, name: String): bool`: A value read without parentheses: the length of a String, an array, a list or a Table, or a native let
   - `function fieldOf(type: Type in default, name: String): FieldInfo?`
   - `function methodOf(type: Type in default, name: String): MethodInfo?`: A method of a struct, class or interface (not an operator)
   - `function describeExpr(e: Expr): String`
@@ -215,6 +215,7 @@ and its symbol; or the errors that say why not.
   - `function importsOf(module: Module in default): ImportDecl[*]`: The imports of a module
   - `function ruleError(line: int32, rule: String, msg: String): void`: A broken rule of the language: its message, with the rule's id (semantics.rules)
   - `function assemble(): Program`: Assemble: every module's declarations, with their C names, in one Program; the errors go to linkErrors
+  - `function inLanguageFile(line: int32): bool`: Whether a line is of std.lang (its file is std/lang.lar)
   - `function readSource(path: String): String?`: The text of a file, or null if it cannot be read
   - `function isStd(path: String): bool`
   - `function trusted(module: Module in default, mainPath: String): bool`: Whether a module may have C: the standard library's (the installed one, or the copy being edited), and the language's
@@ -222,10 +223,10 @@ and its symbol; or the errors that say why not.
   - `function stdFileOpened(module: Module in default): bool`: A file of std opened alone (the editor, larimar check std/x.lar): it is std, whatever its module path
   - `function isLanguage(module: Module in default): bool`: std.lang (or std/lang.lar opened alone): what has no body there the compiler writes
   - `function decode(msg: String): String`: "[Line 2000005]" -> "[src/geo.lar:5]", "line 7" -> "main.lar:7", and geo__Shape -> geo.Shape
-  - `function namesOfFile(index: int32): Any`: What a file can name: name -> its name after linking (its own, imported and the language's)
+  - `function namesOfFile(index: int32): Table`: What a file can name: name -> its name after linking (its own, imported and the language's)
   - `function isLangHelper(name: String): bool`: A name std.lang keeps to itself (its helpers): every file sees it, but the editor does not offer it
-  - `function aliasesOfFile(index: int32): Any`: The modules a file imports with a name: alias -> module path ("geo.shapes")
-  - `function publicsOfModule(path: String): Any`: The public names of a module, each with its name after linking
+  - `function aliasesOfFile(index: int32): Table`: The modules a file imports with a name: alias -> module path ("geo.shapes")
+  - `function publicsOfModule(path: String): Table`: The public names of a module, each with its name after linking
   - `function fileOfModule(path: String): String`: The file of a module, from its path ("geo.shapes"), or ""
 - **`semantics.rules`**: the rules of the language that are checked on the linked modules, one object each, listed by languageRules()
   - `interface Rule`: A rule of the language

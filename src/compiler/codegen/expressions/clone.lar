@@ -11,7 +11,7 @@ import codegen.expressions { cType, mangle, memoryRef, placeMem, structName, val
 import codegen.expressions.calls { receiver };
 
 let cloneTypes: Type[*] = [] in default;
-let cloneSeen: Any = {} in default;
+let cloneSeen: Table = {} in default;
 
 public function cloneTypeList(): Type[*] { return cloneTypes; }
 

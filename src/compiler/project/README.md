@@ -29,7 +29,7 @@ results of its tests.
   - `function installHint(): String`: The command that installs a C compiler here
 - **`project.libraries`**: the libraries written in Larimar that a project uses, as source
   - `class LarimarLibrary`: A library of [dependencies]: its name (its module) and the folder of its modules
-  - `function larimarLibraries(dir: String, config: Any, problems: String[*]): LarimarLibrary[*]`: The libraries of a project's [dependencies], and theirs
+  - `function larimarLibraries(dir: String, config: Table, problems: String[*]): LarimarLibrary[*]`: The libraries of a project's [dependencies], and theirs
 - **`project.testing`**: larimar test, the test runner
   - `class TestSettings`: How the tests are compiled: the project's [c] settings, or the defaults when there is no project
   - `class TestFunction`: A test function of a file

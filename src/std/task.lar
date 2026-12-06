@@ -63,7 +63,7 @@ public class Channel {
     let input: SharedMemoryInputStream? = null;
     let frames: Frames = {};
     let keys: String[*] = [];
-    let handlers: ((Any) -> void)[*] = [];
+    let handlers: ((Table) -> void)[*] = [];
     let closeHandler: (() -> void)? = null;
     let ended: bool = false;
     let closed: bool = false;
@@ -72,7 +72,7 @@ public class Channel {
      * Sends a value to the other end; when the other end is behind, it waits (up to the room of the
      * channel). false when the other end is gone (or this one was closed).
      */
-    function send(value: Any): bool {
+    function send(value: Table): bool {
         if (self.closed || self.ended) { return false; }
         if (!self.connect()) { return false; }
         let text: String = Json.stringify(encodeValue(value));
@@ -87,7 +87,7 @@ public class Channel {
     }
 
     /** Calls `handler` with each message of type `key` (what on(Type, ...) becomes). */
-    function onKey(key: String in self, handler: (Any) -> void in self): void {
+    function onKey(key: String in self, handler: (Table) -> void in self): void {
         self.keys.push(key);
         self.handlers.push(handler);
     }
@@ -194,14 +194,14 @@ public class Channel {
 
     /** Gives a message to the callback of its type. */
     function deliver(text: String): void {
-        let message: Any = null;
+        let message: Table = null;
         try {
             message = Json.parse(text);
         } catch (JsonError e) {
             panic("a message of a channel is not one of Larimar");
         }
-        let key: String = message is Any m_ && m_["@t"] is String k_ ? k_ : "Any";
-        let value: Any = decodeValue(message);
+        let key: String = message is Table m_ && m_["@t"] is String k_ ? k_ : "Table";
+        let value: Table = decodeValue(message);
         for (i, k in self.keys) {
             if (k == key) {
                 self.handlers[i](value);
@@ -255,17 +255,17 @@ public function listen(ends: Channel[]): void {
 }
 
 /** A value as data that travels: tables of numbers, bool, String and tables (objects become tables too). */
-public function encodeValue(v: Any): Any {
+public function encodeValue(v: Table): Table {
     if (v is Channel c_) {                    // an end of a channel travels as the names of its streams
-        let names: Any = { c_.sendName, c_.receiveName };
-        let out: Any = {};
+        let names: Table = { c_.sendName, c_.receiveName };
+        let out: Table = {};
         out["@ch"] = names;
         return out;
     }
-    let object: Any = encodeObject(v);
+    let object: Table = encodeObject(v);
     if (object != null) { return object; }
-    if (v is Any t_) {
-        let out: Any = {};
+    if (v is Table t_) {
+        let out: Table = {};
         for (i, x in t_) { out.push(encodeValue(x)); }
         for (k, x in t_.fields) { out[k] = encodeValue(x); }
         return out;
@@ -275,25 +275,25 @@ public function encodeValue(v: Any): Any {
 }
 
 /** The value again from its data: objects and structs come back as themselves. */
-public function decodeValue(v: Any): Any {
-    if (!(v is Any t_)) { return v; }
-    if (t_["@ch"] is Any names_) {
+public function decodeValue(v: Table): Table {
+    if (!(v is Table t_)) { return v; }
+    if (t_["@ch"] is Table names_) {
         let end: Channel = { sendName: (names_[0] is String a_ ? a_ : "").clone(), receiveName: (names_[1] is String b_ ? b_ : "").clone() };
         return end;
     }
     if (t_["@t"] is String name_) {
-        let made: Any = decodeObject(name_, t_["f"]);
+        let made: Table = decodeObject(name_, t_["f"]);
         if (made == null) { panic("a value of type ${name_.replace("__", ".")} came, and this program cannot make it"); }
         return made;
     }
-    let out: Any = {};
+    let out: Table = {};
     for (i, x in t_) { out.push(decodeValue(x)); }
     for (k, x in t_.fields) { out[k] = decodeValue(x); }
     return out;
 }
 
 /** Whether a value of a table is null, a number, bool or a String. */
-function plain(v: Any): bool {
+function plain(v: Table): bool {
     return v == null || v is bool || v is String || v is int64 || v is uint64 || v is float64 || v is float32;
 }
 
@@ -301,22 +301,22 @@ function plain(v: Any): bool {
 // too); without them only tables, numbers, bool and String travel.
 
 /** An object or struct as { "@t": its type, f: its fields }; null when it is not one of the program's data. */
-function encodeObject(v: Any): Any { return null; }
+function encodeObject(v: Table): Table { return null; }
 
 /** The object or struct of type `name` made from its fields; null when the program has no such type. */
-function decodeObject(name: String, fields: Any): Any { return null; }
+function decodeObject(name: String, fields: Table): Table { return null; }
 
 /** A task of a class of the program that implements Task, as data; null for any other (a lambda...). */
-function taskData(task: Task): Any { return null; }
+function taskData(task: Task): Table { return null; }
 
 /** The task made again from its data; null when it is not one. */
-function taskFrom(v: Any): Task? { return null; }
+function taskFrom(v: Table): Task? { return null; }
 
 /** A task as data that travels to another process; null when it cannot (a lambda, a SharedTask). */
-public function taskValue(task: Task): Any { return taskData(task); }
+public function taskValue(task: Task): Table { return taskData(task); }
 
 /** The task again, in the process that runs it. */
-public function taskOfValue(v: Any): Task? { return taskFrom(decodeValue(v)); }
+public function taskOfValue(v: Table): Task? { return taskFrom(decodeValue(v)); }
 
 /**
  * A thread of the operating system that runs a task: Thread { task: ... }, then start() and join(). Its

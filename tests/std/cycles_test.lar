@@ -9,7 +9,7 @@ import std.test { check, fail };
 /** The modules of std (std.x.y) and, for each one, the modules of std it imports. */
 class Graph {
     let names: String[*] = [];
-    let imports: Any = {};
+    let imports: Table = {};
 }
 
 /** Reads every .lar of `dir` (the module `prefix`) and its folders. */
@@ -21,7 +21,7 @@ function read(dir: String, prefix: String, g: Graph): void throws IoError {
         } else if (entry.endsWith(".lar")) {
             let name: String = "${prefix}.${entry.substring(0, entry.length - 4)}";
             g.names.push(name.clone());
-            let found: Any = {};
+            let found: Table = {};
             for (line in Files.readString(path).lines()) {
                 let t: String = line.trim();
                 if (!t.startsWith("import std.")) { continue; }
@@ -36,7 +36,7 @@ function read(dir: String, prefix: String, g: Graph): void throws IoError {
 }
 
 /** A cycle from `at` (the path so far in `path`), as text; "" when there is none. state: 1 visiting, 2 done. */
-function visit(g: Graph, at: String, state: Any, path: String[*]): String {
+function visit(g: Graph, at: String, state: Table, path: String[*]): String {
     state[at] = 1;
     path.push(at.clone());
     if (g.imports[at] != null) {
@@ -70,7 +70,7 @@ test function stdHasNoCycles(): void throws IoError {
     let std: String = Files.isFile(Paths.join(home, "std/lang.lar")) ? Paths.join(home, "std") : Paths.join(home, "src/std");
     read(std, "std", g);
     check(g.names.length > 40, "std's modules were read (${g.names.length})");
-    let state: Any = {};
+    let state: Table = {};
     for (name in g.names) {
         if (state[name] != null) { continue; }
         let path: String[*] = [];

@@ -51,7 +51,7 @@ test function checkJsonFindsTheError(): void throws ProcessError {
     let output: String = checker.readAll(60000);
     checkInt(1, checker.wait(10000) ?? -1);
     try {
-        let errors: Any = Json.parse(output == "" ? "[]" : output);
+        let errors: Table = Json.parse(output == "" ? "[]" : output);
         checkInt(1, errors.length);
         checkInt(14, (errors[0].line is int32 v_ ? v_ : 0));
         check(((errors[0].file is String v_ ? v_ : "")).endsWith("main.lar"), "the error is in main.lar: ${output}");
@@ -75,19 +75,19 @@ test function checkOfAFileWithoutErrors(): void throws ProcessError {
 class Editor {
     let server: Process;
     let lastId: int32 = 0;
-    let notifications: Any = {};
+    let notifications: Table = {};
 
-    function send(message: Any): void throws ProcessError {
+    function send(message: Table): void throws ProcessError {
         let body: String = Json.stringify(message);
         self.server.write("Content-Length: ${body.length}\r\n\r\n${body}");
     }
 
-    function notify(method: String, params: Any): void throws ProcessError {
+    function notify(method: String, params: Table): void throws ProcessError {
         self.send({ jsonrpc: "2.0", method: method, params: params });
     }
 
     /** The next message, or null when none came in 30 s (or the server ended). */
-    function receive(): Any? {
+    function receive(): Table? {
         let length: int32 = -1;
         while (true) {
             let line: String? = self.server.readLine(30000);
@@ -102,11 +102,11 @@ class Editor {
     }
 
     /** Sends a request and gives its result (null when there is none, or no answer came). */
-    function request(method: String, params: Any): Any throws ProcessError {
+    function request(method: String, params: Table): Table throws ProcessError {
         self.lastId += 1;
         self.send({ jsonrpc: "2.0", id: self.lastId, method: method, params: params });
         while (true) {
-            let message: Any? = self.receive();
+            let message: Table? = self.receive();
             if (message == null) { return null; }
             if (((message!.id is int32 v_ ? v_ : -1)) == self.lastId) { return message!.result; }
             self.notifications.push(message!.clone());
@@ -115,16 +115,16 @@ class Editor {
     }
 
     /** The diagnostics published for a file: the last ones already received, or the next ones (null if none come). */
-    function diagnosticsOf(fileUri: String): Any {
+    function diagnosticsOf(fileUri: String): Table {
         while (true) {
-            let found: Any = null;
+            let found: Table = null;
             for (i, n in self.notifications) {
                 if (((n.method is String v_ ? v_ : "")) == "textDocument/publishDiagnostics" && ((n.params.uri is String v_ ? v_ : "")) == fileUri) {
                     found = n.params.diagnostics;
                 }
             }
             if (found != null) { return found; }
-            let message: Any? = self.receive();
+            let message: Table? = self.receive();
             if (message == null) { return null; }
             self.notifications.push(message!.clone());
         }
@@ -132,11 +132,11 @@ class Editor {
     }
 }
 
-function at(path: String, line: int32, character: int32): Any {
+function at(path: String, line: int32, character: int32): Table {
     return { textDocument: { uri: uri(path) }, position: { line: line, character: character } };
 }
 
-function hoverText(result: Any): String { return (result.contents.value is String v_ ? v_ : ""); }
+function hoverText(result: Table): String { return (result.contents.value is String v_ ? v_ : ""); }
 
 /** A whole session with the server, as an editor would have it; `environment` is added for the server. */
 function session(environment: String[*]): void throws ProcessError {
@@ -144,18 +144,18 @@ function session(environment: String[*]): void throws ProcessError {
     server.start();
     let editor: Editor = { server: server };
 
-    let capabilities: Any = editor.request("initialize", { capabilities: {} });
+    let capabilities: Table = editor.request("initialize", { capabilities: {} });
     check((capabilities.capabilities.hoverProvider is bool v_ ? v_ : false), "initialize: hover is offered");
     editor.notify("initialized", {});
     let text: String = readFile(mainFile());
     editor.notify("textDocument/didOpen", { textDocument: { uri: uri(mainFile()), languageId: "larimar", version: 1, text: text } });
     // the analysis publishes the errors of every file of the program (none: an empty list) when it is ready
 
-    let mainErrors: Any = editor.diagnosticsOf(uri(mainFile()));
+    let mainErrors: Table = editor.diagnosticsOf(uri(mainFile()));
     check(mainErrors.length == 1, "errors published: one in main.lar (got ${mainErrors})");
     checkInt(13, (mainErrors[0].range.start.line is int32 v_ ? v_ : -1));
     check(((mainErrors[0].message is String v_ ? v_ : "")).contains("expected int32"), "the error says what was expected: ${mainErrors}");
-    let shapesErrors: Any = editor.diagnosticsOf(uri(shapesFile()));
+    let shapesErrors: Table = editor.diagnosticsOf(uri(shapesFile()));
     check(shapesErrors != null && shapesErrors.length == 0, "other files cleared (got ${shapesErrors})");
 
     let hover: String = hoverText(editor.request("textDocument/hover", at(mainFile(), 12, 14)));
@@ -169,20 +169,20 @@ function session(environment: String[*]): void throws ProcessError {
     hover = hoverText(editor.request("textDocument/hover", at(mainFile(), 6, 17)));
     check(hover.contains("repeat(n: int32): String"), "hover of a String method: ${hover}");
 
-    let definition: Any = editor.request("textDocument/definition", at(mainFile(), 11, 18));
+    let definition: Table = editor.request("textDocument/definition", at(mainFile(), 11, 18));
     check(((definition.uri is String v_ ? v_ : "")) == uri(shapesFile()) && ((definition.range.start.line is int32 v_ ? v_ : -1)) == 5, "definition in another file: ${definition}");
     definition = editor.request("textDocument/definition", at(mainFile(), 6, 12));
     check(((definition.range.start.line is int32 v_ ? v_ : -1)) == 5 && ((definition.range.start.character is int32 v_ ? v_ : -1)) == 8, "definition of a local: ${definition}");
-    let references: Any = at(shapesFile(), 1, 15);
+    let references: Table = at(shapesFile(), 1, 15);
     references.context = { includeDeclaration: true };
-    let found: Any = editor.request("textDocument/references", references);
+    let found: Table = editor.request("textDocument/references", references);
     checkInt(4, found.length);
-    let symbols: Any = editor.request("textDocument/documentSymbol", { textDocument: { uri: uri(shapesFile()) } });
+    let symbols: Table = editor.request("textDocument/documentSymbol", { textDocument: { uri: uri(shapesFile()) } });
     check(((symbols[0].name is String v_ ? v_ : "")) == "Point" && names(symbols[0].children) == "x y norm", "symbols with their members: ${symbols}");
 
     let lines: String[*] = text.split("\n");
     let version: int32 = 10;
-    let completed: Any = complete(editor, lines, "    p.", version);
+    let completed: Table = complete(editor, lines, "    p.", version);
     checkText("x y norm", names(completed.items));
     version += 1;
     completed = complete(editor, lines, "    shapes.", version);
@@ -193,11 +193,11 @@ function session(environment: String[*]): void throws ProcessError {
     version += 1;
     lines[13] = "    greet(\"a\", ";
     change(editor, lines, version);
-    let signature: Any = editor.request("textDocument/signatureHelp", at(mainFile(), 13, lines[13].length));
+    let signature: Table = editor.request("textDocument/signatureHelp", at(mainFile(), 13, lines[13].length));
     check(((signature.activeParameter is int32 v_ ? v_ : -1)) == 1 && ((signature.signatures[0].label is String v_ ? v_ : "")).startsWith("greet("), "signature help: ${signature}");
 
     editor.notify("textDocument/didOpen", { textDocument: { uri: uri(extraFile()), languageId: "larimar", version: 1, text: readFile(extraFile()) } });
-    let extra: Any = editor.request("textDocument/hover", at(extraFile(), 2, 31));
+    let extra: Table = editor.request("textDocument/hover", at(extraFile(), 2, 31));
     check(hoverText(extra).contains("let ñandú: int32") && ((extra.range.start.character is int32 v_ ? v_ : -1)) == 29, "a file the project does not import, with UTF-16 columns: ${extra}");
 
     check(editor.request("shutdown", null) == null, "shutdown answers null");
@@ -210,20 +210,20 @@ function change(editor: Editor, lines: String[*], version: int32): void throws P
 }
 
 /** Line 14 becomes `line`; then the completions at its end. */
-function complete(editor: Editor, lines: String[*], line: String in lines, version: int32): Any throws ProcessError {
+function complete(editor: Editor, lines: String[*], line: String in lines, version: int32): Table throws ProcessError {
     lines[13] = line;
     change(editor, lines, version);
     return editor.request("textDocument/completion", at(mainFile(), 13, line.length));
 }
 
 /** The `name`s (or `label`s) of a list, joined by spaces. */
-function names(items: Any): String {
+function names(items: Table): String {
     let out: String[*] = [];
     for (i, item in items) { out.push((item.name is String n_ ? n_ : item.label is String l_ ? l_ : "?").clone()); }
     return out.join(" ");
 }
 
-function sortedNames(items: Any): String {
+function sortedNames(items: Table): String {
     let out: String[*] = [];
     for (i, item in items) { out.push(((item.label is String v_ ? v_ : "?")).clone()); }
     let i: int32 = 1;

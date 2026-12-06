@@ -1,7 +1,7 @@
-// runtime.any: Any: values of any type, tables.
+// runtime.any: Table: values of any type, tables.
 // Part of the runtime: the compiler takes from here what a program uses (it is not imported).
 ccode {
-    /* ---- runtime: Any ---------------------------------------------------- */
+    /* ---- runtime: Table ---------------------------------------------------- */
 
     enum { LAR_ANY_NULL, LAR_ANY_I8, LAR_ANY_I16, LAR_ANY_I32, LAR_ANY_I64, LAR_ANY_U8, LAR_ANY_U16, LAR_ANY_U32, LAR_ANY_U64,
         LAR_ANY_F32, LAR_ANY_F64, LAR_ANY_BOOL, LAR_ANY_STR, LAR_ANY_TABLE, LAR_ANY_OBJ, LAR_ANY_VAL };
@@ -9,7 +9,7 @@ ccode {
     static const char* const lar_any_kinds[] = { "null", "int8", "int16", "int32", "int64", "byte", "uint16", "uint32",
         "uint64", "float32", "float64", "bool", "String", "a table", "an object", "a struct or enum" };
 
-    /* A struct or enum stored in an Any is copied into a box; this describes the box. */
+    /* A struct or enum stored in a Table is copied into a box; this describes the box. */
     typedef struct LarValueType {
         const char* name;
         void* (*clone)(const void* v, LarMemory* mem, LarCloneMap* cm);
@@ -66,7 +66,7 @@ ccode {
     static inline LarTable* lar_any_table(LarAny a, int line) {
         if (a.kind != LAR_ANY_TABLE) {
             char msg[96];
-            snprintf(msg, sizeof msg, "this Any is not a table (it holds %s)", lar_any_kinds[a.kind]);
+            snprintf(msg, sizeof msg, "this Table is not a table (it holds %s)", lar_any_kinds[a.kind]);
             lar_panic(msg, line);
         }
         return a.as.t;

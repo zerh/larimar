@@ -10,7 +10,7 @@ let kept: String = "lives in default";
 
 test function compactKeepsWhatIsAliveAndFreesTheRest(): void {
     let world: byte[*] = [] in heap;
-    let map: Any = {} in world;
+    let map: Table = {} in world;
     let paths: Path[*] = [] in world;
     for (i in 0..20000) {
         map["k${i % 50}"] = "value number ${i}".clone();      // overwritten: the old values become garbage
@@ -53,7 +53,7 @@ test function compactLeavesDataOfOtherMemories(): void {
 
 test function compactInALoop(): void {
     let world: byte[*] = [] in heap;
-    let last: Any = {} in world;
+    let last: Table = {} in world;
     for (turn in 0..50) {
         for (i in 0..200) { last["n${i}"] = "turn ${turn}".clone(); }
         if (world.length > 32 * 1024) { Memory.compact(world); }

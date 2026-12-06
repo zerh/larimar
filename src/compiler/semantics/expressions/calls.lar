@@ -520,7 +520,7 @@ function checkClone(call: Call in default, objectType: Type in default, place: P
 }
 
 /** The resource type a value holds (directly or in a field, an element...), or "". */
-function heldResource(t: Type, visiting: Any): String {
+function heldResource(t: Type, visiting: Table): String {
     if (isError(t)) { return ""; }
     if (isResource(t)) { return t.text; }
     if (t.kind == TypeKind.Opt || t.kind == TypeKind.Array) { return heldResource(t.elem!, visiting); }
@@ -755,7 +755,7 @@ function checkAnyMethod(call: Call in default, member: Member in default): Type 
         } else {
             let type: Type = check(a, null, P_TEMP);
             if (!isError(type) && !comparableInAny(type)) {
-                error(call.line, "contains() looks for numbers, bool, String, objects or null in an Any (got ${type.text}).");
+                error(call.line, "contains() looks for numbers, bool, String, objects or null in a Table (got ${type.text}).");
             } else if (!isError(type)) {
                 coerce(a, T_ANY, P_TEMP, "Argument of contains()");
             }
@@ -799,7 +799,7 @@ function checkAnyMethod(call: Call in default, member: Member in default): Type 
             }
             error(call.line, "removeIf() takes a lambda: (value) -> bool, or (name, value) -> bool for the named entries.");
         }
-        default -> error(call.line, "An Any table has push, remove, removeAt, clear, removeIf, contains, containsKey, length and fields (got '${member.name}'); entries are read with table.name or table[\"name\"].");
+        default -> error(call.line, "A Table has push, remove, removeAt, clear, removeIf, contains, containsKey, length and fields (got '${member.name}'); entries are read with table.name or table[\"name\"].");
     }
     for (a in call.args) {
         if (a.ty == null) { check(a, null, P_TEMP); }
@@ -807,7 +807,7 @@ function checkAnyMethod(call: Call in default, member: Member in default): Type 
     return T_ERROR;
 }
 
-/** Values contains() can find in an Any: compared by value (numbers, bool, String) or identity (objects). */
+/** Values contains() can find in a Table: compared by value (numbers, bool, String) or identity (objects). */
 function comparableInAny(type: Type): bool {
     let inner: Type = isOpt(type) ? type.elem! : type;
     return type.kind == TypeKind.Null || isNumeric(inner) || inner == T_BOOL || inner == T_STRING || isClass(inner);

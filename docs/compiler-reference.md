@@ -6,7 +6,7 @@ Cada módulo de `src/`, con su descripción y **todas** sus funciones, clases y 
 
 Para la visión de conjunto (fases, datos que pasan de una a otra, recetas), ver la guía de mantenimiento. Aquí está el detalle.
 
-**54 módulos, 1149 funciones y métodos** (601 con comentario, 548 sin él).
+**54 módulos, 1150 funciones y métodos** (602 con comentario, 548 sin él).
 
 ## Módulos
 
@@ -37,7 +37,7 @@ Para la visión de conjunto (fases, datos que pasan de una a otra, recetas), ver
 - [`src/compiler/semantics/expressions/literals.lar`](#semantics-expressions-literals) — 15 funciones
 - [`src/compiler/semantics/expressions/operators.lar`](#semantics-expressions-operators) — 17 funciones
 - [`src/compiler/semantics/expressions/switches.lar`](#semantics-expressions-switches) — 10 funciones
-- [`src/compiler/semantics/linker.lar`](#semantics-linker) — 79 funciones
+- [`src/compiler/semantics/linker.lar`](#semantics-linker) — 80 funciones
 - [`src/compiler/semantics/rules.lar`](#semantics-rules) — 25 funciones
 - [`src/compiler/semantics/types.lar`](#semantics-types) — 90 funciones
 - [`src/compiler/codegen/cprogram.lar`](#codegen-cprogram) — 4 funciones
@@ -169,7 +169,7 @@ larimarc test-main <file.lar> -o <out.c> [--root <folder>]: the C of a file of t
 `function allowedKey(section: String, key: String): bool`
 <sub>línea 497</sub>
 
-`function project(dir: String, config: Any): Project?`
+`function project(dir: String, config: Table): Project?`
 <sub>línea 501</sub>
 
 `function moduleName(name: String): bool`  
@@ -180,17 +180,17 @@ A name of a module: letters, digits and '_', not starting with a digit.
 The platforms: of [c.<platform>] and of --target.  
 <sub>línea 598</sub>
 
-`function hasNames(value: Any): bool`  
+`function hasNames(value: Table): bool`  
 Whether a table has entries with a name (a section does; a list does not).  
 <sub>línea 604</sub>
 
-`function isSection(value: Any): bool`
+`function isSection(value: Table): bool`
 <sub>línea 609</sub>
 
-`function text(section: Any, key: String, def: String): String`
+`function text(section: Table, key: String, def: String): String`
 <sub>línea 616</sub>
 
-`function list(section: Any, key: String, def: String[*]): String[*]`
+`function list(section: Table, key: String, def: String[*]): String[*]`
 <sub>línea 625</sub>
 
 `function validName(name: String): bool`
@@ -498,7 +498,7 @@ expr is Type [binding]
 ### class `Lambda extends Expr`
 
 ### class `FieldInit extends Node`
-name "": a positional entry ({ 1, 2 } in an Any). shorthand: written { x } for { x: x }.
+name "": a positional entry ({ 1, 2 } in a Table). shorthand: written { x } for { x: x }.
 
 ### class `ObjectLit extends Expr`
 
@@ -973,15 +973,15 @@ let NAME : Type [ = NAME ] ; a field of a C struct (after '=': its name in C)
 <sub>línea 405</sub>
 
 `function nativeMember(p: Parser in default, owner: String in default, line: int32, property: bool, isStatic: bool): FunctionDecl`  
-(after `native function` or `native let`, in a native type) NAME parameters [ : Type ] [ in lives ] [ throws Type ] = ( C | expression ) ; (let: NAME : Type = ...) With `= C` (a name, or "C text"), the method calls that C function with self first: before it only the memory of the call, when the first parameter is one (m: byte[*]). Any other expression is Larimar.  
+(after `native function` or `native let`, in a native type) NAME parameters [ : Type ] [ in lives ] [ throws Type ] = ( C | expression ) ; (let: NAME : Type = ...) With `= C` (a name, or "C text"), the method calls that C function with self first: before it only the memory of the call, when the first parameter is one (m: byte[*]). Table other expression is Larimar.  
 <sub>línea 458</sub>
 
 `public function languageType(parser: Parser in default, line: int32): NativeTypeDecl`  
-(after `type`) NAME { ( static ... | let NAME : Type [ = expression ] ; | operator ... ; | function ... ( ; | block ) )* } A type of the language (String, Any), in std.lang: what has no body the compiler writes.  
+(after `type`) NAME { ( static ... | let NAME : Type [ = expression ] ; | operator ... ; | function ... ( ; | block ) )* } A type of the language (String, Table), in std.lang: what has no body the compiler writes.  
 <sub>línea 525</sub>
 
 `function nativeType(parser: Parser in default, line: int32, name: Token in default): NativeTypeDecl`  
-(after `native type NAME`) { ( static ... | native function ... | native let ... | native operator ... | function ... )* } The methods of a type the compiler knows (String, Any): only in the standard library.  
+(after `native type NAME`) { ( static ... | native function ... | native let ... | native operator ... | function ... )* } The methods of a type the compiler knows (String, Table): only in the standard library.  
 <sub>línea 536</sub>
 
 `public function nativeFunction(parser: Parser in default, line: int32): FunctionDecl`  
@@ -1159,7 +1159,7 @@ semantics.analyzer.classes: classes and interfaces: fields, methods, what a clas
 `public function validateClasses(): void`
 <sub>línea 14</sub>
 
-`function processClass(classInfo: ClassInfo in default, done: Any): void`
+`function processClass(classInfo: ClassInfo in default, done: Table): void`
 <sub>línea 65</sub>
 
 `function implementedOf(classInfo: ClassInfo, name: String): String`  
@@ -1211,7 +1211,7 @@ Memory.compact(m) here: m must belong to this function, and the call cannot be i
 Once every variable's memory is known: the variables of the compacted memory move with it; any other variable of its block (or of a block inside it) that may point into it would be left pointing to freed memory, so it is an error. So is data of another memory of the block stored in it.  
 <sub>línea 60</sub>
 
-`function notMovable(t: Type in default, seen: Any in default): String`  
+`function notMovable(t: Type in default, seen: Table in default): String`  
 What a value of this type may hold that compact() cannot move ("" when nothing): "a lambda", "a thread"...  
 <sub>línea 100</sub>
 
@@ -1413,13 +1413,13 @@ The parameters that keep their written type in the whole body: no variable of th
 name.length, with name a parameter written as String or a list: a number.  
 <sub>línea 222</sub>
 
-`function mentioned(e: Expr, out: Any, viaPlaced: bool): void`
+`function mentioned(e: Expr, out: Table, viaPlaced: bool): void`
 <sub>línea 232</sub>
 
 `function rootName(start: Expr): String`
 <sub>línea 284</sub>
 
-`function flowOf(params: Param[*] in default, body: Stmt[*]): Any`  
+`function flowOf(params: Param[*] in default, body: Stmt[*]): Table`  
 The names whose data may be in what the body returns (flowNames), reading its parameters with their written types.  
 <sub>línea 298</sub>
 
@@ -1427,15 +1427,15 @@ The names whose data may be in what the body returns (flowNames), reading its pa
 May the result point to data of a parameter (or of self)? On the safe side: the regions still check every return.  
 <sub>línea 306</sub>
 
-`function flowNames(body: Stmt[*], viaPlaced: bool): Any`  
+`function flowNames(body: Stmt[*], viaPlaced: bool): Table`  
 The names whose data may flow into what the body returns: used in a return, or in the value of a variable that is, and what is passed to a method of one of them (it may keep it). `viaPlaced`: also what is used inside `... in m` (it is pointed to, but not created where the result goes).  
 <sub>línea 319</sub>
 
-`function entries(t: Any): int32`  
+`function entries(t: Table): int32`  
 How many named entries a table has.  
 <sub>línea 366</sub>
 
-`function bindsFlow(switchExpr: SwitchExpr, flow: Any): bool`
+`function bindsFlow(switchExpr: SwitchExpr, flow: Table): bool`
 <sub>línea 372</sub>
 
 ### class `Declared`
@@ -1456,7 +1456,7 @@ Has a written type references to memory? (unknown: yes)
 <sub>línea 436</sub>
 
 `function creates(start: Expr?, any: bool, declared: Declared): bool`  
-May this expression create data where it is placed? `any`: the result is an Any (a struct put in it is copied).  
+May this expression create data where it is placed? `any`: the result is a Table (a struct put in it is copied).  
 <sub>línea 452</sub>
 
 `function switchCreates(switchExpr: SwitchExpr, any: bool, declared: Declared): bool`
@@ -1484,7 +1484,7 @@ Where a variable's value is created: the caller's memory if it is returned, else
 The memory of a block (created the first time something lives in it).  
 <sub>línea 567</sub>
 
-`public function returnedNames(body: Stmt[*]): Any`  
+`public function returnedNames(body: Stmt[*]): Table`  
 The locals whose data may end up in the result: they are created where the caller says.  
 <sub>línea 570</sub>
 
@@ -1560,7 +1560,7 @@ Narrows in the current scope; an assignment to the variable ends it (see analyze
 Does the block always leave (return, throw, break, continue)?  
 <sub>línea 92</sub>
 
-`public function reassignedNames(body: Stmt[*] in default): Any`  
+`public function reassignedNames(body: Stmt[*] in default): Table`  
 The variables a body assigns somewhere (not inside lambdas).  
 <sub>línea 103</sub>
 
@@ -1717,7 +1717,7 @@ Every method a call can reach: overrides in subclasses, or the implementations o
 Can a value of this type be used by two threads at once without a lock?  
 <sub>línea 50</sub>
 
-`function sendableIn(t: Type in default, visiting: Any): bool`
+`function sendableIn(t: Type in default, visiting: Table): bool`
 <sub>línea 55</sub>
 
 `function implementsInterface(classInfo: ClassInfo in default, i: String): bool`  
@@ -1762,103 +1762,103 @@ The fields of a task's class: a Task takes data and channel ends; a SharedTask, 
 
 ## semantics.expressions
 
-`src/compiler/semantics/expressions.lar` · 553 líneas · 28 funciones
+`src/compiler/semantics/expressions.lar` · 558 líneas · 28 funciones
 semantics.expressions: semantic analysis (Analyzer.java), part 2: types as written, constants,
 expressions, conversions, calls, switch and patterns.
 
 `public function resolveTop(typeRef: TypeRef in default, ctx: int32, what: String): Type`
-<sub>línea 39</sub>
+<sub>línea 40</sub>
 
 `public function resolveValue(typeRef: TypeRef in default, what: String): Type`
-<sub>línea 50</sub>
+<sub>línea 51</sub>
 
 `public function resolveType(typeRef: TypeRef in default): Type`
-<sub>línea 55</sub>
+<sub>línea 56</sub>
 
 `function resolveNamed(typeRef: TypeRef in default): Type`
-<sub>línea 101</sub>
+<sub>línea 102</sub>
 
 `public function note(type: Type in default): void`  
 Registers a type (and its parts) so the generator emits it.  
-<sub>línea 122</sub>
+<sub>línea 127</sub>
 
 `public function noted(type: Type in default): Type`  
 Notes that the generated C needs the type, and returns it.  
-<sub>línea 152</sub>
+<sub>línea 157</sub>
 
 `public function check(e: Expr in default, expected: Type? in default, place: Place in default): Type`
-<sub>línea 161</sub>
+<sub>línea 166</sub>
 
 `function checkInner(e: Expr in default, expected: Type? in default, place: Place in default): Type`
-<sub>línea 169</sub>
+<sub>línea 174</sub>
 
 `function checkUnwrap(unwrap: Unwrap in default, expected: Type? in default, place: Place in default): Type`
-<sub>línea 197</sub>
+<sub>línea 202</sub>
 
 `public function checkIntValue(v: ConstVal, line: int32, expected: Type? in default): Type`  
 An integer literal where `expected` is wanted.  
-<sub>línea 207</sub>
+<sub>línea 212</sub>
 
 `function checkString(s: StringLit in default, place: Place in default): Type`
-<sub>línea 223</sub>
+<sub>línea 228</sub>
 
 `function checkIdent(id: Ident in default, expected: Type? in default): Type`
-<sub>línea 236</sub>
+<sub>línea 241</sub>
 
 `function checkSelf(se: Expr in default): Type`
-<sub>línea 272</sub>
+<sub>línea 277</sub>
 
 `public function lookupIn(sc: Scope in default, name: String): Symbol?`
-<sub>línea 292</sub>
+<sub>línea 297</sub>
 
 `public function variantFieldNames(variant: VariantInfo in default): String`
-<sub>línea 300</sub>
+<sub>línea 305</sub>
 
 `public function typeNamed(e: Expr): String`  
 The type an expression names (Order, String, a type of another module), or "".  
-<sub>línea 308</sub>
+<sub>línea 313</sub>
 
 `public function enumNamed(e: Expr): EnumInfo?`
-<sub>línea 314</sub>
+<sub>línea 319</sub>
 
 `public function memoryNamed(e: Expr): Symbol?`  
 The memory a name refers to, if it is one.  
-<sub>línea 319</sub>
+<sub>línea 324</sub>
 
 `function checkMember(m: Member in default, place: Place in default): Type`
-<sub>línea 325</sub>
+<sub>línea 330</sub>
 
 `public function isProperty(type: Type in default, name: String): bool`  
-A value read without parentheses: the length of a String, an array, a list or an Any, or a native let.  
-<sub>línea 420</sub>
+A value read without parentheses: the length of a String, an array, a list or a Table, or a native let.  
+<sub>línea 425</sub>
 
 `public function fieldOf(type: Type in default, name: String): FieldInfo?`
-<sub>línea 426</sub>
+<sub>línea 431</sub>
 
 `public function methodOf(type: Type in default, name: String): MethodInfo?`  
 A method of a struct, class or interface (not an operator).  
-<sub>línea 432</sub>
+<sub>línea 437</sub>
 
 `function nativeMethodOf(owner: String, name: String): MethodInfo?`  
 A method that a native type declares for a C type.  
-<sub>línea 443</sub>
+<sub>línea 448</sub>
 
 `public function describeExpr(e: Expr): String`
-<sub>línea 450</sub>
+<sub>línea 455</sub>
 
 `function checkIndex(indexExpr: Index in default): Type`
-<sub>línea 459</sub>
+<sub>línea 464</sub>
 
 `public function resolvePlacement(p: Placed in default): Place?`  
 The Place written after `in`, or null after reporting an error.  
-<sub>línea 480</sub>
+<sub>línea 485</sub>
 
 `function checkPlaced(p: Placed in default, expected: Type? in default): Type`
-<sub>línea 501</sub>
+<sub>línea 506</sub>
 
 `public function resolveMemory(e: Expr in default): Symbol?`  
 `in m`: m must be a memory (a heap memory, or an empty byte[N] that becomes one).  
-<sub>línea 521</sub>
+<sub>línea 526</sub>
 
 ---
 
@@ -1969,7 +1969,7 @@ Checks arguments, and the `in` of the parameters; returns the meet of the region
 `function checkClone(call: Call in default, objectType: Type in default, place: Place in default): Type`
 <sub>línea 504</sub>
 
-`function heldResource(t: Type, visiting: Any): String`  
+`function heldResource(t: Type, visiting: Table): String`  
 The resource type a value holds (directly or in a field, an element...), or "".  
 <sub>línea 523</sub>
 
@@ -2000,7 +2000,7 @@ remove(name), removeAt(i), clear(), removeIf((value) -> ...) or removeIf((name, 
 <sub>línea 739</sub>
 
 `function comparableInAny(type: Type): bool`  
-Values contains() can find in an Any: compared by value (numbers, bool, String) or identity (objects).  
+Values contains() can find in a Table: compared by value (numbers, bool, String) or identity (objects).  
 <sub>línea 811</sub>
 
 `function comparable(type: Type): bool`  
@@ -2085,10 +2085,10 @@ The current statement's temporaries (none at the top level: there it is the whol
 Has a struct or an enum (by name) references to memory?  
 <sub>línea 65</sub>
 
-`function hasRefsIn(type: Type, visiting: Any): bool`
+`function hasRefsIn(type: Type, visiting: Table): bool`
 <sub>línea 70</sub>
 
-`function namedRefsIn(name: String, namedKind: NamedKind, visiting: Any): bool`
+`function namedRefsIn(name: String, namedKind: NamedKind, visiting: Table): bool`
 <sub>línea 85</sub>
 
 `public function conversionOf(kind: ConversionKind, from: Type in default, to: Type in default): Conversion`
@@ -2099,7 +2099,7 @@ Checks `e` where a value of type `target` is needed, applying implicit conversio
 <sub>línea 117</sub>
 
 `function box(e: Expr in default, type: Type, place: Place in default): void`  
-A struct or enum put in an Any is copied into a memory: the one written with `in`, or the table's.  
+A struct or enum put in a Table is copied into a memory: the one written with `in`, or the table's.  
 <sub>línea 181</sub>
 
 `public function conversion(from: Type in default, to: Type in default): Conversion?`
@@ -2261,7 +2261,7 @@ A name bound to (part of) the subject: it shares the subject's memory when it re
 <sub>línea 168</sub>
 
 `function anyPattern(p: Pattern in default, subject: Expr in default, patternInfo: PatternInfo in default): PatternInfo?`  
-case int64 n, case String s, case Any t (a table), case null.  
+case int64 n, case String s, case Table t (a table), case null.  
 <sub>línea 254</sub>
 
 `function classPattern(p: Pattern in default, inner: Type in default, patternInfo: PatternInfo in default, binding: String in default, subject: Expr in default): PatternInfo?`
@@ -2277,7 +2277,7 @@ case int64 n, case String s, case Any t (a table), case null.
 
 ## semantics.linker
 
-`src/compiler/semantics/linker.lar` · 1590 líneas · 79 funciones
+`src/compiler/semantics/linker.lar` · 1597 líneas · 80 funciones
 semantics.linker: modules (Linker.java). Each file is a module; `import a.b` loads a/b.lar.
 
 Every module is parsed, its top-level declarations are renamed with its path
@@ -2339,7 +2339,7 @@ A broken rule of the language: its message, with the rule's id (semantics.rules)
 Assemble: every module's declarations, with their C names, in one Program; the errors go to linkErrors.  
 <sub>línea 168</sub>
 
-`function dictFromSet(into: Any, names: Any in default, prefix: String): void`
+`function dictFromSet(into: Table, names: Table in default, prefix: String): void`
 <sub>línea 196</sub>
 
 `function error(line: int32, msg: String): void`
@@ -2350,241 +2350,245 @@ std.lang, cut down to the declarations the program mentions, and the ones those 
 <sub>línea 208</sub>
 
 `function taskScalar(typeRef: TypeRef in default): bool`
-<sub>línea 283</sub>
+<sub>línea 284</sub>
 
 `function modulePathOf(file: String): String`  
 The module path a file is imported by: from the project's folder (tests, and the editor, also from the folder above it, as moduleFile does). "" when it is under neither.  
-<sub>línea 289</sub>
+<sub>línea 290</sub>
 
 `function pathUnder(dir: String, file: String): String`
-<sub>línea 304</sub>
+<sub>línea 305</sub>
 
 ### class `LinkedClass`
 A class as the linker sees it, before the analysis: its declaration and its module.
 
 `function classChain(c: ClassDecl in default, m: Module in default): LinkedClass[*]`  
 The class and the classes it extends, from it up; a parent may be in another module (imported).  
-<sub>línea 323</sub>
+<sub>línea 324</sub>
 
 `function classNamed(name: String in default, m: Module in default): LinkedClass?`  
 The class a module names: its own, one it imports by name, or alias.Name.  
-<sub>línea 338</sub>
+<sub>línea 339</sub>
 
 ### class `DataType`
 A class or struct of the program, as the linker sees it: its declaration, its module, its key.
 
 `function mangledIn(m: Module in default, name: String): String`  
 The mangled name of a declaration of module `m`, as assemble gives it.  
-<sub>línea 379</sub>
+<sub>línea 380</sub>
 
 `function dataTypeNamed(types: DataType[*] in default, name: String in default, m: Module in default): DataType?`  
 The data type a module names by `name` (its own, imported by name, or alias.Name), or null.  
-<sub>línea 385</sub>
+<sub>línea 386</sub>
 
 `function travels(types: DataType[*] in default, ref: TypeRef in default, m: Module in default): bool`  
 Whether a field of this type travels: numbers, bool, String, tables, data types, and optionals and lists of them.  
-<sub>línea 405</sub>
+<sub>línea 406</sub>
 
 `function isTaskClass(t: DataType in default, m: Module in default): bool`  
 Whether a class (or one it extends) says it implements std.task's Task: Task, or alias.Task.  
-<sub>línea 421</sub>
+<sub>línea 422</sub>
 
 `function writtenType(ref: TypeRef in default): String`  
 The text of a type as written.  
-<sub>línea 435</sub>
+<sub>línea 436</sub>
 
 `function scalarDefault(name: String): String`  
 The default of a scalar read from a table that does not have it.  
-<sub>línea 442</sub>
+<sub>línea 443</sub>
 
 `function writeData(mainPath: String): void`  
 Every class and struct of the program whose fields are data (numbers, bool, String, tables, other such types, and optionals and lists of them) can travel: to a task's copy (in a thread or another process) and through a Channel. Nothing is marked: it is deduced. Each module with such types gets two functions (one gives a value as a table, the other makes it again), and std.task.data asks them all.  
-<sub>línea 454</sub>
+<sub>línea 455</sub>
 
 `function writeLibraries(): void`  
 Each native interface of a program that says `from` its library gets a global, written first in its module: let Name__loaded: bool = std.os.library.load(Name, "library", isFile, optional). Globals are made before main, so the library is loaded then; Name.loaded reads it.  
-<sub>línea 675</sub>
+<sub>línea 676</sub>
 
 `function linkFirst(path: String in default): void`  
 Links a std module that the compiler's own code needs, first in the order (std needs nothing of the program).  
-<sub>línea 708</sub>
+<sub>línea 709</sub>
+
+`public function inLanguageFile(line: int32): bool`  
+Whether a line is of std.lang (its file is std/lang.lar).  
+<sub>línea 728</sub>
 
 `function addWords(text: String in default): void`  
 Adds the words of a text (not those of its comments) to `words`.  
-<sub>línea 727</sub>
+<sub>línea 734</sub>
 
-`function cWords(code: String in default, names: Any in default): void`  
+`function cWords(code: String in default, names: Table in default): void`  
 Every name in a piece of C, into names.  
-<sub>línea 743</sub>
+<sub>línea 750</sub>
 
-`function cCodeUses(code: String in default, cSymbols: Any in default): bool`
-<sub>línea 756</sub>
+`function cCodeUses(code: String in default, cSymbols: Table in default): bool`
+<sub>línea 763</sub>
 
 `function parse(module: Module in default, source: String in default): void`
-<sub>línea 775</sub>
+<sub>línea 782</sub>
 
 `public function readSource(path: String): String?`  
 The text of a file, or null if it cannot be read.  
-<sub>línea 809</sub>
+<sub>línea 816</sub>
 
 `public function isStd(path: String): bool`
-<sub>línea 819</sub>
+<sub>línea 826</sub>
 
 `public function trusted(module: Module in default, mainPath: String): bool`  
 Whether a module may have C: the standard library's (the installed one, or the copy being edited), and the language's.  
-<sub>línea 827</sub>
+<sub>línea 834</sub>
 
 `function moduleFile(path: String): String`  
 Where a module's file is: std/, else a library of [dependencies] (its name, or <name>.<part>), else the project's folder (the main file's).  
-<sub>línea 837</sub>
+<sub>línea 844</sub>
 
 `public function libraryOf(path: String): int32`  
 The library a module belongs to (its name, or <name>.<part>): its index, or -1.  
-<sub>línea 860</sub>
+<sub>línea 867</sub>
 
 `function shownName(path: String): String`  
 How a module's file is shown in messages.  
-<sub>línea 868</sub>
+<sub>línea 875</sub>
 
 `function visit(module: Module in default): void`  
 Loads the imports first, so each module comes after the ones it uses (and globals start in that order).  
-<sub>línea 875</sub>
+<sub>línea 882</sub>
 
 `function tables(module: Module in default): void`
-<sub>línea 906</sub>
+<sub>línea 913</sub>
 
-`function bring(module: Module, into: Any, n: String in into, from: Module, mangled: String in into, line: int32): void`
-<sub>línea 969</sub>
+`function bring(module: Module, into: Table, n: String in into, from: Module, mangled: String in into, line: int32): void`
+<sub>línea 976</sub>
 
 `function push(): void`
-<sub>línea 987</sub>
-
-`function pop(): void`
-<sub>línea 992</sub>
-
-`function declare(n: String in default): void`
 <sub>línea 994</sub>
 
+`function pop(): void`
+<sub>línea 999</sub>
+
+`function declare(n: String in default): void`
+<sub>línea 1001</sub>
+
 `function local(n: String): bool`
-<sub>línea 998</sub>
+<sub>línea 1005</sub>
 
 `public function stdFileOpened(module: Module in default): bool`  
 A file of std opened alone (the editor, larimar check std/x.lar): it is std, whatever its module path.  
-<sub>línea 1009</sub>
+<sub>línea 1016</sub>
 
 `public function isLanguage(module: Module in default): bool`  
 std.lang (or std/lang.lar opened alone): what has no body there the compiler writes.  
-<sub>línea 1016</sub>
+<sub>línea 1023</sub>
 
 `function nativeKnown(module: Module in default, name: String): bool`
-<sub>línea 1021</sub>
+<sub>línea 1028</sub>
 
 `function larNames(module: Module in default, code: String, line: int32): String`  
 lar"name" in ccode: a function, type or global of Larimar, by its Larimar name (module.name for another module); it becomes lar"its linked name", and the generator writes its C name there.  
-<sub>línea 1030</sub>
+<sub>línea 1037</sub>
 
 `function larName(module: Module in default, name: String): String`  
 The linked name of a Larimar name seen from module m ("a.b.name": the module a.b), or "".  
-<sub>línea 1055</sub>
+<sub>línea 1062</sub>
 
 `function rewriteDecl(module: Module in default, d: Node in default): void`
-<sub>línea 1069</sub>
+<sub>línea 1076</sub>
 
 `function hasHeaders(module: Module in default): bool`  
 Whether a module brings its own C headers (cinclude or ccode), itself or in its parts (the modules of its folder, net/posix.lar for net.lar): then its natives are declared by them, not by us.  
-<sub>línea 1167</sub>
+<sub>línea 1174</sub>
 
 `function function_(f: FunctionDecl in default, name: String in default): void`
-<sub>línea 1179</sub>
+<sub>línea 1186</sub>
 
 `function fields(fs: FieldDecl[*] in default): void`
-<sub>línea 1190</sub>
-
-`function params(ps: Param[*] in default): void`
 <sub>línea 1197</sub>
 
+`function params(ps: Param[*] in default): void`
+<sub>línea 1204</sub>
+
 `function typeRef(t: TypeRef? in default): void`
-<sub>línea 1201</sub>
+<sub>línea 1208</sub>
 
 `function typeName(name: String in default, line: int32): String`  
 Shape, geo.Shape, Shape.Circle (enum variant), geo.Shape.Circle.  
-<sub>línea 1214</sub>
+<sub>línea 1221</sub>
 
 `function exported(from: Module, n: String, values: bool, line: int32): String`  
 A public name of another module: values first, then types ("" after an error).  
-<sub>línea 1231</sub>
+<sub>línea 1238</sub>
 
 `function hidden(n: String, line: int32): void`  
 Modules do not see the main file's declarations (nobody imports the main file).  
-<sub>línea 1245</sub>
+<sub>línea 1252</sub>
 
 `function block(body: Stmt[*] in default, newScope: bool): void`
-<sub>línea 1253</sub>
+<sub>línea 1260</sub>
 
 `function stmt(s: Stmt in default): void`
-<sub>línea 1259</sub>
+<sub>línea 1266</sub>
 
 `function exprOpt(e: Expr? in default): Expr?`
-<sub>línea 1310</sub>
+<sub>línea 1317</sub>
 
 `function expr(e: Expr in default): Expr`  
 The expression renamed; module.name comes back as the name itself.  
-<sub>línea 1313</sub>
+<sub>línea 1320</sub>
 
 `function asksPlatform(e: Expr in default): bool`  
 Platform.current(), as the linker leaves it.  
-<sub>línea 1400</sub>
+<sub>línea 1407</sub>
 
 `function chosen(switchExpr: SwitchExpr in default): bool`  
 A switch on the platform that --target reduced to its arm.  
-<sub>línea 1406</sub>
+<sub>línea 1413</sub>
 
 `function choosePlatform(switchExpr: SwitchExpr in default): void`  
 With --target, a switch on Platform.current() keeps only the arm of that platform, as its default.  
-<sub>línea 1411</sub>
+<sub>línea 1418</sub>
 
 `function switchExpr(sw: SwitchExpr in default): void`
-<sub>línea 1430</sub>
+<sub>línea 1437</sub>
 
 `function isAlias(n: String): bool`
-<sub>línea 1444</sub>
+<sub>línea 1451</sub>
 
 `function identName(id: Ident in default): void`
-<sub>línea 1448</sub>
+<sub>línea 1455</sub>
 
 `function pattern(p: Pattern in default): void`  
 A variant keeps its name; a type or a constant is renamed (variant lookup ignores a module prefix).  
-<sub>línea 1468</sub>
+<sub>línea 1475</sub>
 
 `public function decode(msg: String): String`  
 "[Line 2000005]" -> "[src/geo.lar:5]", "line 7" -> "main.lar:7", and geo__Shape -> geo.Shape.  
-<sub>línea 1490</sub>
+<sub>línea 1497</sub>
 
 `function replaceLines(msg: String, key: String, bracket: bool): String`
-<sub>línea 1496</sub>
+<sub>línea 1503</sub>
 
 `function moduleOfFile(index: int32): Module?`
-<sub>línea 1536</sub>
+<sub>línea 1543</sub>
 
-`public function namesOfFile(index: int32): Any`  
+`public function namesOfFile(index: int32): Table`  
 What a file can name: name -> its name after linking (its own, imported and the language's).  
-<sub>línea 1545</sub>
+<sub>línea 1552</sub>
 
 `public function isLangHelper(name: String): bool`  
 A name std.lang keeps to itself (its helpers): every file sees it, but the editor does not offer it.  
-<sub>línea 1555</sub>
-
-`public function aliasesOfFile(index: int32): Any`  
-The modules a file imports with a name: alias -> module path ("geo.shapes").  
 <sub>línea 1562</sub>
 
-`public function publicsOfModule(path: String): Any`  
+`public function aliasesOfFile(index: int32): Table`  
+The modules a file imports with a name: alias -> module path ("geo.shapes").  
+<sub>línea 1569</sub>
+
+`public function publicsOfModule(path: String): Table`  
 The public names of a module, each with its name after linking.  
-<sub>línea 1574</sub>
+<sub>línea 1581</sub>
 
 `public function fileOfModule(path: String): String`  
 The file of a module, from its path ("geo.shapes"), or "".  
-<sub>línea 1584</sub>
+<sub>línea 1591</sub>
 
 ---
 
@@ -2691,7 +2695,7 @@ A function has its body: only what the compiler writes, in std.lang (and std.mem
   <sub>línea 170</sub>
 
 ### class `LanguageTypeOnlyInLang implements Rule`
-`type X { }` (a type of the language, String and Any) is only in std.lang.
+`type X { }` (a type of the language, String and Table) is only in std.lang.
 
 - `override function id(): String`
   <sub>línea 181</sub>
@@ -2706,7 +2710,7 @@ A function has its body: only what the compiler writes, in std.lang (and std.mem
 
 ## semantics.types
 
-`src/compiler/semantics/types.lar` · 1044 líneas · 90 funciones
+`src/compiler/semantics/types.lar` · 1046 líneas · 90 funciones
 semantics.types: what the analyzer knows. Types, regions (where data lives), scopes, symbols,
 the information about declarations, and the per-node facts the generator reads.
 It follows Types.java and Analysis.java of the Java version.
@@ -2734,94 +2738,94 @@ Makes `state` the one the compiler works on.
 
 `public function primByName(name: String): Type?`  
 A built-in type by name (uint8 is byte), or null.  
-<sub>línea 105</sub>
+<sub>línea 106</sub>
 
 `public function isPrimName(name: String): bool`
-<sub>línea 116</sub>
-
-`public function named(name: String in default, namedKind: NamedKind): Type`
 <sub>línea 118</sub>
 
+`public function named(name: String in default, namedKind: NamedKind): Type`
+<sub>línea 120</sub>
+
 `public function functionTypeOf(params: Type[*] in default, ret: Type in default, safe: bool): Type`
-<sub>línea 122</sub>
+<sub>línea 124</sub>
 
 `public function hasThreadSafe(type: Type in default): bool`  
 Is there a `thread safe` function type in t (itself, or the element of an optional or an array)?  
-<sub>línea 139</sub>
+<sub>línea 141</sub>
 
 `public function cTypeOf(type: Type in default): Type`  
 The type C sees: t without `thread safe` (the same closure type), also inside optionals and arrays.  
-<sub>línea 146</sub>
+<sub>línea 148</sub>
 
 `public function arrayTypeOf(elem: Type in default, arrayKind: ArrayKind, size: int64): Type`
-<sub>línea 153</sub>
+<sub>línea 155</sub>
 
 `public function optionalOf(inner: Type in default): Type`
-<sub>línea 164</sub>
+<sub>línea 166</sub>
 
 `public function pointerTo(inner: Type in default): Type`  
 T*: a C pointer (only to numbers, C structs, extern types and other pointers).  
-<sub>línea 171</sub>
+<sub>línea 173</sub>
 
 `public function isPtr(type: Type): bool`
-<sub>línea 175</sub>
-
-`public function bits(type: Type): int32`
 <sub>línea 177</sub>
 
+`public function bits(type: Type): int32`
+<sub>línea 179</sub>
+
 `public function isFloat(type: Type): bool`
-<sub>línea 188</sub>
-
-`public function isInteger(type: Type): bool`
-<sub>línea 189</sub>
-
-`public function isNumeric(type: Type): bool`
 <sub>línea 190</sub>
 
-`public function isSigned(type: Type): bool`
+`public function isInteger(type: Type): bool`
 <sub>línea 191</sub>
 
-`public function isError(type: Type): bool`
+`public function isNumeric(type: Type): bool`
 <sub>línea 192</sub>
 
-`public function isClass(type: Type): bool`
+`public function isSigned(type: Type): bool`
 <sub>línea 193</sub>
 
-`public function isStruct(type: Type): bool`
+`public function isError(type: Type): bool`
 <sub>línea 194</sub>
 
-`public function isInterface(type: Type): bool`
+`public function isClass(type: Type): bool`
 <sub>línea 195</sub>
 
-`public function isEnumT(type: Type): bool`
+`public function isStruct(type: Type): bool`
 <sub>línea 196</sub>
 
-`public function isExternT(type: Type): bool`
+`public function isInterface(type: Type): bool`
 <sub>línea 197</sub>
 
-`public function isByteArray(type: Type): bool`
+`public function isEnumT(type: Type): bool`
 <sub>línea 198</sub>
 
-`public function isOpt(type: Type): bool`
+`public function isExternT(type: Type): bool`
 <sub>línea 199</sub>
 
-`public function isArray(type: Type, arrayKind: ArrayKind): bool`
+`public function isByteArray(type: Type): bool`
 <sub>línea 200</sub>
+
+`public function isOpt(type: Type): bool`
+<sub>línea 201</sub>
+
+`public function isArray(type: Type, arrayKind: ArrayKind): bool`
+<sub>línea 202</sub>
 
 `public function optIsPointer(o: Type): bool`  
 An optional that is a pointer in C (null is NULL): classes, extern types, T[*].  
-<sub>línea 203</sub>
+<sub>línea 205</sub>
 
 `public function minOf(type: Type): int64`  
 The smallest and largest value of an integer type; for uint64 the largest is kept apart.  
-<sub>línea 209</sub>
+<sub>línea 211</sub>
 
 `public function maxOf(type: Type): int64`
-<sub>línea 219</sub>
+<sub>línea 221</sub>
 
 `public function maxText(type: Type): String`  
 "the largest value" as text, for messages.  
-<sub>línea 237</sub>
+<sub>línea 239</sub>
 
 ### enum `RegionKind`
 
@@ -2829,53 +2833,53 @@ The smallest and largest value of an integer type; for uint64 the largest is kep
 
 `public function rStaticMemory(symbol: Symbol in default): Region`  
 The region of a global memory: static like R_STATIC, but it keeps the memory's name for messages.  
-<sub>línea 258</sub>
+<sub>línea 260</sub>
 
 `public function rMemory(symbol: Symbol in default): Region`  
 The region of a local memory with a name.  
-<sub>línea 260</sub>
+<sub>línea 262</sub>
 
 `public function rCaller(p: Symbol in default): Region`
-<sub>línea 263</sub>
+<sub>línea 265</sub>
 
 `public function rResult(r: Symbol in default): Region`  
 The memory a caller gives for the result of a function (or method, or lambda).  
-<sub>línea 265</sub>
+<sub>línea 267</sub>
 
 `public function rLocal(s: Scope in default, label: String in default): Region`
-<sub>línea 268</sub>
+<sub>línea 270</sub>
 
 `public function variableRegion(v: Symbol in default): Region`
-<sub>línea 269</sub>
+<sub>línea 271</sub>
 
 `public function symbolic(region: Region): bool`
-<sub>línea 271</sub>
+<sub>línea 273</sub>
 
 `public function resolveRegion(region: Region in default): Region`  
 Replaces Var parts with the regions computed for those variables (Symbol.resolved).  
-<sub>línea 282</sub>
+<sub>línea 284</sub>
 
 `public function outlives(a: Region, b: Region): bool`  
 Does data in `a` live at least as long as data in `b`? (both concrete)  
-<sub>línea 296</sub>
+<sub>línea 298</sub>
 
 `public function meet(a: Region in default, b: Region in default): Region`  
 The shorter-lived of two regions.  
-<sub>línea 310</sub>
+<sub>línea 312</sub>
 
 `public function sameRegion(a: Region, b: Region): bool`
-<sub>línea 332</sub>
+<sub>línea 334</sub>
 
 `public function describe(region: Region): String`
-<sub>línea 344</sub>
+<sub>línea 346</sub>
 
 ### class `Scope`
 
 `public function newScope(parent: Scope? in default, frame: Frame in default): Scope`
-<sub>línea 376</sub>
+<sub>línea 378</sub>
 
 `public function isAncestorOrSelf(a: Scope, s: Scope): bool`
-<sub>línea 381</sub>
+<sub>línea 383</sub>
 
 ### enum `FrameKind`
 
@@ -2883,7 +2887,7 @@ The shorter-lived of two regions.
 What a body can reach, for the thread checks: the globals it uses and what it calls.
 
 `public function newOwner(): Owner`
-<sub>línea 400</sub>
+<sub>línea 402</sub>
 
 ### class `Frame`
 
@@ -2896,28 +2900,28 @@ What a body can reach, for the thread checks: the globals it uses and what it ca
 ### class `Symbol`
 
 `public function isMemory(symbol: Symbol): bool`
-<sub>línea 456</sub>
+<sub>línea 458</sub>
 
 `public function isCReserved(name: String): bool`
-<sub>línea 470</sub>
+<sub>línea 472</sub>
 
 `public function ascii(name: String): String`  
 C99 identifiers are ASCII: año -> a_u00f1o.  
-<sub>línea 481</sub>
+<sub>línea 483</sub>
 
 `function asciiChar(c: int32): String`
-<sub>línea 492</sub>
+<sub>línea 494</sub>
 
 `function hex4Digits(c: int32): String`  
 Lowercase hexadecimal, at least 4 digits (like %04x).  
-<sub>línea 497</sub>
+<sub>línea 499</sub>
 
 `function startsLar(n: String): bool`  
 Lar and a capital (LarMemory): the names of the runtime's types.  
-<sub>línea 511</sub>
+<sub>línea 513</sub>
 
 `public function escapeName(name: String): String`
-<sub>línea 513</sub>
+<sub>línea 515</sub>
 
 ### class `FieldInfo`
 
@@ -2929,10 +2933,10 @@ A type that comes from C: opaque (void*), a C type (c "T") or a pointer to a C f
 ### class `MethodInfo`
 
 `public function isMemParam(flags: bool[*], i: int32): bool`
-<sub>línea 588</sub>
+<sub>línea 590</sub>
 
 `public function cSuffix(method: MethodInfo): String`
-<sub>línea 590</sub>
+<sub>línea 592</sub>
 
 ### class `StructInfo`
 
@@ -2948,14 +2952,14 @@ A type that comes from C: opaque (void*), a C type (c "T") or a pointer to a C f
 
 `public function bytesOf(t: Type): int64`  
 How many bytes a value of the type takes in C, roughly (enough to tell a small value from a big one).  
-<sub>línea 665</sub>
+<sub>línea 667</sub>
 
 `public function hasBigCaptures(lambdaInfo: LambdaInfo): bool`  
 A lambda whose captures are too big to carry in every closure of its type.  
-<sub>línea 688</sub>
+<sub>línea 690</sub>
 
 `public function hasCapture(lambdaInfo: LambdaInfo, symbol: Symbol): bool`
-<sub>línea 694</sub>
+<sub>línea 696</sub>
 
 ### enum `PlaceKind`
 Where an allocating expression puts its data. Temp: nothing said, a temporary of the statement; Global: `in default`; Block: a variable's value, the memory of its block; Result: a returned value, the memory the caller gives; Memory, Stack: `in m`, `in byte[N]`; OfObject, OfList, OfAny: stored inside an object, a list or a table.
@@ -2963,7 +2967,7 @@ Where an allocating expression puts its data. Temp: nothing said, a temporary of
 ### class `Place`
 
 `public function placeOf(kind: PlaceKind, expr: Expr? in default): Place`
-<sub>línea 721</sub>
+<sub>línea 723</sub>
 
 ### enum `ConversionKind`
 
@@ -2982,11 +2986,11 @@ A callback given to C (spec §D.10): a function and its "this", the void* C give
 
 `public function isVoidPointer(type: Type): bool`  
 void*: what C gives back to a callback, its "this".  
-<sub>línea 772</sub>
+<sub>línea 774</sub>
 
 `public function voidPointers(type: Type): int32[*]`  
 The parameters of a callback type that are void*.  
-<sub>línea 775</sub>
+<sub>línea 777</sub>
 
 ### enum `MemberKind`
 
@@ -3003,103 +3007,103 @@ The parameters of a callback type that are void*.
 ### class `CatchInfo`
 
 `public function structOf(name: String): StructInfo?`
-<sub>línea 839</sub>
+<sub>línea 841</sub>
 
 `public function classOf(name: String): ClassInfo?`
-<sub>línea 844</sub>
+<sub>línea 846</sub>
 
 `public function interfaceOf(name: String): InterfaceInfo?`
-<sub>línea 849</sub>
+<sub>línea 851</sub>
 
 `public function enumOf(name: String): EnumInfo?`
-<sub>línea 854</sub>
+<sub>línea 856</sub>
 
 `public function functionOf(name: String): FunctionInfo?`
-<sub>línea 859</sub>
+<sub>línea 861</sub>
 
 `public function isExternTypeName(name: String): bool`
-<sub>línea 864</sub>
+<sub>línea 866</sub>
 
 `public function isResource(type: Type): bool`  
 An extern type declared `released by`: a resource that lives in a memory.  
-<sub>línea 867</sub>
+<sub>línea 869</sub>
 
 `public function platformCondition(p: String): String`  
 The C condition of a platform, for #if.  
-<sub>línea 874</sub>
+<sub>línea 876</sub>
 
 `public function platformWithin(inner: String, outer: String): bool`  
 Code that runs only on `inner` also runs where `outer` holds? (macos and linux are unix)  
-<sub>línea 884</sub>
+<sub>línea 886</sub>
 
 `public function nativeOwner(owner: String): Type`  
 The type whose methods a native type declares: one the compiler knows (String), or one of C.  
-<sub>línea 890</sub>
+<sub>línea 892</sub>
 
 `public function externInfoOf(name: String): ExternTypeInfo?`
-<sub>línea 897</sub>
+<sub>línea 899</sub>
 
 `public function externStructC(type: Type): String`  
 The C struct a `native struct X { ... }` describes ("" for other types).  
-<sub>línea 903</sub>
+<sub>línea 905</sub>
 
 `public function isExternStruct(type: Type): bool`
-<sub>línea 909</sub>
+<sub>línea 911</sub>
 
 `public function isCValue(type: Type): bool`  
 What can cross to C and back: numbers, bool, String (const char*), extern types, C structs and C pointers.  
-<sub>línea 912</sub>
+<sub>línea 914</sub>
 
 `public function pointable(type: Type): bool`  
 What a C pointer can point to: numbers, bool, C structs, extern types that are not resources, pointers.  
-<sub>línea 918</sub>
+<sub>línea 920</sub>
 
 `public function structMethod(structInfo: StructInfo, n: String, op: bool, arity: int32): MethodInfo?`
-<sub>línea 923</sub>
+<sub>línea 925</sub>
 
 `public function structField(structInfo: StructInfo, n: String): FieldInfo?`
-<sub>línea 930</sub>
+<sub>línea 932</sub>
 
 `public function interfaceMethod(interfaceInfo: InterfaceInfo, n: String): MethodInfo?`
-<sub>línea 937</sub>
+<sub>línea 939</sub>
 
 `public function variantOf(enumInfo: EnumInfo, name: String): VariantInfo?`  
 A variant by name; a module prefix never names a variant.  
-<sub>línea 945</sub>
+<sub>línea 947</sub>
 
 `public function enumSimple(enumInfo: EnumInfo): bool`
-<sub>línea 955</sub>
+<sub>línea 957</sub>
 
 `public function parentOf(classInfo: ClassInfo): ClassInfo?`
-<sub>línea 962</sub>
+<sub>línea 964</sub>
 
 `public function syncField(classInfo: ClassInfo in default): String`  
 Where the lock of a synchronized class is in its C struct: the first synchronized class of the chain has it.  
-<sub>línea 967</sub>
+<sub>línea 969</sub>
 
 `public function chain(name: String in default): ClassInfo[*]`  
 Root first; safe on broken hierarchies.  
-<sub>línea 973</sub>
+<sub>línea 975</sub>
 
 `public function findField(cls: String in default, field: String): FieldInfo?`
-<sub>línea 993</sub>
+<sub>línea 995</sub>
 
 `public function findMethod(cls: String in default, name: String, op: bool, arity: int32): MethodInfo?`  
 The most derived definition (operators match by arity).  
-<sub>línea 1003</sub>
+<sub>línea 1005</sub>
 
 `public function allFields(cls: String in default): FieldInfo[*]`
-<sub>línea 1015</sub>
+<sub>línea 1017</sub>
 
 `public function isSubclass(sub: String in default, sup: String): bool`
-<sub>línea 1023</sub>
+<sub>línea 1025</sub>
 
 `public function implementor(cls: String in default, iface: String): String`  
 The ancestor (or the class itself) that declares `implements iface`, or "".  
-<sub>línea 1031</sub>
+<sub>línea 1033</sub>
 
 `public function classDepth(name: String in default): int32`
-<sub>línea 1043</sub>
+<sub>línea 1045</sub>
 
 ---
 
@@ -3291,18 +3295,18 @@ The inner conversion of WRAP_OPTIONAL (upcast or interface), if any.
 <sub>línea 364</sub>
 
 `public function boxType(type: Type in default): String`  
-The descriptor of a struct or enum stored in an Any (its name and how to clone it).  
+The descriptor of a struct or enum stored in a Table (its name and how to clone it).  
 <sub>línea 376</sub>
 
 `public function boxDescriptors(): String`
 <sub>línea 384</sub>
 
 `public function anyKind(type: Type): String`  
-LAR_ANY_I32 and so on: the kind an Any uses for a value of type t.  
+LAR_ANY_I32 and so on: the kind a Table uses for a value of type t.  
 <sub>línea 399</sub>
 
 `public function anyPayload(type: Type, v: String): String`  
-The value inside an Any already known to hold kind t.  
+The value inside a Table already known to hold kind t.  
 <sub>línea 418</sub>
 
 `function toAny(v: String, from: Type in default, e: Expr in default): String`
@@ -3605,7 +3609,7 @@ b < a, keeping the evaluation order a then b.
 <sub>línea 202</sub>
 
 `public function anyAs(v: String, type: Type in default, objectType: Type): String`  
-The helper that reads an Any as a T: a T? holding the value if the Any has one of that kind (numbers convert when they fit).  
+The helper that reads a Table as a T: a T? holding the value if the Table has one of that kind (numbers convert when they fit).  
 <sub>línea 214</sub>
 
 ---
@@ -4149,7 +4153,7 @@ What a piece defines (at its top level) and every name it uses.
 Where the statement that starts at `from` ends: its `;` outside braces (toks.length if none).  
 <sub>línea 395</sub>
 
-`function define(p: Piece, defined: Any, name: String): void`
+`function define(p: Piece, defined: Table, name: String): void`
 <sub>línea 405</sub>
 
 `function unique(toks: String[*]): String[*]`  
@@ -4245,15 +4249,15 @@ only the libraries it imports. Two libraries with the same name in different fol
 ### class `LarimarLibrary`
 A library of [dependencies]: its name (its module) and the folder of its modules.
 
-`public function larimarLibraries(dir: String, config: Any, problems: String[*]): LarimarLibrary[*]`  
+`public function larimarLibraries(dir: String, config: Table, problems: String[*]): LarimarLibrary[*]`  
 The libraries of a project's [dependencies], and theirs. Problems go to `problems`.  
 <sub>línea 26</sub>
 
-`function collect(dir: String, config: Any, of: String, out: LarimarLibrary[*], problems: String[*]): void`  
+`function collect(dir: String, config: Table, of: String, out: LarimarLibrary[*], problems: String[*]): void`  
 The [dependencies] of one larimar.toml (of the program, or of a library: `of` is its name).  
 <sub>línea 33</sub>
 
-`function libraryConfig(name: String, folder: String, from: String, problems: String[*]): Any`  
+`function libraryConfig(name: String, folder: String, from: String, problems: String[*]): Table`  
 The larimar.toml of a library's folder (an empty one when it has none: the folder says it), checked to be that library's (null: a problem was given). A library is a project whose main file has no main.  
 <sub>línea 65</sub>
 
@@ -4411,7 +4415,7 @@ are de-emphasized;
 - the variables are those of the Larimar code, with their Larimar names (total, not total_12),
 without the compiler's temporaries, and each value is read and shown as Larimar shows it: String
 as text, lists with their elements, optionals, enums as Variant(fields), objects with their real
-class, Any with what it holds. The values are read with C expressions lldb evaluates
+class, Table with what it holds. The values are read with C expressions lldb evaluates
 ((long long)(x).len, memory read ...): nothing to install in lldb;
 - the debug console and hovers understand Larimar paths (a.name, list[2], data.inner);
 - function breakpoints take Larimar names, "step into" skips the runtime, and "Panics" stops where
@@ -4458,16 +4462,16 @@ A JSON text with the top-level numeric field `key` set to `value` (added when mi
 A message to the editor with our sequence number.  
 <sub>línea 217</sub>
 
-`function respond(req: Any, body: String): void`
+`function respond(req: Table, body: String): void`
 <sub>línea 223</sub>
 
-`function respondError(req: Any, message: String): void`
+`function respondError(req: Table, message: String): void`
 <sub>línea 229</sub>
 
 `function output(text: String): void`
 <sub>línea 235</sub>
 
-`function parse(text: String): Any`
+`function parse(text: String): Table`
 <sub>línea 239</sub>
 
 `function sendBackend(command: String, args: String): int32`  
@@ -4492,7 +4496,7 @@ A C expression's value in a frame, or null when lldb cannot evaluate it.
 An lldb command in a frame; its output.  
 <sub>línea 303</sub>
 
-`function tableOf(v: Any): Any`  
+`function tableOf(v: Table): Table`  
 A table of the debug map (or an empty one when it is missing).  
 <sub>línea 309</sub>
 
@@ -4513,10 +4517,10 @@ A C string (a class's name) at the address an expression gives.
 ### class `Shown`
 What the editor shows for one value: its text, and its children (a handle) when it has them.
 
-`function typeEntry(name: String): Any`
+`function typeEntry(name: String): Table`
 <sub>línea 367</sub>
 
-`function typeText(t: Any): String`
+`function typeText(t: Table): String`
 <sub>línea 369</sub>
 
 `function quoteText(s: String): String`
@@ -4530,14 +4534,14 @@ The text of a String value at expr (a LarString).
 The class (C name) of the object at a pointer expression, or "".  
 <sub>línea 402</sub>
 
-`function show(frame: int32, expr: String, t: Any, preview: bool): Shown?`  
+`function show(frame: int32, expr: String, t: Table, preview: bool): Shown?`  
 How the editor shows the value of `expr` (a C expression) of type `t`. preview: a short text only.  
 <sub>línea 407</sub>
 
 `function showAny(frame: int32, expr: String, preview: bool, s: Shown): Shown?`
 <sub>línea 563</sub>
 
-`function fieldsPreview(frame: int32, entry: Any, access: String, preview: bool, display: String): String`  
+`function fieldsPreview(frame: int32, entry: Table, access: String, preview: bool, display: String): String`  
 Point {x=1, y=2}: the first scalar fields, read with `access` + their C path.  
 <sub>línea 592</sub>
 
@@ -4549,13 +4553,13 @@ The JSON of one variable for the editor.
 The children of a value handle.  
 <sub>línea 622</sub>
 
-`function fieldVariables(frame: int32, fields: Any, access: String, out: String[*]): void`
+`function fieldVariables(frame: int32, fields: Table, access: String, out: String[*]): void`
 <sub>línea 677</sub>
 
 `function hasFunction(cName: String): bool`
 <sub>línea 692</sub>
 
-`function functionEntry(cName: String): Any`
+`function functionEntry(cName: String): Table`
 <sub>línea 693</sub>
 
 `function localVariables(frame: int32): String[*]`  
@@ -4584,53 +4588,53 @@ One step of a path: .field or [index].
 `function fromEditor(body: String): bool`
 <sub>línea 872</sub>
 
-`function forward(body: String, msg: Any, args: String): void`  
+`function forward(body: String, msg: Table, args: String): void`  
 Passes a request on to the backend (with new arguments when `args` is not "").  
 <sub>línea 909</sub>
 
-`function capabilities(r: Any): String`
+`function capabilities(r: Table): String`
 <sub>línea 918</sub>
 
-`function launchArguments(msg: Any): String`  
+`function launchArguments(msg: Table): String`  
 launch for lldb-dap: the program, and lldb set up for Larimar.  
 <sub>línea 932</sub>
 
 `function loadMap(path: String): void`
 <sub>línea 951</sub>
 
-`function functionBreakpoints(msg: Any): String`  
+`function functionBreakpoints(msg: Table): String`  
 Function breakpoints by Larimar name: main -> user_main, Dog.bark -> Dog_bark.  
 <sub>línea 966</sub>
 
-`function exceptionBreakpoints(msg: Any): void`
+`function exceptionBreakpoints(msg: Table): void`
 <sub>línea 978</sub>
 
-`function stackTrace(msg: Any): void`  
+`function stackTrace(msg: Table): void`  
 The call stack with Larimar names; the runtime's frames de-emphasized.  
 <sub>línea 1002</sub>
 
-`function scopes(msg: Any): void`
+`function scopes(msg: Table): void`
 <sub>línea 1031</sub>
 
-`function variables(msg: Any): void`
+`function variables(msg: Table): void`
 <sub>línea 1047</sub>
 
 `function backendVariables(frame: int32, ref: int32): String[*]`  
 lldb-dap's own variables (the C view), with our handles for their children.  
 <sub>línea 1074</sub>
 
-`function evaluate(body: String, msg: Any): void`  
+`function evaluate(body: String, msg: Table): void`  
 The debug console, hovers and watches: Larimar paths here; the rest (C, lldb commands) to lldb.  
 <sub>línea 1088</sub>
 
-`function isPanicStop(msg: Any): bool`
+`function isPanicStop(msg: Table): bool`
 <sub>línea 1121</sub>
 
-`function exceptionInfo(msg: Any): void`  
+`function exceptionInfo(msg: Table): void`  
 The panic's message: the msg argument of lar_panic, at the top of the thread's stack.  
 <sub>línea 1132</sub>
 
-`function fromBackend(body: String, msg: Any): void`
+`function fromBackend(body: String, msg: Table): void`
 <sub>línea 1145</sub>
 
 `function findBackend(given: String): String`  
@@ -4644,7 +4648,7 @@ lldb-dap: the one given, $LARIMAR_LLDB_DAP, on the PATH, or Xcode's (xcrun).
 
 ## editor.ide
 
-`src/compiler/editor/ide.lar` · 1502 líneas · 74 funciones
+`src/compiler/editor/ide.lar` · 1503 líneas · 74 funciones
 editor.ide: answers the editor's questions (larimar lsp) from an analyzed program: errors, hover, go to
 definition, references, the symbols of a file, completion and the signature being written.
 
@@ -4776,156 +4780,156 @@ What the name under the cursor refers to.
 <sub>línea 415</sub>
 
 `function signature(name: String, params: String[*], ret: String, throwsText: String): String`
-<sub>línea 524</sub>
+<sub>línea 525</sub>
 
 `function funcParams(functionInfo: FunctionInfo): String[*]`
-<sub>línea 530</sub>
+<sub>línea 531</sub>
 
 `function methodParams(method: MethodInfo): String[*]`
-<sub>línea 541</sub>
+<sub>línea 542</sub>
 
 `function funcLabel(functionInfo: FunctionInfo): String`
-<sub>línea 551</sub>
+<sub>línea 552</sub>
 
 `function methodLabel(method: MethodInfo): String`
-<sub>línea 557</sub>
+<sub>línea 558</sub>
 
 `function detail(target: Target): String`  
 The code shown on hover.  
-<sub>línea 563</sub>
+<sub>línea 564</sub>
 
 `function typeOfConst(c: ConstDecl): String`
-<sub>línea 617</sub>
+<sub>línea 618</sub>
 
 `function typeDetail(linked: String): String`
-<sub>línea 619</sub>
+<sub>línea 620</sub>
 
 `function cText(c: String): String`  
 C's name or type as a native declaration writes it: a plain name (FILE*) as it is, anything else as c"...".  
-<sub>línea 674</sub>
+<sub>línea 675</sub>
 
 `function docAbove(index: int32, line: int32): String`  
 The comment written right above a declaration (// lines or a doc block), as text.  
-<sub>línea 688</sub>
+<sub>línea 689</sub>
 
 ### class `Place`
 Where a target is declared: file index, line and the byte columns of its name.
 
 `function placeOf(target: Target): Place`
-<sub>línea 724</sub>
+<sub>línea 725</sub>
 
 `function locationJson(p: Place): String`
-<sub>línea 743</sub>
+<sub>línea 744</sub>
 
 ### class `Cursor`
 The cursor: a file index, a line from 1 and a byte column.
 
 `function cursorOf(path: String, line0: int32, char16: int32): Cursor`
-<sub>línea 759</sub>
+<sub>línea 760</sub>
 
 `public function hoverJson(path: String, line0: int32, char16: int32): String`  
 Hover: the declaration, as code, and its comment.  
-<sub>línea 768</sub>
+<sub>línea 769</sub>
 
 `function ownerNote(target: Target): String`
-<sub>línea 785</sub>
+<sub>línea 786</sub>
 
 `public function definitionJson(path: String, line0: int32, char16: int32): String`  
 Go to definition.  
-<sub>línea 799</sub>
+<sub>línea 800</sub>
 
 `public function referencesJson(path: String, line0: int32, char16: int32, withDecl: bool): String`  
 Every place that names the same thing (with its declaration when `withDecl`).  
-<sub>línea 808</sub>
+<sub>línea 809</sub>
 
 `function refersTo(e: Expr, target: Target): int32`  
 Whether an expression names the target: -1 no; else how its name is written (1 after a '.', 0 not, -1 any).  
-<sub>línea 863</sub>
+<sub>línea 864</sub>
 
 `public function symbolsJson(path: String): String`  
 The symbols of a file: its declarations, with the members of its types inside.  
-<sub>línea 908</sub>
+<sub>línea 909</sub>
 
 `function symbolJson(name: String, kind: int32, encoded: int32, word: String, kids: String[*]): String`
-<sub>línea 965</sub>
+<sub>línea 966</sub>
 
 `function blockEnd(index: int32, line: int32): int32`  
 The line where the block a declaration opens on `line` closes (the same line when it has none).  
-<sub>línea 978</sub>
+<sub>línea 979</sub>
 
 `public function prepareCompletion(path: String, line0: int32, char16: int32, signatureHelp: bool): void`  
 Before analyzing for completion or signature help: the line being written does not compile yet, so in this process the document gets a line that does (the rest of the program stays as it is).  
-<sub>línea 1027</sub>
+<sub>línea 1028</sub>
 
 `function probeStatement(text: String, before: String, chainStart: int32, indent: String): String`  
 A line that compiles and has `chain.probe()`, so the analysis gives the type of what comes before the '.'; "" when the names alone answer (a module or a type before the '.': the program must still link).  
-<sub>línea 1074</sub>
+<sub>línea 1075</sub>
 
 `function needsNoProbe(text: String, chain: String): bool`  
 A module alias (import ... as chain) or a type name: completed from the names, without a probe.  
-<sub>línea 1085</sub>
+<sub>línea 1086</sub>
 
 `function openParen(before: String): int32`  
 The '(' still open before the cursor, or -1.  
-<sub>línea 1094</sub>
+<sub>línea 1095</sub>
 
 `function commasAfter(before: String, open: int32): int32`
-<sub>línea 1109</sub>
+<sub>línea 1110</sub>
 
 `function chainBefore(line: String, dot: int32): String`  
 The expression that ends right before byte `dot` (a '.'): names, dots, calls and indexes.  
-<sub>línea 1128</sub>
+<sub>línea 1129</sub>
 
 ### class `Items`
 
 `function add(items: Items, label: String, kind: int32, detailText: String, doc: String): void`
-<sub>línea 1179</sub>
+<sub>línea 1180</sub>
 
 `public function completionJson(path: String, line0: int32, char16: int32): String`  
 Completion, after prepareCompletion and the analysis.  
-<sub>línea 1189</sub>
+<sub>línea 1190</sub>
 
 `function probeObject(index: int32): Expr?`  
 The probe left by prepareCompletion: the object before the '.'.  
-<sub>línea 1203</sub>
+<sub>línea 1204</sub>
 
 `function memberItems(items: Items, index: int32): void`
-<sub>línea 1212</sub>
+<sub>línea 1213</sub>
 
 `function memberItem(items: Items, method: MethodInfo): void`  
 A method, or a native let (read without parentheses).  
-<sub>línea 1241</sub>
+<sub>línea 1242</sub>
 
 `function typeMembers(items: Items, t: Type): void`
-<sub>línea 1249</sub>
+<sub>línea 1250</sub>
 
 `function docOf(encoded: int32): String`
-<sub>línea 1309</sub>
+<sub>línea 1310</sub>
 
 `function nameItem(items: Items, name: String, linked: String): void`  
 A name a file can see, by its name after linking.  
-<sub>línea 1315</sub>
+<sub>línea 1316</sub>
 
 `function nameItems(items: Items, index: int32): void`
-<sub>línea 1339</sub>
+<sub>línea 1340</sub>
 
 `function enclosingStart(index: int32, line: int32): int32`  
 The line where the function or method around a line starts, or 0.  
-<sub>línea 1363</sub>
+<sub>línea 1364</sub>
 
 `function closer(best: int32, index: int32, start: int32, line: int32): int32`
-<sub>línea 1378</sub>
+<sub>línea 1379</sub>
 
 `public function signatureJson(path: String): String`  
 The signature of the call being written, after prepareCompletion(..., true) and the analysis.  
-<sub>línea 1386</sub>
+<sub>línea 1387</sub>
 
 `function methodOf(firstType: Type, name: String): MethodInfo?`
-<sub>línea 1441</sub>
+<sub>línea 1442</sub>
 
 `public function diagnosticsJson(requested: String): String`  
 The errors of the analysis, per file: one { uri, diagnostics } per line, for every file of the program that is not part of std (so a file whose errors are fixed gets an empty list), and for any file with errors.  
-<sub>línea 1473</sub>
+<sub>línea 1474</sub>
 
 ---
 
@@ -4967,7 +4971,7 @@ The next message's body, or null when the editor closed the input.
 `function capabilities(): String`
 <sub>línea 79</sub>
 
-`function docPath(msg: Any): String`  
+`function docPath(msg: Table): String`  
 The normalized path of a message's text document.  
 <sub>línea 88</sub>
 
@@ -4998,13 +5002,13 @@ The editor's new text of a file; its errors are published once the editor stops 
 Publishes the errors of the program a file belongs to.  
 <sub>línea 202</sub>
 
-`function parsed(body: String): Any`
+`function parsed(body: String): Table`
 <sub>línea 210</sub>
 
-`function pathOf(msg: Any): String`
+`function pathOf(msg: Table): String`
 <sub>línea 218</sub>
 
-`function answer(msg: Any, path: String, main: String): String?`  
+`function answer(msg: Table, path: String, main: String): String?`  
 The answer after analyzing `main`, or null when that program does not reach the file.  
 <sub>línea 225</sub>
 

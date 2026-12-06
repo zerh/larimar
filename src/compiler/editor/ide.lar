@@ -392,7 +392,7 @@ function ofType(linked: String): Target {
             if (d is NativeTypeDecl n && n.name == linked) { line = n.line; }
         }
     }
-    if (line == 0 && linked != "String" && linked != "Any") { return none(); }
+    if (line == 0 && linked != "String" && linked != "Any" && linked != "Table") { return none(); }
     return Target { kind: K_TYPE, name: shortName(linked).clone() in default, line, typeName: linked.clone() in default } in default;
 }
 
@@ -501,7 +501,7 @@ function targetAt(index: int32, line: int32, w: Word): Target {
         }
     }
     // a name the file can see: a type, a function, a module
-    let names: Any = namesOfFile(index);
+    let names: Table = namesOfFile(index);
     let linked: String? = (names[word] is String v_ ? v_ : null);
     if (linked != null) {
         let target: Target = ofType(linked!);
@@ -514,6 +514,7 @@ function targetAt(index: int32, line: int32, w: Word): Target {
         return Target { kind: K_MODULE, name: word.clone() in default, module: alias!.clone() in default } in default;
     }
     if (word == "String" || word == "Any") { return ofType(word); }
+    if (word == "Table") { return ofType("Any"); }
     return none();
 }
 
@@ -834,7 +835,7 @@ public function referencesJson(path: String, line0: int32, char16: int32, withDe
             lines.push(hit);
         }
     }
-    let seen: Any = {};
+    let seen: Table = {};
     let builder: StringBuilder = {};
     builder.add("[");
     let first: bool = true;
@@ -1173,7 +1174,7 @@ const KEYWORDS: String = "let const function return if else while for in is brea
 
 class Items {
     let parts: String[*] = [];
-    let seen: Any = {};
+    let seen: Table = {};
 }
 
 function add(items: Items, label: String, kind: int32, detailText: String, doc: String): void {
@@ -1213,12 +1214,12 @@ function memberItems(items: Items, index: int32): void {
     // a module: its public names
     let alias: String? = (aliasesOfFile(index)[probeChain] is String v_ ? v_ : null);
     if (alias != null) {
-        let pubs: Any = publicsOfModule(alias!);
+        let pubs: Table = publicsOfModule(alias!);
         for (k, v in pubs.fields) { nameItem(items, k, (v is String v_ ? v_ : k)); }
         return;
     }
     // a type written before the '.': its variants and static functions
-    let names: Any = namesOfFile(index);
+    let names: Table = namesOfFile(index);
     let typeName: String? = (names[probeChain] is String v_ ? v_ : null);
     if (typeName != null && (enumOf(typeName!) != null || structOf(typeName!) != null || classOf(typeName!) != null)) {
         let enumInfo: EnumInfo? = enumOf(typeName!);
@@ -1275,7 +1276,7 @@ function typeMembers(items: Items, t: Type): void {
         if (t == T_ANY) {
             add(items, "length", CK_PROPERTY, "length: int32", "");
             add(items, "fields", CK_PROPERTY, "fields: the entries by name (for (name, value in t.fields))", "");
-            add(items, "clone", CK_METHOD, "clone(): Any", "");
+            add(items, "clone", CK_METHOD, "clone(): Table", "");
         }
         return;
     }
@@ -1347,11 +1348,11 @@ function nameItems(items: Items, index: int32): void {
             }
         }
     }
-    let names: Any = namesOfFile(index);
+    let names: Table = namesOfFile(index);
     for (k, v in names.fields) {
         if (!isLangHelper(k)) { nameItem(items, k, (v is String v_ ? v_ : k)); }
     }
-    let aliases: Any = aliasesOfFile(index);
+    let aliases: Table = aliasesOfFile(index);
     for (k, v in aliases.fields) { add(items, k, CK_MODULE, "import ${(v is String v_ ? v_ : k)}", ""); }
     add(items, "print", CK_FUNCTION, "print(text: String): void", "");
     add(items, "println", CK_FUNCTION, "println(text: String): void", "");
@@ -1391,7 +1392,7 @@ public function signatureJson(path: String): String {
     let params: String[*] = [];
     let doc: String = "";
     if (probeMember) {
-        let names: Any = namesOfFile(index);
+        let names: Table = namesOfFile(index);
         let typeName: String? = (names[probeChain] is String v_ ? v_ : null);
         if (typeName != null) {                             // Type.staticFunction(
             let functionInfo: FunctionInfo? = functionOf("${typeName!}.${probeCall}");
@@ -1403,7 +1404,7 @@ public function signatureJson(path: String): String {
         } else {
             let alias: String? = (aliasesOfFile(index)[probeChain] is String v_ ? v_ : null);
             if (alias != null) {                            // module.function(
-                let pubs: Any = publicsOfModule(alias!);
+                let pubs: Table = publicsOfModule(alias!);
                 let linked: String? = (pubs[probeCall] is String v_ ? v_ : null);
                 let functionInfo: FunctionInfo? = linked != null ? functionOf(linked!) : null;
                 if (functionInfo != null) {
@@ -1422,7 +1423,7 @@ public function signatureJson(path: String): String {
             }
         }
     } else {
-        let names: Any = namesOfFile(index);
+        let names: Table = namesOfFile(index);
         let linked: String? = (names[probeCall] is String v_ ? v_ : null);
         let functionInfo: FunctionInfo? = linked != null ? functionOf(linked!) : null;
         if (functionInfo != null) {
@@ -1472,7 +1473,7 @@ function methodOf(firstType: Type, name: String): MethodInfo? {
  */
 public function diagnosticsJson(requested: String): String {
     let found: Diagnostic[*] = diagnostics();
-    let byFile: Any = {};
+    let byFile: Table = {};
     for (i, f in linking.filePaths) {
         if (!isStdFile(f) || Paths.normalize(f) == Paths.normalize(requested)) { byFile[f] = true; }
     }

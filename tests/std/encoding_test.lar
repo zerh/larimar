@@ -35,7 +35,7 @@ test function urlEncodingAndQueries(): void {
     checkText("casa en ñ", Url.decode("casa%20en%20%C3%B1") ?? "?");
     checkText("a+b", Url.decode("a+b") ?? "?");
     check(Url.decode("50%") == null, "a % without two digits");
-    let q: Any = Url.parseQuery("?city=Santo+Domingo&rooms=3&empty=&flag");
+    let q: Table = Url.parseQuery("?city=Santo+Domingo&rooms=3&empty=&flag");
     checkText("Santo Domingo", (q.city is String v_ ? v_ : "?"));
     checkText("3", (q.rooms is String v_ ? v_ : "?"));
     checkText("", (q.empty is String v_ ? v_ : "?"));

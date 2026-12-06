@@ -405,7 +405,7 @@ public class Lambda extends Expr {
     let expression: bool = false;
 }
 
-/** name "": a positional entry ({ 1, 2 } in an Any). shorthand: written { x } for { x: x }. */
+/** name "": a positional entry ({ 1, 2 } in a Table). shorthand: written { x } for { x: x }. */
 public class FieldInit extends Node {
     let name: String = "";
     let value: Expr;

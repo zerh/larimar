@@ -95,9 +95,9 @@ public function checkIs(isExpr: IsExpr in default): Type {
 /** t["x"] is int32 n: true when the table holds a value of that kind (an integer that fits, for integers). */
 function checkIsOnTable(isExpr: IsExpr in default): Type {
     let target: Type? = namedTypeByName(isExpr.typeName);
-    if (isExpr.typeName == "Any") { target = T_ANY; }
+    if (isExpr.typeName == "Any" || isExpr.typeName == "Table") { target = T_ANY; }
     if (target == null) {
-        error(isExpr.line, "A value of a table is a number, bool, String, Any (a table), or a class, struct or enum: '${isExpr.typeName}' is none of them.");
+        error(isExpr.line, "A value of a table is a number, bool, String, Table (a table), or a class, struct or enum: '${isExpr.typeName}' is none of them.");
         return T_BOOL;
     }
     isExpr.anyTested = target;

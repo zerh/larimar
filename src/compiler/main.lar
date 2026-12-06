@@ -286,7 +286,7 @@ function plugins(problems: String[*]): Plugin[*] {
     for (name in names) {
         if (!name.endsWith(".toml")) { continue; }
         let shown: String = "plugins/${name}";
-        let config: Any = null;
+        let config: Table = null;
         try {
             config = Toml.parse(Files.readString(Paths.join(dir, name)));
         } catch (IoError e) {
@@ -474,7 +474,7 @@ function load(dir: String): Project? {
         }
         return project(dir, {});
     }
-    let config: Any = null;
+    let config: Table = null;
     try {
         config = Toml.parse(source!);
     } catch (TomlError e) {
@@ -498,7 +498,7 @@ function allowedKey(section: String, key: String): bool {
     return keysOf(section).contains("[${key},") || keysOf(section).contains(" ${key},") || keysOf(section).contains(" ${key}]");
 }
 
-function project(dir: String, config: Any): Project? {
+function project(dir: String, config: Table): Project? {
     let topKeys: String[*] = [];
     for (sectionName, section in config.fields) {
         if (!isSection(section)) {
@@ -534,8 +534,8 @@ function project(dir: String, config: Any): Project? {
         }
     }
     if (topKeys.length > 0) { problems.push("keys must go inside [project], [dependencies], [static] or [c]: [${topKeys.join(", ")}]"); }
-    let p: Any = config.project;
-    let c: Any = config.c;
+    let p: Table = config.project;
+    let c: Table = config.c;
     let name: String = text(p, "name", Paths.fileName(Paths.normalize(Paths.absolute(dir))));
     let ownMain: String = Paths.join("src", "${name}.lar");
     let main: String = text(p, "main", Files.isFile(Paths.join(dir, ownMain)) ? ownMain : "src/main.lar");
@@ -557,16 +557,16 @@ function project(dir: String, config: Any): Project? {
     let cc: String = (os.env("CC") ?? "").trim();     // what was asked for; "" chooses (chooseCompiler)
     // [c] for every platform, then [c.unix] (Linux and macOS) and [c.<this platform>]: their lists are added
     // to [c]'s, and a compiler there replaces [c]'s
-    let unix: Any = windows() ? null : c.unix;
-    let here: Any = c[Platform.name()];
+    let unix: Table = windows() ? null : c.unix;
+    let here: Table = c[Platform.name()];
     let compiler: String = text(here, "compiler", text(unix, "compiler", text(c, "compiler", cc)));
     let flags: String[*] = list(c, "flags", ["-O2"]);
-    let platformSections: Any[] = [unix, here];
+    let platformSections: Table[] = [unix, here];
     for (platform in platformSections) {
         for (x in list(platform, "flags", [])) { flags.push(x.clone()); }
     }
     // [static]: C linked into the program (no `from` in its native interfaces)
-    let st: Any = config["static"];
+    let st: Table = config["static"];
     let staticBefore: String[*] = [];
     let staticAfter: String[*] = [];
     for (folder in list(st, "include", [])) { staticBefore.push("-I${Paths.join(dir, folder)}"); }
@@ -601,20 +601,20 @@ function isPlatform(name: String): bool {
 
 /** A [section] of larimar.toml: a table with named entries (a list has positions). */
 /** Whether a table has entries with a name (a section does; a list does not). */
-function hasNames(value: Any): bool {
+function hasNames(value: Table): bool {
     for (k, v in value.fields) { return true; }
     return false;
 }
 
-function isSection(value: Any): bool {
+function isSection(value: Table): bool {
     return switch (value) {
-        case Any table -> table.length == 0;
+        case Table table -> table.length == 0;
         default -> false;
     };
 }
 
-function text(section: Any, key: String, def: String): String {
-    let value: Any = section[key];
+function text(section: Table, key: String, def: String): String {
+    let value: Table = section[key];
     if (value == null) { return def; }
     let found: String? = (value is String v_ ? v_ : null);
     if (found != null) { return found!.clone(); }
@@ -622,12 +622,12 @@ function text(section: Any, key: String, def: String): String {
     return def;
 }
 
-function list(section: Any, key: String, def: String[*]): String[*] {
-    let value: Any = section[key];
+function list(section: Table, key: String, def: String[*]): String[*] {
+    let value: Table = section[key];
     if (value == null) { return def; }
     let items: String[*] = [];
     let isList: bool = switch (value) {
-        case Any table -> true;
+        case Table table -> true;
         default -> false;
     };
     if (isList) {

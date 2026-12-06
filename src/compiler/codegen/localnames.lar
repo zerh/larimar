@@ -32,7 +32,7 @@ function isNamePart(c: byte): bool { return isNameStart(c) || (c >= '0' && c <= 
 /** The text with each mark replaced by its name: the role, or the role and a number when it is taken. */
 public function nameLocals(text: String): String {
     if (text.indexOf(MARK) == null) { return text; }
-    let taken: Any = {};
+    let taken: Table = {};
     let i: int32 = 0;
     while (i < text.length) {                      // what the text names already
         let c: byte = text[i];
@@ -53,7 +53,7 @@ public function nameLocals(text: String): String {
         }
         i += 1;
     }
-    let names: Any = {};                           // key of each mark: its name
+    let names: Table = {};                           // key of each mark: its name
     let out: StringBuilder = {};
     let start: int32 = 0;
     i = 0;
