@@ -4,7 +4,7 @@ Every module of `std` a program can import, and everything it makes public: type
 
 > This file is **generated** from `src/std/` with `tools/std_reference.py`; it is not edited by hand. The [manual](manual.md#25-standard-library) explains the library with examples. The parts of std for std itself (`*.posix`, `*.windows`, `*.macos`, `*.common`, `*.internal`) are not here: a program cannot import them.
 
-**31 modules, 207 public names.**
+**31 modules, 206 public names.**
 
 ## Modules
 
@@ -21,7 +21,7 @@ Every module of `std` a program can import, and everything it makes public: type
 - [`std.io.path`](#stdiopath): paths as text, with / or \ between folders.
 - [`std.lang`](#stdlang): the part of the language written in Larimar. Every program sees its public names
 - [`std.math`](#stdmath): the numbers every program ends up needing.
-- [`std.memory`](#stdmemory): a limit for a memory that grows, and compacting one that has been used for a long time.
+- [`std.memory`](#stdmemory): a limit for a memory that grows.
 - [`std.net`](#stdnet): TCP and UDP. A TcpSocket is read and written directly (read, write), like a socket in C,
 - [`std.net.http`](#stdnethttp): an HTTP/1.1 client over std.net, with https:// through a TlsProvider (std.net.tls).
 - [`std.net.openssl`](#stdnetopenssl): the TLS servers on Unix, over OpenSSL loaded at run time (std.net.tls's client on
@@ -817,45 +817,23 @@ A fast sequence of random numbers: the same for the same seed (xorshift64).
 ## std.memory
 
 ```
-a limit for a memory that grows, and compacting one that has been used for a long time.
+a limit for a memory that grows.
 
   import std.memory as Memory;
 
   function play(): void {
       let world: byte[*] = [] in heap;
       Memory.limit(world, 256 * 1024 * 1024);       // past 256 MB the program stops, naming 'world'
-      let map: Table = {} in world;
-      let paths: Path[*] = [] in world;
-      while (running) {
-          update(map, paths);                          // adds things, and drops others, for hours
-          if (world.length > 64 * 1024 * 1024) {
-              Memory.compact(world);                   // what map and paths still reach is copied; the rest is freed
-          }
-      }
+      ...
   }
 
-A memory frees everything at once, when its block ends; a memory that lives long and keeps changing
-keeps the bytes of what was dropped too. compact() copies what its variables still reach to new blocks,
-points the variables at the copies, and frees the old blocks. world.length, .capacity and .peak say how
-much it uses.
-
-The compiler checks every compact() call:
-  - the memory is declared in a function (main, or the one that runs the work) and grows (byte[*] in heap);
-  - every variable of its block that may point into it lives in it (it moves with it); any other is an
-    error, and so is data of another memory of the block stored in it;
-  - the call is not inside a 'for' over data, and what it moves holds no lambdas, interface values,
-    threads or synchronized objects.
-A memory with threads, synchronized objects or C resources in it stops the program when compacted. C must
-not keep pointers it was given after a call returns (the rule of every extern function).
+world.length, .capacity and .peak say how much it uses.
 ```
 
 `src/std/memory.lar`
 
 `function limit(memory: byte[*], bytes: int64): void`  
 The most bytes `memory` may obtain from the system; past it the program stops with a message that names it. 0: no limit. Only for memories that grow (byte[*] in heap): a fixed one already has its size.
-
-`function compact(memory: byte[*]): void`  
-Copies what the variables of `memory` still reach to new blocks, points them at the copies, and frees the old blocks: the memory then holds only what is alive. Data of other memories is left where it is.
 
 ---
 

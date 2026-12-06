@@ -54,7 +54,6 @@ per kind of node, and the errors of syntax. Nothing here knows about other files
   - `class BreakStmt extends Stmt`
   - `class ContinueStmt extends Stmt`
   - `class ThrowStmt extends Stmt`
-  - `class YieldStmt extends Stmt`
   - `class CatchClause extends Node`
   - `class TryStmt extends Stmt`
   - `class SwitchStmt extends Stmt`
@@ -80,7 +79,7 @@ per kind of node, and the errors of syntax. Nothing here knows about other files
   - `class FieldInit extends Node`: name "": a positional entry ({ 1, 2 } in a Table)
   - `class ObjectLit extends Expr`
   - `class ArrayLit extends Expr`
-  - `class Placed extends Expr`: e in m, in heap, in byte[N], in default
+  - `class Placed extends Expr`: e in m, in heap, in default
   - `class Pattern extends Node`: fields[i] is bound to bindings[i]; binding is the name for the whole value
   - `class SwitchCase extends Node`: One of expr, block (hasBlock) or throwStmt is the arm
   - `class SwitchExpr extends Expr`
@@ -111,7 +110,7 @@ per kind of node, and the errors of syntax. Nothing here knows about other files
   - `function staticFunction(parser: Parser in default, owner: String in default): void`: (after `static`, inside the type `owner`) function 
   - `function field(parser: Parser in default): FieldDecl`: let NAME : Type [ = expression ] ;
 - **`syntax.parser.expressions`**: expressions, from the lowest precedence to the highest
-  - `function expression(parser: Parser in default): Expr`: ternary [ in ( heap | default | byte[N] | expression ) ]: where a created value lives
+  - `function expression(parser: Parser in default): Expr`: ternary [ in ( heap | default | expression ) ]: where a created value lives
   - `function coalesce(parser: Parser in default): Expr`: binary operators [ ?? coalesce ]
   - `function level(kind: TokenType): int32`: The level of a binary operator, from the loosest (1) to the tightest; 0: not one
   - `function switchExpression(parser: Parser in default, line: int32): SwitchExpr`: (after `switch`) ( expression ) { case* } case: ( case pattern ( , pattern )* | default ) [ when expression ] -> ( block | throw expression ; | expression ; )

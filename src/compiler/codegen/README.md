@@ -29,6 +29,7 @@ runtime it uses.
   - `class CPart`: A part of the C, in order: text, or one function
   - `class CProgram`: The C of the program, in parts
   - `function cSection(program: CProgram, title: String): void`: A heading of a section of the C: Prune knows the sections by it
+  - `function asciiC(text: String): String`: Names in C are ASCII: a letter of another alphabet outside strings, characters and comments becomes _uXXXX, as ascii() writes it (año: a_u00f1o)
 - **`codegen.debugmap`**: with larimar build --debug, what the debugger (larimar dap) needs to show the program as Larimar: for each C function, its Larimar name and the variables it has (their Larimar names, their names in C and their types), the globals, and the shape of every type (fields with their C paths, enum variants, classes)
   - `function debugMap(): String`: The debug map of the program just generated, as JSON
 - **`codegen.expressions`**: C99 code generation (Gen.java), part 2: expressions
@@ -78,7 +79,6 @@ runtime it uses.
   - `function cloneHeader(type: Type): String`
   - `function cloneOf(type: Type in default, v: String): String`
   - `function cloneCall(call: Call in default, b: CallInfo in default): String`
-  - `function compactCall(call: Call in default, b: CallInfo in default): String`: Memory.compact(m): m starts again with no blocks; what its variables reach in the old blocks is copied back (each thing once, cycles included), the variables are pointed at the copies, and the old blocks are freed
   - `function cloneFunctions(): String`
 - **`codegen.expressions.lambdas`**: lambdas and literal objects.
   - `function lambdaValue(l: Lambda in default): String`
@@ -104,7 +104,6 @@ runtime it uses.
 - **`codegen.gen`**: C99 code generation (Gen.java), part 1: the file, types, classes and interfaces, globals, bodies and statements
   - `class Block`
   - `class TryCtx`
-  - `class ArmCtx`
   - `class FunctionCode`
   - `class Temp`: A statement's temporary memory, declared before the statement only if something used it
   - `function newFunctionCode(): FunctionCode`

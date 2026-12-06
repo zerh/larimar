@@ -417,7 +417,7 @@ public class ObjectLit extends Expr {
 
 public class ArrayLit extends Expr { let elems: Expr[*] = []; }
 
-/** e in m, in heap, in byte[N], in default */
+/** e in m, in heap, in default */
 public class Placed extends Expr {
     let expr: Expr;
     let mode: int32;

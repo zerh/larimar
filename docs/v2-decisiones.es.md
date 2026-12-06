@@ -186,9 +186,24 @@ Lo que salió de revisar la rama `v2` funcionando. Nada de esto está implementa
     literal de interfaz;
   - un `case` de un `switch` expresión es una sola expresión: se quitan `yield` y sus bloques;
   - el código por sistema operativo va solo en módulos por sistema: se quitan las clases de un sistema;
-  - se quitan el búfer temporal `in byte[N]`, `Memory.compact`, `in p` entre parámetros (quedan
-    `in self` e `in default`), los errores sobre código inofensivo y la segunda forma de callback de C;
-  - los nombres de tipos y funciones aceptan cualquier letra, como las variables.
+  - se quitan el búfer temporal `in byte[N]`, `Memory.compact`, los errores sobre código inofensivo
+    (`'in' has no effect`, `can never be a`) y la forma de método de los callbacks de C (un método va en
+    un lambda que lo llama; el "this" vuelve en el primer `void*`);
+  - los nombres de tipos y funciones aceptan cualquier letra, como las variables (el C los escribe en
+    ASCII: `A_u00f1o`).
+
+### Revisado al implementar
+
+- **`in p` entre parámetros se mantiene.** Se aprobó quitarlo creyendo que se usaba unas 5 veces; los
+  recorridos del compilador (`allStmts`, `allExprs`, `exprAll`) lo necesitan para juntar nodos en una lista
+  sin copiarlos, y sin él no hay otra forma en datos que no viven en `default`.
+- **Los errores `can never be null` y `'??' ... can never be null` se mantienen**: no son código
+  inofensivo, `null` no es un valor de ese tipo y el C no compilaría.
+- **`ccode` y `cinclude`, y el código por sistema solo en módulos, en pausa.** `from file` carga una
+  biblioteca compilada, no C fuente; y la biblioteca estándar no usa `native interface`: habla con C por
+  clases de un sistema con `cinclude` y `native function T.f() { C }` (29 archivos, 27 `ccode`, 56
+  `cinclude`). Quitarlos es rehacer ese modelo, con Windows y macOS sin poder probarse aquí. Falta
+  decidir: rehacerlo sobre `native interface`, o dejar el modelo actual solo dentro de std.
 
 ### Propuesto, sin confirmar
 

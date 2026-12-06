@@ -31,6 +31,14 @@ open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
   `LibraryLoader`, `Runnable`, `Received` and `Process.onMessage`. Shared memory streams moved to
   `std.os.process.shared` (the transport of channels).
 - Lifetime errors say what to write: make the value where it goes, or keep a copy.
+- **One way for each thing, fewer rules**:
+  - an interface is implemented by a class, or by a lambda when it has one method (no interface literal);
+  - a case of a `switch` expression is one expression (no `yield`, no block);
+  - a callback given to C is a lambda (a method goes in a lambda that calls it); its "this" is the first
+    `void*`;
+  - removed: the temporary buffer `in byte[N]` and `Memory.compact`;
+  - no errors on harmless code (`'in' has no effect`, `can never be a`);
+  - any name can use any letter (`class Año`); the C writes it `A_u00f1o`.
 
 ## Unreleased (1.13)
 

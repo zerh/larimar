@@ -874,7 +874,7 @@ interface Drawable {
 }
 ```
 
-There are three ways to fulfill it:
+There are two ways to fulfill it:
 
 **1. With a class**, declaring it with `implements` (a class can implement several):
 
@@ -891,13 +891,7 @@ implements 'Drawable' and REQUIRES the 'override' keyword*); and if the interfac
 method, the `override` left behind is an error too (*has 'override' but redefines nothing*), instead of a
 method nobody calls. A method that is both of the parent and of an interface has one `override`.
 
-**2. With a literal**, giving each method as a lambda:
-
-```ts
-let mark: Drawable = { draw: () -> { println("X"); } };
-```
-
-**3. With a lambda**, if the interface has a single method:
+**2. With a lambda**, if the interface has a single method:
 
 ```ts
 let quick: Drawable = () -> { println("quick"); };
@@ -918,7 +912,6 @@ class Circle implements Drawable {
 function main(): int32 {
     let things: Drawable[*] = [];
     things.push(Circle { radius: 2.0 });
-    things.push({ draw: () -> { println("a literal"); } });
     things.push(() -> { println("a lambda"); });
     for (t in things) { t.draw(); }
     return 0;
@@ -928,11 +921,10 @@ function main(): int32 {
 Output:
 ```
 circle of radius 2.0
-a literal
 a lambda
 ```
 
-Whoever receives a `Drawable` does not care which of the three forms is behind it.
+Whoever receives a `Drawable` does not care which of the two forms is behind it.
 
 An interface can **extend** others: it has their methods too, and a class that implements it is also
 each of them.
@@ -1037,14 +1029,12 @@ A case without braces must be a call; for anything else use `{ }`.
 let text: String = switch (n) {
     case 0 -> "zero";
     case 1, 2, 3 -> "a few";               // several values in a case
-    default -> {
-        if (n < 0) { yield "negative"; }   // yield gives the value from a block
-        yield "many";
-    }
+    default -> n < 0 ? "negative" : "many";
 };
 ```
 
-Inside a `switch` used as an expression, blocks end with `yield value;`, and `return` is not allowed.
+A case of a `switch` used as an expression is one expression. When a value takes several statements,
+use a `switch` statement, or a function the case calls.
 If the result is optional (`T?`), a case can give `null`:
 
 ```ts
@@ -1382,7 +1372,7 @@ organizes it in **memories** that are freed whole, at moments that can be seen i
 ### What needs memory
 
 Numbers, `bool`, structs, enums and `T[N]` do **not** need it: they live with their variable.
-Class objects, `T[*]` lists, interpolated texts, `Table` tables and interface literals do need it.
+Class objects, `T[*]` lists, interpolated texts and `Table` tables do need it.
 
 ### Automatic memories
 
@@ -1487,7 +1477,6 @@ let text: String = "hello ${name}" in c;
 let pet: Animal = Animal { name: "Kitty" } in c;
 let numbers: int32[*] = [] in c;
 let order: Order = createOrder("Ana", 3) in c;    // the result of a call, too
-let short: String = "id ${n}" in byte[64];        // a temporary buffer of the current block
 ```
 
 | Where | How long it lives |
@@ -1495,7 +1484,6 @@ let short: String = "id ${n}" in byte[64];        // a temporary buffer of the c
 | without `in` | where it belongs (see [Automatic memories](#automatic-memories)) |
 | `in m`, with `m` local | until the end of the block where `m` was declared |
 | `in m`, with `m` global | the whole program |
-| `in byte[N]` | until the end of the current block; a text that does not fit is cut |
 | `in default` | the whole program |
 
 Also:
@@ -1506,11 +1494,12 @@ Also:
 - A function can also receive a memory as a parameter (`m: byte[*]`) and create things there. It is
   rarely needed: it is enough for the caller to write `f(x) in m`.
 
-### Memories that live long: `Memory.limit` and `Memory.compact`
+### Memories that live long: `Memory.limit`
 
 A memory frees everything at once when its block ends. A memory that lives for hours and keeps changing
-(the world of a game, the cache of a long algorithm) also keeps the bytes of what it dropped. `std.memory`
-has two functions for it:
+also keeps the bytes of what it dropped, so give each unit of work its own block (a turn of a loop, a
+request): what it creates is freed when it ends, and only what must outlive it is copied (`.clone()`)
+where it goes. `std.memory` can put a ceiling on a memory that grows:
 
 ```ts
 import std.memory as Memory;
@@ -1518,36 +1507,15 @@ import std.memory as Memory;
 function play(): void {
     let world: byte[*] = [] in heap;
     Memory.limit(world, 256 * 1024 * 1024);      // past 256 MB: a panic that names 'world'
-    let map: Table = {} in world;
-    let paths: Path[*] = [] in world;
-    let alive: int64 = 0;
-    while (running) {
-        update(map, paths);
-        if (world.length > 2 * alive + 1024 * 1024) {   // it doubled what was alive last time
-            Memory.compact(world);                       // what map and paths reach is copied; the rest freed
-            alive = world.length;                        // right after compact(): exactly what is alive
-        }
-    }
+    ...
 }
 ```
-
-- `Memory.compact(m)` copies what the variables of `m` still reach, inside `m`, to new blocks, gives the
-  variables the copies (shared data stays shared, cycles stay cycles) and frees the old blocks. What
-  lives in other memories is left where it is.
-- A memory cannot tell by itself how much of `m.length` is still alive; right after a `compact()` it can.
-  Compacting when it doubles that keeps the cost spread over what was created in between.
-- The compiler checks every call: `m` grows (`byte[*] in heap`) and is declared in a function (`main`,
-  or the one that runs the work); every variable of its block that may point into it lives in it;
-  nothing of the block's own memory is stored in it; the call is not inside a `for` over data; and what
-  it moves holds no lambdas, threads or synchronized objects. Each error names the variable and the fix.
-- A memory belongs to one thread, so nothing else uses it while it moves.
 
 ### When to use each one
 
 - **Almost always**: none; the automatic memories already free each thing when it is no longer used.
 - **Data for the whole program** (configuration, caches): `in default`, or a global memory.
 - **Controlling when something big is freed**: a memory of your own `in heap`, or a block `{ }`.
-- **Small, short-lived values**: a buffer `in byte[N]`.
 
 ### Restrictions
 
@@ -3553,8 +3521,8 @@ it through the standard input and output. It answers:
 
 How it works:
 
-- It keeps in memory the text of the open files (including what you have not saved yet), in a memory
-  it compacts as they change: the server can stay open for hours without growing.
+- It keeps the text of the open files (including what you have not saved yet) in files of its own, not in
+  memory: the server can stay open for hours without growing.
 - Each question is answered by a new process, `larimarc lsp-worker`: it links and analyzes the program
   with those texts, answers and ends. That way no analysis leaves memory behind or sees the state of the previous
   one, and if one fails only that answer is lost. On the compiler itself (some 16,000 lines) each answer
@@ -3924,9 +3892,9 @@ public function names(db: sqlite3): String[*] {
   memory it is in calls `fclose` when it is freed. When the pointer has fields that are used, they go in
   braces, and `released by` at the end. A function that takes a pointer says `T*`, and the call gives `&x`.
 - **Callbacks**: a C function that calls back takes a function and its "this", a `void*`. Larimar passes
-  the same pair: a method and its object (`self::onRow, self`), a lambda and itself (`row, row`, as
-  above), or a function without state (a lambda that captures nothing, `::compare`) and `null` (spec
-  §D.10).
+  the same pair: a lambda and itself (`row, row`, as above; a method goes in a lambda that calls it), or
+  a function without state (a lambda that captures nothing, `::compare`) and `null`. The "this" comes
+  back in the first `void*` of the callback (spec §D.10).
 - `ccode`, `cinclude` and functions with a body of C are the standard library's.
 
 ### Clarifications
@@ -4044,8 +4012,8 @@ something reads them afterwards.
   nothing: the C is the same, without gaps or checks.
 - With `-DLAR_DEBUG_MEMORY` (without AddressSanitizer) the same gaps are left, and the freed blocks are
   filled with `0xDD`: a value that outlived its memory reads as garbage instead of looking right.
-- Memories over a stack or static buffer (`in byte[N]`) are not poisoned, because that buffer does not
-  belong to the runtime.
+- Memories over a stack or static buffer (`let m: byte[N] = [];`) are not poisoned, because that buffer
+  does not belong to the runtime.
 
 **If the compiler gets it wrong.** If the generator finds something the analysis should have resolved
 (for example, a call that creates its result and was left without a memory), it does not write C that
@@ -4236,10 +4204,10 @@ What Larimar does not have, and will not have, with what is used instead:
 - The compiler decides without running whether a function creates its result. If it sometimes returns
   something new and sometimes something that already existed, it is treated as if it always created:
   what it returns lives in the memory of the call (to keep it longer, `in default` or `clone()`).
-- Lambdas, and therefore interface literals, cannot throw errors.
+- Lambdas cannot throw errors.
 - A lambda cannot capture another one of the same type.
 - An enum cannot contain another value of its own type (use a class for recursive structures).
-- The names of types, methods and variants must be ASCII; variables and fields can use any letter.
+- Any name can use any letter; only the names of C functions are ASCII.
 - No name can contain `__`.
 
 ---

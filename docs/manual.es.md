@@ -874,7 +874,7 @@ interface Drawable {
 }
 ```
 
-Hay tres formas de cumplirla:
+Hay dos formas de cumplirla:
 
 **1. Con una clase**, declarándolo con `implements` (una clase puede implementar varias):
 
@@ -891,13 +891,7 @@ implements 'Drawable' and REQUIRES the 'override' keyword*); y si la interfaz pi
 método, el `override` que quedó también es un error (*has 'override' but redefines nothing*), en vez de
 un método que nadie llama. Un método que es a la vez del padre y de una interfaz lleva un solo `override`.
 
-**2. Con un literal**, dando cada método como una lambda:
-
-```ts
-let mark: Drawable = { draw: () -> { println("X"); } };
-```
-
-**3. Con una lambda**, si la interfaz tiene un solo método:
+**2. Con una lambda**, si la interfaz tiene un solo método:
 
 ```ts
 let quick: Drawable = () -> { println("quick"); };
@@ -918,7 +912,6 @@ class Circle implements Drawable {
 function main(): int32 {
     let things: Drawable[*] = [];
     things.push(Circle { radius: 2.0 });
-    things.push({ draw: () -> { println("a literal"); } });
     things.push(() -> { println("a lambda"); });
     for (t in things) { t.draw(); }
     return 0;
@@ -928,11 +921,10 @@ function main(): int32 {
 Salida:
 ```
 circle of radius 2.0
-a literal
 a lambda
 ```
 
-A quien recibe un `Drawable` le da igual cuál de las tres formas hay detrás.
+A quien recibe un `Drawable` le da igual cuál de las dos formas hay detrás.
 
 Una interfaz puede **extender** otras: tiene también sus métodos, y una clase que la implementa es
 también cada una de ellas.
@@ -1037,14 +1029,12 @@ Un caso sin llaves debe ser una llamada; para cualquier otra cosa usa `{ }`.
 let text: String = switch (n) {
     case 0 -> "zero";
     case 1, 2, 3 -> "a few";               // varios valores en un caso
-    default -> {
-        if (n < 0) { yield "negative"; }   // yield da el valor desde un bloque
-        yield "many";
-    }
+    default -> n < 0 ? "negative" : "many";
 };
 ```
 
-Dentro de un `switch` usado como expresión, los bloques terminan con `yield value;`, y `return` no está permitido.
+Un caso de un `switch` usado como expresión es una sola expresión. Cuando un valor necesita varias
+instrucciones, se usa un `switch` como instrucción, o una función a la que llama el caso.
 Si el resultado es opcional (`T?`), un caso puede dar `null`:
 
 ```ts
@@ -1381,8 +1371,7 @@ organiza en **memorias** que se liberan enteras, en momentos que se ven en el c�
 ### Qué necesita memoria
 
 Los números, `bool`, structs, enums y `T[N]` **no** la necesitan: viven con su variable.
-Sí la necesitan los objetos de clase, las listas `T[*]`, los textos interpolados, las tablas `Table` y los
-literales de interfaz.
+Sí la necesitan los objetos de clase, las listas `T[*]`, los textos interpolados y las tablas `Table`.
 
 ### Memorias automáticas
 
@@ -1487,7 +1476,6 @@ let text: String = "hello ${name}" in c;
 let pet: Animal = Animal { name: "Kitty" } in c;
 let numbers: int32[*] = [] in c;
 let order: Order = createOrder("Ana", 3) in c;    // el resultado de una llamada, también
-let short: String = "id ${n}" in byte[64];        // un búfer temporal del bloque actual
 ```
 
 | Dónde | Cuánto vive |
@@ -1495,7 +1483,6 @@ let short: String = "id ${n}" in byte[64];        // un búfer temporal del bloq
 | sin `in` | donde corresponde (ver [Memorias automáticas](#memorias-automáticas)) |
 | `in m`, con `m` local | hasta el final del bloque donde se declaró `m` |
 | `in m`, con `m` global | todo el programa |
-| `in byte[N]` | hasta el final del bloque actual; un texto que no cabe se corta |
 | `in default` | todo el programa |
 
 Además:
@@ -1506,11 +1493,12 @@ Además:
 - Una función también puede recibir una memoria como parámetro (`m: byte[*]`) y crear ahí. Rara vez
   hace falta: basta con que quien llama escriba `f(x) in m`.
 
-### Memorias que viven mucho: `Memory.limit` y `Memory.compact`
+### Memorias que viven mucho: `Memory.limit`
 
 Una memoria libera todo de golpe cuando termina su bloque. Una memoria que vive horas y cambia todo el
-tiempo (el mundo de un juego, el caché de un algoritmo largo) también guarda los bytes de lo que descartó.
-`std.memory` tiene dos funciones para eso:
+tiempo también guarda los bytes de lo que descartó; por eso conviene darle a cada unidad de trabajo su
+propio bloque (una vuelta de un bucle, una petición): lo que crea se libera al terminar, y solo lo que debe
+vivir más se copia (`.clone()`) a donde va. `std.memory` puede ponerle un techo a una memoria que crece:
 
 ```ts
 import std.memory as Memory;
@@ -1518,37 +1506,15 @@ import std.memory as Memory;
 function jugar(): void {
     let mundo: byte[*] = [] in heap;
     Memory.limit(mundo, 256 * 1024 * 1024);      // más de 256 MB: un panic que nombra 'mundo'
-    let mapa: Table = {} in mundo;
-    let rutas: Ruta[*] = [] in mundo;
-    let vivo: int64 = 0;
-    while (corriendo) {
-        actualizar(mapa, rutas);
-        if (mundo.length > 2 * vivo + 1024 * 1024) {    // duplicó lo que estaba vivo la última vez
-            Memory.compact(mundo);                       // se copia lo que alcanzan mapa y rutas; lo demás se libera
-            vivo = mundo.length;                         // justo después de compact(): exactamente lo vivo
-        }
-    }
+    ...
 }
 ```
-
-- `Memory.compact(m)` copia a bloques nuevos lo que las variables de `m` todavía alcanzan dentro de `m`,
-  les da las copias a las variables (lo compartido sigue compartido, los ciclos siguen siendo ciclos) y
-  libera los bloques viejos. Lo que vive en otras memorias se queda donde está.
-- Una memoria no puede saber sola cuánto de `m.length` sigue vivo; justo después de un `compact()`, sí.
-  Compactar cuando eso se duplica reparte el costo entre todo lo creado entre medio.
-- El compilador revisa cada llamada: `m` crece (`byte[*] in heap`) y está declarada en una función
-  (`main`, o la que hace el trabajo); toda variable de su bloque que pueda apuntar dentro vive en ella;
-  nada de la memoria propia del bloque se guarda en ella; la llamada no está dentro de un `for` sobre
-  datos; y lo que mueve no tiene lambdas, hilos ni objetos sincronizados. Cada error nombra la variable y
-  cómo arreglarlo.
-- Una memoria pertenece a un solo hilo, así que nadie más la usa mientras se mueve.
 
 ### Cuándo usar cada una
 
 - **Casi siempre**: ninguna; las memorias automáticas ya liberan cada cosa cuando deja de usarse.
 - **Datos de todo el programa** (configuración, cachés): `in default`, o una memoria global.
 - **Controlar cuándo se libera algo grande**: una memoria propia `in heap`, o un bloque `{ }`.
-- **Valores pequeños y de corta vida**: un búfer `in byte[N]`.
 
 ### Restricciones
 
@@ -3554,8 +3520,8 @@ habla por la entrada y la salida estándar. Responde:
 
 Cómo trabaja:
 
-- Guarda en memoria el texto de los archivos abiertos (lo que aún no has guardado incluido), en una
-  memoria que compacta a medida que cambian: el servidor puede estar horas abierto sin crecer.
+- Guarda el texto de los archivos abiertos (lo que aún no has guardado incluido) en archivos propios, no
+  en memoria: el servidor puede estar horas abierto sin crecer.
 - Cada pregunta la responde un proceso nuevo, `larimarc lsp-worker`: enlaza y analiza el programa con
   esos textos, responde y termina. Así ningún análisis deja memoria atrás ni ve el estado del anterior, y si uno
   falla solo se pierde esa respuesta. En el compilador mismo (unas 16.000 líneas) cada respuesta tarda
@@ -3929,9 +3895,9 @@ public function nombres(db: sqlite3): String[*] {
   memoria donde está llama a `fclose` cuando se libera. Si el puntero tiene campos que se usan, van entre
   llaves, y `released by` al final. Una función que recibe un puntero dice `T*`, y la llamada da `&x`.
 - **Callbacks**: una función de C que llama de vuelta recibe una función y su "this", un `void*`. Larimar
-  pasa el mismo par: un método y su objeto (`self::onRow, self`), una lambda y ella misma (`row, row`,
-  como arriba), o una función sin estado (una lambda que no captura nada, `::compare`) y `null` (spec
-  §D.10).
+  pasa el mismo par: una lambda y ella misma (`row, row`, como arriba; un método va en una lambda que lo
+  llama), o una función sin estado (una lambda que no captura nada, `::compare`) y `null`. El "this"
+  vuelve en el primer `void*` del callback (spec §D.10).
 - `ccode`, `cinclude` y las funciones con cuerpo de C son de la biblioteca estándar.
 
 ### Aclaraciones
@@ -4049,8 +4015,8 @@ lee después.
   el C es el mismo, sin huecos ni comprobaciones.
 - Con `-DLAR_DEBUG_MEMORY` (sin AddressSanitizer) se dejan los mismos huecos, y los bloques liberados se
   rellenan con `0xDD`: un valor que sobrevivió a su memoria se lee como basura en vez de parecer correcto.
-- Las memorias sobre un búfer de la pila o estático (`in byte[N]`) no se envenenan, porque ese búfer no es
-  del runtime.
+- Las memorias sobre un búfer de la pila o estático (`let m: byte[N] = [];`) no se envenenan, porque ese
+  búfer no es del runtime.
 
 **Si el compilador se equivoca.** Si el generador encuentra algo que el análisis debería haber resuelto
 (por ejemplo, una llamada que crea su resultado y se quedó sin memoria), no escribe C que fallaría al
@@ -4240,10 +4206,10 @@ Lo que Larimar no tiene, ni va a tener, con lo que se usa en su lugar:
 - El compilador decide sin ejecutar si una función crea su resultado. Si a veces devuelve algo nuevo y a
   veces algo que ya existía, se la trata como si siempre creara: lo que devuelve vive en la memoria de
   la llamada (para guardarlo más tiempo, `in default` o `clone()`).
-- Las lambdas, y por tanto los literales de interfaz, no pueden lanzar errores.
+- Las lambdas no pueden lanzar errores.
 - Una lambda no puede capturar otra del mismo tipo.
 - Un enum no puede contener otro valor de su mismo tipo (usa una clase para estructuras recursivas).
-- Los nombres de tipos, métodos y variantes deben ser ASCII; las variables y los campos pueden usar cualquier letra.
+- Cualquier nombre puede usar cualquier letra; solo los nombres de funciones de C son ASCII.
 - Ningún nombre puede contener `__`.
 
 ---

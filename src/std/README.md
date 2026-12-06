@@ -118,9 +118,8 @@ std's own, imported only from std (the rule `std-own-import`).
   - `function min(a: float64, b: float64): float64`
   - `function max(a: float64, b: float64): float64`
   - `class Random`: A fast sequence of random numbers: the same for the same seed (xorshift64)
-- **`std.memory`**: a limit for a memory that grows, and compacting one that has been used for a long time
+- **`std.memory`**: a limit for a memory that grows
   - `function limit(memory: byte[*], bytes: int64): void`: The most bytes `memory` may obtain from the system; past it the program stops with a message that names it
-  - `function compact(memory: byte[*]): void`: Copies what the variables of `memory` still reach to new blocks, points them at the copies, and frees the old blocks: the memory then holds only what is alive
 - **`std.net`**: TCP and UDP
   - `interface Connection`: A connection both ways: a TcpSocket and a TlsSocket are one, and so is what a TlsProvider (std.net.tls) gives
   - `enum NetError`: Why something of the network failed

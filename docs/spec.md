@@ -129,8 +129,8 @@ and comments separate tokens and are otherwise ignored, except where a rule name
 An identifier is a letter or `_` followed by letters, digits and `_`. Letters are the ASCII letters and
 any non-ASCII Unicode letter.
 
-- The names of types, methods, enum variants, functions, constants and modules must be ASCII.
-  Variables, parameters and fields can use any letter (`let ñandú: int32 = 1;`).
+- Any name can use any letter (`class Año`, `let ñandú: int32 = 1;`); in the C a letter of another
+  alphabet is written `_uXXXX`. Only the names of C functions are ASCII, as C writes them.
 - No identifier can contain `__` (two underscores in a row).
 - By convention, primitive types are written in lowercase and every other type starts with an uppercase
   letter; and a member of a type that is not meant to be used from outside it starts with `_`
@@ -146,7 +146,7 @@ else      enum      extends   false     for       function  heap      if
 implements import   in        interface is        let       native
 new       null      operator  override  private   public    return    self
 static    struct    super     switch    synchronized          throw     throws
-true      try       when      while     yield     cinclude ccode
+true      try       when      while     cinclude  ccode
 ```
 
 Also part of the language, but not reserved: `wait until`, `thread safe`, `released by`, `test`,
@@ -296,8 +296,8 @@ Indexes are `int32` and start at 0. An index outside `0 .. length-1` is a panic.
 
 Declared types: [§9](#9-structs-classes-interfaces-and-enums). Structs and enums are **values**: they
 are copied on assignment and need no memory of their own. Class objects are **references**: assigning
-one copies the reference, and the object lives in a memory. An interface value refers to a class object,
-an interface literal or a lambda.
+one copies the reference, and the object lives in a memory. An interface value refers to a class object
+or a lambda.
 
 ### 5.6 Function types
 
@@ -518,8 +518,9 @@ has no body. `interface A extends B, C` has also the methods of `B` and `C`
 interface type is one of:
 
 1. an object of a class that declares `implements` it;
-2. an **interface literal**, `{ method: lambda, ... }`, with a lambda for each method;
-3. a **lambda**, when the interface has exactly one method.
+2. a **lambda**, when the interface has exactly one method.
+
+`Interface { ... }` is an error: an interface is implemented by a class.
 
 A class that implements an interface defines each of its methods with the same signature, `in` and
 `throws`, marked `override` (a method it inherits from its superclass fulfills the interface as it is).
@@ -554,7 +555,7 @@ C are in [§D.4](#d4-native-types). In it:
 
 What has no body is the compiler's, never C: `native` always means C ([Appendix D](#appendix-d-the-c-of-the-standard-library)).
 In `std.lang`, a method of a class may also have no body (`Thread.start`, `Thread.join`), and so may the
-functions of `std.memory` the compiler writes (`limit`, `compact`). Anywhere else a function or a method
+function of `std.memory` the compiler writes (`limit`). Anywhere else a function or a method
 without a body is an error.
 
 In a class of the standard library, `native function ... = expression;` can also be written, and so can
@@ -625,7 +626,6 @@ alone is short for `NAME: NAME`.
 
 - For a struct or a class: every required field is given, each at most once, by name, in any order.
   Fields not given take their default value. `Dog {}` is a literal with no fields given.
-- For an interface: an interface literal ([§9.4](#94-interfaces)).
 - For an enum variant: `E.V { ... }` ([§9.5](#95-enums)).
 - For `Table`: a table ([§17](#17-table)); entries without a name go by position.
 - For a C struct: [§D.5](#d5-native-structs-constants-and-variables).
@@ -724,12 +724,12 @@ implicit conversions.
 
 ```
 switch ( expression ) { case* }
-case = ( case pattern ( , pattern )* | default ) [ when expression ] -> ( block | throw expression ; | expression ; )
+case = ( case pattern ( , pattern )* | default ) [ when expression ] -> ( throw expression ; | expression ; )
 ```
 
 The cases are tried in order; the first whose pattern matches and whose `when` condition holds is chosen.
-A case gives its value with an expression, or with `yield expression;` from a block. `return` is not
-allowed inside a `switch` expression. A case can `throw`.
+A case gives its value with one expression, or throws. A value that takes several statements is a
+`switch` statement ([§11](#11-statements)), or a function the case calls.
 
 All cases give values of one type, by the rules of `?:`; with a case that gives `null`, an optional.
 
@@ -784,7 +784,7 @@ self :: NAME            a method of self
 
 ```
 statement = let ... | return [ expression ] ; | if ... | while ( expression ) block | for ... |
-            break ; | continue ; | throw expression ; | yield expression ; | try ... |
+            break ; | continue ; | throw expression ; | try ... |
             block | switch ... | expression [ assign-op expression ] ;
 ```
 
@@ -842,8 +842,8 @@ freed when it closes ([§14.2](#142-automatic-memories)).
 
 ### 11.9 `switch` statements
 
-A `switch` used as a statement has the same cases as the expression ([§10.12](#1012-switch-expressions)).
-A case without braces must be a call; anything else goes in a block. There is no fall-through and no
+A `switch` used as a statement has the same patterns as the expression ([§10.12](#1012-switch-expressions)),
+and a case can also be a block. A case without braces must be a call; anything else goes in a block. There is no fall-through and no
 `break` to end a case.
 
 ### 11.10 `throw`, `try`, `catch`
@@ -920,7 +920,7 @@ that block always leaves.
 
 Numbers, `bool`, structs, enums, `T[N]` arrays and string constants need no memory: they live in their
 variable, field or element. Class objects, `T[*]` lists, strings created at run time (interpolation, the
-methods that create text), `Table` tables, interface literals and threads need memory: each one is created
+methods that create text), `Table` tables, lambdas that keep big captures and threads need memory: each one is created
 **in a memory**, and a memory is freed whole.
 
 There is no garbage collector, and nothing is freed one by one.
@@ -943,7 +943,7 @@ an error leaves it.
 ### 14.3 Placement: `in`
 
 ```
-expression in ( heap | default | byte [ expression ] | NAME )
+expression in ( heap | default | NAME )
 ```
 
 `e in m` creates the value of `e` in the memory `m` instead of its automatic one:
@@ -953,7 +953,6 @@ expression in ( heap | default | byte [ expression ] | NAME )
 | `in m`, `m` a local memory | until the end of the block that declared `m` |
 | `in m`, `m` a global memory | the whole program |
 | `in default` | the whole program ([§14.4](#144-the-default-memory)) |
-| `in byte[N]` | in a new buffer of `N` bytes of the current block, until it ends; text that does not fit is cut |
 | `in heap` | only in the declaration of a memory ([§14.5](#145-memories-of-your-own)) |
 
 `in` applies only to expressions that create a value that needs memory, including calls that return one.
@@ -985,35 +984,12 @@ let c: byte[*] = [] in heap;        // grows by asking the system for more block
 - A fixed memory that is full: creating a value there is a panic, and `push` to a list there returns
   `false`.
 
-### 14.6 Limiting and compacting a memory
+### 14.6 Limiting a memory
 
-`std.memory` has two functions that act on a memory itself, so their first argument is the memory's
-name (not a parameter that receives a memory):
-
-- `Memory.limit(m, bytes)`: `m` (a `byte[*]` memory) may obtain at most `bytes` from the system; a
-  creation that would need more is a panic that names `m`. `0` removes the limit. A fixed memory
-  (`byte[N]`) is an error: its size is its limit.
-- `Memory.compact(m)`: what the variables of `m` reach inside `m` is copied to new storage of `m`, each
-  value once (shared values stay shared, cycles stay cycles); the variables are given the copies; the old
-  storage is freed. Values that live in other memories are not copied. `m.length` then counts only what
-  is alive; `m.peak` is kept.
-
-`Memory.compact(m)` is an error when:
-
-1. `m` is not a `byte[*]` memory declared in a function (a global memory, a parameter, a fixed memory,
-   or `default`);
-2. a local variable visible at the call, of a type with references ([§14.1](#141-values-that-need-memory)),
-   lives in the memory of `m`'s block or of a block inside it, and not in `m`: it could point into `m`
-   and would be left pointing to freed storage;
-3. data that lives in the memory of `m`'s block (not in `m`) is stored in `m` anywhere in its block;
-4. a variable of `m` holds, or may hold through a class, a struct, an enum or `Table`, a lambda, an
-   interface value, a synchronized object or a thread;
-5. the call is inside a `for` over a list, a table or a text, between the call and `m`'s block.
-
-A memory that holds threads, synchronized objects or resources when it is compacted is a panic. A memory
-other than `default` belongs to one thread ([§18.5](#185-what-a-thread-can-use)), so no other thread
-uses it while it is compacted. C code must not keep a pointer it received after the call returns
-([§D.6](#d6-pointers)); compacting relies on it.
+`Memory.limit(m, bytes)` (in `std.memory`) acts on a memory itself, so its first argument is the memory's
+name (not a parameter that receives a memory): `m` (a `byte[*]` memory) may obtain at most `bytes` from
+the system; a creation that would need more is a panic that names `m`. `0` removes the limit. A fixed
+memory (`byte[N]`) is an error: its size is its limit.
 
 ### 14.7 Results of functions
 
@@ -1719,14 +1695,13 @@ statement            = let NAME : Type = expression ;
                      | for ( [ NAME , ] NAME in expression [ .. expression ] ) block
                      | break ; | continue ;
                      | throw expression ;
-                     | yield expression ;
                      | try block ( catch ( qualifiedName NAME ) block )+
                      | block
                      | switch ( expression ) { case* }
                      | expression [ assignOp expression ] ;
 assignOp             = = | += | -= | *= | /= | %= | &= | |= | ^=
 
-expression           = ternary [ in ( heap | default | byte [ expression ] | expression ) ]
+expression           = ternary [ in ( heap | default | expression ) ]
 ternary              = coalesce [ ? ternary : ternary ]
 coalesce             = or [ ?? coalesce ]
 or                   = and ( || and )*
@@ -1750,7 +1725,7 @@ entry                = NAME : expression | NAME | expression
 lambda               = ( [ NAME [ : Type ] ( , NAME [ : Type ] )* ] ) -> block
 
 case                 = ( case pattern ( , pattern )* | default ) [ when expression ]
-                           -> ( block | throw expression ; | expression ; )
+                           -> ( block | throw expression ; | expression ; )      (a block: statements only)
 pattern              = null | literal | qualifiedName [ NAME ]
                      | qualifiedName { [ NAME [ : NAME ] ( , NAME [ : NAME ] )* ] } [ NAME ]
 ```
@@ -1912,7 +1887,7 @@ not a Larimar `String`. Without `=`, the C name is the same.
   of its name, `net/posix.lar` for `net.lar`), the compiler writes the C prototype of each native
   function whose C is a plain name.
 - A native function names its C function, or has a body of C (§D.8). In the standard library,
-  `std.memory` declares `limit` and `compact` as native functions that the compiler writes itself.
+  `std.memory` declares `limit` as a native function that the compiler writes itself.
 
 ### D.4 Native types
 
@@ -2046,7 +2021,6 @@ what it passes as the function:
 
 | Passed as the function | Passed as the `void*` | Its "this" |
 |---|---|---|
-| `object::method` (also `self::method`) | `object` | the object |
 | a variable (or field) `f` of the function type | `f` | the function: what it captures |
 | a lambda written there that captures nothing, or `::f` | anything (`null`) | none |
 
@@ -2058,7 +2032,7 @@ native interface Sqlite "<sqlite3.h>" from "sqlite3" {
 }
 
 class Users {
-    function onRow(data: void*, count: int32, values: String[], columns: String?[]): int32 { ... }
+    function onRow(count: int32, values: String[]): int32 { ... }
 
     function load(db: sqlite3): void {
         let names: String[*] = [];
@@ -2067,17 +2041,17 @@ class Users {
             return 0;
         };
         Sqlite.sqlite3_exec(db, "select name from users", row, row, null);
-        Sqlite.sqlite3_exec(db, "select name from users", self::onRow, self, null);
+        let method: (void*, int32, String[], String?[]) -> int32 = (data, count, values, columns) -> self.onRow(count, values);
+        Sqlite.sqlite3_exec(db, "select name from users", method, method, null);      // a method: in a lambda
     }
 }
 ```
 
 - **The signature is what is written**, in the native function and in the callback: the `void*` is a
   parameter of both, and no parameter is filled in by the compiler.
-- **Where the "this" comes back**: the `void*` parameter of the function type, when it has one. When it
-  has more than one, only a method can go there, and it says which, writing that parameter with the type
-  of its class (`function free(ctx: Arena, ptr: void*)`); a method may write it so with one `void*` too.
-  When it has none, only a function without state can go there.
+- **Where the "this" comes back**: the first `void*` parameter of the function type. When it has none,
+  only a function without state can go there.
+- **A method is not a callback**: `object::method` given to C is an error; a lambda that calls it is.
 - **The pair is checked** when the native function takes exactly one `void*` and the callback is in the
   same call: that argument must be the callback's "this" (the same object, the same variable). In two
   calls (a library that is given the function in one and the `void*` in another) it is not checked, and a

@@ -60,20 +60,6 @@ and its symbol; or the errors that say why not.
   - `function validateInterfaces(): void`
   - `function checkFieldDefaults(): void`
   - `function checkMain(): void`
-- **`semantics.analyzer.compact`**: Memory.compact: where a memory may be compacted.
-  - `class CompactCall`: A call to Memory.compact(m): its memory, and the variables that could be seen where it is
-  - `class Mixing`: Where data of another memory of the same block was stored in a memory with a name
-  - `function noteCompact(c: Call in default, m: Symbol in default): void`: Memory.compact(m) here: m must belong to this function, and the call cannot be inside a for over data
-  - `function resolveRegions(): void`
-  - `function objectOf(e: Expr): Expr?`: The object of a field or element access: a.b and a[i] give a
-  - `function throughReference(target: Expr): bool`: Is the target reached through a class object or list (shared, not a captured copy)?
-  - `function isReference(type: Type): bool`
-  - `function storageRegion(obj: Expr in default): Region`: Where the fields or elements of `obj` are stored
-  - `function placeFor(obj: Expr in default): Place`: The memory new data should go to when stored inside `obj`
-  - `function rootSymbol(e: Expr in default): Symbol?`
-  - `function isLValue(e: Expr): bool`
-  - `function analyzeReturn(r: ReturnStmt in default): void`
-  - `function analyzeIf(ifStmt: IfStmt in default): void`
 - **`semantics.analyzer.declarations`**: what a program declares: the system of each class, C declarations, constants and signatures.
   - `function collect(program: Program in default): void`
   - `function constants(program: Program in default): void`
@@ -107,11 +93,21 @@ and its symbol; or the errors that say why not.
   - `function analyzeFor(f: ForStmt in default): void`
   - `function analyzeThrow(t: ThrowStmt in default): void`
   - `function requireHandled(enumInfo: EnumInfo, line: int32, what: String): void`
-  - `function analyzeYield(yieldStmt: YieldStmt in default): void`
   - `function analyzeTry(t: TryStmt in default): void`
 - **`semantics.analyzer.order`**: orders that must exist: globals get their values in order, C structs are defined before they are embedded.
   - `function checkGlobalOrder(initializers: Owner[*] in default): void`: The initial value of a global, and every function it calls however deep, cannot use a global that is initialized after it (or itself): it would find it without its value
   - `function computeTypeOrder(): void`
+- **`semantics.analyzer.places`**: where the data of an expression is stored, returns, and the branches of an if.
+  - `function resolveRegions(): void`
+  - `function objectOf(e: Expr): Expr?`: The object of a field or element access: a.b and a[i] give a
+  - `function throughReference(target: Expr): bool`: Is the target reached through a class object or list (shared, not a captured copy)?
+  - `function isReference(type: Type): bool`
+  - `function storageRegion(obj: Expr in default): Region`: Where the fields or elements of `obj` are stored
+  - `function placeFor(obj: Expr in default): Place`: The memory new data should go to when stored inside `obj`
+  - `function rootSymbol(e: Expr in default): Symbol?`
+  - `function isLValue(e: Expr): bool`
+  - `function analyzeReturn(r: ReturnStmt in default): void`
+  - `function analyzeIf(ifStmt: IfStmt in default): void`
 - **`semantics.analyzer.statements`**: the bodies of functions and methods, statement by statement.
   - `function analyzeFunction(functionInfo: FunctionInfo in default): void`
   - `function analyzeMethod(method: MethodInfo in default, selfType: Type in default): void`
@@ -194,7 +190,6 @@ and its symbol; or the errors that say why not.
 - **`semantics.expressions.operators`**: ? :, is, and the unary and binary operators.
   - `function checkTernary(t: Ternary in default, expected: Type? in default, place: Place in default): Type`: c ? a : b
   - `function checkIs(isExpr: IsExpr in default): Type`: x is Dog [d]: the binding is declared where the test is known to be true (see facts)
-  - `function related(classInfo: ClassInfo in default, type: Type in default): bool`: Can a value of class or interface type `t` be a `cls`?
   - `function withoutThreadSafe(type: Type in default): Type`: A type without `thread safe` (also inside an optional), or the type itself
   - `function optional(type: Type in default): Type`
   - `function checkUnary(unary: Unary in default, expected: Type? in default, place: Place in default): Type`
