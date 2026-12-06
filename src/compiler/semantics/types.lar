@@ -749,19 +749,15 @@ public class CallInfo {
 
 /**
  * A callback given to C (spec §D.10): a function and its "this", the void* C gives back. Closure: a value of
- * function type, whose this is a pointer to it; Method: object::method, whose this is the object; Plain: a
- * function without state (a lambda that captures nothing, or a reference to a function), with no this.
+ * function type, whose this is a pointer to it; Plain: a function without state (a lambda that captures
+ * nothing, or a reference to a function), with no this.
  */
-public enum CallbackKind { Closure, Method, Plain }
+public enum CallbackKind { Closure, Plain }
 
 public class CallbackInfo {
     let kind: CallbackKind;
     let type: Type;                  // the function type C takes
     let thisIndex: int32 = -1;       // the parameter where the this comes back (-1: none)
-    let method: MethodInfo? = null;  // Method: the method, and the class of its object
-    let className: String = "";
-    let thisAsClass: bool = false;   // Method: the method writes the this with the type of its class
-    let object: Expr? = null;        // Method: the object written before ::
     let lambda: LambdaInfo? = null;  // Plain: the lambda (a reference to a function is one too)
 }
 

@@ -12,11 +12,10 @@
 
 import syntax.ast { Expr, Lambda, NullLit };
 import semantics.types {
-    ArrayKind, CallbackInfo, CallbackKind, cSuffix, isArray, isInteger, isOpt, MethodInfo, T_STRING, T_VOID,
+    ArrayKind, CallbackInfo, CallbackKind, isArray, isInteger, isOpt, T_STRING, T_VOID,
     Type, TypeKind
 };
 import codegen.gen { generation };
-import codegen.gen.classes { dispatchName };
 import codegen.gen.types { externCType };
 import codegen.expressions { addrOf, cType, value };
 import codegen.expressions.lambdas { lambdaValue };
@@ -27,7 +26,6 @@ public function callbackArg(a: Expr in default, callback: CallbackInfo in defaul
     let name: String = switch (callback.kind) {
         case Closure -> "callback_${callback.type.funcId}";
         case Plain -> "callback_lambda_${callback.lambda!.id}";
-        case Method -> "callback_${callback.type.funcId}_${callback.className}_${cSuffix(callback.method!)}";
     };
     if (!generation.callbackSeen.contains(name)) {
         generation.callbackSeen[name] = true;
@@ -69,7 +67,7 @@ function trampoline(head: String, callback: CallbackInfo in default): String {
     let memory: bool = false;                    // the elements of a String[]: in a memory of the call
     for (i, p in type.params) {
         if (i == callback.thisIndex) {
-            args.push(callback.kind == CallbackKind.Method && callback.thisAsClass ? "(${callback.className}*)a${i}" : "a${i}");
+            args.push("a${i}");
         } else if (p == T_STRING) {
             args.push("lar_string_of_c(a${i})");
         } else if (isOpt(p) && p.elem! == T_STRING) {
@@ -100,7 +98,6 @@ function trampoline(head: String, callback: CallbackInfo in default): String {
     let called: String = switch (callback.kind) {
         case Closure -> "call_Closure_${type.funcId}(*(${cType(type)}*)a${callback.thisIndex}${rest})";
         case Plain -> "lambda_${callback.lambda!.id}(NULL${rest})";
-        case Method -> "${dispatchName(callback.method!.introducer, callback.method!)}((${callback.method!.introducer}*)a${callback.thisIndex}${rest})";
     };
     let out: StringBuilder = {} in default;
     out.add("${head} {\n");
