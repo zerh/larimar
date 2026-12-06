@@ -1,6 +1,6 @@
-// std.os.sharedmemory.windows: the shared memory of Windows (a named file mapping), and its clock.
+// std.os.process.shared.windows: the shared memory of Windows (a named file mapping), and its clock.
 
-import std.os.sharedmemory.common;
+import std.os.process.shared.common;
 import std.platform { WindowsPlatform };
 
 /** Shared memory on Windows: a mapping of the paging file, by name; it goes when no program has it open. */

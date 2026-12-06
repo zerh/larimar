@@ -1,4 +1,4 @@
-// std.os.sharedmemory.common: the ring both systems share: one writer, one reader, in memory both programs map.
+// std.os.process.shared.common: the ring both systems share: one writer, one reader, in memory both programs map.
 // Its own module so that its C comes before the classes of each system, which give it the memory, the
 // clock and whether a program still runs (lar_shared_sys_*).
 //
@@ -63,7 +63,7 @@ ccode {
         long long checked;                   /* when the other side was last seen running */
     } LarSharedMemory;
 
-    /* What each system gives (std.os.sharedmemory.posix, std.os.sharedmemory.windows). */
+    /* What each system gives (std.os.process.shared.posix, std.os.process.shared.windows). */
     static int lar_shared_sys_create(LarSharedMemory* s);          /* 0, -6 when the name exists, -5 (text) */
     static int lar_shared_sys_open(LarSharedMemory* s);            /* 0, -4 when it does not exist, -5 (text) */
     static void lar_shared_sys_unlink(LarSharedMemory* s);
@@ -115,7 +115,7 @@ ccode {
         s->checked = lar_shared_sys_now();
     }
 
-    /* version 1: a stream (a ring, one writer and one reader); version 2: a segment (bytes at offsets). */
+    /* version 1: a stream (a ring, one writer and one reader). */
     static LarSharedMemory* lar_shared_make(const char* name, long long capacity, int reader, int version) {
         LarSharedMemory* s = lar_shared_new(name, reader);
         if (!s) return NULL;
@@ -172,48 +172,6 @@ ccode {
             lar_shared_sys_nap(step++);
         }
     }
-
-    /* A segment: `capacity` bytes that every program that opens its name reads and writes at any offset. */
-    static LarSharedMemory* lar_shared_segment_create(const char* name, long long capacity) {
-        LarSharedMemory* s = lar_shared_make(name, capacity, 0, 2);
-        if (s && s->error == 0) memset(s->data, 0, (size_t)capacity);
-        return s;
-    }
-
-    static LarSharedMemory* lar_shared_segment_open(const char* name, int ms) {
-        LarSharedMemory* s = lar_shared_new(name, 1);
-        if (!s) return NULL;
-        if (lar_shared_wait_open(s, ms) != 0) return s;
-        if (s->head->magic != LAR_SHARED_MAGIC || s->head->version != 2) {
-            lar_shared_sys_unmap(s);
-            s->error = -5;
-            snprintf(s->text, sizeof s->text, "it is not a segment of Larimar");
-            return s;
-        }
-        s->data = (unsigned char*)s->head + LAR_SHARED_HEAD;
-        s->capacity = s->head->capacity;
-        s->closed = 0;
-        return s;
-    }
-
-    /* Reads and writes of a segment; the offsets were checked against its size. An int64 at a multiple of 8
-       is read with acquire and written with release: whoever reads a value sees what was written before it. */
-    static int64_t lar_shared_get_int64(LarSharedMemory* s, long long at) {
-        if (at % 8 == 0) return LAR_SHARED_LOAD((int64_t*)(s->data + at));
-        int64_t v; memcpy(&v, s->data + at, 8); return v;
-    }
-    static void lar_shared_put_int64(LarSharedMemory* s, long long at, int64_t v) {
-        if (at % 8 == 0) { LAR_SHARED_STORE((int64_t*)(s->data + at), v); return; }
-        memcpy(s->data + at, &v, 8);
-    }
-    static int32_t lar_shared_get_int32(LarSharedMemory* s, long long at) { int32_t v; memcpy(&v, s->data + at, 4); return v; }
-    static void lar_shared_put_int32(LarSharedMemory* s, long long at, int32_t v) { memcpy(s->data + at, &v, 4); }
-    static double lar_shared_get_float64(LarSharedMemory* s, long long at) { double v; memcpy(&v, s->data + at, 8); return v; }
-    static void lar_shared_put_float64(LarSharedMemory* s, long long at, double v) { memcpy(s->data + at, &v, 8); }
-    static uint8_t lar_shared_get_byte(LarSharedMemory* s, long long at) { return s->data[at]; }
-    static void lar_shared_put_byte(LarSharedMemory* s, long long at, uint8_t v) { s->data[at] = v; }
-    static void lar_shared_get_bytes(LarSharedMemory* s, long long at, char* into, int count) { memcpy(into, s->data + at, (size_t)count); }
-    static void lar_shared_put_bytes(LarSharedMemory* s, long long at, const char* bytes, int count) { memcpy(s->data + at, bytes, (size_t)count); }
 
     static LarSharedMemory* lar_shared_open(const char* name, int reader, int ms) {
         LarSharedMemory* s = lar_shared_new(name, reader);

@@ -1,5 +1,5 @@
 // std.io.bytes: binary messages. A ByteWriter puts numbers, texts and bytes one after another; a ByteReader
-// takes them back in the same order. For what goes over a stream or a segment of shared memory when JSON
+// takes them back in the same order. For what goes over a stream of shared memory when JSON
 // would cost too much (frames, samples, commands of drawing).
 //
 //   import std.io.bytes { ByteWriter, ByteReader };
@@ -8,7 +8,7 @@
 //   out.putInt32(7);
 //   out.putFloat64(2.5);
 //   out.putString("hola");
-//   stream.write(out.bytes);                  // or segment.putBytes(0, out.bytes)
+//   stream.write(out.bytes);
 //
 //   let input: ByteReader = { data: received };
 //   let n: int32 = input.getInt32();          // 7, then 2.5, then "hola"

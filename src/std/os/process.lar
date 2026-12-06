@@ -54,7 +54,7 @@ import std.encoding.json as Json;
 import std.encoding.json { JsonError };
 import std.time as Time;
 import std.os.internal.frames { Frames, framed };
-import std.os.sharedmemory { SharedMemoryInputStream, SharedMemoryOutputStream, uniqueName };
+import std.os.process.shared { SharedMemoryInputStream, SharedMemoryOutputStream, uniqueName };
 import std.os.library { LibraryLoader, LoadError };
 import std.os.library as Libraries;
 

@@ -1,5 +1,5 @@
 // std.os.process.internal: a program started by this one, with pipes to its input and output (Child).
-// It is what std.os.process.Process is made of, and what std.os.rpc starts programs with; it throws
+// It is what std.os.process.Process is made of; it throws
 // nothing (it says what failed), so that each one gives its own error. Only std imports it.
 
 import std.platform { Platform, OS };

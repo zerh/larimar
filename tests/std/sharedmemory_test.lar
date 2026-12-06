@@ -1,6 +1,6 @@
-// std.os.sharedmemory: streams between two programs through shared memory. Each test builds the other program
+// std.os.process.shared: streams between two programs through shared memory. Each test builds the other program
 // (tests.support.compiler.built) and talks to it.
-import std.os.sharedmemory { SharedMemoryInputStream, SharedMemoryOutputStream, SharedMemorySegment, uniqueName };
+import std.os.process.shared { SharedMemoryInputStream, SharedMemoryOutputStream, uniqueName };
 import std.os.process { Process, ProcessError };
 import std.io { IoError, Reader, copy, BytesOutputStream };
 import std.test { check, checkText, checkInt, fail };
@@ -8,7 +8,7 @@ import tests.support.compiler { built, caseFile };
 
 /** A program that writes `count` bytes (0, 1, 2, ... 250, 0, ...) to the stream named in its first argument. */
 const WRITER: String = raw"""
-    import std.os.sharedmemory { SharedMemoryOutputStream };
+    import std.os.process.shared { SharedMemoryOutputStream };
     import std.io { IoError };
     function main(args: String[]): int32 {
         let count: int32 = (args[1].toInt() ?? 0) as int32;
@@ -190,46 +190,4 @@ test function namesAreChecked(): void throws IoError {
     }
     check(again, "a name in use cannot be created again");
     check(uniqueName("abcdefghijklmnop").length <= 26, "uniqueName fits the limit");
-}
-
-/** A program that opens the segment named in its first argument, waits for its "ready" (offset 0), and
- *  writes back the sum of the numbers at 8 and 16, at 24, then a 2 at 0. */
-const SEGMENT_USER: String = raw"""
-    import std.os.sharedmemory { SharedMemorySegment };
-    import std.io { IoError };
-    function main(args: String[]): int32 {
-        try {
-            let board: SharedMemorySegment = SharedMemorySegment.open(args[0], 10000);
-            while (board.getInt64(0) != 1) {}
-            board.putInt64(24, board.getInt64(8) + board.getInt64(16));
-            board.putFloat64(32, 2.5);
-            board.putBytes(40, "hola".bytes());
-            board.putInt64(0, 2);
-        } catch (IoError e) {
-            println("segment: ${e}");
-            return 1;
-        }
-        return 0;
-    }
-    """;
-
-// A segment: one program puts numbers, another reads them and puts its answer.
-test function aSegmentIsSharedByTwoPrograms(): void throws IoError {
-    let exe: String = built(caseFile("segment_user.lar", SEGMENT_USER));
-    if (exe == "") { return; }
-    let name: String = uniqueName("t");
-    let board: SharedMemorySegment = SharedMemorySegment.create(name, 64);
-    checkInt(64, board.size() as int32);
-    let p: Process = { program: exe, args: [name], shareConsole: true };
-    launch(p);
-    board.putInt64(8, 40);
-    board.putInt64(16, 2);
-    board.putInt64(0, 1);
-    while (board.getInt64(0) != 2) {}
-    checkInt(42, board.getInt64(24) as int32);
-    check(board.getFloat64(32) == 2.5, "a float64");
-    let word: byte[*] = [0, 0, 0, 0];
-    board.getBytes(40, word);
-    checkText("hola", stringOf(word));
-    checkInt(0, p.wait(10000) ?? -1);
 }

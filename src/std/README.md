@@ -184,21 +184,13 @@ std's own, imported only from std (the rule `std-own-import`).
   - `function findProgram(name: String): String?`: Where a program is found in the PATH (with .exe on Windows), or null
   - `class ProcessPool`: Runs tasks in up to `processes` copies of this program, each one a task at a time: let pool: ProcessPool = { processes: 8 }; let c: Channel = pool.submit(task); 
   - `function serveTasks(): int32`: What a copy of this program started for tasks does instead of its main (the compiler calls it when LARIMAR_PROCESS is set): it runs the tasks it is sent, one after another, until it is closed
-- **`std.os.process.tasks`**: how the objects of a program's Task classes go to another process
-  - `function encode(task: Task): Any`: The class and fields of a task, as a table: { name, fields }; null when it is not a class of the program
-  - `function start(name: String, fields: Any): Task?`: The task of class `name` with these fields; null when the program has no such class
-- **`std.os.rpc`**: calls to another program, and a program that answers them (JSON-RPC 2.0)
-  - `enum RpcError`: What went wrong with a call
-  - `function message(e: RpcError): String`: A message for the error, in English
-  - `class RpcCall`: One call that came: what it asks for
-  - `class Rpc`: A connection to a program that answers calls
-  - `function serve(handler: (RpcCall) -> Any): void`: Answers the calls that come, one after another, with `handler`, until the caller closes: on the shared streams this program was started with (Rpc.startShared), or else on its standard input and output
-  - `function serveOver(input: InputStream, output: OutputStream, handler: (RpcCall) -> Any): void`: Answers the calls that come on two streams that already exist, until the input ends
-- **`std.os.sharedmemory`**: memory that several programs see
+- **`std.os.process.shared`**: the transport of a Channel between processes (internal to std.os.process)
   - `function uniqueName(prefix: String): String`: A name for a new stream that no other program uses: the prefix (at most 8 bytes), this program's id, a count
   - `class SharedMemoryOutputStream implements OutputStream, Closeable`: The writing side of a stream between two programs
   - `class SharedMemoryInputStream implements InputStream, Closeable`: The reading side of a stream between two programs
-  - `class SharedMemorySegment implements Closeable`: Memory that several programs see, by name: bytes at offsets, read and written with get and put
+- **`std.os.process.tasks`**: how the objects of a program's Task classes go to another process
+  - `function encode(task: Task): Any`: The class and fields of a task, as a table: { name, fields }; null when it is not a class of the program
+  - `function start(name: String, fields: Any): Task?`: The task of class `name` with these fields; null when the program has no such class
 - **`std.platform`**: the system the program is built for, and the marks of the classes that are for one
   - `enum OS`: The systems Larimar runs on (Unix: another Unix, a BSD)
   - `interface Platform`: What a class is for: a class that implements one of these is for that platform

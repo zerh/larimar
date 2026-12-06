@@ -4,7 +4,7 @@ Every module of `std` a program can import, and everything it makes public: type
 
 > This file is **generated** from `src/std/` with `tools/std_reference.py`; it is not edited by hand. The [manual](manual.md#25-standard-library) explains the library with examples. The parts of std for std itself (`*.posix`, `*.windows`, `*.macos`, `*.common`, `*.internal`) are not here: a program cannot import them.
 
-**30 modules, 205 public names.**
+**29 modules, 198 public names.**
 
 ## Modules
 
@@ -30,8 +30,7 @@ Every module of `std` a program can import, and everything it makes public: type
 - [`std.os`](#stdos): the environment the program runs in.
 - [`std.os.library`](#stdoslibrary): the C libraries an UnsafeTask opens when it runs, for the native interfaces of its class.
 - [`std.os.process`](#stdosprocess): processes. A Process runs another program, or a task of this one in a copy of it; a
-- [`std.os.rpc`](#stdosrpc): calls to another program, and a program that answers them (JSON-RPC 2.0).
-- [`std.os.sharedmemory`](#stdossharedmemory): memory that several programs see. A stream is a queue (each message once, in
+- [`std.os.process.shared`](#stdosprocessshared): the transport of a Channel between processes (internal to std.os.process). A
 - [`std.platform`](#stdplatform): the system the program is built for, and the marks of the classes that are for one.
 - [`std.test`](#stdtest): the checks that test functions use (larimar test runs them).
 - [`std.text`](#stdtext): helpers for reading text byte by byte (lexers, parsers).
@@ -343,7 +342,7 @@ Copies everything from input to output, then flushes output. Closes neither. One
 
 ```
 binary messages. A ByteWriter puts numbers, texts and bytes one after another; a ByteReader
-takes them back in the same order. For what goes over a stream or a segment of shared memory when JSON
+takes them back in the same order. For what goes over a stream of shared memory when JSON
 would cost too much (frames, samples, commands of drawing).
 
   import std.io.bytes { ByteWriter, ByteReader };
@@ -352,7 +351,7 @@ would cost too much (frames, samples, commands of drawing).
   out.putInt32(7);
   out.putFloat64(2.5);
   out.putString("hola");
-  stream.write(out.bytes);                  // or segment.putBytes(0, out.bytes)
+  stream.write(out.bytes);
 
   let input: ByteReader = { data: received };
   let n: int32 = input.getInt32();          // 7, then 2.5, then "hola"
@@ -949,9 +948,6 @@ A TCP connection.
 
 - `deadline: int64`
 
-- `static function connect(host: String, port: int32): TcpSocket throws NetError`  
-  Connects to host:port (a name or an IP, v4 or v6).
-
 - `function live(): Socket throws IoError`  
   The socket, or an IoError when it is closed.
 
@@ -998,9 +994,6 @@ A TCP connection.
 Waits for connections on a port.
 
 - `socket: Socket?`
-
-- `static function bind(host: String, port: int32): TcpListener throws NetError`  
-  Listens on host:port ("0.0.0.0" or "::" for every address; port 0: one the system chooses).
 
 - `function accept(): TcpSocket throws NetError`  
   Waits for the next connection.
@@ -1104,12 +1097,6 @@ A UDP socket: datagrams, each one whole, with no connection. Bound to a port to 
 
 - `family: int32`
 
-- `static function bind(host: String, port: int32): UdpSocket throws NetError`  
-  Receives on host:port ("0.0.0.0" or "::" for every address; port 0: one the system chooses).
-
-- `static function open(): UdpSocket throws NetError`  
-  A socket to send from (IPv4), on a port the system chooses; the answers come back to it.
-
 - `function sendTo(bytes: byte[], to: Address): void throws NetError`  
   Sends bytes as one datagram (it may be lost: UDP does not resend).
 
@@ -1152,9 +1139,6 @@ The certificate and the key of a TLS server, loaded with OpenSSL. Load it once a
 - `context: TlsContextHandle?`
 
 - `number: int64`
-
-- `static function load(certificate: String, key: String): OpenSslProvider throws NetError`  
-  Loads the certificate (with its chain: Let's Encrypt's fullchain.pem) and its private key (PEM files). Throws NetError.Tls when a file cannot be used or the key is not the certificate's, and NetError.TlsUnavailable when there is no OpenSSL.
 
 - `function open(certificate: String, key: String): void throws NetError`
 
@@ -1739,129 +1723,11 @@ What a copy of this program started for tasks does instead of its main (the comp
 
 ---
 
-## std.os.rpc
+## std.os.process.shared
 
-```
-calls to another program, and a program that answers them (JSON-RPC 2.0).
-
-  import std.os.rpc { Rpc, RpcCall, RpcError, serve };
-  import std.os.process { Process };
-
-  // the program that calls
-  let calc: Rpc = Rpc.startShared(Process { program: "./calc" });   // a Larimar program that serves
-  let sum: Any = calc.call("add", { a: 2, b: 3 });                   // 5
-  calc.close();                                                      // it ends when it sees the end
-
-  // the program that answers (./calc)
-  function main(): int32 {
-      serve((call) -> {
-          if (call.method == "add") { return (call.params.a as int64 ?? 0) + (call.params.b as int64 ?? 0); }
-          call.fail(-32601, "no method ${call.method}");
-          return null;
-      });
-      return 0;
-  }
-
-The Process says what runs (program, args, env, quiet...), and Rpc starts it and talks to it. Each
-message is JSON with a Content-Length header before it, as in LSP. Rpc.start talks to any program
-through its standard input and output (the program writes nothing else there); Rpc.startShared talks to
-a Larimar program through two streams of shared memory (std.os.sharedmemory), so its own output stays its
-own and the bytes do not go through the system. serve() answers on the shared streams it was started with,
-or else on its standard input and output; it returns when the caller closes. Rpc.over and serveOver do
-the same on any pair of streams (a socket, for example).
-
-A call waits for its answer (timeout: how long, 0 for as long as it takes). If the other program ends,
-the call throws RpcError.Ended with its exit code instead of waiting.
-```
-
-`src/std/os/rpc.lar`
-
-### enum `RpcError`
-What went wrong with a call.
-
-`function message(e: RpcError): String`  
-A message for the error, in English.
-
-### class `RpcCall`
-One call that came: what it asks for. The handler answers with what it returns, or with fail().
-
-- `method: String`
-
-- `params: Any`
-
-- `code: int64`
-
-- `text: String`
-
-- `function fail(code: int64, message: String): void`  
-  Answers with an error instead of a result (JSON-RPC: -32601 no such method, -32602 bad params...).
-
-- `function failed(): bool`
-
-### class `Rpc`
-A connection to a program that answers calls. It closes when its memory is freed.
-
-- `wire: Wire`
-
-- `process: Child?`
-
-- `nextId: int64`
-
-- `timeout: int32`  
-  How long a call may wait for its answer, in ms (0: as long as it takes).
-
-- `static function start(process: Child): Rpc throws RpcError`  
-  Starts the program of a Process (std.os.process), which answers JSON-RPC on its standard input and output (any program): Rpc reads and writes them.
-
-- `static function startShared(process: Child): Rpc throws RpcError`  
-  Starts the program of a Process, a Larimar program that answers with serve(): the calls go through shared memory (it adds LARIMAR_RPC to the Process's env), and its standard output stays this console's.
-
-- `static function over(input: InputStream, output: OutputStream): Rpc`  
-  Calls over two streams that already exist (a socket, for example).
-
-- `function call(method: String, params: Any): Any throws RpcError`  
-  Calls `method` and waits for its answer: the result, or RpcError.
-
-- `function begin(method: String, params: Any): int64 throws RpcError`  
-  Sends a call and does not wait: its id, for finish (calls to several programs at once).
-
-- `function finish(id: int64): Any throws RpcError`  
-  Waits for the answer of the call `id` (what begin gave): the result, or RpcError.
-
-- `function notify(method: String, params: Any): void throws RpcError`  
-  Sends `method` without waiting for an answer (a notification: the other program answers nothing).
-
-- `function close(): void`  
-  Closes the connection: the other program sees the end (serve returns), and this one waits for it.
-
-- `function stop(): void`  
-  Ends the other program now, if this one started it.
-
-`function serve(handler: (RpcCall) -> Any): void`  
-Answers the calls that come, one after another, with `handler`, until the caller closes: on the shared streams this program was started with (Rpc.startShared), or else on its standard input and output.
-
-`function serveOver(input: InputStream, output: OutputStream, handler: (RpcCall) -> Any): void`  
-Answers the calls that come on two streams that already exist, until the input ends.
-
----
-
-## std.os.sharedmemory
-
-```
-memory that several programs see. A stream is a queue (each message once, in
-order, from one writer to one reader); a segment is a board (bytes at offsets, the latest value written
-there, which any program that opens it reads).
-
-  import std.os.sharedmemory { SharedMemoryOutputStream, SharedMemoryInputStream, SharedMemorySegment };
-
-  // one program
-  let out: SharedMemoryOutputStream = SharedMemoryOutputStream.create("frames", 1 << 20);   // 1 MB of shared memory
-  out.write(frame);                       // waits while it is full: the other one reads at its pace
-  out.close();                            // the reader sees the end after what was written
-
-  // another program
-  let input: SharedMemoryInputStream = SharedMemoryInputStream.open("frames", 5000);        // waits up to 5 s for it
-  let n: int32 = input.read(buffer);      // 0: the writer closed it and everything was read
+the transport of a Channel between processes (internal to std.os.process). A
+stream is a queue in memory that two programs see: each message once, in order, from one writer to one
+reader.
 
 A name is the meeting point: one program creates it (as writer or as reader), the other opens it; each
 stream has one writer and one reader. The bytes go through a ring in shared memory, with no copy through
@@ -1869,24 +1735,10 @@ the system and no system call while there is something to read or room to write;
 wait spins for a moment and then sleeps in short steps. If the other program ends without closing, the
 waiting side gets IoError.Closed instead of waiting forever. The name is freed as soon as the other side
 opens it (or when the creator closes it). A stream closes itself when its memory is freed.
+Names: letters, digits, '.', '_' and '-', at most 26 of them; uniqueName("task") gives one that no other
+program uses.
 
-  // a segment: one program creates it, others open it
-  let board: SharedMemorySegment = SharedMemorySegment.create("scores", 4096);
-  board.putInt64(0, 42);
-  let seen: SharedMemorySegment = SharedMemorySegment.open("scores", 5000);    // in another program
-  let n: int64 = seen.getInt64(0);                                             // 42
-
-Every get and put is checked against the segment's size (outside it: a panic, as an index of a list).
-An int64 at an offset that is a multiple of 8 is read and written whole: whoever reads a value with
-getInt64 also sees what was written before it was put (a number of frame, a flag of "ready"). The name
-stays while its creator has it open.
-
-The streams are streams like a file or a socket: a Reader, copy(), and anything that takes an InputStream or an
-OutputStream works with them. Names: letters, digits, '.', '_' and '-', at most 26 of them;
-uniqueName("rpc") gives one that no other program uses.
-```
-
-`src/std/os/sharedmemory.lar`
+`src/std/os/process/shared.lar`
 
 `function uniqueName(prefix: String): String`  
 A name for a new stream that no other program uses: the prefix (at most 8 bytes), this program's id, a count.
@@ -1900,12 +1752,6 @@ The writing side of a stream between two programs.
 
 - `timeout: int32`  
   How long a write may wait for room, in ms (0: as long as it takes).
-
-- `static function create(name: String, capacity: int32): SharedMemoryOutputStream throws IoError`  
-  Creates the stream `name` with room for `capacity` bytes (at least 4096); the other program opens it as a reader.
-
-- `static function open(name: String, ms: int32): SharedMemoryOutputStream throws IoError`  
-  Opens the stream `name` that a reader created, waiting up to `ms` for it to exist (0: only now).
 
 - `override function write(bytes: byte[]): void throws IoError`  
   Writes all the bytes, waiting while the ring is full. IoError.Closed: the reader closed it, or ended.
@@ -1929,12 +1775,6 @@ The reading side of a stream between two programs.
 - `timeout: int32`  
   How long a read may wait for bytes, in ms (0: as long as it takes); then IoError.TimedOut.
 
-- `static function create(name: String, capacity: int32): SharedMemoryInputStream throws IoError`  
-  Creates the stream `name` with room for `capacity` bytes (at least 4096); the other program opens it as a writer.
-
-- `static function open(name: String, ms: int32): SharedMemoryInputStream throws IoError`  
-  Opens the stream `name` that a writer created, waiting up to `ms` for it to exist (0: only now).
-
 - `override function read(buffer: byte[]): int32 throws IoError`  
   Fills buffer with what has arrived (waiting until something does): how many bytes; 0 when the writer closed the stream and everything was read. IoError.Closed: the writer ended without closing it.
 
@@ -1943,52 +1783,6 @@ The reading side of a stream between two programs.
 
 - `override function close(): void throws IoError`  
   Stops reading: the writer's next write gets IoError.Closed.
-
-### class `SharedMemorySegment implements Closeable`
-Memory that several programs see, by name: bytes at offsets, read and written with get and put. One program creates it; the others open it. It closes itself when its memory is freed.
-
-- `name: String`
-
-- `handle: SharedHandle?`
-
-- `bytes: int64`
-
-- `static function create(name: String, size: int32): SharedMemorySegment throws IoError`  
-  Creates the segment `name` with `size` bytes (all 0); other programs open it by its name.
-
-- `static function open(name: String, ms: int32): SharedMemorySegment throws IoError`  
-  Opens the segment `name` that another program created, waiting up to `ms` for it to exist (0: only now).
-
-- `function size(): int64`  
-  How many bytes it has.
-
-- `function getInt64(offset: int64): int64`
-
-- `function putInt64(offset: int64, value: int64): void`
-
-- `function getInt32(offset: int64): int32`
-
-- `function putInt32(offset: int64, value: int32): void`
-
-- `function getFloat64(offset: int64): float64`
-
-- `function putFloat64(offset: int64, value: float64): void`
-
-- `function getByte(offset: int64): byte`
-
-- `function putByte(offset: int64, value: byte): void`
-
-- `function getBytes(offset: int64, into: byte[]): void`  
-  Copies into `into` the bytes from `offset` on (as many as `into` has).
-
-- `function putBytes(offset: int64, bytes: byte[]): void`  
-  Writes `bytes` from `offset` on.
-
-- `override function close(): void throws IoError`  
-  Lets it go: the name is freed when its creator closes it; what other programs mapped stays theirs.
-
-- `function at(offset: int64, count: int64): SharedHandle`  
-  The handle, when `count` bytes from `offset` are inside the segment; a panic when they are not.
 
 ---
 
@@ -2013,12 +1807,6 @@ The systems Larimar runs on (Unix: another Unix, a BSD).
 
 ### interface `Platform`
 What a class is for: a class that implements one of these is for that platform. Its C (cinclude, ccode, the C bodies of its methods) reaches only that system's build; elsewhere its methods with C panic.
-
-- `static function current(): OS`  
-  The system this program was compiled for.
-
-- `static function name(): String`  
-  Its name: "linux", "macos", "windows" or "unix".
 
 ### interface `UnixPlatform extends Platform`
 
@@ -2207,9 +1995,6 @@ A compiled pattern.
   while compiling
 
 - `groups: int32`
-
-- `static function compile(pattern: String): Regex throws RegexError`  
-  Compiles a pattern; a pattern with an error throws RegexError.
 
 - `function fail(reason: String): void throws RegexError`
 

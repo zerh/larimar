@@ -1,5 +1,5 @@
 // std.os.internal.frames: messages over a stream, each one a Content-Length header and then its text (as
-// in LSP). std.os.rpc and the tasks of std.os.process send their messages this way.
+// in LSP). The tasks of std.os.process send their messages this way.
 
 import std.io { IoError, InputStream };
 

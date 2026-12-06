@@ -1,6 +1,6 @@
-// std.os.sharedmemory.posix: the shared memory of Unix (shm_open, mmap), and its clock.
+// std.os.process.shared.posix: the shared memory of Unix (shm_open, mmap), and its clock.
 
-import std.os.sharedmemory.common;
+import std.os.process.shared.common;
 import std.platform { UnixPlatform };
 
 /** Shared memory on Unix: a name of shm_open, mapped with mmap. */
