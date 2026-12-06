@@ -705,7 +705,7 @@ function culprit(deferred: Deferred in default, v: Region, storage: Region, reso
         return fill("The function '${id.name}' lives in {v}, but ${deferred.target} lives ${lives}. A function cannot be copied with clone(): make '${id.name}' live there${parameterHint(id.name, storage)}.", v, storage);
     }
     if (e is Ident id && v.kind == RegionKind.Local) {
-        return fill("'${id.name}' lives in {v}, but ${deferred.target} lives ${lives}. Keep a copy there: ${id.name}.clone()${keep}", v, storage);
+        return fill("'${id.name}' lives in {v}, but ${deferred.target} lives ${lives}. Make it where it goes (write what makes it inside the push or the assignment, and it is made there), or keep a copy there: ${id.name}.clone()${keep}", v, storage);
     }
     return "";
 }
