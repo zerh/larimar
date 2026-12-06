@@ -16,25 +16,26 @@ public enum OS { Linux, MacOS, Windows, Unix }
  * the C bodies of its methods) reaches only that system's build; elsewhere its methods with C panic.
  */
 public interface Platform {
-    /** The system this program was compiled for. */
-    static function current(): OS {
-        return switch (platformNumber()) {
-            case 1 -> OS.Windows;
-            case 2 -> OS.MacOS;
-            case 3 -> OS.Linux;
-            default -> OS.Unix;
-        };
-    }
+}
 
-    /** Its name: "linux", "macos", "windows" or "unix". */
-    static function name(): String {
-        return switch (Platform.current()) {
-            case Linux -> "linux";
-            case MacOS -> "macos";
-            case Windows -> "windows";
-            case Unix -> "unix";
-        };
-    }
+/** The system this program was compiled for. */
+function Platform.current(): OS {
+    return switch (platformNumber()) {
+        case 1 -> OS.Windows;
+        case 2 -> OS.MacOS;
+        case 3 -> OS.Linux;
+        default -> OS.Unix;
+    };
+}
+
+/** Its name: "linux", "macos", "windows" or "unix". */
+function Platform.name(): String {
+    return switch (Platform.current()) {
+        case Linux -> "linux";
+        case MacOS -> "macos";
+        case Windows -> "windows";
+        case Unix -> "unix";
+    };
 }
 public interface UnixPlatform extends Platform {}         // Linux, macOS and the other Unix
 public interface LinuxPlatform extends UnixPlatform {}

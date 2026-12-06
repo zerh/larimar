@@ -41,26 +41,26 @@ public class PosixNet implements UnixPlatform {
             return r;
         }
     }
+}
 
-    static native function start(): void { signal(SIGPIPE, SIG_IGN); }
+native function PosixNet.start(): void { signal(SIGPIPE, SIG_IGN); }
 
-    static native function lastError(): int32 {
-        int e = errno;
-        if (e == ECONNREFUSED) return 2;
-        if (e == EAGAIN || e == EWOULDBLOCK || e == ETIMEDOUT) return 3;
-        if (e == ECONNRESET || e == EPIPE) return 5;
-        if (e == EADDRINUSE) return 6;
-        return 100 + e;
-    }
+native function PosixNet.lastError(): int32 {
+    int e = errno;
+    if (e == ECONNREFUSED) return 2;
+    if (e == EAGAIN || e == EWOULDBLOCK || e == ETIMEDOUT) return 3;
+    if (e == ECONNRESET || e == EPIPE) return 5;
+    if (e == EADDRINUSE) return 6;
+    return 100 + e;
+}
 
-    static native function interrupted(): bool { return errno == EINTR; }
+native function PosixNet.interrupted(): bool { return errno == EINTR; }
 
-    static native function finishWriting(s: Socket): void { shutdown(s, SHUT_WR); }
+native function PosixNet.finishWriting(s: Socket): void { shutdown(s, SHUT_WR); }
 
-    static native function setTimeout(s: Socket, which: int32, ms: int32): void {
-        struct timeval tv;
-        tv.tv_sec = ms / 1000;
-        tv.tv_usec = (ms % 1000) * 1000;
-        setsockopt(s, SOL_SOCKET, which, &tv, (socklen_t)sizeof tv);
-    }
+native function PosixNet.setTimeout(s: Socket, which: int32, ms: int32): void {
+    struct timeval tv;
+    tv.tv_sec = ms / 1000;
+    tv.tv_usec = (ms % 1000) * 1000;
+    setsockopt(s, SOL_SOCKET, which, &tv, (socklen_t)sizeof tv);
 }

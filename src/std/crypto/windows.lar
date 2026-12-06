@@ -8,6 +8,6 @@ public class WindowsRandomSource implements WindowsPlatform {
     ccode {
         BOOLEAN NTAPI SystemFunction036(PVOID buffer, ULONG length);     /* RtlGenRandom, in advapi32 */
     }
-
-    static native function fill(items: byte[]): bool { return SystemFunction036(items, (ULONG)items_length) != 0; }
 }
+
+native function WindowsRandomSource.fill(items: byte[]): bool { return SystemFunction036(items, (ULONG)items_length) != 0; }

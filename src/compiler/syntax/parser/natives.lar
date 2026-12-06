@@ -7,7 +7,7 @@ import syntax.ast {
 };
 import syntax.lexer { Token, TokenType };
 import syntax.parser { endedBySemicolon, lives, Parser, qualifiedName };
-import syntax.parser.declarations { cBodied, functionDeclaration, parameter, parameters, staticFunction };
+import syntax.parser.declarations { cBodied, functionDeclaration, parameter, parameters, staticFunction, staticInside };
 import syntax.parser.expressions { expression };
 import syntax.parser.types { type };
 
@@ -20,9 +20,40 @@ import syntax.parser.types { type };
  *   type NAME [ = CTYPE | = ( Type, ... ) -> Type ] [ released by NAME ] ( ; | { member* } )   a C type
  *   type NAME { ... }                                                                   (std) a type the compiler knows
  */
+/** At NAME ( ... ) [: Type]: whether `=` follows (it names its C function) rather than a body of C. */
+function namesItsC(parser: Parser in default): bool {
+    let i: int32 = parser.position + 1;
+    let depth: int32 = 0;
+    while (i < parser.tokens.length) {
+        let kind: TokenType = parser.tokens[i].kind;
+        if (kind == TokenType.LParen) { depth += 1; }
+        if (kind == TokenType.RParen) { depth -= 1; }
+        if (depth == 0 && (kind == TokenType.Assign || kind == TokenType.CText || kind == TokenType.Semi || kind == TokenType.LBrace || kind == TokenType.Eof)) {
+            return kind == TokenType.Assign;
+        }
+        i += 1;
+    }
+    return false;
+}
+
 public function nativeDeclaration(parser: Parser in default, line: int32): Node {
     if (parser.optional(TokenType.Interface)) { return nativeInterface(parser, "", parser.openInterfaces); }
-    if (parser.optional(TokenType.Function)) { return nativeFunctionOfC(parser); }
+    if (parser.optional(TokenType.Function)) {
+        if (parser.at(TokenType.Ident) && parser.next().kind == TokenType.Dot) {   // native function Type.name(...) { C }: static
+            let owner: String = parser.advance().text;
+            parser.advance();
+            if (namesItsC(parser)) { return nativeMember(parser, owner, line, false, true); }   // = c_function (a native type's)
+            let saved: String = parser.cOwner;
+            parser.cOwner = owner;                  // its C belongs to the type, as when it was written inside
+            let found: FunctionDecl = nativeFunction(parser, line);
+            parser.cOwner = saved;
+            if (!found.hasBody) { parser.error(found.line, "A static native function needs its C: native function ${owner}.${found.name}(...) { ... }"); }
+            found.typeName = owner;
+            found.isStatic = true;
+            return found;
+        }
+        return nativeFunctionOfC(parser);
+    }
     if (parser.at(TokenType.Const) || parser.at(TokenType.Let)) { return nativeValue(parser); }
     if (parser.optional(TokenType.Struct)) { return nativeStruct(parser, "native struct"); }
     if (!parser.atWord("type")) {
@@ -368,6 +399,7 @@ function nativeMembers(parser: Parser in default, declaration: ExternTypeDecl in
                 parser.error(parser.current().line, "Expected 'function' or 'let' after 'native'");
             }
         } else if (parser.optional(TokenType.Static)) {
+            staticInside(parser, declaration.name);
             if (parser.optional(TokenType.Native)) {
                 let start: int32 = parser.previous().line;
                 parser.expect(TokenType.Function, "Expected 'function' after 'static native'");

@@ -185,5 +185,6 @@ public class PosixProcesses implements UnixPlatform {
 }
 
 public class PosixExecutables implements UnixPlatform {
-    static native function check(path: String): bool { return access(path, X_OK) == 0; }
 }
+
+native function PosixExecutables.check(path: String): bool { return access(path, X_OK) == 0; }

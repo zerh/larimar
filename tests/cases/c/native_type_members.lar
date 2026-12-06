@@ -16,8 +16,9 @@ native type Counter = Counter* {
     native let current: int32 = counter_get;
     native function doubled(): int32 = cTwice(self.value);
     function addTwice(n: int32): void { self.add(n); self.add(n); }
-    static native function make(name: String): Counter = counter_new;
 }
+
+native function Counter.make(name: String): Counter = counter_new;
 
 native function counter_free(c: Counter): void;
 native const ANSWER: int32 = c"(6 * 7)";

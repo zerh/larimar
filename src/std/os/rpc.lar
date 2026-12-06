@@ -217,46 +217,6 @@ public class Rpc {
     /** How long a call may wait for its answer, in ms (0: as long as it takes). */
     let timeout: int32 = 0;
 
-    /**
-     * Starts the program of a Process (std.os.process), which answers JSON-RPC on its standard input and
-     * output (any program): Rpc reads and writes them.
-     */
-    static function start(process: Child): Rpc throws RpcError {
-        refuse(process);
-        let why: String? = process.launch();
-        if (why != null) { throw RpcError.Ended("cannot start ${process.program}: ${why!}".clone()); }
-        return Rpc { wire: PipeWire { process }, process };
-    }
-
-    /**
-     * Starts the program of a Process, a Larimar program that answers with serve(): the calls go through
-     * shared memory (it adds LARIMAR_RPC to the Process's env), and its standard output stays this
-     * console's.
-     */
-    static function startShared(process: Child): Rpc throws RpcError {
-        refuse(process);
-        let requests: String = uniqueName("rq");
-        let answers: String = uniqueName("rs");
-        let out: SharedMemoryOutputStream? = null;
-        let input: SharedMemoryInputStream? = null;
-        try {
-            out = SharedMemoryOutputStream.create(requests, SHARED_SIZE);
-            input = SharedMemoryInputStream.create(answers, SHARED_SIZE);
-        } catch (IoError e) {
-            throw RpcError.Ended("cannot make the shared streams".clone());
-        }
-        process.env.push("${SHARED_ENV}=${requests},${answers}");
-        process.shareConsole = true;
-        let why: String? = process.launch();
-        if (why != null) { throw RpcError.Ended("cannot start ${process.program}: ${why!}".clone()); }
-        return Rpc { wire: SharedWire { input: input!, output: out!, process }, process };
-    }
-
-    /** Calls over two streams that already exist (a socket, for example). */
-    static function over(input: InputStream, output: OutputStream): Rpc {
-        return Rpc { wire: StreamWire { input, output } };
-    }
-
     /** Calls `method` and waits for its answer: the result, or RpcError. */
     function call(method: String, params: Any): Any throws RpcError {
         return self.finish(self.begin(method, params));
@@ -310,6 +270,46 @@ public class Rpc {
         self.wire.close();
         if (self.process != null) { self.process!.kill(); }
     }
+}
+
+/**
+ * Starts the program of a Process (std.os.process), which answers JSON-RPC on its standard input and
+ * output (any program): Rpc reads and writes them.
+ */
+function Rpc.start(process: Child): Rpc throws RpcError {
+    refuse(process);
+    let why: String? = process.launch();
+    if (why != null) { throw RpcError.Ended("cannot start ${process.program}: ${why!}".clone()); }
+    return Rpc { wire: PipeWire { process }, process };
+}
+
+/**
+ * Starts the program of a Process, a Larimar program that answers with serve(): the calls go through
+ * shared memory (it adds LARIMAR_RPC to the Process's env), and its standard output stays this
+ * console's.
+ */
+function Rpc.startShared(process: Child): Rpc throws RpcError {
+    refuse(process);
+    let requests: String = uniqueName("rq");
+    let answers: String = uniqueName("rs");
+    let out: SharedMemoryOutputStream? = null;
+    let input: SharedMemoryInputStream? = null;
+    try {
+        out = SharedMemoryOutputStream.create(requests, SHARED_SIZE);
+        input = SharedMemoryInputStream.create(answers, SHARED_SIZE);
+    } catch (IoError e) {
+        throw RpcError.Ended("cannot make the shared streams".clone());
+    }
+    process.env.push("${SHARED_ENV}=${requests},${answers}");
+    process.shareConsole = true;
+    let why: String? = process.launch();
+    if (why != null) { throw RpcError.Ended("cannot start ${process.program}: ${why!}".clone()); }
+    return Rpc { wire: SharedWire { input: input!, output: out!, process }, process };
+}
+
+/** Calls over two streams that already exist (a socket, for example). */
+function Rpc.over(input: InputStream, output: OutputStream): Rpc {
+    return Rpc { wire: StreamWire { input, output } };
 }
 
 /** What Rpc does not start: a task, nothing, or what was started already. */

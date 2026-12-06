@@ -2,9 +2,11 @@
 // (se rechazaba código correcto con un error de vida falso).
 class Counter {
     let n: int32 = 0;
-    static function starting(n: int32): Counter { return Counter { n }; }
-    static function label(c: Counter): String { return "counter ${c.n}"; }
 }
+
+function Counter.starting(n: int32): Counter { return Counter { n }; }
+
+function Counter.label(c: Counter): String { return "counter ${c.n}"; }
 function main(): int32 {
     let names: String[*] = [];
     for (i in 0..3) {

@@ -221,3 +221,29 @@ test function interfaceStatic(): void {
         function main(): int32 { return 0; }
         """, "only its static functions have a body");
 }
+
+/** v2: a static function is written outside its type; the message says how. */
+test function staticInsideATypeSaysOutside(): void {
+    failsWith(raw"""
+        class Contador {
+            let n: int32 = 0;
+            static function nuevo(): Contador { return Contador {}; }
+        }
+        function main(): int32 { return 0; }
+        """, "function Contador.nuevo(...) { ... }");
+}
+
+/** v2: a lambda's body can be one expression; with a void result it is a statement. */
+test function lambdaOfOneExpression(): void {
+    runs(caseFile("lambda_expr.lar", raw"""
+        function cada(xs: int32[*], f: (int32) -> void) { for (x in xs) { f(x); } }
+        function main(): int32 {
+            let xs: int32[*] = [1, 2, 3, 4];
+            let pares: int32[*] = xs.filter((x) -> x % 2 == 0);
+            let dobles: int32[*] = xs.map((x) -> x * 2);
+            println("${pares.length} ${dobles[3]}");
+            cada(pares, (x) -> println("v${x}"));
+            return 0;
+        }
+        """), ["2 8", "v2", "v4"]);
+}

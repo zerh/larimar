@@ -6,7 +6,7 @@ Cada módulo de `src/`, con su descripción y **todas** sus funciones, clases y 
 
 Para la visión de conjunto (fases, datos que pasan de una a otra, recetas), ver la guía de mantenimiento. Aquí está el detalle.
 
-**54 módulos, 1139 funciones y métodos** (592 con comentario, 547 sin él).
+**54 módulos, 1141 funciones y métodos** (593 con comentario, 548 sin él).
 
 ## Módulos
 
@@ -15,9 +15,9 @@ Para la visión de conjunto (fases, datos que pasan de una a otra, recetas), ver
 - [`src/compiler/syntax/ast.lar`](#syntax-ast) — 6 funciones
 - [`src/compiler/syntax/lexer.lar`](#syntax-lexer) — 26 funciones
 - [`src/compiler/syntax/parser.lar`](#syntax-parser) — 22 funciones
-- [`src/compiler/syntax/parser/declarations.lar`](#syntax-parser-declarations) — 15 funciones
+- [`src/compiler/syntax/parser/declarations.lar`](#syntax-parser-declarations) — 16 funciones
 - [`src/compiler/syntax/parser/expressions.lar`](#syntax-parser-expressions) — 22 funciones
-- [`src/compiler/syntax/parser/natives.lar`](#syntax-parser-natives) — 19 funciones
+- [`src/compiler/syntax/parser/natives.lar`](#syntax-parser-natives) — 20 funciones
 - [`src/compiler/syntax/parser/statements.lar`](#syntax-parser-statements) — 8 funciones
 - [`src/compiler/syntax/parser/types.lar`](#syntax-parser-types) — 2 funciones
 - [`src/compiler/semantics/analyzer.lar`](#semantics-analyzer) — 19 funciones
@@ -747,7 +747,7 @@ import NAME ( . NAME )* [ as NAME | { NAME ( , NAME )* } ] ;
 
 ## syntax.parser.declarations
 
-`src/compiler/syntax/parser/declarations.lar` · 367 líneas · 15 funciones
+`src/compiler/syntax/parser/declarations.lar` · 377 líneas · 16 funciones
 syntax.parser.declarations: what a file declares (functions, structs, classes, interfaces, enums, constants).
 Each function reads one construction; the comment above it shows its form (the notation is in syntax.parser).
 
@@ -798,17 +798,21 @@ A method of a class: in a synchronized class it may say `wait until`.
 (after `interface`) NAME [ extends NAME ( , NAME )* ] { ( function NAME parameters [ : Type ] ... ; | static function ... )* }  
 <sub>línea 294</sub>
 
+`public function staticInside(parser: Parser in default, owner: String in default): void`  
+`static` inside a type: Larimar 2 writes a static function outside it, as function Type.name.  
+<sub>línea 319</sub>
+
 `public function staticFunction(parser: Parser in default, owner: String in default): void`  
 (after `static`, inside the type `owner`) function ... | native function ... = C ;  
-<sub>línea 319</sub>
+<sub>línea 328</sub>
 
 `function enumDeclaration(parser: Parser in default): EnumDecl`  
 (after `enum`) NAME { [ variant ( , variant )* [ , ] ] } variant: NAME [ parameters ]  
-<sub>línea 339</sub>
+<sub>línea 349</sub>
 
 `public function field(parser: Parser in default): FieldDecl`  
 let NAME : Type [ = expression ] ;  
-<sub>línea 358</sub>
+<sub>línea 368</sub>
 
 ---
 
@@ -909,85 +913,88 @@ a, a.b, a.b.c (only names), or "".
 
 ## syntax.parser.natives
 
-`src/compiler/syntax/parser/natives.lar` · 574 líneas · 19 funciones
+`src/compiler/syntax/parser/natives.lar` · 606 líneas · 20 funciones
 syntax.parser.natives: what comes from C (native functions, types, structs and values; cinclude and ccode).
 Each function reads one construction; the comment above it shows its form (the notation is in syntax.parser).
 
-`public function nativeDeclaration(parser: Parser in default, line: int32): Node`  
-(after `native`) function NAME ( [ parameter ( , parameter )* [ , ... ] ] ) [ : Type ] [ = C ] [ released by NAME ] ; a C function const NAME : Type [ = C ] ; let NAME : Type [ = NAME ] ; a C constant, macro or global struct NAME [ = C ] { ( let NAME : Type [ = NAME ] ; | function ... | static ... )* } a C struct, by value (in a native interface: type NAME [ = C ] { ... }, a struct or a union of C, by value) type NAME [ = CTYPE | = ( Type, ... ) -> Type ] [ released by NAME ] ( ; | { member* } ) a C type type NAME { ... } (std) a type the compiler knows  
-<sub>línea 23</sub>
+`function namesItsC(parser: Parser in default): bool`  
+At NAME ( ... ) [: Type]: whether `=` follows (it names its C function) rather than a body of C.  
+<sub>línea 24</sub>
+
+`public function nativeDeclaration(parser: Parser in default, line: int32): Node`
+<sub>línea 39</sub>
 
 `public function nativeInterface(parser: Parser in default, owner: String in default, opened: bool): NativeInterfaceDecl`  
 (after `native interface`) NAME STRING ( , STRING )* [ extends NAME ( , NAME )* ] { ( function ... ; | type NAME ... ( ; | { fields } ) | const ... ; | let ... )* } What C headers give, under one name: Name.f(...) calls the C function f. In a class (`owner`) it is its own, static: only on the class's system. In a class that implements UnsafeTask (`opened`) its functions are found when the task runs, in the library that loader.bind(Name, "library") opens.  
-<sub>línea 45</sub>
+<sub>línea 76</sub>
 
 `function openedFunctions(parser: Parser in default, declaration: NativeInterfaceDecl in default, functions: ExternFunctionDecl[*] in default): void`  
 The functions of an interface of an UnsafeTask are found when the task runs: each call goes through a pointer of the header's own type (so the C compiler still checks it), and a C function binds them all to an opened library. The interface's name, as a value, is that function (loader.bind(Name, "...")).  
-<sub>línea 127</sub>
+<sub>línea 158</sub>
 
 `function typeWithFields(parser: Parser in default): bool`  
 Whether the type that starts here has fields: a '{' comes before its ';'. Then it is a struct or a union of C, by value; without fields it is a pointer (type FILE: a FILE*).  
-<sub>línea 181</sub>
+<sub>línea 212</sub>
 
 `function cNames(text: String, into: String[*] in default): void`  
 The C names in C text (struct tm*: struct, tm), added to `into`.  
-<sub>línea 193</sub>
+<sub>línea 224</sub>
 
 `function atCText(parser: Parser in default): bool`  
 At C text: c"...".  
-<sub>línea 207</sub>
+<sub>línea 238</sub>
 
 `function cTarget(parser: Parser in default, what: String): String`  
 [ = NAME | = struct NAME | = c"C" ]: what a native declaration is in C; "" without '='.  
-<sub>línea 210</sub>
+<sub>línea 241</sub>
 
 `function nativeFunctionOfC(parser: Parser in default): ExternFunctionDecl`  
 (after `native function`) NAME ( [ parameter ( , parameter )* [ , ... ] ] ) [ : Type ] [ = C ] [ released by NAME ] ;  
-<sub>línea 224</sub>
+<sub>línea 255</sub>
 
 `function nativeValue(parser: Parser in default): Node`  
 (after `native`) ( const NAME : Type [ = C ] | let NAME : Type [ = NAME ] ) ;  
-<sub>línea 262</sub>
+<sub>línea 293</sub>
 
 `function nativeStruct(parser: Parser in default, what: String): StructDecl`  
 (after `native struct`) NAME [ = C ] { ( let NAME : Type [ = NAME ] ; | function ... | static ... )* }  
-<sub>línea 281</sub>
+<sub>línea 312</sub>
 
 `function cField(parser: Parser in default): FieldDecl`  
 let NAME : Type [ = NAME ] ; a field of a C struct (after '=': its name in C)  
-<sub>línea 304</sub>
+<sub>línea 335</sub>
 
 `function nativeCType(parser: Parser in default, name: Token in default): Node`  
 (after `native type NAME`) [ = CTYPE ] [ released by NAME ] ( ; | { member* } ) CTYPE: [ struct ] NAME *... or c"C TYPE"; without '=' it is opaque (void*)  
-<sub>línea 320</sub>
+<sub>línea 351</sub>
 
 `function nativeMembers(parser: Parser in default, declaration: ExternTypeDecl in default): void`  
 { ( let NAME : Type [ = NAME ] ; | native function ... | native let ... | function ... | static ... )* } The members of a C type: its fields (when it is a pointer to a C struct), functions of C that take it first (self), and functions written in Larimar.  
-<sub>línea 354</sub>
+<sub>línea 385</sub>
 
 `function nativeMember(p: Parser in default, owner: String in default, line: int32, property: bool, isStatic: bool): FunctionDecl`  
 (after `native function` or `native let`, in a native type) NAME parameters [ : Type ] [ in lives ] [ throws Type ] = ( C | expression ) ; (let: NAME : Type = ...) With `= C` (a name, or "C text"), the method calls that C function with self first: before it only the memory of the call, when the first parameter is one (m: byte[*]). Any other expression is Larimar.  
-<sub>línea 406</sub>
+<sub>línea 438</sub>
 
 `public function languageType(parser: Parser in default, line: int32): NativeTypeDecl`  
 (after `type`) NAME { ( static ... | let NAME : Type [ = expression ] ; | operator ... ; | function ... ( ; | block ) )* } A type of the language (String, Any), in std.lang: what has no body the compiler writes.  
-<sub>línea 473</sub>
+<sub>línea 505</sub>
 
 `function nativeType(parser: Parser in default, line: int32, name: Token in default): NativeTypeDecl`  
 (after `native type NAME`) { ( static ... | native function ... | native let ... | native operator ... | function ... )* } The methods of a type the compiler knows (String, Any): only in the standard library.  
-<sub>línea 484</sub>
+<sub>línea 516</sub>
 
 `public function nativeFunction(parser: Parser in default, line: int32): FunctionDecl`  
 (after `native function`) NAME parameters [ : Type ] [ in lives ] [ throws Type ] [ = expression ] ;  
-<sub>línea 517</sub>
+<sub>línea 549</sub>
 
 `public function nativeProperty(parser: Parser in default, line: int32): FunctionDecl`  
 (after `native let`) NAME : Type [ = expression ] ; A value read without parentheses and never assigned (s.length). Without `= expression` the compiler gives it; with it, it is that expression.  
-<sub>línea 547</sub>
+<sub>línea 579</sub>
 
 `function nativeOperator(parser: Parser in default, line: int32): FunctionDecl`  
 (after `native operator`) ( [ ] | SYMBOL ) parameters : Type ;  
-<sub>línea 560</sub>
+<sub>línea 592</sub>
 
 ---
 

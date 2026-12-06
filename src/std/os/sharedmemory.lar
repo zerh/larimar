@@ -123,19 +123,6 @@ public class SharedMemoryOutputStream implements OutputStream, Closeable {
     /** How long a write may wait for room, in ms (0: as long as it takes). */
     let timeout: int32 = 0;
 
-    /** Creates the stream `name` with room for `capacity` bytes (at least 4096); the other program opens it as a reader. */
-    static function create(name: String, capacity: int32): SharedMemoryOutputStream throws IoError {
-        checkName(name);
-        let size: int64 = capacity < 4096 ? 4096 : capacity as int64;
-        return SharedMemoryOutputStream { name: name.clone(), handle: made(lar_shared_create(name, size, 0), name) };
-    }
-
-    /** Opens the stream `name` that a reader created, waiting up to `ms` for it to exist (0: only now). */
-    static function open(name: String, ms: int32): SharedMemoryOutputStream throws IoError {
-        checkName(name);
-        return SharedMemoryOutputStream { name: name.clone(), handle: made(lar_shared_open(name, 0, ms), name) };
-    }
-
     /** Writes all the bytes, waiting while the ring is full. IoError.Closed: the reader closed it, or ended. */
     override function write(bytes: byte[]): void throws IoError {
         if (self.handle == null) { throw IoError.Closed; }
@@ -156,25 +143,25 @@ public class SharedMemoryOutputStream implements OutputStream, Closeable {
     function capacity(): int64 { return self.handle != null ? lar_shared_capacity(self.handle!) : 0; }
 }
 
+/** Creates the stream `name` with room for `capacity` bytes (at least 4096); the other program opens it as a reader. */
+function SharedMemoryOutputStream.create(name: String, capacity: int32): SharedMemoryOutputStream throws IoError {
+    checkName(name);
+    let size: int64 = capacity < 4096 ? 4096 : capacity as int64;
+    return SharedMemoryOutputStream { name: name.clone(), handle: made(lar_shared_create(name, size, 0), name) };
+}
+
+/** Opens the stream `name` that a reader created, waiting up to `ms` for it to exist (0: only now). */
+function SharedMemoryOutputStream.open(name: String, ms: int32): SharedMemoryOutputStream throws IoError {
+    checkName(name);
+    return SharedMemoryOutputStream { name: name.clone(), handle: made(lar_shared_open(name, 0, ms), name) };
+}
+
 /** The reading side of a stream between two programs. */
 public class SharedMemoryInputStream implements InputStream, Closeable {
     let name: String;
     let handle: SharedHandle? = null;
     /** How long a read may wait for bytes, in ms (0: as long as it takes); then IoError.TimedOut. */
     let timeout: int32 = 0;
-
-    /** Creates the stream `name` with room for `capacity` bytes (at least 4096); the other program opens it as a writer. */
-    static function create(name: String, capacity: int32): SharedMemoryInputStream throws IoError {
-        checkName(name);
-        let size: int64 = capacity < 4096 ? 4096 : capacity as int64;
-        return SharedMemoryInputStream { name: name.clone(), handle: made(lar_shared_create(name, size, 1), name) };
-    }
-
-    /** Opens the stream `name` that a writer created, waiting up to `ms` for it to exist (0: only now). */
-    static function open(name: String, ms: int32): SharedMemoryInputStream throws IoError {
-        checkName(name);
-        return SharedMemoryInputStream { name: name.clone(), handle: made(lar_shared_open(name, 1, ms), name) };
-    }
 
     /**
      * Fills buffer with what has arrived (waiting until something does): how many bytes; 0 when the writer
@@ -197,6 +184,19 @@ public class SharedMemoryInputStream implements InputStream, Closeable {
     }
 }
 
+/** Creates the stream `name` with room for `capacity` bytes (at least 4096); the other program opens it as a writer. */
+function SharedMemoryInputStream.create(name: String, capacity: int32): SharedMemoryInputStream throws IoError {
+    checkName(name);
+    let size: int64 = capacity < 4096 ? 4096 : capacity as int64;
+    return SharedMemoryInputStream { name: name.clone(), handle: made(lar_shared_create(name, size, 1), name) };
+}
+
+/** Opens the stream `name` that a writer created, waiting up to `ms` for it to exist (0: only now). */
+function SharedMemoryInputStream.open(name: String, ms: int32): SharedMemoryInputStream throws IoError {
+    checkName(name);
+    return SharedMemoryInputStream { name: name.clone(), handle: made(lar_shared_open(name, 1, ms), name) };
+}
+
 /**
  * Memory that several programs see, by name: bytes at offsets, read and written with get and put. One
  * program creates it; the others open it. It closes itself when its memory is freed.
@@ -205,21 +205,6 @@ public class SharedMemorySegment implements Closeable {
     let name: String;
     let handle: SharedHandle? = null;
     let bytes: int64 = 0;
-
-    /** Creates the segment `name` with `size` bytes (all 0); other programs open it by its name. */
-    static function create(name: String, size: int32): SharedMemorySegment throws IoError {
-        checkName(name);
-        if (size < 1) { throw IoError.Failed("shared memory ${name}: a segment has 1 byte or more".clone()); }
-        let h: SharedHandle = made(lar_shared_segment_create(name, size as int64), name);
-        return SharedMemorySegment { name: name.clone(), handle: h, bytes: lar_shared_capacity(h) };
-    }
-
-    /** Opens the segment `name` that another program created, waiting up to `ms` for it to exist (0: only now). */
-    static function open(name: String, ms: int32): SharedMemorySegment throws IoError {
-        checkName(name);
-        let h: SharedHandle = made(lar_shared_segment_open(name, ms), name);
-        return SharedMemorySegment { name: name.clone(), handle: h, bytes: lar_shared_capacity(h) };
-    }
 
     /** How many bytes it has. */
     function size(): int64 { return self.bytes; }
@@ -256,4 +241,19 @@ public class SharedMemorySegment implements Closeable {
         }
         return self.handle!;
     }
+}
+
+/** Creates the segment `name` with `size` bytes (all 0); other programs open it by its name. */
+function SharedMemorySegment.create(name: String, size: int32): SharedMemorySegment throws IoError {
+    checkName(name);
+    if (size < 1) { throw IoError.Failed("shared memory ${name}: a segment has 1 byte or more".clone()); }
+    let h: SharedHandle = made(lar_shared_segment_create(name, size as int64), name);
+    return SharedMemorySegment { name: name.clone(), handle: h, bytes: lar_shared_capacity(h) };
+}
+
+/** Opens the segment `name` that another program created, waiting up to `ms` for it to exist (0: only now). */
+function SharedMemorySegment.open(name: String, ms: int32): SharedMemorySegment throws IoError {
+    checkName(name);
+    let h: SharedHandle = made(lar_shared_segment_open(name, ms), name);
+    return SharedMemorySegment { name: name.clone(), handle: h, bytes: lar_shared_capacity(h) };
 }

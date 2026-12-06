@@ -231,32 +231,6 @@ public class TcpSocket implements InputStream, OutputStream, Closeable, Connecti
     let writeLimit: int32 = 0;         // ms a write may wait (0: no limit)
     let deadline: int64 = 0;           // Time.monotonic() after which reads and writes fail (0: none)
 
-    /** Connects to host:port (a name or an IP, v4 or v6). */
-    static function connect(host: String, port: int32): TcpSocket throws NetError {
-        start();
-        let hints: AddrInfo = { ai_family: AF_UNSPEC, ai_socktype: SOCK_STREAM };
-        let list: AddrInfo* = null;
-        if (getaddrinfo(host, "${port}", &hints, &list) != 0 || list == null) { throw NetError.HostNotFound(host.clone()); }
-        let s: TcpSocket = {};
-        let code: int32 = 2;
-        let a: AddrInfo* = list;
-        while (a != null && s.socket == null) {
-            s.socket = socket(a.ai_family, a.ai_socktype, a.ai_protocol);
-            if (s.socket == null) {
-                code = lastError();
-            } else if (connect(s.socket!, a.ai_addr, a.ai_addrlen) != 0) {
-                code = lastError();
-                release(s.socket);
-                s.socket = null;
-            }
-            a = a.ai_next;
-        }
-        freeaddrinfo(list);
-        if (s.socket == null) { raise(code, host); }
-        option(s.socket!, IPPROTO_TCP, TCP_NODELAY);      // small writes go out now
-        return s;
-    }
-
     /** The socket, or an IoError when it is closed. */
     function live(): Socket throws IoError {
         if (self.socket == null) { throw IoError.Closed; }
@@ -351,6 +325,32 @@ public class TcpSocket implements InputStream, OutputStream, Closeable, Connecti
     }
 }
 
+/** Connects to host:port (a name or an IP, v4 or v6). */
+function TcpSocket.connect(host: String, port: int32): TcpSocket throws NetError {
+    start();
+    let hints: AddrInfo = { ai_family: AF_UNSPEC, ai_socktype: SOCK_STREAM };
+    let list: AddrInfo* = null;
+    if (getaddrinfo(host, "${port}", &hints, &list) != 0 || list == null) { throw NetError.HostNotFound(host.clone()); }
+    let s: TcpSocket = {};
+    let code: int32 = 2;
+    let a: AddrInfo* = list;
+    while (a != null && s.socket == null) {
+        s.socket = socket(a.ai_family, a.ai_socktype, a.ai_protocol);
+        if (s.socket == null) {
+            code = lastError();
+        } else if (connect(s.socket!, a.ai_addr, a.ai_addrlen) != 0) {
+            code = lastError();
+            release(s.socket);
+            s.socket = null;
+        }
+        a = a.ai_next;
+    }
+    freeaddrinfo(list);
+    if (s.socket == null) { raise(code, host); }
+    option(s.socket!, IPPROTO_TCP, TCP_NODELAY);      // small writes go out now
+    return s;
+}
+
 /** How long reads and writes of a socket wait before failing with a timeout (0: no limit). */
 function timeout(s: Socket, ms: int32): void {
     receiveTimeout(s, ms);
@@ -377,31 +377,6 @@ function portOf(s: Socket?): int32 {
 public class TcpListener implements Closeable {
     let socket: Socket? = null;
 
-    /** Listens on host:port ("0.0.0.0" or "::" for every address; port 0: one the system chooses). */
-    static function bind(host: String, port: int32): TcpListener throws NetError {
-        start();
-        let hints: AddrInfo = { ai_family: AF_UNSPEC, ai_socktype: SOCK_STREAM, ai_flags: AI_PASSIVE };
-        let list: AddrInfo* = null;
-        let at: String = host == "" ? "0.0.0.0" : host;
-        if (getaddrinfo(at, "${port}", &hints, &list) != 0 || list == null) { throw NetError.HostNotFound(host.clone()); }
-        let l: TcpListener = {};
-        l.socket = socket(list.ai_family, list.ai_socktype, list.ai_protocol);
-        let code: int32 = 0;
-        if (l.socket == null) {
-            code = lastError();
-        } else {
-            option(l.socket!, SOL_SOCKET, SO_REUSEADDR);
-            if (bind(l.socket!, list.ai_addr, list.ai_addrlen) != 0 || listen(l.socket!, 128) != 0) {
-                code = lastError();
-                release(l.socket);
-                l.socket = null;
-            }
-        }
-        freeaddrinfo(list);
-        raise(code, host);
-        return l;
-    }
-
     /** Waits for the next connection. */
     function accept(): TcpSocket throws NetError {
         if (self.socket == null) { throw NetError.Closed; }
@@ -424,6 +399,31 @@ public class TcpListener implements Closeable {
         release(self.socket);
         self.socket = null;
     }
+}
+
+/** Listens on host:port ("0.0.0.0" or "::" for every address; port 0: one the system chooses). */
+function TcpListener.bind(host: String, port: int32): TcpListener throws NetError {
+    start();
+    let hints: AddrInfo = { ai_family: AF_UNSPEC, ai_socktype: SOCK_STREAM, ai_flags: AI_PASSIVE };
+    let list: AddrInfo* = null;
+    let at: String = host == "" ? "0.0.0.0" : host;
+    if (getaddrinfo(at, "${port}", &hints, &list) != 0 || list == null) { throw NetError.HostNotFound(host.clone()); }
+    let l: TcpListener = {};
+    l.socket = socket(list.ai_family, list.ai_socktype, list.ai_protocol);
+    let code: int32 = 0;
+    if (l.socket == null) {
+        code = lastError();
+    } else {
+        option(l.socket!, SOL_SOCKET, SO_REUSEADDR);
+        if (bind(l.socket!, list.ai_addr, list.ai_addrlen) != 0 || listen(l.socket!, 128) != 0) {
+            code = lastError();
+            release(l.socket);
+            l.socket = null;
+        }
+    }
+    freeaddrinfo(list);
+    raise(code, host);
+    return l;
 }
 
 // ---- servers -----------------------------------------------------------------------------
@@ -749,31 +749,6 @@ public class UdpSocket implements Closeable {
     let socket: Socket? = null;
     let family: int32 = 0;
 
-    /** Receives on host:port ("0.0.0.0" or "::" for every address; port 0: one the system chooses). */
-    static function bind(host: String, port: int32): UdpSocket throws NetError {
-        start();
-        let hints: AddrInfo = { ai_family: AF_UNSPEC, ai_socktype: SOCK_DGRAM, ai_flags: AI_PASSIVE };
-        let list: AddrInfo* = null;
-        let at: String = host == "" ? "0.0.0.0" : host;
-        if (getaddrinfo(at, "${port}", &hints, &list) != 0 || list == null) { throw NetError.HostNotFound(host.clone()); }
-        let u: UdpSocket = { family: list.ai_family };
-        u.socket = socket(list.ai_family, list.ai_socktype, list.ai_protocol);
-        let code: int32 = 0;
-        if (u.socket == null) {
-            code = lastError();
-        } else if (bind(u.socket!, list.ai_addr, list.ai_addrlen) != 0) {
-            code = lastError();
-            release(u.socket);
-            u.socket = null;
-        }
-        freeaddrinfo(list);
-        raise(code, host);
-        return u;
-    }
-
-    /** A socket to send from (IPv4), on a port the system chooses; the answers come back to it. */
-    static function open(): UdpSocket throws NetError { return UdpSocket.bind("0.0.0.0", 0); }
-
     /** Sends bytes as one datagram (it may be lost: UDP does not resend). */
     function sendTo(bytes: byte[], to: Address): void throws NetError {
         if (self.socket == null) { throw NetError.Closed; }
@@ -827,6 +802,31 @@ public class UdpSocket implements Closeable {
         self.socket = null;
     }
 }
+
+/** Receives on host:port ("0.0.0.0" or "::" for every address; port 0: one the system chooses). */
+function UdpSocket.bind(host: String, port: int32): UdpSocket throws NetError {
+    start();
+    let hints: AddrInfo = { ai_family: AF_UNSPEC, ai_socktype: SOCK_DGRAM, ai_flags: AI_PASSIVE };
+    let list: AddrInfo* = null;
+    let at: String = host == "" ? "0.0.0.0" : host;
+    if (getaddrinfo(at, "${port}", &hints, &list) != 0 || list == null) { throw NetError.HostNotFound(host.clone()); }
+    let u: UdpSocket = { family: list.ai_family };
+    u.socket = socket(list.ai_family, list.ai_socktype, list.ai_protocol);
+    let code: int32 = 0;
+    if (u.socket == null) {
+        code = lastError();
+    } else if (bind(u.socket!, list.ai_addr, list.ai_addrlen) != 0) {
+        code = lastError();
+        release(u.socket);
+        u.socket = null;
+    }
+    freeaddrinfo(list);
+    raise(code, host);
+    return u;
+}
+
+/** A socket to send from (IPv4), on a port the system chooses; the answers come back to it. */
+function UdpSocket.open(): UdpSocket throws NetError { return UdpSocket.bind("0.0.0.0", 0); }
 
 // ---- UdpServer -----------------------------------------------------------------------------
 
@@ -918,17 +918,6 @@ public synchronized class OpenSslProvider {
     let context: TlsContextHandle? = null;
     let number: int64 = 0;
 
-    /**
-     * Loads the certificate (with its chain: Let's Encrypt's fullchain.pem) and its private key (PEM files).
-     * Throws NetError.Tls when a file cannot be used or the key is not the certificate's, and
-     * NetError.TlsUnavailable when there is no OpenSSL.
-     */
-    static function load(certificate: String, key: String): OpenSslProvider throws NetError {
-        let p: OpenSslProvider = {};
-        p.open(certificate, key);
-        return p;
-    }
-
     function open(certificate: String, key: String): void throws NetError {
         self.context = lar_tls_server_context(certificate, key);
         let code: int32 = lar_tls_server_context_error(self.context!);
@@ -939,6 +928,17 @@ public synchronized class OpenSslProvider {
 
     /** What a worker gives OpenSSL for each connection (the context, shared by every thread). */
     function contextNumber(): int64 { return self.number; }
+}
+
+/**
+ * Loads the certificate (with its chain: Let's Encrypt's fullchain.pem) and its private key (PEM files).
+ * Throws NetError.Tls when a file cannot be used or the key is not the certificate's, and
+ * NetError.TlsUnavailable when there is no OpenSSL.
+ */
+function OpenSslProvider.load(certificate: String, key: String): OpenSslProvider throws NetError {
+    let p: OpenSslProvider = {};
+    p.open(certificate, key);
+    return p;
 }
 
 /**

@@ -38,29 +38,29 @@ public class WindowsNet implements WindowsPlatform {
             return r;
         }
     }
+}
 
-    static native function start(): void {
-        WSADATA data;
-        WSAStartup(MAKEWORD(2, 2), &data);
-    }
+native function WindowsNet.start(): void {
+    WSADATA data;
+    WSAStartup(MAKEWORD(2, 2), &data);
+}
 
-    static native function lastError(): int32 {
-        int e = WSAGetLastError();
-        if (e == WSAECONNREFUSED) return 2;
-        if (e == WSAETIMEDOUT || e == WSAEWOULDBLOCK) return 3;
-        if (e == WSAECONNRESET || e == WSAECONNABORTED) return 5;
-        if (e == WSAEADDRINUSE) return 6;
-        return 100 + e;
-    }
+native function WindowsNet.lastError(): int32 {
+    int e = WSAGetLastError();
+    if (e == WSAECONNREFUSED) return 2;
+    if (e == WSAETIMEDOUT || e == WSAEWOULDBLOCK) return 3;
+    if (e == WSAECONNRESET || e == WSAECONNABORTED) return 5;
+    if (e == WSAEADDRINUSE) return 6;
+    return 100 + e;
+}
 
-    static native function interrupted(): bool { return WSAGetLastError() == WSAEINTR; }
+native function WindowsNet.interrupted(): bool { return WSAGetLastError() == WSAEINTR; }
 
-    static native function finishWriting(s: Socket): void { shutdown(s, SD_SEND); }
+native function WindowsNet.finishWriting(s: Socket): void { shutdown(s, SD_SEND); }
 
-    static native function setTimeout(s: Socket, which: int32, ms: int32): void {
-        DWORD w = (DWORD)ms;
-        setsockopt(s, SOL_SOCKET, which, (const char*)&w, (int)sizeof w);
-    }
+native function WindowsNet.setTimeout(s: Socket, which: int32, ms: int32): void {
+    DWORD w = (DWORD)ms;
+    setsockopt(s, SOL_SOCKET, which, (const char*)&w, (int)sizeof w);
 }
 
 /** On Windows there is no TLS server yet: each call says so. */

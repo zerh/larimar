@@ -207,5 +207,6 @@ public class WindowsProcesses implements WindowsPlatform {
 }
 
 public class WindowsExecutables implements WindowsPlatform {
-    static native function check(path: String): bool { return _access(path, 0) == 0; }
 }
+
+native function WindowsExecutables.check(path: String): bool { return _access(path, 0) == 0; }

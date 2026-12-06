@@ -315,8 +315,18 @@ function interfaceDeclaration(parser: Parser in default): InterfaceDecl {
     return declaration;
 }
 
+/** `static` inside a type: Larimar 2 writes a static function outside it, as function Type.name. */
+public function staticInside(parser: Parser in default, owner: String in default): void {
+    let isNative: bool = parser.at(TokenType.Native);
+    let i: int32 = parser.position + (isNative ? 2 : 1);
+    let name: String = i < parser.tokens.length ? parser.tokens[i].text : "name";
+    let shown: String = isNative ? "native function ${owner}.${name}(...) { ... }" : "function ${owner}.${name}(...) { ... }";
+    parser.error(parser.previous().line, "A static function is written outside its type: ${shown}");
+}
+
 /** (after `static`, inside the type `owner`) function ... | native function ... = C ; */
 public function staticFunction(parser: Parser in default, owner: String in default): void {
+    staticInside(parser, owner);
     let found: FunctionDecl? = null;
     if (parser.optional(TokenType.Native)) {
         parser.expect(TokenType.Function, "Expected 'function' after 'static native'");

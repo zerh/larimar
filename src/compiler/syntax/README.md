@@ -107,6 +107,7 @@ per kind of node, and the errors of syntax. Nothing here knows about other files
   - `function parameters(parser: Parser in default): Param[*]`: ( [ parameter ( , parameter )* ] )
   - `function functionDeclaration(parser: Parser in default, isOverride: bool, withBody: bool): FunctionDecl`
   - `function cBodied(p: Parser in default, declaration: FunctionDecl in default): void`: native function f(params): T { C } (a method, a static function): the body is C
+  - `function staticInside(parser: Parser in default, owner: String in default): void`: `static` inside a type: Larimar 2 writes a static function outside it, as function Type.name
   - `function staticFunction(parser: Parser in default, owner: String in default): void`: (after `static`, inside the type `owner`) function 
   - `function field(parser: Parser in default): FieldDecl`: let NAME : Type [ = expression ] ;
 - **`syntax.parser.expressions`**: expressions, from the lowest precedence to the highest
@@ -117,7 +118,7 @@ per kind of node, and the errors of syntax. Nothing here knows about other files
   - `function waitFirst(line: int32, condition: Expr in default, body: Stmt[*] in default): Stmt[*]`: wait until (cond): the body starts with `while (!(cond)) { self.__wait(); }`
   - `function optionalFollows(next: TokenType): bool`: After `as T`, a '?' makes T optional only when what follows can come after a type (x as int64? ?? 0, (x as T?), x as T?;)
 - **`syntax.parser.natives`**: what comes from C (native functions, types, structs and values; cinclude and ccode)
-  - `function nativeDeclaration(parser: Parser in default, line: int32): Node`: (after `native`) function NAME ( [ parameter ( , parameter )* [ , 
+  - `function nativeDeclaration(parser: Parser in default, line: int32): Node`
   - `function nativeInterface(parser: Parser in default, owner: String in default, opened: bool): NativeInterfaceDecl`: (after `native interface`) NAME STRING ( , STRING )* [ extends NAME ( , NAME )* ] { ( function 
   - `function languageType(parser: Parser in default, line: int32): NativeTypeDecl`: (after `type`) NAME { ( static 
   - `function nativeFunction(parser: Parser in default, line: int32): FunctionDecl`: (after `native function`) NAME parameters [ : Type ] [ in lives ] [ throws Type ] [ = expression ] ;

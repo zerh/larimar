@@ -23,8 +23,9 @@ native type Doc = Doc* released by doc_close {
     let id: int32;
     native function title(): String = doc_title;
     native function shout(m: byte[*], suffix: String): String = doc_shout;
-    static native function open(id: int32): Doc? = doc_open;
 }
+
+native function Doc.open(id: int32): Doc? = doc_open;
 native function doc_close(d: Doc): void;
 native function doc_closed(): int32;
 

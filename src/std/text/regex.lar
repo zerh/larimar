@@ -82,18 +82,6 @@ public class Regex {
     let pos: int32 = 0;
     let groups: int32 = 1;
 
-    /** Compiles a pattern; a pattern with an error throws RegexError. */
-    static function compile(pattern: String): Regex throws RegexError {
-        let r: Regex = { pattern: pattern.clone() };
-        r.emit(SAVE, 0, 0);
-        r.alternation();
-        if (r.pos < r.pattern.length) { r.fail("')' without '('"); }
-        r.emit(SAVE, 1, 0);
-        r.emit(MATCH, 0, 0);
-        r.groupCount = r.groups;
-        return r;
-    }
-
     // ---- compiling ------------------------------------------------------------------------
 
     function fail(reason: String): void throws RegexError { throw RegexError.Invalid(reason.clone(), self.pos); }
@@ -544,6 +532,18 @@ public class Regex {
         parts.push(text.substring(done, text.length).clone());
         return parts;
     }
+}
+
+/** Compiles a pattern; a pattern with an error throws RegexError. */
+function Regex.compile(pattern: String): Regex throws RegexError {
+    let r: Regex = { pattern: pattern.clone() };
+    r.emit(SAVE, 0, 0);
+    r.alternation();
+    if (r.pos < r.pattern.length) { r.fail("')' without '('"); }
+    r.emit(SAVE, 1, 0);
+    r.emit(MATCH, 0, 0);
+    r.groupCount = r.groups;
+    return r;
 }
 
 /** Where the character at i ends (a character of UTF-8 may take several bytes). */
