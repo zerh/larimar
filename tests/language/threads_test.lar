@@ -187,6 +187,7 @@ test function threadSafe(): void {
 // creates it still has would be used by two threads without the lock.
 test function aSynchronizedObjectIsNotCreatedAroundSharedData(): void {
     failsWith(raw"""
+        import std.task { Thread };
         synchronized class Bag {
             let items: int32[*];
             function add(n: int32): void { self.items.push(n); }
@@ -194,7 +195,7 @@ test function aSynchronizedObjectIsNotCreatedAroundSharedData(): void {
         function main(): int32 {
             let shared: int32[*] = [] in default;
             let b: Bag = { items: shared } in default;
-            let t: Thread = { run: () -> { b.add(1); } } in default;
+            let t: Thread = { task: (padre) -> { b.add(1); } } in default;
             t.start();
             shared.push(2);
             t.join();
@@ -206,6 +207,7 @@ test function aSynchronizedObjectIsNotCreatedAroundSharedData(): void {
 // The same with a function: other threads call it through the object, so it is thread safe.
 test function aFunctionOfASynchronizedObjectIsThreadSafe(): void {
     failsWith(raw"""
+        import std.task { Thread };
         synchronized class Holder {
             let tick: (int32) -> int32;
             function fire(i: int32): int32 { return self.tick(i); }
@@ -213,7 +215,7 @@ test function aFunctionOfASynchronizedObjectIsThreadSafe(): void {
         let seen: int32[*] = [] in default;
         function main(): int32 {
             let h: Holder = { tick: (n: int32) -> { seen.push(n); return n; } } in default;
-            let t: Thread = { run: () -> { h.fire(1); } } in default;
+            let t: Thread = { task: (padre) -> { h.fire(1); } } in default;
             t.start();
             seen.push(2);
             t.join();

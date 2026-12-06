@@ -25,7 +25,7 @@ import codegen.expressions.clone { cloneFunctions, requireClone };
 import codegen.gen.classes {
     classClone, clonePrototypes, closureCallHelper, collectionHelpers, dispatchHelper, functionHeader,
     ifaceCallName, initGlobals, interfaceCallHelper, interfaceImplementations, interfaceTableStruct, lambdaHeader,
-    mainWrapper, methodHeader, nativeMethodHeader, params, samTable, samThunk, vtableInit, vtableStruct
+    mainWrapper, methodHeader, methodName, nativeMethodHeader, params, samTable, samThunk, vtableInit, vtableStruct
 };
 import codegen.gen.statements { block, body, ret };
 import codegen.gen.types {
@@ -290,17 +290,20 @@ public function emitC(): CProgram {
         }
     }
     for (c in classesByDepth()) {
-        if (c.thread) {
-            let run: MethodInfo = interfaceOf("Runnable")!.methods[0];
-            methods.add("static void Thread__entry(void* p) {\n    Thread* self = (Thread*)p;\n    ");
-            methods.add("${ifaceCallName(interfaceOf("Runnable")!, run)}(self->run);\n}\n\n");
+        if (c.thread) {                       // the new thread runs Thread.body
+            let body: MethodInfo? = null;
+            for (m in c.methods) {
+                if (m.name == "body") { body = m; }
+            }
+            methods.add("static void Thread__entry(void* p) {\n    ${c.name}* self = (${c.name}*)p;\n    ");
+            methods.add("${methodName(body!)}(self);\n}\n\n");
         }
         for (m in c.methods) {
             methods.add(methodHeader(m, false));
             methods.addLine(" {");
             methods.add("    ${c.name}* self = (${c.name}*)self_;\n");
             methods.add("    (void)self;\n");
-            if (c.thread && m.name == "start") {
+            if (c.thread && m.name == "launch") {
                 methods.add("    lar_thread_start(&self->_thread, lar_object_mem(self), Thread__entry, self, 0);\n}\n\n");
                 continue;
             }

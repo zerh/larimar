@@ -4,7 +4,7 @@ Every module of `std` a program can import, and everything it makes public: type
 
 > This file is **generated** from `src/std/` with `tools/std_reference.py`; it is not edited by hand. The [manual](manual.md#25-standard-library) explains the library with examples. The parts of std for std itself (`*.posix`, `*.windows`, `*.macos`, `*.common`, `*.internal`) are not here: a program cannot import them.
 
-**29 modules, 198 public names.**
+**31 modules, 206 public names.**
 
 ## Modules
 
@@ -32,6 +32,8 @@ Every module of `std` a program can import, and everything it makes public: type
 - [`std.os.process`](#stdosprocess): processes. A Process runs another program, or a task of this one in a copy of it; a
 - [`std.os.process.shared`](#stdosprocessshared): the transport of a Channel between processes (internal to std.os.process). A
 - [`std.platform`](#stdplatform): the system the program is built for, and the marks of the classes that are for one.
+- [`std.task`](#stdtask): work that runs apart, in a thread or in another process, and talks through channels.
+- [`std.task.data`](#stdtaskdata): what travels of a program's own types (deduced serialization).
 - [`std.test`](#stdtest): the checks that test functions use (larimar test runs them).
 - [`std.text`](#stdtext): helpers for reading text byte by byte (lexers, parsers).
 - [`std.text.regex`](#stdtextregex): regular expressions, written in Larimar (no C library: the same on every system).
@@ -626,20 +628,6 @@ the part of the language written in Larimar. Every program sees its public names
 without an import, and only what a program mentions (and what that needs) reaches the C.
 
 `src/std/lang.lar`
-
-### interface `Runnable`
-What a Thread runs.
-
-### class `Thread`
-A thread of the operating system: Thread { run: ... } in memory, then start() and join(). What has no body here (start, join; the core of Any and String) the compiler writes.
-
-- `run: Runnable`
-
-- `name: String`
-
-- `function start(): void`
-
-- `function join(): void`
 
 ### type `Any`
 
@@ -1503,35 +1491,27 @@ Its error output goes where this program's goes, nowhere with `quiet: true`, or 
 with the rest) with `mergeErrors: true`. A Process that is still running when its memory is freed is
 killed.
 
-Work of the program itself runs in other processes too: a class that implements Task is work that goes
-to a copy of this program with its fields. Its run() talks to this program through a Channel: what one
-side sends, the other receives. A panic there is a ProcessError here.
+Work of the program itself runs in other processes too: a Task (std.task) goes to a copy of this program
+with its data, the same one that runs in a Thread. Its run(padre) talks to this program through its
+channel; a panic or a crash there ends only that process, and join() says so (ProcessError.Failed).
 
   class Resize implements Task {
       let file: String;
       let width: int32;
-      override function run(channel: Channel): void throws ProcessError {
-          channel.send({ progress: 0 });
-          channel.send(Images.resize(self.file, self.width));
+      override function run(padre: Channel in self): void {
+          padre.send(Progress { done: 0 });
+          Images.resize(self.file, self.width);
       }
   }
 
-  let p: Process = { run: Resize { file: "casa.jpg", width: 800 } };
+  let p: Process = { task: Resize { file: "casa.jpg", width: 800 } };
+  p.channel().on(Progress, (m) -> println("${m.done}"));
   p.start();
-  p.onMessage((m) -> { println("${m.progress}"); });
-  p.join();                                 // waits for run() to end, giving it each message
-
-  let c: Channel = p.channel();             // or, without blocking a loop of one's own:
-  switch (c.receive(0)) {                   // 0: look and go on; 100: wait up to 100 ms
-      case Message { value } -> { show(value); }
-      case Nothing -> {}
-      case Finished -> { done = true; }
-  }
+  p.join();                                 // waits for run() to end, running the callbacks meanwhile
 
   let pool: ProcessPool = { processes: 4 };
-  let one: Channel = pool.submit(Resize { file: "1.jpg", width: 800 });
-  let two: Channel = pool.submit(Resize { file: "2.jpg", width: 800 });
-  pool.wait();                              // every task ended; what they sent stays in their channels
+  pool.submit(Resize { file: "1.jpg", width: 800 }).on(Progress, (m) -> ...);
+  pool.wait();                              // every task ended
 ```
 
 `src/std/os/process.lar`
@@ -1542,52 +1522,8 @@ Why a process could not be used.
 `function message(e: ProcessError): String`  
 A message for the error, in English.
 
-### interface `Task`
-Work that runs in another process: a copy of this program, so that a panic or a crash there is only an error here. The object goes there with its fields (numbers, bool, String, optionals and lists of them); run() talks to this program through the channel (a ProcessError there, when this program is gone, ends the task). A class that implements it says so itself (implements Task) and extends no other class.
-
-- `function run(channel: Channel): void throws ProcessError`
-
-### enum `Received`
-What a receive brings.
-
-### interface `UnsafeTask extends Task`
-A task with C of its own: the native interfaces declared in its class are found in libraries when it runs, and their C runs only in its process, so a crash there is a ProcessError here. setup() is called once in each process, before its first task of this class; it binds each interface to its library: loader.bind(Sdl, "SDL2"). A LoadError there ends the task as a ProcessError.Failed that says it.
-
-- `function setup(loader: LibraryLoader): void throws LoadError`
-
-### class `Channel`
-Messages between a task and the program that started it: what one side sends, the other receives, in order. A message is what a task's fields can be, or a table of them (as JSON).
-
-- `wire: TaskWire?`
-
-- `pool: ProcessPool?`  
-  The pool that runs the task (null for a Process, and in the task itself).
-
-- `inbox: Any`
-
-- `taken: int32`
-
-- `done: bool`
-
-- `failure: String?`
-
-- `function send(value: Any): void throws ProcessError`  
-  Sends a value to the other side. Throws ProcessError.Failed when it is not there any more.
-
-- `function receive(ms: int32): Received throws ProcessError`  
-  What the other side sent next, waiting up to `ms` for it (0: it looks and goes on); it comes back as soon as something comes. Throws ProcessError.Failed when the other side ended before finishing.
-
-- `function deliver(handler: (Any) -> void): void`  
-  Gives each value received and not taken yet to `handler`.
-
-- `function check(): void throws ProcessError`  
-  Throws the failure, if the other side ended.
-
-- `function pump(ms: int32): void throws ProcessError`  
-  Reads what came, waiting up to `ms`.
-
 ### class `Process`
-A process: another program (`program`, with `args`), or a task of this program (`run`) in a copy of it; one or the other. The literal says what to run; start() runs it, and join() waits for it to end.
+A process: another program (`program`, with `args`), or a task of this program (`task`) in a copy of it; one or the other. The literal says what to run; start() runs it, and join() waits for it to end.
 
 - `program: String`  
   The program: a path, or a name looked for in the PATH.
@@ -1653,28 +1589,25 @@ A process: another program (`program`, with `args`), or a task of this program (
 - `function hasTask(): bool`  
   True when what it runs is a task of this program, not a program (a Process with `run`).
 
-- `run: Task?`  
+- `task: Task?`  
   The task to run in a copy of this program (instead of a program).
 
-- `messages: Channel?`
+- `ends: Ends?`
+
+- `wire: TaskWire?`
 
 - `joined: bool`
 
-- `handler: ((Any) -> void)?`
-
-- `function onMessage(handler: (Any) -> void in self): void`  
-  What to do with each message of its task: join() gives them to it while it waits.
-
 - `override function hasTask(): bool`
+
+- `function channel(): Channel`  
+  The end of the channel with its task (run(padre) has the other one).
 
 - `function start(): void throws ProcessError`  
   Starts it. Throws ProcessError.CannotStart when it cannot (not found, not allowed, nothing to run).
 
-- `function channel(): Channel throws ProcessError`  
-  The channel of its task. Throws ProcessError.NotRunning when it has no task or was not started.
-
 - `function join(): int32 throws ProcessError`  
-  Waits for it to end: the exit code of the program, or 0 when its task's run() ended. While it waits it gives each message of the task to onMessage, if there is one (if not, they stay in the channel). Throws ProcessError.NotRunning when it was not started (or was joined already), Failed when the task did not finish.
+  Waits for it to end: the exit code of the program, or 0 when its task's run() ended. While it waits it runs the callbacks of its channel. Throws ProcessError.NotRunning when it was not started (or was joined already), Failed when the task did not finish (a panic or a crash there).
 
 - `function write(text: String): void throws ProcessError`  
   Writes text to its input. Throws ProcessError.NotRunning when it does not read it any more.
@@ -1686,7 +1619,7 @@ A process: another program (`program`, with `args`), or a task of this program (
 Where a program is found in the PATH (with .exe on Windows), or null. A path with a folder is checked as it is.
 
 ### class `ProcessPool`
-Runs tasks in up to `processes` copies of this program, each one a task at a time: let pool: ProcessPool = { processes: 8 }; let c: Channel = pool.submit(task); ... pool.wait(); The copies start as tasks arrive and stay for the next ones until the pool's memory goes.
+Runs tasks in up to `processes` copies of this program, each one a task at a time: let pool: ProcessPool = { processes: 8 }; pool.submit(task).on(...); ... pool.wait(); The copies start as tasks arrive and stay for the next ones until the pool's memory goes.
 
 - `processes: int32`  
   How many processes at most (they start when there is work for them).
@@ -1694,23 +1627,27 @@ Runs tasks in up to `processes` copies of this program, each one a task at a tim
 - `workers: TaskWire[*]`
 
 - `running: int32[*]`  
-  For each worker, the task it runs (its place in channels), or -1.
+  For each worker, the task it runs (its place in queued), or -1.
 
-- `channels: Channel[*]`  
-  One for each task submitted since the last wait, with what goes to start it.
+- `queued: Any`  
+  One for each task submitted since the last wait: what goes to start it, and its ends.
 
-- `queued: Any`
+- `ends: Ends[*]`
+
+- `finished: bool[*]`
+
+- `failures: String[*]`
 
 - `sent: int32`
 
 - `function submit(task: Task): Channel throws ProcessError`  
-  Runs the task in one of the processes, as soon as one is free (it does not wait for it): its channel.
+  Runs the task in one of the processes, as soon as one is free (it does not wait): its channel.
 
 - `function wait(): void throws ProcessError`  
-  Waits until every task submitted so far has finished (what they sent stays in their channels). Throws ProcessError.Failed when one did not finish (the others are dropped too).
+  Waits until every task submitted so far has finished, running the callbacks of their channels. Throws ProcessError.Failed when one did not finish (the others are dropped too).
 
-- `function advance(ms: int32): void throws ProcessError`  
-  Lets the running tasks go on for up to `ms`, and gives the free processes what is waiting.
+- `function pump(): void`  
+  Reads what the workers say: a task done, or failed.
 
 - `function dispatch(): void throws ProcessError`  
   Sends queued tasks to free workers, starting workers up to `processes` (and again for one that ended).
@@ -1815,6 +1752,179 @@ What a class is for: a class that implements one of these is for that platform. 
 ### interface `MacOSPlatform extends UnixPlatform`
 
 ### interface `WindowsPlatform extends Platform`
+
+---
+
+## std.task
+
+```
+work that runs apart, in a thread or in another process, and talks through channels.
+
+  import std.task { Thread, Task, Channel };
+
+  class Progreso { let hechas: int32; }
+
+  class Contar implements Task {
+      let archivos: String[*];
+      override function run(padre: Channel in self) {
+          for (i, a in self.archivos) { padre.send(Progreso { hechas: i + 1 }); }
+      }
+  }
+
+  let t: Thread = { task: Contar { archivos: ["a", "b"] } };
+  t.channel().on(Progreso, (p) -> println("${p.hechas}"));
+  t.start();
+  t.channel().listen();                 // the callbacks, one at a time, until the task ends
+  t.join();
+
+A Task takes its data with it: when it starts, its fields are copied (data and channel ends), so it
+shares nothing with whoever made it; it runs in a Thread or, the same, in a Process (std.os.process). A
+SharedTask runs only in a Thread and may also keep objects of synchronized classes, shared with other
+threads. Every task gets a channel to whoever started it (run's parameter); more channels go in its
+fields: Channel.pair() gives the two ends of one.
+
+What travels is data: numbers, bool, String, tables, and the classes and structs whose fields are data
+(and optionals and lists of them). Nothing is marked: the compiler deduces it.
+```
+
+`src/std/task.lar`
+
+### interface `SharedTask`
+Work that runs in a thread: it may keep objects of synchronized classes, shared with other threads.
+
+- `function run(padre: Channel in self): void`  
+  Its work; `padre` lives as long as the task, so callbacks the task keeps may use it.
+
+### interface `Task extends SharedTask`
+Work that takes its data with it: it runs in a thread or in another process (std.os.process).
+
+### class `ChannelPair`
+The two ends of a channel: what one sends, the other receives.
+
+- `first: Channel`
+
+- `second: Channel`
+
+### class `Channel`
+One end of a channel. It sends with send(value), and receives with callbacks: on(Type, (value) -> ...) for each type of message, onClose for when the other end is gone; listen() runs them, one at a time, until the channel closes. An end is used by one task: given to another one, it is that one's.
+
+- `sendName: String`
+
+- `receiveName: String`
+
+- `output: SharedMemoryOutputStream?`
+
+- `input: SharedMemoryInputStream?`
+
+- `frames: Frames`
+
+- `keys: String[*]`
+
+- `handlers: ((Any) -> void)[*]`
+
+- `closeHandler: (() -> void)?`
+
+- `ended: bool`
+
+- `closed: bool`
+
+- `function send(value: Any): bool`  
+  Sends a value to the other end; when the other end is behind, it waits (up to the room of the channel). false when the other end is gone (or this one was closed).
+
+- `function onKey(key: String in self, handler: (Any) -> void in self): void`  
+  Calls `handler` with each message of type `key` (what on(Type, ...) becomes).
+
+- `function onClose(handler: () -> void in self): void`  
+  Calls `handler` once the other end is gone (it ended, closed it, or its process ended).
+
+- `function listen(): void`  
+  Runs the callbacks of the messages that come, one at a time, until the other end is gone.
+
+- `function poll(ms: int32): bool`  
+  Runs the callbacks of what came, waiting up to `ms` for something; false once the other end is gone (its onClose has run then).
+
+- `function drain(): void`  
+  Runs the callbacks of what already came, without waiting (once the other end has ended); then this end is done (its onClose runs).
+
+- `function close(): void`  
+  Closes this end: the other one sees it gone (its onClose runs).
+
+- `function connect(): bool`  
+  Opens the two streams of this end the first time: whichever end comes first makes them.
+
+- `function finish(): void`
+
+- `function deliver(text: String): void`  
+  Gives a message to the callback of its type.
+
+`function listen(ends: Channel[]): void`  
+Runs the callbacks of several channels, one message at a time, until every one of them is gone.
+
+`function encodeValue(v: Any): Any`  
+A value as data that travels: tables of numbers, bool, String and tables (objects become tables too).
+
+`function decodeValue(v: Any): Any`  
+The value again from its data: objects and structs come back as themselves.
+
+`function taskValue(task: Task): Any`  
+A task as data that travels to another process; null when it cannot (a lambda, a SharedTask).
+
+`function taskOfValue(v: Any): Task?`  
+The task again, in the process that runs it.
+
+### class `Thread`
+A thread of the operating system that runs a task: Thread { task: ... }, then start() and join(). Its channel() is the other end of the task's run(padre).
+
+- `task: SharedTask`
+
+- `name: String`
+
+- `mine: Channel?`
+
+- `theirs: Channel?`
+
+- `function start(): void`  
+  Starts the task in a new thread.
+
+- `function join(): void`  
+  Waits for the task to end (the compiler writes it).
+
+- `function channel(): Channel`  
+  The end of the channel with the task (its run(padre) has the other one).
+
+- `function open(): void`
+
+- `function launch(): void`  
+  Runs the task on a new thread of the system (the compiler writes it).
+
+- `function body(): void`  
+  What the new thread runs: the task, with its end of the channel; then the channel closes.
+
+---
+
+## std.task.data
+
+what travels of a program's own types (deduced serialization).
+
+The compiler writes this module for each program with classes or structs whose fields are data (and for
+its Task classes): encodeObject gives an object or struct as a table ({ "@t": its type, f: its fields }),
+decodeObject makes it again from one; taskValue and taskOf do the same for a task. std.task's functions
+of the same names then call them. Nothing imports this file: it is what the module looks like, for a
+program without such types.
+
+`src/std/task/data.lar`
+
+`function encodeObject(v: Any): Any`  
+An object or struct as a table; null when it is not one of the program's data types.
+
+`function decodeObject(name: String, fields: Any): Any`  
+The object or struct of type `name` made from its fields; null when the program has no such type.
+
+`function taskValue(task: Task): Any`  
+A task of a class that implements Task, as data; null for any other.
+
+`function taskOf(v: Any): Task?`  
+The task made again from its data; null when it is not one.
 
 ---
 

@@ -1,5 +1,6 @@
 // A synchronized class can extend another synchronized class: every method, the parent's too, takes the
 // same lock, and wait until works in both.
+import std.task { Thread };
 synchronized class Queue {
     let items: int32[*] = [];
     let head: int32 = 0;
@@ -23,7 +24,7 @@ synchronized class LimitedQueue extends Queue {
 
 function main(): int32 {
     let q: LimitedQueue = {};
-    let producer: Thread = { run: () -> { for (i in 0..5) { q.put(i); } } };
+    let producer: Thread = { task: (padre) -> { for (i in 0..5) { q.put(i); } } };
     producer.start();
     producer.join();
     let a: int32 = q.take();

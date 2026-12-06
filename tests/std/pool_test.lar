@@ -1,8 +1,17 @@
-// std.os.process: tasks (Task) that run in copies of the program: one in a Process, many in a ProcessPool.
+// std.task and std.os.process: a Task runs in a copy of the program (a Process, or many in a ProcessPool),
+// the same Task that runs in a Thread, and talks through channels.
 import std.os;
-import std.os.process { Channel, Process, ProcessPool, Received, Task, ProcessError, message };
+import std.task { Channel, ChannelPair, Task, Thread };
+import std.os.process { Process, ProcessPool, ProcessError, message };
 import std.test { check, checkText, checkInt };
 import tests.support.compiler { failsInAProgram, runs, caseFile };
+
+/** What a Square sends back. */
+class Answer {
+    let value: float64;
+    let text: String;
+    let pid: int64;
+}
 
 /** A task: its fields go with it; what it sends comes back. A negative n is a panic there. */
 class Square implements Task {
@@ -12,12 +21,12 @@ class Square implements Task {
     let note: String? = null;
     let scale: float64 = 1.0;
 
-    override function run(channel: Channel): void throws ProcessError {
+    override function run(padre: Channel in self): void {
         if (self.n < 0) {
             let none: int32[*] = [];
             println("${none[1]}");
         }
-        channel.send({
+        padre.send(Answer {
             value: (self.n * self.n) as float64 * self.scale,
             text: "${self.label}:${self.tags.join("+")}:${self.note ?? "-"}",
             pid: os.processId()
@@ -25,79 +34,99 @@ class Square implements Task {
     }
 }
 
-/** A task that answers: it doubles what it receives until it receives 0. */
+/** A message with a number. */
+class Number { let n: int64; }
+
+/** A task that answers: it doubles each number it receives, until it receives 0. */
 class Doubler implements Task {
-    override function run(channel: Channel): void throws ProcessError {
-        while (true) {
-            let n: int64 = (valueOf(channel.receive(10000)) is int64 v_ ? v_ : 0);
-            if (n == 0) { return; }
-            channel.send(n * 2);
-        }
+    override function run(padre: Channel in self): void {
+        padre.on(Number, (m) -> {
+            if (m.n == 0) {
+                padre.close();
+            } else {
+                padre.send(Number { n: m.n * 2 });
+            }
+        });
+        padre.listen();
     }
 }
 
-/** The value of a message; null for Nothing or Finished. */
-function valueOf(r: Received): Any {
-    return switch (r) {
-        case Message { value } -> value;
-        default -> null;
-    };
-}
-
-/** The name of what came. */
-function kindOf(r: Received): String {
-    return switch (r) {
-        case Message { value } -> "message";
-        case Nothing -> "nothing";
-        case Finished -> "finished";
-    };
-}
-
-// A Process with a task runs it in a copy of this program, as a thread runs a Runnable: start, then join.
+// A Process with a task runs it in a copy of this program; join runs the callbacks of its channel.
 test function aTaskRunsInAnotherProcess(): void throws ProcessError {
-    let p: Process = { run: Square { n: 7, label: "casa", tags: ["a", "b"], note: "n", scale: 2.0 } };
+    let got: String[*] = [];
+    let p: Process = { task: Square { n: 7, label: "casa", tags: ["a", "b"], note: "n", scale: 2.0 } };
+    p.channel().on(Answer, (a) -> {
+        got.push("${a.value} ${a.text} ${a.pid != os.processId()}");
+    });
     p.start();
     checkInt(0, p.join());
-    let c: Channel = p.channel();
-    let r: Any = valueOf(c.receive(0));
-    checkText("98.0", "${r.value}");
-    checkText("casa:a+b:n", (r.text is String v_ ? v_ : ""));
-    check(((r.pid is int64 v_ ? v_ : 0)) != os.processId(), "it ran in another process");
-    checkText("finished", kindOf(c.receive(0)));
+    checkText("98.0 casa:a+b:n true", got.join(","));
+}
+
+// The same Task runs in a Thread: the same channel, in this process.
+test function theSameTaskRunsInAThread(): void {
+    let got: String[*] = [];
+    let t: Thread = { task: Square { n: 3, label: "hilo" } };
+    t.channel().on(Answer, (a) -> {
+        got.push("${a.value} ${a.text} ${a.pid == os.processId()}");
+    });
+    t.start();
+    t.channel().listen();
+    t.join();
+    checkText("9.0 hilo::- true", got.join(","));
 }
 
 // The channel goes both ways: the task receives what this program sends, while it runs.
 test function aTaskAndItsProgramTalk(): void throws ProcessError {
-    let p: Process = { run: Doubler {} };
-    p.start();
-    let c: Channel = p.channel();
     let got: String[*] = [];
-    let numbers: int64[] = [3, 5, 21];
-    for (n in numbers) {
-        c.send(n);
-        got.push("${valueOf(c.receive(10000))}");
-    }
-    checkText("nothing", kindOf(c.receive(0)));     // it waits for the next one: nothing came
-    c.send(0);
+    let p: Process = { task: Doubler {} };
+    let c: Channel = p.channel();
+    c.on(Number, (m) -> { got.push("${m.n}"); });
+    p.start();
+    let numbers: int64[] = [3, 5, 21, 0];
+    for (n in numbers) { c.send(Number { n }); }
     p.join();
     checkText("6 10 42", got.join(" "));
 }
 
-// onMessage: join() gives it each message while it waits.
-test function joinGivesTheMessagesToOnMessage(): void throws ProcessError {
+// Two tasks talk through a channel of their own: Channel.pair() gives its two ends.
+test function twoTasksTalkThroughAChannel(): void throws ProcessError {
+    let pair: ChannelPair = Channel.pair();
     let got: String[*] = [];
-    let p: Process = { run: Square { n: 4, label: "x" } };
-    p.onMessage((m) -> { got.push("${m.value} ${m.text}"); });
-    p.start();
-    p.join();
-    checkText("16.0 x::-", got.join(","));
+    let a: Process = { task: Sender { out: pair.first, count: 3 } };
+    let b: Process = { task: Relay { input: pair.second } };
+    b.channel().on(Number, (m) -> { got.push("${m.n}"); });
+    a.start();
+    b.start();
+    a.join();
+    b.join();
+    checkText("10 20 30", got.join(" "));
+}
+
+/** Sends count numbers through its own channel, then closes it. */
+class Sender implements Task {
+    let out: Channel;
+    let count: int32;
+    override function run(padre: Channel in self): void {
+        for (i in 1..self.count + 1) { self.out.send(Number { n: i as int64 }); }
+        self.out.close();
+    }
+}
+
+/** Passes what comes through its channel to whoever started it, times ten. */
+class Relay implements Task {
+    let input: Channel;
+    override function run(padre: Channel in self): void {
+        self.input.on(Number, (m) -> { padre.send(Number { n: m.n * 10 }); });
+        self.input.listen();
+    }
 }
 
 // A Process runs a program or a task, not both; join before start is NotRunning.
 test function aProcessRunsOneThing(): void {
     let why: String = "";
     try {
-        let both: Process = { program: "ls", run: Square { n: 1 } };
+        let both: Process = { program: "ls", task: Square { n: 1 } };
         both.start();
     } catch (ProcessError e) {
         why = message(e).clone();
@@ -105,7 +134,7 @@ test function aProcessRunsOneThing(): void {
     checkText("cannot start ls: a Process runs a program or a task, not both", why);
     let notYet: String = "";
     try {
-        let p: Process = { run: Square { n: 1 } };
+        let p: Process = { task: Square { n: 1 } };
         p.join();
     } catch (ProcessError e) {
         notYet = message(e).clone();
@@ -116,29 +145,27 @@ test function aProcessRunsOneThing(): void {
 // submit gives the tasks to the processes as they come, each with its channel; wait waits for them all.
 test function manyTasksAtOnce(): void throws ProcessError {
     let pool: ProcessPool = { processes: 3 };
-    let channels: Channel[*] = [];
-    for (i in 0..12) { channels.push(pool.submit(Square { n: i as int64 })); }
-    pool.wait();
     let values: String[*] = [];
     let pids: Any = {};
-    for (c in channels) {
-        let r: Any = valueOf(c.receive(0));
-        values.push("${r.value}");
-        pids["${r.pid}"] = true;
+    for (i in 0..12) {
+        pool.submit(Square { n: i as int64 }).on(Answer, (a) -> {
+            values.push("${a.value}");
+            pids["${a.pid}"] = true;
+        });
     }
-    checkText("0.0 1.0 4.0 9.0 16.0 25.0 36.0 49.0 64.0 81.0 100.0 121.0", values.join(" "));
+    pool.wait();
+    values.sort();
+    checkText("0.0 1.0 100.0 121.0 16.0 25.0 36.0 4.0 49.0 64.0 81.0 9.0", values.join(" "));
     let used: int32 = 0;
     for (k, v in pids.fields) { used += 1; }
     check(used > 1 && used <= 3, "the tasks ran in up to 3 processes (${used})");
-    let again: Channel = pool.submit(Square { n: 5 });
-    checkText("25.0", "${valueOf(again.receive(10000)).value}");
 }
 
 // A panic in a task is a ProcessError here; the pool starts new processes for what comes next.
 test function aPanicThereIsAnErrorHere(): void throws ProcessError {
     let why: String = "";
     try {
-        let p: Process = { run: Square { n: -1 } };
+        let p: Process = { task: Square { n: -1 } };
         p.start();
         p.join();
     } catch (ProcessError e) {
@@ -154,35 +181,32 @@ test function aPanicThereIsAnErrorHere(): void throws ProcessError {
         inPool = message(e).clone();
     }
     checkText("the task failed: the program ended (exit 101)", inPool);
-    let next: Channel = pool.submit(Square { n: 3 });
+    let got: String[*] = [];
+    pool.submit(Square { n: 3 }).on(Answer, (a) -> { got.push("${a.value}"); });
     pool.wait();
-    checkText("9.0", "${valueOf(next.receive(0)).value}");
+    checkText("9.0", got.join(","));
 }
 
-// What a task carries is checked: values that can go to another process, also those of the classes it
-// extends.
+// What a Task carries is checked when it runs in a thread: data and channel ends; a SharedTask may share
+// synchronized objects, and a Task may not.
 test function whatATaskCarriesIsChecked(): void {
     failsInAProgram(raw"""
-        import std.os.process { Channel, ProcessError, Task };
-        class Box { let n: int32 = 0; }
+        import std.task { Channel, Task, Thread };
+        synchronized class Counter { let n: int32 = 0; }
         class Bad implements Task {
-            let box: Box;
-            override function run(channel: Channel): void throws ProcessError {}
+            let counter: Counter;
+            override function run(padre: Channel in self): void {}
         }
-        function main(): int32 { return 0; }
-        """, "Field 'box' of Task 'Bad' goes to another process");
-    failsInAProgram(raw"""
-        import std.os.process { Channel, ProcessError, Task };
-        class Box { let n: int32 = 0; }
-        class Base { let box: Box = {}; }
-        class Child extends Base implements Task {
-            override function run(channel: Channel): void throws ProcessError {}
+        function main(): int32 {
+            let t: Thread = { task: Bad { counter: Counter {} } };
+            t.start();
+            t.join();
+            return 0;
         }
-        function main(): int32 { return 0; }
-        """, "Field 'box' of 'Base', which Task 'Child' extends, goes to another process");
+        """, "Task 'Bad' takes its data with it, and its field 'counter'");
 }
 
-// An interface of the program's own that is called Task is not std.os.process.Task: nothing is checked.
+// An interface of the program's own that is called Task is not std.task.Task: nothing is checked.
 test function anotherTaskIsNotChecked(): void {
     runs(caseFile("own_task.lar", raw"""
         interface Task { function run(): void; }

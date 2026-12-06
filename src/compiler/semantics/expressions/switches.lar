@@ -5,7 +5,8 @@ import syntax.ast {
     Stmt, SwitchCase, SwitchExpr, ThrowStmt, TryStmt, YieldStmt
 };
 import semantics.types {
-    ClassInfo, classOf, EnumInfo, enumOf, isClass, isEnumT, isError, isInterface, isNumeric, isOpt, meet, named,
+    ClassInfo, classOf, EnumInfo, enumOf, isClass, isEnumT, isError, isInteger, isInterface, isNumeric, isOpt, meet, named,
+    optionalOf,
     NamedKind, P_TEMP, PatK, PatternInfo, Place, primByName, R_STATIC, structOf, SwitchInfo, Symbol, SymbolKind, T_ANY,
     T_BOOL, T_ERROR, T_STRING, T_VOID, TypeKind, Type, VariantInfo, variantOf
 };
@@ -262,6 +263,7 @@ function anyPattern(p: Pattern in default, subject: Expr in default, patternInfo
     }
     patternInfo.kind = PatK.AnyType;
     patternInfo.anyType = t;
+    if (isInteger(t!)) { note(optionalOf(t!)); }          // an integer that fits: read as a T?
     if (p.binding != "") { patternInfo.bindings.push(bindPart(p.binding, t, p.line, subject)); }
     return patternInfo;
 }

@@ -3,7 +3,7 @@
 import syntax.ast {
     ArrayLit, AssignStmt, BlockStmt, BoolLit, BreakStmt, Call, ContinueStmt, Expr, ExprStmt, ForStmt, Ident, IfStmt,
     Index, Member, Param, PL_HEAP, Placed, ReturnStmt, Stmt, SwitchStmt, ThrowStmt, TypeRefKind, TryStmt, TypeRef, VarDecl,
-    WhileStmt, YieldStmt
+    SelfExpr, WhileStmt, YieldStmt
 };
 import semantics.types {
     ArrayKind, arrayTypeOf, BuiltinKind, CallInfo, CallK, ClassInfo, classOf, declared, FieldInfo,
@@ -419,7 +419,7 @@ function analyzeAssign(asg: AssignStmt in default): void {
         let mi: MemberInfo? = m.member;
         if (mi != null && mi.kind == MemberKind.Field && isClass(mi.objectType!)) {
             let classInfo: ClassInfo? = classOf(mi.objectType!.name);
-            if (classInfo != null && classInfo.thread) { error(asg.line, "The fields of a Thread are set when it is created: Thread { run: ... } in memory."); }
+            if (classInfo != null && classInfo.thread && !(m.object is SelfExpr)) { error(asg.line, "The fields of a Thread are set when it is created: Thread { task: ... } in memory."); }
         }
         if (mi != null && mi.kind == MemberKind.Field && tt == T_STRING && cStructField(mi.field!)) {
             error(asg.line, "Field '${m.name}' is a C string: it is read (a view of C's text), not assigned.");

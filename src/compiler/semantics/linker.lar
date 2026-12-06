@@ -134,7 +134,7 @@ public function link(mainShown: String in default, mainSource: String in default
     if (linking.root.program != null) { visit(linking.root); }
     // the main file is std/lang.lar itself (open in the editor): it is the language, not loaded again
     let langItself: bool = Paths.normalize(Paths.absolute(mainPath)) == Paths.normalize(Paths.absolute(moduleFile("std.lang")));
-    if (linking.root.program != null) { writeTasks(mainPath); }
+    if (linking.root.program != null) { writeData(mainPath); }
     if (linking.root.program != null && !langItself) { loadLang(); }
     for (m in linking.order) { tables(m); }
     flushRuleErrors();
@@ -274,46 +274,12 @@ function loadLang(): void {
     linking.lang = module;
 }
 
-// ---- the tasks of other processes (std.os.process.tasks) --------------------------------------------
-
-
-const TASKS_MODULE: String = "std.os.process.tasks";
-const PROCESS_MODULE: String = "std.os.process";
-
+// ---- tasks and data that travel ---------------------------------------------------------------------
 
 /** The types a field of a Task can have: they go to the other process as they are. */
 const TASK_SCALARS: String = " int8 int16 int32 int64 uint8 uint16 uint32 uint64 byte float32 float64 bool String ";
 
-/**
- * The name of `implements` that is std.os.process.Task, as the class wrote it ("" when it does not
- * implement it): Task imported by name, or through the alias of std.os.process.
- */
-function taskInterface(c: ClassDecl in default, p: Program in default): String {
-    let kinds: String[] = ["Task", "UnsafeTask"];            // UnsafeTask: a Task with C of its own
-    for (i in c.interfaces) {
-        for (im in p.imports) {
-            if (im.path != "std.os.process") { continue; }
-            for (kind in kinds) {
-                if (im.hasNames && i == kind) {
-                    for (n in im.names) {
-                        if (n == kind) { return i; }
-                    }
-                }
-                if (im.alias != "" && i == "${im.alias}.${kind}") { return i; }
-            }
-        }
-    }
-    return "";
-}
-
 function taskScalar(typeRef: TypeRef in default): bool { return typeRef.kind == TypeRefKind.Named && TASK_SCALARS.contains(" ${typeRef.name} "); }
-
-/** What a value of a scalar type is when it comes back from a table (`x`: the Any). */
-function fromTable(typeRef: TypeRef in default, x: String): String {
-    let d: String = typeRef.name == "String" ? "\"\"" : typeRef.name == "bool" ? "false" : typeRef.name == "float32" || typeRef.name == "float64" ? "0.0" : "0";
-    let read: String = "(switch (${x}) { case ${typeRef.name} v_ -> v_; default -> ${d}; })";
-    return typeRef.name == "String" ? "${read}.clone()" : read;
-}
 
 /**
  * The module path a file is imported by: from the project's folder (tests, and the editor, also from the
@@ -391,108 +357,229 @@ function classNamed(name: String in default, m: Module in default): LinkedClass?
     return null;
 }
 
+// ---- data that travels: deduced serialization (std.task.data) ---------------------------------------
+
+const DATA_MODULE: String = "std.task.data";
+const TASK_MODULE: String = "std.task";
+
+/** A class or struct of the program, as the linker sees it: its declaration, its module, its key. */
+class DataType {
+    let name: String;
+    let key: String;                 // its name in the program (the mangled one): what travels with it
+    let module: Module;
+    let fields: FieldDecl[*] = [];   // its own and those of the classes it extends
+    let depth: int32 = 1;
+    let isStruct: bool = false;
+    let line: int32 = 0;
+    let ok: bool = true;
+}
+
+/** The mangled name of a declaration of module `m`, as assemble gives it. */
+function mangledIn(m: Module in default, name: String): String {
+    let path: String = m == linking.root ? "" : m.path;
+    return path != "" ? "${path.replace(".", "__")}__${name}" : name;
+}
+
+/** The data type a module names by `name` (its own, imported by name, or alias.Name), or null. */
+function dataTypeNamed(types: DataType[*] in default, name: String in default, m: Module in default): DataType? {
+    let dot: int32 = name.lastIndexOf(".") ?? -1;
+    let simple: String = dot < 0 ? name : name.substring(dot + 1);
+    if (dot < 0) {
+        for (t in types) {
+            if (t.module == m && t.name == name) { return t; }
+        }
+    }
+    if (m.program == null) { return null; }
+    for (im in m.program!.imports) {
+        let named: bool = dot < 0 ? im.hasNames && im.names.contains(name) : im.alias != "" && im.alias == name.substring(0, dot);
+        if (!named) { continue; }
+        for (t in types) {
+            if (t.module.path == im.path && t.name == simple) { return t; }
+        }
+    }
+    return null;
+}
+
+/** Whether a field of this type travels: numbers, bool, String, tables, data types, and optionals and lists of them. */
+function travels(types: DataType[*] in default, ref: TypeRef in default, m: Module in default): bool {
+    if (ref.kind == TypeRefKind.Named) {
+        if (taskScalar(ref) || ref.name == "Any") { return true; }
+        if (ref.name == "Channel" || ref.name.endsWith(".Channel")) { return true; }    // an end of a channel: its names
+        let t: DataType? = dataTypeNamed(types, ref.name, m);
+        return t != null && t!.ok;
+    }
+    if ((ref.kind == TypeRefKind.Opt || ref.kind == TypeRefKind.Growable) && ref.inner != null) {
+        let inner: TypeRef = ref.inner!;
+        if (inner.name == "Channel" || inner.name.endsWith(".Channel")) { return false; }    // an end goes as a field of its own
+        return inner.kind == TypeRefKind.Named && travels(types, inner, m);
+    }
+    return false;
+}
+
+/** Whether a class (or one it extends) says it implements std.task's Task: Task, or alias.Task. */
+function isTaskClass(t: DataType in default, m: Module in default): bool {
+    if (m.program == null) { return false; }
+    for (d in m.program!.decls) {
+        if (!(d is ClassDecl c) || c.name != t.name) { continue; }
+        for (k in classChain(c, m)) {
+            for (i in k.decl.interfaces) {
+                if (i == "Task" || i.endsWith(".Task")) { return true; }
+            }
+        }
+    }
+    return false;
+}
+
+/** The text of a type as written. */
+function writtenType(ref: TypeRef in default): String {
+    if (ref.kind == TypeRefKind.Opt) { return "${writtenType(ref.inner!)}?"; }
+    if (ref.kind == TypeRefKind.Growable) { return "${writtenType(ref.inner!)}[*]"; }
+    return ref.name;
+}
+
+/** The default of a scalar read from a table that does not have it. */
+function scalarDefault(name: String): String {
+    if (name == "String") { return "\"\""; }
+    if (name == "bool") { return "false"; }
+    return name == "float32" || name == "float64" ? "0.0" : "0";
+}
+
 /**
- * For each module with classes that implement Task, two functions of its own: one gives the
- * class and fields of a task as a table, the other makes it again from them. std.os.process.tasks is
- * then written to ask each of those modules.
+ * Every class and struct of the program whose fields are data (numbers, bool, String, tables, other such
+ * types, and optionals and lists of them) can travel: to a task's copy (in a thread or another process)
+ * and through a Channel. Nothing is marked: it is deduced. Each module with such types gets two functions
+ * (one gives a value as a table, the other makes it again), and std.task.data asks them all.
  */
-function writeTasks(mainPath: String): void {
-    let processAt: int32 = (linking.modIndex[PROCESS_MODULE] is int32 v_ ? v_ : -1);
-    if (processAt < 0) { return; }
+function writeData(mainPath: String): void {
+    let taskAt: int32 = (linking.modIndex[TASK_MODULE] is int32 v_ ? v_ : -1);
+    if (taskAt < 0) { return; }
+    let types: DataType[*] = [] in default;
+    for (m in linking.mods) {
+        if (m.program == null || isStd(m.path) || m.path == DATA_MODULE) { continue; }
+        for (d in m.program!.decls) {
+            if (d is ClassDecl c && !c.isSynchronized) {
+                let chain: LinkedClass[*] = classChain(c, m);
+                let t: DataType = DataType { name: c.name, key: mangledIn(m, c.name), module: m, depth: chain.length, line: c.line } in default;
+                for (k in chain) {
+                    for (f in k.decl.fields) { t.fields.push(f); }
+                }
+                types.push(t);
+            } else if (d is StructDecl st && st.cName == "") {
+                let t: DataType = DataType { name: st.name, key: mangledIn(m, st.name), module: m, isStruct: true, line: st.line } in default;
+                for (f in st.fields) { t.fields.push(f); }
+                types.push(t);
+            }
+        }
+    }
+    let changed: bool = true;
+    while (changed) {
+        changed = false;
+        for (t in types) {
+            if (!t.ok) { continue; }
+            for (f in t.fields) {
+                if (!travels(types, f.type, t.module)) {
+                    t.ok = false;
+                    changed = true;
+                    break;
+                }
+            }
+        }
+    }
     let owners: String[*] = [] in default;
     for (m in linking.mods) {
-        if (m.program == null || isStd(m.path) || m.path == TASKS_MODULE) { continue; }
+        if (m.program == null || isStd(m.path) || m.path == DATA_MODULE) { continue; }
         let encode: StringBuilder = {} in default;
-        let start: StringBuilder = {} in default;
-        let setup: StringBuilder = {} in default;
-        let iface: String = "";
+        let decode: StringBuilder = {} in default;
+        let any: bool = false;
         let line: int32 = 0;
-        let tasks: LinkedClass[*] = [] in default;        // the tasks of the module, the deepest first: `is` takes a subclass first
-        for (d in m.program!.decls) {
-            if (!(d is ClassDecl c)) { continue; }
-            let chain: LinkedClass[*] = classChain(c, m);
-            let spelled: String = "";
-            for (k in chain) {
-                let own: String = taskInterface(k.decl, k.module.program!);
-                if (own != "" && spelled == "") { spelled = own; }
-            }
-            if (spelled == "") { continue; }
-            tasks.push(LinkedClass { decl: c, module: m, depth: chain.length } in default);
-        }
         let deepest: int32 = 0;
-        for (task in tasks) {
-            if (task.depth > deepest) { deepest = task.depth; }
+        for (t in types) {
+            if (t.module == m && t.ok && t.depth > deepest) { deepest = t.depth; }
         }
-        let ordered: LinkedClass[*] = [] in default;
         let depth: int32 = deepest;
-        while (depth > 0) {
-            for (task in tasks) {
-                if (task.depth == depth) { ordered.push(task); }
+        while (depth > 0) {                      // the deepest first: `is` takes a subclass first
+            for (t in types) {
+                if (t.module != m || !t.ok || t.depth != depth) { continue; }
+                if (!any) { line = t.line; }
+                any = true;
+                encode.add("    if (v is ${t.name} t) {\n        let f: Any = {};\n");
+                decode.add("    if (name == \"${t.key}\") {\n");
+                let literal: String[*] = [] in default;
+                let fill: StringBuilder = {} in default;
+                for (fd in t.fields) {
+                    let n: String = fd.name;
+                    let ref: TypeRef = fd.type;
+                    let read: String = "fields[\"${n}\"]";
+                    if (ref.kind == TypeRefKind.Named && taskScalar(ref)) {
+                        encode.add("        f[\"${n}\"] = t.${n};\n");
+                        let value: String = "(${read} is ${ref.name} x_ ? x_ : ${scalarDefault(ref.name)})";
+                        literal.push("${n}: ${ref.name == "String" ? "${value}.clone()" : value}" in default);
+                    } else if (ref.kind == TypeRefKind.Named) {          // a table, a channel end, or another data type
+                        encode.add("        f[\"${n}\"] = LarimarTask.encodeValue(t.${n});\n");
+                        if (ref.name == "Channel" || ref.name.endsWith(".Channel")) {     // made again from the names of its streams
+                            literal.push("${n}: { sendName: (${read}[\"@ch\"][0] is String a_ ? a_ : \"\").clone(), receiveName: (${read}[\"@ch\"][1] is String b_ ? b_ : \"\").clone() }" in default);
+                        } else if (ref.name == "Any") {
+                            literal.push("${n}: LarimarTask.decodeValue(${read}).clone()" in default);
+                        } else {
+                            decode.add("        let d_${n}: Any = LarimarTask.decodeValue(${read});\n        let v_${n}: ${ref.name}? = d_${n} is ${ref.name} x_ ? x_ : null;\n        if (v_${n} == null) { return null; }\n");
+                            literal.push("${n}: v_${n}!.clone()" in default);
+                        }
+                    } else if (ref.kind == TypeRefKind.Opt) {
+                        let inner: TypeRef = ref.inner!;
+                        encode.add("        if (t.${n} != null) { f[\"${n}\"] = LarimarTask.encodeValue(t.${n}!); }\n");
+                        if (inner.name == "Any") {
+                            literal.push("${n}: LarimarTask.decodeValue(${read}).clone()" in default);
+                        } else if (taskScalar(inner) && inner.name != "String") {
+                            literal.push("${n}: (${read} is ${inner.name} x_ ? x_ : null)" in default);
+                        } else {
+                            literal.push("${n}: null" in default);
+                            fill.add("        if (LarimarTask.decodeValue(${read}) is ${inner.name} x_) { t.${n} = x_.clone(); }\n");
+                        }
+                    } else {                                             // a list
+                        let inner: TypeRef = ref.inner!;
+                        encode.add("        let l_${n}: Any = {};\n        for (x in t.${n}) { l_${n}.push(LarimarTask.encodeValue(x)); }\n        f[\"${n}\"] = l_${n};\n");
+                        literal.push("${n}: []" in default);
+                        let take: String = taskScalar(inner) && inner.name != "String" ? "x_" : "x_.clone()";
+                        fill.add("        for (i, x in ${read}) {\n            if (LarimarTask.decodeValue(x) is ${inner.name} x_) { t.${n}.push(${take}); }\n        }\n");
+                    }
+                }
+                encode.add("        let out: Any = { d: ${t.depth} };\n        out[\"@t\"] = \"${t.key}\";\n        out[\"f\"] = f;\n        return out;\n    }\n");
+                decode.add("        let t: ${t.name} = { ${literal.join(", ")} };\n");
+                decode.add(fill.toString());
+                decode.add("        return t;\n    }\n");
             }
             depth -= 1;
         }
-        for (task in ordered) {
-            let c: ClassDecl = task.decl;
-            let chain: LinkedClass[*] = classChain(c, m);
-            if (iface == "") {
-                iface = "LarimarProcess.Task";
-                line = c.line;
+        if (!any) { continue; }
+        let tasks: StringBuilder = {} in default;          // the Task classes: a task as data, and back
+        let taskOf: StringBuilder = {} in default;
+        depth = deepest;
+        while (depth > 0) {
+            for (t in types) {
+                if (t.module != m || !t.ok || t.isStruct || t.depth != depth || !isTaskClass(t, m)) { continue; }
+                tasks.add("    if (task is ${t.name} t) { return LarimarTask.encodeValue(t); }\n");
+                taskOf.add("    if (v is ${t.name} t) { return t; }\n");
+                linking.taskClasses = true;
             }
-            let unsafe: bool = false;
-            for (k in chain) {
-                let own: String = taskInterface(k.decl, k.module.program!);
-                if (own.endsWith("UnsafeTask")) { unsafe = true; }
-            }
-            let key: String = m.path != "" ? "${m.path}.${c.name}" : c.name;
-            if (unsafe) { setup.add("    if (task is ${c.name} t) {\n        t.setup(loader);\n        return;\n    }\n"); }
-            encode.add("    if (task is ${c.name} t) {\n        let f: Any = {};\n");
-            let fill: StringBuilder = {} in default;
-            let literal: String[*] = [] in default;
-            for (k in chain) {                       // its fields, and those of the classes it extends
-                for (fd in k.decl.fields) {
-                    let n: String = fd.name;
-                    let typeRef: TypeRef = fd.type;
-                    if (taskScalar(typeRef)) {
-                        encode.add("        f[\"${n}\"] = t.${n};\n");
-                        literal.push("${n}: ${fromTable(typeRef, "fields[\"${n}\"]")}" in default);
-                    } else if (typeRef.kind == TypeRefKind.Opt && typeRef.inner != null && taskScalar(typeRef.inner!)) {
-                        encode.add("        if (t.${n} != null) { f[\"${n}\"] = t.${n}!; }\n");
-                        if (typeRef.inner!.name == "String") {
-                            literal.push("${n}: null" in default);
-                            fill.add("        if (fields[\"${n}\"] is String s_) { t.${n} = s_.clone(); }\n");
-                        } else {
-                            literal.push("${n}: (switch (fields[\"${n}\"]) { case ${typeRef.inner!.name} v_ -> v_; default -> null; })" in default);
-                        }
-                    } else if (typeRef.kind == TypeRefKind.Growable && typeRef.inner != null && taskScalar(typeRef.inner!)) {
-                        encode.add("        let l_${n}: Any = {};\n        for (v in t.${n}) { l_${n}.push(v); }\n        f[\"${n}\"] = l_${n};\n");
-                        literal.push("${n}: []" in default);
-                        fill.add("        for (i, v in fields[\"${n}\"]) { t.${n}.push(${fromTable(typeRef.inner!, "v")}); }\n");
-                    } else {
-                        let of: String = k.decl.name == c.name ? "Task '${c.name}'" : "'${k.decl.name}', which Task '${c.name}' extends,";
-                        error(k.module == m ? fd.line : c.line, "Field '${n}' of ${of} goes to another process: it is a number, a bool, a String, an optional of one of them, or a list of them.");
-                    }
-                }
-            }
-            encode.add("        let out: Any = { name: \"${key}\", depth: ${chain.length} };\n        out[\"fields\"] = f;\n        return out;\n    }\n");
-            start.add("    if (name == \"${key}\") {\n        let t: ${c.name} = { ${literal.join(", ")} };\n");
-            start.add(fill.toString());
-            start.add("        return t;\n    }\n");
+            depth -= 1;
         }
-        if (iface == "") { continue; }
-        iface = "LarimarProcess.Task";         // Task as std.os.process says it, whatever the module imported (Task, UnsafeTask)
-        m.program!.imports.push(ImportDecl { line: 1, path: PROCESS_MODULE, alias: "LarimarProcess" } in default);
-        m.program!.imports.push(ImportDecl { line: 1, path: "std.os.library", alias: "LarimarLibraries" } in default);
+        m.program!.imports.push(ImportDecl { line: 1, path: TASK_MODULE, alias: "LarimarTask" } in default);
         let source: String = """
-            public function larimarTaskEncode(task: ${iface}): Any {
+            public function larimarDataEncode(v: Any): Any {
             ${encode.toString()}    return null;
             }
 
-            public function larimarTaskStart(name: String, fields: Any): ${iface}? {
-            ${start.toString()}    return null;
+            public function larimarDataDecode(name: String, fields: Any): Any {
+            ${decode.toString()}    return null;
             }
 
-            public function larimarTaskSetup(task: ${iface}, loader: LarimarLibraries.LibraryLoader): void throws LarimarLibraries.LoadError {
-            ${setup.toString()}}
+            public function larimarTaskValue(task: LarimarTask.Task): Any {
+            ${tasks.toString()}    return null;
+            }
+
+            public function larimarTaskOf(v: Any): LarimarTask.Task? {
+            ${taskOf.toString()}    return null;
+            }
             """ in default;
         let p: Program = parseProgram(source, m.index * FILE_LINES + line);
         if (p.error != "") {
@@ -506,74 +593,75 @@ function writeTasks(mainPath: String): void {
             m.publics[declName(d)] = 1;
         }
         let path: String = m == linking.root ? modulePathOf(mainPath) : m.path;
-        if (path == "") {
-            error(line, "The Task classes of this file are found by its module, and the file is not in the project's folder: move them to a module of the project.");
-            continue;
-        }
+        if (path == "") { continue; }            // a file outside the project: its types stay where they are
         owners.push(path.clone() in default);
     }
-    if (owners.length == 0) { return; }
     let imports: StringBuilder = {} in default;
     let encodes: StringBuilder = {} in default;
-    let starts: StringBuilder = {} in default;
-    let setups: StringBuilder = {} in default;
+    let decodes: StringBuilder = {} in default;
+    let taskValues: StringBuilder = {} in default;
+    let taskOfs: StringBuilder = {} in default;
     for (i, o in owners) {
-        imports.add("import ${o} as Tasks${i};\n");
-        encodes.add("    let e${i}: Any = Tasks${i}.larimarTaskEncode(task);\n    if (e${i} != null && (found == null || (e${i}.depth is int32 a_ ? a_ : 0) > (found.depth is int32 b_ ? b_ : 0))) { found = e${i}; }\n");
-        starts.add("    let t${i}: Task? = Tasks${i}.larimarTaskStart(name, fields);\n    if (t${i} != null) { return t${i}; }\n");
-        setups.add("    Tasks${i}.larimarTaskSetup(task, loader);\n");
+        taskValues.add("    let t${i}: Any = Data${i}.larimarTaskValue(task);\n    if (t${i} != null) { return t${i}; }\n");
+        taskOfs.add("    let k${i}: Task? = Data${i}.larimarTaskOf(v);\n    if (k${i} != null) { return k${i}; }\n");
+        imports.add("import ${o} as Data${i};\n");
+        encodes.add("    let e${i}: Any = Data${i}.larimarDataEncode(v);\n    if (e${i} != null && (found == null || (e${i}.d is int32 a_ ? a_ : 0) > (found.d is int32 b_ ? b_ : 0))) { found = e${i}; }\n");
+        decodes.add("    let v${i}: Any = Data${i}.larimarDataDecode(name, fields);\n    if (v${i} != null) { return v${i}; }\n");
     }
     let registry: String = """
-        import std.os.process { Task };
-        import std.os.library { LibraryLoader, LoadError };
+        import std.task { SharedTask, Task };
         ${imports.toString()}
-        public function encode(task: Task): Any {
-            let found: Any = null;          // the class of the task itself: the deepest that matches (a subclass also is its parent)
+        public function encodeObject(v: Any): Any {
+            let found: Any = null;          // the type of the value itself: the deepest that matches
         ${encodes.toString()}    return found;
         }
 
-        public function start(name: String, fields: Any): Task? {
-        ${starts.toString()}    return null;
+        public function decodeObject(name: String, fields: Any): Any {
+        ${decodes.toString()}    return null;
         }
 
-        public function setup(task: Task, loader: LibraryLoader): void throws LoadError {
-        ${setups.toString()}}
+        public function taskValue(task: Task): Any {
+        ${taskValues.toString()}    return null;
+        }
+
+        public function taskOf(v: Any): Task? {
+        ${taskOfs.toString()}    return null;
+        }
         """ in default;
-    // std.os.process.tasks, written here; std.os.process's encodeTask and startTask then ask it (std itself
-    // has no import of it: no cycle in its sources)
-    let tasks: Module = newModule(TASKS_MODULE, linking.fileNames.length);
-    linking.fileNames.push(shownName(TASKS_MODULE));
-    linking.filePaths.push(Paths.absolute(moduleFile(TASKS_MODULE)).clone() in default);
+    // std.task.data, written here; std.task's encodeObject and decodeObject then ask it
+    let data: Module = newModule(DATA_MODULE, linking.fileNames.length);
+    linking.fileNames.push(shownName(DATA_MODULE));
+    linking.filePaths.push(Paths.absolute(moduleFile(DATA_MODULE)).clone() in default);
     linking.fileSources.push(registry);
-    linking.mods.push(tasks);
-    linking.modIndex[TASKS_MODULE] = linking.mods.length - 1;
-    parse(tasks, registry);
-    if (tasks.program == null) { return; }
-    let process: Module = linking.mods[processAt];
-    if (process.program == null) { return; }
-    process.program!.imports.push(ImportDecl { line: 1, path: TASKS_MODULE, alias: "TaskRegistry" } in default);
+    linking.mods.push(data);
+    linking.modIndex[DATA_MODULE] = linking.mods.length - 1;
+    parse(data, registry);
+    if (data.program == null) { return; }
+    let task: Module = linking.mods[taskAt];
+    if (task.program == null) { return; }
+    task.program!.imports.push(ImportDecl { line: 1, path: DATA_MODULE, alias: "TaskData" } in default);
     let calls: Program = parseProgram("""
-        function encodeTask(task: Task): Any { return TaskRegistry.encode(task); }
-        function startTask(name: String, fields: Any): Task? { return TaskRegistry.start(name, fields); }
-        function setupTask(task: Task, loader: LibraryLoader): void throws LoadError { TaskRegistry.setup(task, loader); }
-        """, process.index * FILE_LINES + 1);
-    for (i, d in process.program!.decls) {
+        function encodeObject(v: Any): Any { return TaskData.encodeObject(v); }
+        function decodeObject(name: String, fields: Any): Any { return TaskData.decodeObject(name, fields); }
+        function taskData(task: Task): Any { return TaskData.taskValue(task); }
+        function taskFrom(v: Any): Task? { return TaskData.taskOf(v); }
+        """, task.index * FILE_LINES + 1);
+    for (i, d in task.program!.decls) {
         if (!(d is FunctionDecl f)) { continue; }
         for (c in calls.decls) {
             if (c is FunctionDecl g && g.name == f.name) {
                 g.line = f.line;
-                process.program!.decls[i] = g;
+                task.program!.decls[i] = g;
             }
         }
     }
     let kept: Module[*] = [] in default;
     for (m in linking.order) {
-        if (m != tasks) { kept.push(m); }
+        if (m != data) { kept.push(m); }
     }
     linking.order.clear();
     for (m in kept) { linking.order.push(m); }
-    visit(tasks);                                 // its imports (the modules of the tasks), then itself, last
-    linking.taskClasses = true;
+    visit(data);
 }
 
 /** Adds the words of a text (not those of its comments) to `words`. */

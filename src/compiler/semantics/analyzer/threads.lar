@@ -54,6 +54,7 @@ public function sendable(type: Type in default): bool {
 
 function sendableIn(t: Type in default, visiting: Any): bool {
     if (isError(t) || t.kind == TypeKind.Null) { return true; }
+    if (isChannel(t)) { return true; }                  // an end of a channel goes to the task that uses it
     if (t == T_ANY) { return false; }
     if (t.kind == TypeKind.Prim) { return true; }
     if (t.kind == TypeKind.Opt) { return sendableIn(t.elem!, visiting); }
@@ -154,20 +155,60 @@ public function checkThreadSafeLambda(lambdaInfo: LambdaInfo in default, line: i
     analysis.threadRuns.push(ThreadRun { lambda: lambdaInfo, line, safe: true } in default);
 }
 
-/** Thread { run: ... }: a lambda written here, or a synchronized object. */
+/** Thread { task: ... }: a lambda written here, or an object of a class that implements Task or SharedTask. */
 public function checkThreadRun(literal: ObjectLit in default): void {
     for (fi in literal.fields) {
-        if (fi.name != "run") { continue; }
+        if (fi.name != "task") { continue; }
         let v: Expr = fi.value is Placed p ? p.expr : fi.value;
         if (v is Lambda l && l.lambda != null) {
             analysis.threadRuns.push(ThreadRun { lambda: l.lambda!, line: literal.line } in default);
             return;
         }
         let type: Type = typeOf(v);
-        if (isClass(type) && classOf(type.name)!.sync) { return; }
-        if (!isError(type)) {
-            error(fi.line, "A thread runs a lambda written here, run: () -> { ... }, or an object of a synchronized class that implements Runnable; that is how the compiler checks what it shares.");
+        if (isClass(type)) {
+            checkTaskFields(classOf(type.name)!, fi.line);
+            return;
         }
+        if (!isError(type) && !(type.kind == TypeKind.Named && type.namedKind == NamedKind.Interface)) {
+            error(fi.line, "A thread runs a task: a lambda written here, task: (padre) -> { ... }, or an object of a class that implements Task or SharedTask.");
+        }
+    }
+}
+
+/** Whether a type is std.task's Channel (an end of one), which a task may take with it. */
+public function isChannel(type: Type in default): bool {
+    return type.kind == TypeKind.Named && type.name == "std__task__Channel";
+}
+
+/** Whether a class is, or extends one that is, a Task (it takes its data with it) rather than only a SharedTask. */
+function isDataTask(c: ClassInfo in default): bool {
+    let at: ClassInfo? = c;
+    while (at != null) {
+        if (at!.interfaces.contains("std__task__Task")) { return true; }
+        at = at!.superName != "" ? classOf(at!.superName) : null;
+    }
+    return false;
+}
+
+/**
+ * The fields of a task's class: a Task takes data and channel ends; a SharedTask, values, channel ends and
+ * objects of synchronized classes (shared with other threads).
+ */
+function checkTaskFields(c: ClassInfo in default, line: int32): void {
+    let data: bool = isDataTask(c);
+    let at: ClassInfo? = c;
+    while (at != null) {
+        for (f in at!.fields) {
+            let t: Type = f.type;
+            let element: Type = t.kind == TypeKind.Array || t.kind == TypeKind.Opt ? t.elem! : t;
+            if (isChannel(element)) { continue; }
+            if (data && t.kind == TypeKind.Array && sendable(t.elem!)) { continue; }
+            if (sendable(t) && (!data || !(isClass(element) && classOf(element.name)!.sync))) { continue; }
+            error(line, data
+                ? "Task '${c.name}' takes its data with it, and its field '${f.name}' (${t.text}) is not data: a Task's fields are numbers, bool, String, structs, lists of them and channel ends. To share an object of a synchronized class, make it a SharedTask (it runs only in threads)."
+                : "SharedTask '${c.name}' shares its field '${f.name}' (${t.text}) with the thread, and it could change while the thread runs. A SharedTask keeps values, channel ends and objects of synchronized classes.");
+        }
+        at = at!.superName != "" ? classOf(at!.superName) : null;
     }
 }
 

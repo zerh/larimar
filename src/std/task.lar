@@ -1,0 +1,361 @@
+// std.task: work that runs apart, in a thread or in another process, and talks through channels.
+//
+//   import std.task { Thread, Task, Channel };
+//
+//   class Progreso { let hechas: int32; }
+//
+//   class Contar implements Task {
+//       let archivos: String[*];
+//       override function run(padre: Channel in self) {
+//           for (i, a in self.archivos) { padre.send(Progreso { hechas: i + 1 }); }
+//       }
+//   }
+//
+//   let t: Thread = { task: Contar { archivos: ["a", "b"] } };
+//   t.channel().on(Progreso, (p) -> println("${p.hechas}"));
+//   t.start();
+//   t.channel().listen();                 // the callbacks, one at a time, until the task ends
+//   t.join();
+//
+// A Task takes its data with it: when it starts, its fields are copied (data and channel ends), so it
+// shares nothing with whoever made it; it runs in a Thread or, the same, in a Process (std.os.process). A
+// SharedTask runs only in a Thread and may also keep objects of synchronized classes, shared with other
+// threads. Every task gets a channel to whoever started it (run's parameter); more channels go in its
+// fields: Channel.pair() gives the two ends of one.
+//
+// What travels is data: numbers, bool, String, tables, and the classes and structs whose fields are data
+// (and optionals and lists of them). Nothing is marked: the compiler deduces it.
+
+import std.encoding.json as Json;
+import std.encoding.json { JsonError };
+import std.io { IoError };
+import std.os.internal.frames { Frames, framed };
+import std.os.process.shared { SharedMemoryInputStream, SharedMemoryOutputStream, uniqueName };
+import std.time as Time;
+
+/** Work that runs in a thread: it may keep objects of synchronized classes, shared with other threads. */
+public interface SharedTask {
+    /** Its work; `padre` lives as long as the task, so callbacks the task keeps may use it. */
+    function run(padre: Channel in self): void;
+}
+
+/** Work that takes its data with it: it runs in a thread or in another process (std.os.process). */
+public interface Task extends SharedTask {}
+
+/** The two ends of a channel: what one sends, the other receives. */
+public class ChannelPair {
+    let first: Channel;
+    let second: Channel;
+}
+
+/** How many bytes each direction of a channel holds before send waits. */
+const CHANNEL_SIZE: int32 = 1048576;
+
+/**
+ * One end of a channel. It sends with send(value), and receives with callbacks: on(Type, (value) -> ...)
+ * for each type of message, onClose for when the other end is gone; listen() runs them, one at a time,
+ * until the channel closes. An end is used by one task: given to another one, it is that one's.
+ */
+public class Channel {
+    let sendName: String;
+    let receiveName: String;
+    let output: SharedMemoryOutputStream? = null;
+    let input: SharedMemoryInputStream? = null;
+    let frames: Frames = {};
+    let keys: String[*] = [];
+    let handlers: ((Any) -> void)[*] = [];
+    let closeHandler: (() -> void)? = null;
+    let ended: bool = false;
+    let closed: bool = false;
+
+    /**
+     * Sends a value to the other end; when the other end is behind, it waits (up to the room of the
+     * channel). false when the other end is gone (or this one was closed).
+     */
+    function send(value: Any): bool {
+        if (self.closed || self.ended) { return false; }
+        if (!self.connect()) { return false; }
+        let text: String = Json.stringify(encodeValue(value));
+        try {
+            self.output!.timeout = -1;
+            self.output!.write(framed(text).bytes());
+        } catch (IoError e) {
+            self.ended = true;
+            return false;
+        }
+        return true;
+    }
+
+    /** Calls `handler` with each message of type `key` (what on(Type, ...) becomes). */
+    function onKey(key: String in self, handler: (Any) -> void in self): void {
+        self.keys.push(key);
+        self.handlers.push(handler);
+    }
+
+    /** Calls `handler` once the other end is gone (it ended, closed it, or its process ended). */
+    function onClose(handler: () -> void in self): void { self.closeHandler = handler; }
+
+    /** Runs the callbacks of the messages that come, one at a time, until the other end is gone. */
+    function listen(): void {
+        while (self.poll(200)) {}
+    }
+
+    /**
+     * Runs the callbacks of what came, waiting up to `ms` for something; false once the other end is gone
+     * (its onClose has run then).
+     */
+    function poll(ms: int32): bool {
+        if (self.ended) { return false; }
+        if (!self.connect()) {
+            self.finish();
+            return false;
+        }
+        let until: int64 = Time.monotonic() + (ms > 0 ? ms as int64 : 0);
+        while (true) {
+            let text: String? = self.frames.next();
+            if (text != null) {
+                self.deliver(text!);
+                return true;
+            }
+            self.input!.timeout = 50;
+            try {
+                if (!self.frames.fill(self.input!)) {
+                    self.finish();
+                    return false;
+                }
+            } catch (IoError e) {
+                let timedOut: bool = switch (e) {
+                    case TimedOut -> true;
+                    default -> false;
+                };
+                if (!timedOut) {
+                    self.finish();
+                    return false;
+                }
+                if (Time.monotonic() >= until) { return true; }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Runs the callbacks of what already came, without waiting (once the other end has ended); then this
+     * end is done (its onClose runs).
+     */
+    function drain(): void {
+        if (self.ended) { return; }
+        if (self.connect()) {
+            while (true) {
+                let text: String? = self.frames.next();
+                if (text != null) {
+                    self.deliver(text!);
+                    continue;
+                }
+                if (self.input!.available() <= 0) { break; }          // nothing more came: done
+                self.input!.timeout = 1;
+                try {
+                    if (!self.frames.fill(self.input!)) { break; }
+                } catch (IoError e) {
+                    break;
+                }
+            }
+        }
+        self.finish();
+    }
+
+    /** Closes this end: the other one sees it gone (its onClose runs). */
+    function close(): void {
+        if (self.closed) { return; }
+        self.closed = true;
+        try {
+            if (self.output != null) { self.output!.close(); }
+            if (self.input != null) { self.input!.close(); }
+        } catch (IoError e) {}
+    }
+
+    /** Opens the two streams of this end the first time: whichever end comes first makes them. */
+    function connect(): bool {
+        if (self.closed) { return false; }
+        if (self.output != null && self.input != null) { return true; }
+        try {
+            if (self.output == null) { self.output = streamOut(self.sendName); }
+            if (self.input == null) { self.input = streamIn(self.receiveName); }
+        } catch (IoError e) {
+            return false;
+        }
+        return true;
+    }
+
+    function finish(): void {
+        if (self.ended) { return; }
+        self.ended = true;
+        if (self.closeHandler != null) { self.closeHandler!(); }
+    }
+
+    /** Gives a message to the callback of its type. */
+    function deliver(text: String): void {
+        let message: Any = null;
+        try {
+            message = Json.parse(text);
+        } catch (JsonError e) {
+            panic("a message of a channel is not one of Larimar");
+        }
+        let key: String = message is Any m_ && m_["@t"] is String k_ ? k_ : "Any";
+        let value: Any = decodeValue(message);
+        for (i, k in self.keys) {
+            if (k == key) {
+                self.handlers[i](value);
+                return;
+            }
+        }
+        panic("a message ${key.replace("__", ".")} came through a channel, and nothing listens to it: add channel.on(${key.replace("__", ".")}, (m) -> ...)");
+    }
+}
+
+/** The stream an end writes: opened if the other end made it (even if it already ended), else made here. */
+function streamOut(name: String): SharedMemoryOutputStream throws IoError {
+    try {
+        return SharedMemoryOutputStream.open(name, 0);
+    } catch (IoError e) {}
+    try {
+        return SharedMemoryOutputStream.create(name, CHANNEL_SIZE);
+    } catch (IoError e) {
+        return SharedMemoryOutputStream.open(name, 10000);         // the other end made it just now
+    }
+}
+
+/** The stream an end reads: opened if the other end made it (even if it already ended), else made here. */
+function streamIn(name: String): SharedMemoryInputStream throws IoError {
+    try {
+        return SharedMemoryInputStream.open(name, 0);
+    } catch (IoError e) {}
+    try {
+        return SharedMemoryInputStream.create(name, CHANNEL_SIZE);
+    } catch (IoError e) {
+        return SharedMemoryInputStream.open(name, 10000);
+    }
+}
+
+/** The two ends of a new channel. */
+function Channel.pair(): ChannelPair {
+    let a: String = uniqueName("ch");
+    let b: String = uniqueName("ch");
+    return ChannelPair { first: Channel { sendName: a, receiveName: b }, second: Channel { sendName: b, receiveName: a } };
+}
+
+/** Runs the callbacks of several channels, one message at a time, until every one of them is gone. */
+public function listen(ends: Channel[]): void {
+    let open: bool = true;
+    while (open) {
+        open = false;
+        for (c in ends) {
+            if (c.poll(ends.length > 1 ? 10 : 200)) { open = true; }
+        }
+    }
+}
+
+/** A value as data that travels: tables of numbers, bool, String and tables (objects become tables too). */
+public function encodeValue(v: Any): Any {
+    if (v is Channel c_) {                    // an end of a channel travels as the names of its streams
+        let names: Any = { c_.sendName, c_.receiveName };
+        let out: Any = {};
+        out["@ch"] = names;
+        return out;
+    }
+    let object: Any = encodeObject(v);
+    if (object != null) { return object; }
+    if (v is Any t_) {
+        let out: Any = {};
+        for (i, x in t_) { out.push(encodeValue(x)); }
+        for (k, x in t_.fields) { out[k] = encodeValue(x); }
+        return out;
+    }
+    if (!plain(v)) { panic("this value cannot travel: only data does (numbers, bool, String, tables, and classes and structs whose fields are data)"); }
+    return v;
+}
+
+/** The value again from its data: objects and structs come back as themselves. */
+public function decodeValue(v: Any): Any {
+    if (!(v is Any t_)) { return v; }
+    if (t_["@ch"] is Any names_) {
+        let end: Channel = { sendName: (names_[0] is String a_ ? a_ : "").clone(), receiveName: (names_[1] is String b_ ? b_ : "").clone() };
+        return end;
+    }
+    if (t_["@t"] is String name_) {
+        let made: Any = decodeObject(name_, t_["f"]);
+        if (made == null) { panic("a value of type ${name_.replace("__", ".")} came, and this program cannot make it"); }
+        return made;
+    }
+    let out: Any = {};
+    for (i, x in t_) { out.push(decodeValue(x)); }
+    for (k, x in t_.fields) { out[k] = decodeValue(x); }
+    return out;
+}
+
+/** Whether a value of a table is null, a number, bool or a String. */
+function plain(v: Any): bool {
+    return v == null || v is bool || v is String || v is int64 || v is uint64 || v is float64 || v is float32;
+}
+
+// The compiler writes these two for a program with data types (they ask std.task.data, which it writes
+// too); without them only tables, numbers, bool and String travel.
+
+/** An object or struct as { "@t": its type, f: its fields }; null when it is not one of the program's data. */
+function encodeObject(v: Any): Any { return null; }
+
+/** The object or struct of type `name` made from its fields; null when the program has no such type. */
+function decodeObject(name: String, fields: Any): Any { return null; }
+
+/** A task of a class of the program that implements Task, as data; null for any other (a lambda...). */
+function taskData(task: Task): Any { return null; }
+
+/** The task made again from its data; null when it is not one. */
+function taskFrom(v: Any): Task? { return null; }
+
+/** A task as data that travels to another process; null when it cannot (a lambda, a SharedTask). */
+public function taskValue(task: Task): Any { return taskData(task); }
+
+/** The task again, in the process that runs it. */
+public function taskOfValue(v: Any): Task? { return taskFrom(decodeValue(v)); }
+
+/**
+ * A thread of the operating system that runs a task: Thread { task: ... }, then start() and join(). Its
+ * channel() is the other end of the task's run(padre).
+ */
+public class Thread {
+    let task: SharedTask;
+    let name: String = "";
+    let mine: Channel? = null;
+    let theirs: Channel? = null;
+
+    /** Starts the task in a new thread. */
+    function start(): void {
+        if (self.mine == null) { self.open(); }
+        self.launch();
+    }
+
+    /** Waits for the task to end (the compiler writes it). */
+    function join(): void {}
+
+    /** The end of the channel with the task (its run(padre) has the other one). */
+    function channel(): Channel {
+        if (self.mine == null) { self.open(); }
+        return self.mine!;
+    }
+
+    function open(): void {
+        let a: String = uniqueName("ch");
+        let b: String = uniqueName("ch");
+        self.mine = Channel { sendName: a.clone(), receiveName: b.clone() };
+        self.theirs = Channel { sendName: b.clone(), receiveName: a.clone() };
+    }
+
+    /** Runs the task on a new thread of the system (the compiler writes it). */
+    function launch(): void {}
+
+    /** What the new thread runs: the task, with its end of the channel; then the channel closes. */
+    function body(): void {
+        self.task.run(self.theirs!);
+        self.theirs!.close();
+    }
+}

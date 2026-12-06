@@ -4,9 +4,10 @@ import tests.support.compiler { failsWith, runs };
 // Un hilo no puede usar una variable global que puede cambiar.
 test function threadGlobal(): void {
     failsWith(raw"""
+        import std.task { Thread };
         let count: int32 = 0;
         function main(): int32 {
-            let t: Thread = { run: () -> { count += 1; } };
+            let t: Thread = { task: (padre) -> { count += 1; } };
             t.start();
             t.join();
             return 0;

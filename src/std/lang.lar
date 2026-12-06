@@ -1,18 +1,6 @@
 // std.lang: the part of the language written in Larimar. Every program sees its public names
 // without an import, and only what a program mentions (and what that needs) reaches the C.
 
-// What a Thread runs.
-public interface Runnable { function run(): void; }
-
-// A thread of the operating system: Thread { run: ... } in memory, then start() and join().
-// What has no body here (start, join; the core of Any and String) the compiler writes.
-public class Thread {
-    let run: Runnable;
-    let name: String = "";
-    function start(): void;
-    function join(): void;
-}
-
 public type Any {
     let length: int32;
     function push(x: Any in self): void;

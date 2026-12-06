@@ -98,8 +98,6 @@ std's own, imported only from std (the rule `std-own-import`).
   - `function normalize(path: String): String`: Without "." and "folder/.." parts, with / between folders; "." when nothing is left
   - `function relative(base: String, file: String): String`: `file` relative to the folder `base` when it is inside it; absolute otherwise
 - **`std.lang`**: the part of the language written in Larimar
-  - `interface Runnable`: What a Thread runs
-  - `class Thread`: A thread of the operating system: Thread { run: 
   - `class StringBuilder`
   - `function stringOf(bytes: byte[]): String`: A String with a copy of these bytes (UTF-8 expected, not checked)
   - `function stringOfRange(bytes: byte[], from: int32, to: int32): String`: A String with a copy of bytes[from..to) (UTF-8 expected, not checked): one allocation of the exact size, where the caller's result goes (`reader.readLine() in scratch` puts it in scratch)
@@ -176,21 +174,14 @@ std's own, imported only from std (the rule `std-own-import`).
 - **`std.os.process`**: processes
   - `enum ProcessError`: Why a process could not be used
   - `function message(e: ProcessError): String`: A message for the error, in English
-  - `interface Task`: Work that runs in another process: a copy of this program, so that a panic or a crash there is only an error here
-  - `enum Received`: What a receive brings
-  - `interface UnsafeTask extends Task`: A task with C of its own: the native interfaces declared in its class are found in libraries when it runs, and their C runs only in its process, so a crash there is a ProcessError here
-  - `class Channel`: Messages between a task and the program that started it: what one side sends, the other receives, in order
-  - `class Process extends Child`: A process: another program (`program`, with `args`), or a task of this program (`run`) in a copy of it; one or the other
+  - `class Process extends Child`: A process: another program (`program`, with `args`), or a task of this program (`task`) in a copy of it; one or the other
   - `function findProgram(name: String): String?`: Where a program is found in the PATH (with .exe on Windows), or null
-  - `class ProcessPool`: Runs tasks in up to `processes` copies of this program, each one a task at a time: let pool: ProcessPool = { processes: 8 }; let c: Channel = pool.submit(task); 
+  - `class ProcessPool`: Runs tasks in up to `processes` copies of this program, each one a task at a time: let pool: ProcessPool = { processes: 8 }; pool.submit(task).on(...); 
   - `function serveTasks(): int32`: What a copy of this program started for tasks does instead of its main (the compiler calls it when LARIMAR_PROCESS is set): it runs the tasks it is sent, one after another, until it is closed
 - **`std.os.process.shared`**: the transport of a Channel between processes (internal to std.os.process)
   - `function uniqueName(prefix: String): String`: A name for a new stream that no other program uses: the prefix (at most 8 bytes), this program's id, a count
   - `class SharedMemoryOutputStream implements OutputStream, Closeable`: The writing side of a stream between two programs
   - `class SharedMemoryInputStream implements InputStream, Closeable`: The reading side of a stream between two programs
-- **`std.os.process.tasks`**: how the objects of a program's Task classes go to another process
-  - `function encode(task: Task): Any`: The class and fields of a task, as a table: { name, fields }; null when it is not a class of the program
-  - `function start(name: String, fields: Any): Task?`: The task of class `name` with these fields; null when the program has no such class
 - **`std.platform`**: the system the program is built for, and the marks of the classes that are for one
   - `enum OS`: The systems Larimar runs on (Unix: another Unix, a BSD)
   - `interface Platform`: What a class is for: a class that implements one of these is for that platform
@@ -198,6 +189,22 @@ std's own, imported only from std (the rule `std-own-import`).
   - `interface LinuxPlatform extends UnixPlatform`
   - `interface MacOSPlatform extends UnixPlatform`
   - `interface WindowsPlatform extends Platform`
+- **`std.task`**: work that runs apart, in a thread or in another process, and talks through channels
+  - `interface SharedTask`: Work that runs in a thread: it may keep objects of synchronized classes, shared with other threads
+  - `interface Task extends SharedTask`: Work that takes its data with it: it runs in a thread or in another process (std.os.process)
+  - `class ChannelPair`: The two ends of a channel: what one sends, the other receives
+  - `class Channel`: One end of a channel
+  - `function listen(ends: Channel[]): void`: Runs the callbacks of several channels, one message at a time, until every one of them is gone
+  - `function encodeValue(v: Any): Any`: A value as data that travels: tables of numbers, bool, String and tables (objects become tables too)
+  - `function decodeValue(v: Any): Any`: The value again from its data: objects and structs come back as themselves
+  - `function taskValue(task: Task): Any`: A task as data that travels to another process; null when it cannot (a lambda, a SharedTask)
+  - `function taskOfValue(v: Any): Task?`: The task again, in the process that runs it
+  - `class Thread`: A thread of the operating system that runs a task: Thread { task: 
+- **`std.task.data`**: what travels of a program's own types (deduced serialization)
+  - `function encodeObject(v: Any): Any`: An object or struct as a table; null when it is not one of the program's data types
+  - `function decodeObject(name: String, fields: Any): Any`: The object or struct of type `name` made from its fields; null when the program has no such type
+  - `function taskValue(task: Task): Any`: A task of a class that implements Task, as data; null for any other
+  - `function taskOf(v: Any): Task?`: The task made again from its data; null when it is not one
 - **`std.test`**: the checks that test functions use (larimar test runs them)
   - `function check(condition: bool, message: String): void`: Fails when the condition is false, with this message
   - `function checkText(expected: String, actual: String): void`: Fails when the two texts differ

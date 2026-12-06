@@ -298,7 +298,8 @@ ccode {
         if (!s->head || s->closed) return;
         s->closed = 1;
         LAR_SHARED_STORE(&s->head->state[s->reader ? 1 : 0], 2);
-        if (s->creator && !s->unlinked) {
+        /* the name stays while the other side has not opened it yet: it finds what was written, and the end */
+        if (s->creator && !s->unlinked && LAR_SHARED_LOAD(&s->head->state[s->reader ? 0 : 1]) != 0) {
             lar_shared_sys_unlink(s);
             s->unlinked = 1;
         }
