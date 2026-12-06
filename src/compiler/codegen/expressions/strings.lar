@@ -16,10 +16,6 @@ public function string(s: StringLit in default, memOverride: String): String {
     let sb: String = tmp("text");
     if (memOverride != "") {
         line("LarTextBuilder ${sb} = lar_text_builder_mem(${memOverride}, LINE(${s.line}));");
-    } else if (p != null && p.kind == PlaceKind.Stack) {
-        let buf: String = tmp("text");
-        line("char ${buf}[${p.bytes + 1}];");
-        line("LarTextBuilder ${sb} = lar_text_builder_fixed(${buf}, (int32_t)sizeof ${buf});");
     } else {
         line("LarTextBuilder ${sb} = lar_text_builder_mem(${placeMem(s)}, LINE(${s.line}));");
     }

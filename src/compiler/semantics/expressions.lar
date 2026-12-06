@@ -3,7 +3,7 @@
 
 import syntax.ast {
     ArrayLit, Binary, BoolLit, Call, Cast, Expr, ExternValueDecl, FloatLit, Ident, Index, IntLit, IsExpr, Lambda,
-    Member, NullLit, ObjectLit, PL_DEFAULT, PL_HEAP, PL_STACK, Placed, SelfExpr, StringLit, SuperMember, SwitchExpr,
+    Member, NullLit, ObjectLit, PL_DEFAULT, PL_HEAP, Placed, SelfExpr, StringLit, SuperMember, SwitchExpr,
     Ternary, TypeRefKind, TypeRef, Unary, Unwrap
 };
 import semantics.linker { inLanguageFile };
@@ -19,7 +19,7 @@ import semantics.types {
     VariantInfo, variantOf
 };
 import semantics.analyzer { analysis, declare, error, frame, lookup, narrowedType, noteCapture, wrong };
-import semantics.analyzer.compact { platformCtx };
+import semantics.analyzer.places { platformCtx };
 import semantics.analyzer.statements { staticName };
 import semantics.analyzer.threads { callTargets, currentOwner, edge, useGlobal };
 import semantics.expressions.calls { checkCall, placedResult };
@@ -499,17 +499,6 @@ public function resolvePlacement(p: Placed in default): Place? {
         return null;
     }
     if (p.mode == PL_DEFAULT) { return P_GLOBAL; }
-    if (p.mode == PL_STACK) {
-        let buf: TypeRef = p.buffer!;
-        if (buf.kind != TypeRefKind.Fixed) {
-            error(p.line, "A temporary buffer needs a size: in byte[64]");
-            return null;
-        }
-        let n: int64 = evalSize(buf.size!);
-        if (frame().kind == FrameKind.Global) { error(p.line, "'in byte[N]' is a temporary buffer and cannot be used for globals."); }
-        if (n > 65536) { error(p.line, "A temporary buffer is limited to 64 KB; use a memory in the heap."); }
-        return Place { kind: PlaceKind.Stack, bytes: n < 1 ? 1 : n } in default;
-    }
     let mem: Symbol? = resolveMemory(p.memory!);
     return mem == null ? null : (Place { kind: PlaceKind.Memory, memory: mem } in default);
 }
@@ -536,7 +525,7 @@ function checkPlaced(p: Placed in default, expected: Type? in default): Type {
 /** `in m`: m must be a memory (a heap memory, or an empty byte[N] that becomes one). */
 public function resolveMemory(e: Expr in default): Symbol? {
     if (!(e is Ident id)) {
-        error(e.line, "After 'in' write a memory variable, 'heap', or byte[N] for a temporary buffer.");
+        error(e.line, "After 'in' write a memory variable or default.");
         return null;
     }
     let s: Symbol? = lookup(id.name);

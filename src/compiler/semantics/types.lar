@@ -319,7 +319,7 @@ public function meet(a: Region in default, b: Region in default): Region {
         return Region { kind: RegionKind.Meet, parts: ps } in default;
     }
     // data of two memories of the same block (one with a name): what it is made of is not known, so it is
-    // the block's own memory (Memory.compact needs to know what lives in a memory with a name)
+    // the block's own memory
     if (a.kind == RegionKind.Local && b.kind == RegionKind.Local && a.scope! == b.scope! && a.memory != b.memory) {
         if (a.memory == null) { return a; }
         if (b.memory == null) { return b; }
@@ -700,15 +700,14 @@ public function hasCapture(lambdaInfo: LambdaInfo, symbol: Symbol): bool {
 /**
  * Where an allocating expression puts its data. Temp: nothing said, a temporary of the statement;
  * Global: `in default`; Block: a variable's value, the memory of its block; Result: a returned value,
- * the memory the caller gives; Memory, Stack: `in m`, `in byte[N]`; OfObject, OfList, OfAny: stored
+ * the memory the caller gives; Memory: `in m`; OfObject, OfList, OfAny: stored
  * inside an object, a list or a table.
  */
-public enum PlaceKind { Temp, Global, Block, Result, Memory, Stack, OfObject, OfList, OfAny }
+public enum PlaceKind { Temp, Global, Block, Result, Memory, OfObject, OfList, OfAny }
 
 public class Place {
     let kind: PlaceKind;
     let memory: Symbol? = null;
-    let bytes: int64 = 0;
     let expr: Expr? = null;
     let scope: Scope? = null;          // Block
 }
@@ -730,7 +729,7 @@ public class Conversion {
 }
 
 public enum CallK { Direct, Closure, Method, InterfaceMethod, Super, EnumCtor, NativeMethod, Builtin, StaticMethod }
-public enum BuiltinKind { None, Print, Println, Panic, Release, Push, Pop, Clear, Map, Filter, Clone, AnyLength, AnyPush, AnyRemove, AnyRemoveAt, AnyClear, AnyRemoveIf, AnyContains, AnyContainsKey, Wait, StringMethod, Join, Contains, Sort, MemLimit, MemCompact }
+public enum BuiltinKind { None, Print, Println, Panic, Release, Push, Pop, Clear, Map, Filter, Clone, AnyLength, AnyPush, AnyRemove, AnyRemoveAt, AnyClear, AnyRemoveIf, AnyContains, AnyContainsKey, Wait, StringMethod, Join, Contains, Sort, MemLimit }
 
 public class CallInfo {
     let kind: CallK;
@@ -744,9 +743,8 @@ public class CallInfo {
     let variant: VariantInfo? = null;
     let builtin: BuiltinKind = BuiltinKind.None;
     let receiverType: Type? = null;
-    /** Memory.limit and Memory.compact: the memory, and (compact) the variables moved with it. */
+    /** Memory.limit: the memory. */
     let memory: Symbol? = null;
-    let roots: Symbol[*] = [];
 }
 
 /**

@@ -793,7 +793,7 @@ function parse(module: Module in default, source: String in default): void {
         }
         p.decls = kept;
     }
-    for (i, d in p.decls) {                   // std.memory: limit and compact are written by the compiler, not C
+    for (i, d in p.decls) {                   // std.memory: limit is written by the compiler, not C
         if (d is ExternFunctionDecl e && nativeKnown(module, e.name)) {
             p.decls[i] = FunctionDecl { line: e.line, name: e.name, params: e.params, ret: e.ret, isNative: true } in default;
         } else if (d is FunctionDecl f && !f.hasBody && !f.isTest && nativeKnown(module, f.name)) {
@@ -1011,7 +1011,7 @@ function local(n: String): bool {
     return false;
 }
 
-/** The native functions of modules: Memory.limit and Memory.compact, in std/memory.lar (imported, or opened alone). */
+/** The native function of modules: Memory.limit, in std/memory.lar (imported, or opened alone). */
 /** A file of std opened alone (the editor, larimar check std/x.lar): it is std, whatever its module path. */
 public function stdFileOpened(module: Module in default): bool {
     if (module.index >= linking.filePaths.length) { return false; }
@@ -1027,7 +1027,7 @@ public function isLanguage(module: Module in default): bool {
 
 function nativeKnown(module: Module in default, name: String): bool {
     let alone: bool = module.path == "" && module.index < linking.filePaths.length && linking.filePaths[module.index].replace("\\", "/").endsWith("std/memory.lar");
-    return (module.path == "std.memory" || alone) && (name == "limit" || name == "compact");
+    return (module.path == "std.memory" || alone) && name == "limit";
 }
 
 /**
@@ -1391,7 +1391,6 @@ function expr(e: Expr in default): Expr {
         case Placed p -> {
             p.expr = expr(p.expr);
             p.memory = exprOpt(p.memory);
-            typeRef(p.buffer);
         }
         case SwitchExpr sw -> {
             switchExpr(sw);

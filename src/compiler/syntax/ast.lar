@@ -9,7 +9,6 @@ import semantics.types {
 /** Placements (Placed.mode) and patterns (Pattern.kind). */
 public const PL_MEMORY: int32 = 0;
 public const PL_HEAP: int32 = 1;
-public const PL_STACK: int32 = 2;
 public const PL_DEFAULT: int32 = 3;
 
 public const PT_NAME: int32 = 0;          // Foo
@@ -423,7 +422,6 @@ public class Placed extends Expr {
     let expr: Expr;
     let mode: int32;
     let memory: Expr? = null;           // PL_MEMORY
-    let buffer: TypeRef? = null;        // PL_STACK
 }
 
 /** fields[i] is bound to bindings[i]; binding is the name for the whole value. */

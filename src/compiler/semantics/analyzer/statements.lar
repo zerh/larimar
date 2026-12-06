@@ -21,7 +21,7 @@ import semantics.analyzer {
     analysis, block, declare, error, frame, lookup, Mutation, MutK, noteCapture, popFrame, popScope,
     pushFrame, pushScope, state
 };
-import semantics.analyzer.compact {
+import semantics.analyzer.places {
     analyzeIf, analyzeReturn, isLValue, isReference, placeFor, rootSymbol, storageRegion, throughReference
 };
 import semantics.analyzer.declarations { externValue, isByteArrayRef };

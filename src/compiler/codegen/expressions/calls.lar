@@ -13,7 +13,7 @@ import codegen.gen.types { externCType };
 import codegen.expressions {
     addrOf, callMem, cType, expr, hoist, hoistIfNeeded, memoryRef, paren, placeMem, structName, typeCName, value
 };
-import codegen.expressions.clone { cloneCall, compactCall };
+import codegen.expressions.clone { cloneCall };
 import codegen.expressions.callbacks { callbackArg, thisArg };
 import codegen.expressions.strings { appendPieces, printDirect };
 
@@ -250,7 +250,6 @@ function builtin(call: Call in default, b: CallInfo in default): String {
         let ms: Symbol = b.memory!;
         return "lar_memory_limit(${memoryRef(ms)}, (int64_t)(${value(call.args[1])}), \"${ms.name}\", LINE(${call.line}))";
     }
-    if (k == BuiltinKind.MemCompact) { return compactCall(call, b); }
     let obj: Expr = receiver(call);
     let at: Type = b.receiverType ?? T_VOID;
     return switch (k) {

@@ -3,8 +3,8 @@
 // changes not saved yet), and from the disk otherwise.
 //
 // A worker answers one question and ends, so the texts live in the default memory: nothing is ever freed
-// here. The server, which runs for hours while the texts change on every key, keeps its own copies in a
-// memory it compacts (editor.lsp, Documents).
+// here. The server, which runs for hours while the texts change on every key, keeps its own copies in
+// files (editor.lsp, Documents).
 
 let texts: Table = {} in default;
 

@@ -3,7 +3,7 @@
 
 import syntax.ast {
     ArrayLit, Binary, BoolLit, Call, Cast, Expr, ExprStmt, FieldInit, FloatLit, Ident, Index, IntLit, IsExpr,
-    Lambda, Member, NullLit, ObjectLit, Pattern, PL_DEFAULT, PL_HEAP, PL_MEMORY, PL_STACK, Placed, PT_CONSTANT,
+    Lambda, Member, NullLit, ObjectLit, Pattern, PL_DEFAULT, PL_HEAP, PL_MEMORY, Placed, PT_CONSTANT,
     PT_DESTRUCTURE, PT_NAME, PT_NULL, PT_TYPE, ReturnStmt, SelfExpr, Stmt, StringLit, SuperMember, SwitchCase,
     SwitchExpr, Ternary, ThrowStmt, TypeRef, Unary, Unwrap, WhileStmt
 };
@@ -13,16 +13,13 @@ import syntax.parser.declarations { field, parameter };
 import syntax.parser.statements { block };
 import syntax.parser.types { type };
 
-/** ternary [ in ( heap | default | byte[N] | expression ) ]: where a created value lives */
+/** ternary [ in ( heap | default | expression ) ]: where a created value lives */
 public function expression(parser: Parser in default): Expr {
     let value: Expr = ternary(parser);
     if (!parser.optional(TokenType.In)) { return value; }
     let line: int32 = parser.previous().line;
     if (parser.optional(TokenType.Heap)) { return Placed { line, expr: value, mode: PL_HEAP } in default; }
     if (parser.optional(TokenType.Default)) { return Placed { line, expr: value, mode: PL_DEFAULT } in default; }
-    if (parser.atWord("byte") && parser.next().kind == TokenType.LBracket) {
-        return Placed { line, expr: value, mode: PL_STACK, buffer: type(parser) } in default;
-    }
     return Placed { line, expr: value, mode: PL_MEMORY, memory: coalesce(parser) } in default;
 }
 

@@ -302,9 +302,6 @@ ccode {
 
     /* A deep copy; tables that appear several times (or in cycles) are copied once. */
     static inline LarAny lar_any_clone(LarAny a, LarMemory* mem, LarCloneMap* cm) {
-        if (a.kind == LAR_ANY_STR && lar_clone_keeps(cm, a.as.s.ptr)) return a;
-        if ((a.kind == LAR_ANY_OBJ || a.kind == LAR_ANY_VAL) && lar_clone_keeps(cm, a.as.box.ptr)) return a;
-        if (a.kind == LAR_ANY_TABLE && lar_clone_keeps(cm, a.as.t)) return a;
         if (a.kind == LAR_ANY_STR) { a.as.s = lar_string_clone(a.as.s, mem, 0); return a; }
         if (a.kind == LAR_ANY_OBJ) { a.as.box.ptr = lar_object_vt(a.as.box.ptr)->clone(a.as.box.ptr, mem, cm); return a; }
         if (a.kind == LAR_ANY_VAL) { a.as.box.ptr = ((const LarValueType*)a.as.box.type)->clone(a.as.box.ptr, mem, cm); return a; }

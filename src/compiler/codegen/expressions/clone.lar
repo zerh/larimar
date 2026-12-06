@@ -95,33 +95,6 @@ public function cloneCall(call: Call in default, b: CallInfo in default): String
     return res;
 }
 
-/**
- * Memory.compact(m): m starts again with no blocks; what its variables reach in the old blocks is copied
- * back (each thing once, cycles included), the variables are pointed at the copies, and the old blocks are
- * freed. What lives in other memories is left where it is.
- */
-public function compactCall(call: Call in default, b: CallInfo in default): String {
-    let ms: Symbol = b.memory!;
-    requireClassClones();
-    let old: String = tmp("old");
-    let map: String = tmp("moved");
-    line("{");
-    line("    LarMemory ${old};");
-    line("    lar_memory_compact_begin(${memoryRef(ms)}, &${old}, \"${ms.name}\", LINE(${call.line}));");
-    line("    LarCloneMap ${map} = lar_clone_map();");
-    line("    ${map}.only = ${old}.chunks;");
-    line("    LarMemory* mem = ${memoryRef(ms)};");
-    line("    LarCloneMap* cm = &${map};");
-    for (r in b.roots) {
-        if (needsDeepClone(r.type)) { line("    ${r.cName} = ${cloneOf(r.type, r.cName)};"); }
-    }
-    line("    (void)mem;");
-    line("    lar_clone_done(cm);");
-    line("    lar_memory_compact_end(&${old});");
-    line("}");
-    return "((void)0)";
-}
-
 public function cloneFunctions(): String {
     let out: StringBuilder = {} in default;
     // Generating a function may require more: go on until there are no new ones.
@@ -138,7 +111,7 @@ public function cloneFunctions(): String {
 
 function cloneBody(out: StringBuilder, t: Type in default): void {
     if (t == T_STRING) {
-        out.add("    if (lar_clone_keeps(cm, v.ptr)) return v;\n    return lar_string_clone(v, mem, 0);\n");
+        out.add("    return lar_string_clone(v, mem, 0);\n");
         return;
     }
     if (t == T_ANY) {
@@ -146,7 +119,6 @@ function cloneBody(out: StringBuilder, t: Type in default): void {
         return;
     }
     if (isClass(t)) {
-        out.add("    if (lar_clone_keeps(cm, v)) return v;\n");
         out.add("    return (${cType(t)})lar_object_vt(v)->clone(v, mem, cm);\n");
         return;
     }
@@ -184,11 +156,7 @@ function cloneBody(out: StringBuilder, t: Type in default): void {
     }
     if (isArray(t, ArrayKind.Growable)) {
         let n: String = structName(t);
-        // Memory.compact copies a list once however many places share it; clone() gives each its own copy
-        out.add("    if (lar_clone_keeps(cm, v)) return v;\n");
-        out.add("    if (cm->only) { void* done = lar_clone_get(cm, v); if (done) return (${n}*)done; }\n");
         out.add("    ${n}* r = ${n}_new(mem, 0);\n");
-        out.add("    if (cm->only) lar_clone_put(cm, v, r);\n");
         out.add("    for (int32_t i = 0; i < v->length; i++) ${n}_add(r, ${cloneOf(t.elem!, "v->items[i]")}, 0);\n");
         out.add("    return r;\n");
         return;

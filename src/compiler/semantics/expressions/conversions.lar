@@ -22,7 +22,6 @@ let blockMemories: int32 = 0;
 public function placeRegion(p: Place in default): Region {
     switch (p.kind) {
         case Memory -> { return p.memory!.memRegion!; }
-        case Stack -> { return frame().kind == FrameKind.Global ? R_STATIC : rLocal(block(), "a temporary buffer of this block"); }
         case OfObject, OfList, OfAny -> { return regionOf(p.expr!); }
         case Temp -> { return tempRegion("a temporary of this statement"); }
         case Block -> {
@@ -180,10 +179,6 @@ public function coerce(e: Expr in default, target: Type in default, place: Place
 /** A struct or enum put in a Table is copied into a memory: the one written with `in`, or the table's. */
 function box(e: Expr in default, type: Type, place: Place in default): void {
     let bp: Place = e is Placed p && p.expr.place != null ? p.expr.place! : place;
-    if (bp.kind == PlaceKind.Stack) {
-        error(e.line, "A value put in a Table is copied into a memory, not into a temporary buffer.");
-        return;
-    }
     e.boxPlace = bp;
     setRegion(e, meet(regionOf(e), placeRegion(bp)));
 }

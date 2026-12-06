@@ -15,8 +15,8 @@ import semantics.types {
     T_STRING, T_VOID, Type, TypeKind, VariantInfo, variantOf, isVoidPointer
 };
 import semantics.analyzer { analysis, error, frame, lookup, Mutation, MutK, noteCapture, wrong };
-import semantics.analyzer.compact {
-    isLValue, isReference, noteCompact, objectOf, placeFor, platformCtx, rootSymbol, storageRegion
+import semantics.analyzer.places {
+    isLValue, isReference, objectOf, placeFor, platformCtx, rootSymbol, storageRegion
 };
 import semantics.analyzer.flow { callMemory, creatingMethod, lifetime, mustLiveForever, requireOutlives, viewMethod };
 import semantics.analyzer.narrowing { requireHandled };
@@ -118,7 +118,7 @@ function checkIdentCall(call: Call in default, id: Ident in default, place: Plac
     }
     if (s != null && s.kind == SymbolKind.Function && s.func!.decl != null && s.func!.decl!.isNative) {
         id.symbol = s;
-        return checkMemoryCall(call, s.func!.name.endsWith("compact"));
+        return checkMemoryCall(call);
     }
     if (s != null && s.kind == SymbolKind.Function) {
         id.symbol = s;
@@ -127,20 +127,17 @@ function checkIdentCall(call: Call in default, id: Ident in default, place: Plac
     return closureCall(call, check(id, null, P_TEMP), regionOf(id), place);
 }
 
-/**
- * Memory.limit(m, bytes) and Memory.compact(m): they work on the memory itself, so m must be its name.
- * compact() is checked again at the end (checkCompacts), once the memory of every variable is known.
- */
-function checkMemoryCall(c: Call in default, compact: bool): Type {
-    let what: String = compact ? "Memory.compact(m)" : "Memory.limit(m, bytes)";
-    if (c.args.length != (compact ? 1 : 2)) { return wrong(c.line, "${what} takes ${compact ? "the memory" : "the memory and the most bytes it may hold"}."); }
-    if (!compact) { coerce(c.args[1], T_INT64, P_TEMP, "The limit"); }
+/** Memory.limit(m, bytes): it works on the memory itself, so m must be its name. */
+function checkMemoryCall(c: Call in default): Type {
+    let what: String = "Memory.limit(m, bytes)";
+    if (c.args.length != 2) { return wrong(c.line, "${what} takes the memory and the most bytes it may hold."); }
+    coerce(c.args[1], T_INT64, P_TEMP, "The limit");
     let arg: Expr = c.args[0];
     let ms: Symbol? = memoryNamed(arg);
     if (ms == null) {
-        if (arg is Ident id && id.name == "default") { return wrong(arg.line, "${what}: the default memory holds a bit of everything and is never compacted or limited; give the data a memory of its own (let data: byte[*] = [] in heap;)."); }
+        if (arg is Ident id && id.name == "default") { return wrong(arg.line, "${what}: the default memory holds a bit of everything and is never limited; give the data a memory of its own (let data: byte[*] = [] in heap;)."); }
         check(arg, null, P_TEMP);
-        return wrong(arg.line, "${what} takes the name of a memory, like ${compact ? "Memory.compact(world)" : "Memory.limit(cache, 64 * 1024 * 1024)"}.");
+        return wrong(arg.line, "${what} takes the name of a memory, like Memory.limit(cache, 64 * 1024 * 1024).");
     }
     let m: Symbol = ms;
     arg.symbol = m;
@@ -150,13 +147,10 @@ function checkMemoryCall(c: Call in default, compact: bool): Type {
         return wrong(arg.line, "${what} needs the memory's own name: '${m.name}' is a parameter, and could be any memory.");
     }
     if (m.memKind != MemoryKind.HeapGrowable) {
-        return wrong(arg.line, compact
-            ? "'${m.name}' is a fixed memory (byte[N]); compact() works on memories that grow (let ${m.name}: byte[*] = [] in heap;)."
-            : "'${m.name}' is a fixed memory (byte[N]): its size is already its limit.");
+        return wrong(arg.line, "'${m.name}' is a fixed memory (byte[N]): its size is already its limit.");
     }
-    builtinCall(c, compact ? BuiltinKind.MemCompact : BuiltinKind.MemLimit, null);
+    builtinCall(c, BuiltinKind.MemLimit, null);
     c.call!.memory = m;
-    if (compact) { noteCompact(c, m); }
     return T_VOID;
 }
 
@@ -195,7 +189,6 @@ function checkFunctionCall(c: Call in default, functionInfo: FunctionInfo in def
     }
     if (given || makes) { c.place = place; }
     if (makes) {                             // the resource lives where the call's result goes, and is released with it
-        if (place.kind == PlaceKind.Stack && (ext == null || ext!.releasedBy == "")) { error(c.line, "A resource lives in a memory: not in a temporary buffer (in byte[N])."); }
         setRegion(c, placeRegion(place));
         return functionInfo.sig!.elem!;
     }
@@ -515,7 +508,6 @@ function checkClone(call: Call in default, objectType: Type in default, place: P
     if (res != "") { return wrong(call.line, "${objectType.text} holds a ${res} (a resource, released when its memory is freed): it cannot be cloned, or it would be released twice."); }
     builtinCall(call, BuiltinKind.Clone, objectType);
     if (hasRefs(objectType)) {
-        if (place.kind == PlaceKind.Stack && objectType != T_STRING && objectType.kind != TypeKind.Array) { error(call.line, "Cloned objects live in a memory; use 'in' with a memory."); }
         call.place = place;
         setRegion(call, placeRegion(place));
     }

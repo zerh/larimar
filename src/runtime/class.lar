@@ -10,9 +10,8 @@ static inline bool lar_is_a(const LarClass* c, const LarClass* target) {
     return false;
 }
 
-/* Remembers already cloned objects so that cyclic graphs clone correctly (a hash table of addresses).
-   only != NULL: Memory.compact, which copies only what lives in those blocks and keeps the rest. */
-typedef struct LarCloneMap { void** keys; void** vals; int32_t len; int32_t cap; const struct LarMemoryBlock* only; } LarCloneMap;
+/* Remembers already cloned objects so that cyclic graphs clone correctly (a hash table of addresses). */
+typedef struct LarCloneMap { void** keys; void** vals; int32_t len; int32_t cap; } LarCloneMap;
 
 static inline LarCloneMap lar_clone_map(void) {
     LarCloneMap m;
@@ -20,7 +19,6 @@ static inline LarCloneMap lar_clone_map(void) {
     m.vals = NULL;
     m.len = 0;
     m.cap = 0;
-    m.only = NULL;
     return m;
 }
 
@@ -58,11 +56,6 @@ static inline void lar_clone_put(LarCloneMap* m, void* key, void* val) {
     if (m->keys[i] == NULL) m->len++;
     m->keys[i] = key;
     m->vals[i] = val;
-}
-
-/* Memory.compact: whether a value is left where it is (it does not live in the memory being compacted). */
-static inline bool lar_clone_keeps(const LarCloneMap* m, const void* p) {
-    return m->only != NULL && (p == NULL || !lar_owned(m->only, p));
 }
 
 static inline void lar_clone_done(LarCloneMap* m) {

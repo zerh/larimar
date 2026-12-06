@@ -14,7 +14,6 @@ import semantics.types {
 import semantics.linker { linking };
 import semantics.expressions.conversions { hasRefs, namedHasRefs, regionOf };
 import semantics.analyzer { analysis, block, declare, Deferred, DefK, error, frame, lookup, state };
-import semantics.analyzer.compact { Mixing, mixings };
 import semantics.analyzer.statements { livesHint };
 
 /** Method names whose result may point to the receiver (decided before the receiver is checked). */
@@ -612,8 +611,6 @@ public function runCheck(deferred: Deferred in default, resolve: bool): void {
     if (!outlives(v, st)) {
         let named: String = culprit(deferred, v, st, resolve);
         error(deferred.line, named != "" ? named : fill(deferred.forever != "" && st.kind == RegionKind.Static && v.kind == RegionKind.Local ? deferred.forever : deferred.msg, v, st));
-    } else if (st.kind == RegionKind.Local && st.memory != null && v.kind == RegionKind.Local && v.scope! == st.scope! && v.memory != st.memory) {
-        mixings.push(Mixing { memory: st.memory!, line: deferred.line } in default);      // for Memory.compact
     }
 }
 

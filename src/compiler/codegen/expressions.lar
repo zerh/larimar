@@ -669,14 +669,6 @@ public function placeMemOf(p: Place? in default): String {
         return "lar_result_memory";
     }
     if (place.kind == PlaceKind.Memory) { return memoryRef(place.memory!); }
-    if (place.kind == PlaceKind.Stack) {
-        let buf: String = tmp("stack_bytes");
-        let mem: String = tmp("stack_memory");
-        line("uint8_t ${buf}[${place.bytes + 64}];");
-        line("LarMemory ${mem} = lar_memory_fixed(${buf}, sizeof ${buf});");
-        topBlock().cleanups.push("lar_memory_finalize(&${mem});");    // what closes itself closes with the block
-        return "&${mem}";
-    }
     if (place.kind == PlaceKind.OfObject) { return "lar_object_mem(${expr(place.expr!)})"; }
     if (place.kind == PlaceKind.OfList) { return "${paren(expr(place.expr!))}->mem"; }
     return place.kind == PlaceKind.OfAny ? "lar_any_mem(${expr(place.expr!)}, LINE(${place.expr!.line}))" : "&lar_default_memory";

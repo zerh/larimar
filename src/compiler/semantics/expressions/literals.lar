@@ -178,7 +178,6 @@ public function checkObjectLit(literal: ObjectLit in default, expected: Type? in
     }
     let classInfo: ClassInfo? = classOf(typeName);
     if (classInfo != null) {
-        if (place.kind == PlaceKind.Stack) { error(literal.line, "Objects of a class live in a memory; use 'in' with a memory, not a temporary buffer."); }
         literal.place = place;
         let placed: Region = placeRegion(place);
         checkFieldInits(literal, allFields(typeName), typeName, place, placed);
@@ -213,7 +212,6 @@ public function checkObjectLit(literal: ObjectLit in default, expected: Type? in
 
 /** { 1, "two", name: v, inner: { ... } }: positions and named entries. */
 function checkAnyLit(literal: ObjectLit in default, place: Place in default): Type {
-    if (place.kind == PlaceKind.Stack) { error(literal.line, "A Table lives in a memory; use 'in' with a memory, not a temporary buffer."); }
     literal.place = place;
     let placed: Region = placeRegion(place);
     let seen: Table = {} in default;

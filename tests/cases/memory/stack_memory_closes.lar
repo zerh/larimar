@@ -12,7 +12,8 @@ function main(): int32 throws IoError {
         f.writeText("uno ");
     }
     {
-        let f: File = create("stack_memory_closes2.tmp") in byte[512];
+        let small: byte[512] = [];
+        let f: File = create("stack_memory_closes2.tmp") in small;
         f.writeText("dos");
     }
     println("closed: ${Files.readString(path)}${Files.readString("stack_memory_closes2.tmp")}");

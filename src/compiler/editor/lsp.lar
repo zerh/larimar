@@ -1,7 +1,7 @@
 // editor.lsp: larimar lsp, the language server editors start (Language Server Protocol, JSON-RPC on stdin and
 // stdout, each message after a "Content-Length: N" header).
 //
-// The server keeps the texts of the open documents (in a memory it compacts, as they change on every key)
+// The server keeps the texts of the open documents (in files, as they change on every key)
 // and nothing else. Each question (the errors of a file, hover, go to definition, ...) is answered by a
 // new process, `larimarc lsp-worker`, which gets the question and the editor's texts in a file, links and
 // analyzes the program, writes its answer to another file and ends. So an analysis never leaves memory
@@ -13,7 +13,6 @@
 
 import std.os;
 import std.os.process { Process, ProcessError };
-import std.memory as Memory;
 import std.io.path as Paths;
 import std.io.files as Files;
 import std.io.console as Console;
@@ -94,18 +93,18 @@ function docPath(msg: Table): String {
 // The server
 // =====================================================================================
 
-/** The texts of the open documents (paths[i]: texts[i]), and the file whose errors are still to be published. */
+/**
+ * The open documents: their paths, and the slot whose errors are still to be published (-1: none). The
+ * texts change on every key, so they are kept in files (one per slot, in `folder`), not in memory: the
+ * server runs for hours, and its memory would keep every text it replaced.
+ */
 class Documents {
     let paths: String[*] = [];
-    let texts: String[*] = [];
-    let pending: String = "";
+    let pending: int32 = -1;
+    let folder: String;
 
-    /** The bytes of the texts kept now (what a compaction keeps of them). */
-    function size(): int64 {
-        let n: int64 = 0;
-        for (t in self.texts) { n += t.length as int64; }
-        return n;
-    }
+    /** The file with the text of slot i. */
+    function textFile(i: int32): String { return Paths.join(self.folder, "${i}.lar"); }
 
     /** Where a path is ("" finds a free slot), or -1. */
     function find(path: String): int32 {
@@ -120,14 +119,19 @@ class Documents {
 public function serve(): int32 {
     Console.binaryMode();
     Console.unbufferInput();
-    let kept: byte[*] = [] in heap;             // the documents: compacted when replaced texts pile up in it
-    let docs: Documents = {} in kept;
+    let kept: byte[*] = [] in heap;             // the paths of the documents (their texts are in files)
+    let folder: String = Paths.join(os.env("TEMP") ?? os.env("TMPDIR") ?? "/tmp", "larimar-lsp-${os.processId()}") in kept;
+    try {
+        Files.createDirectories(folder);
+    } catch (IoError e) {
+        log("cannot create ${folder}");
+    }
+    let docs: Documents = { folder } in kept;
     while (true) {
-        if (kept.length > 4 * (docs.size() + 1024 * 1024)) { Memory.compact(kept); }
         // the errors, once the editor stops typing
-        if (docs.pending != "" && !Console.waitForInput(QUIET_MS)) {
-            publish(docs.pending, docs);
-            docs.pending = "";
+        if (docs.pending >= 0 && !Console.waitForInput(QUIET_MS)) {
+            publish(docs.paths[docs.pending], docs);
+            docs.pending = -1;
         }
         let body: String? = readMessage();
         if (body == null) { return shutdown ? 0 : 1; }
@@ -164,13 +168,10 @@ function handle(body: String, kept: byte[*], docs: Documents in kept): int32 {
             let changes: Table = msg.params.contentChanges;
             if (changes.length > 0) { keep(kept, docs, docPath(msg), (changes[changes.length - 1].text is String v_ ? v_ : "")); }
         }
-        case "textDocument/didSave" -> { docs.pending = docPath(msg).clone() in kept; }
+        case "textDocument/didSave" -> { docs.pending = docs.find(docPath(msg)); }
         case "textDocument/didClose" -> {
             let i: int32 = docs.find(docPath(msg));
-            if (i >= 0) {                    // its slot is free for the next file opened
-                docs.paths[i] = "";
-                docs.texts[i] = "";
-            }
+            if (i >= 0) { docs.paths[i] = ""; }          // its slot is free for the next file opened
         }
         case "textDocument/hover", "textDocument/definition", "textDocument/references",
              "textDocument/documentSymbol", "textDocument/completion", "textDocument/signatureHelp" -> {
@@ -187,15 +188,21 @@ function handle(body: String, kept: byte[*], docs: Documents in kept): int32 {
 /** The editor's new text of a file; its errors are published once the editor stops typing. */
 function keep(kept: byte[*], docs: Documents in kept, path: String, text: String): void {
     let i: int32 = docs.find(path);
-    if (i < 0) { i = docs.find(""); }               // a slot a closed file left
-    if (i >= 0) {
-        docs.paths[i] = path.clone() in kept;
-        docs.texts[i] = text.clone() in kept;
-    } else {
-        docs.paths.push(path.clone() in kept);
-        docs.texts.push(text.clone() in kept);
+    if (i < 0) {
+        i = docs.find("");                          // a slot a closed file left
+        if (i >= 0) {
+            docs.paths[i] = path.clone() in kept;
+        } else {
+            i = docs.paths.length;
+            docs.paths.push(path.clone() in kept);
+        }
     }
-    docs.pending = path.clone() in kept;
+    try {
+        Files.writeString(docs.textFile(i), text);
+    } catch (IoError e) {
+        log("cannot keep the text of ${path}");
+    }
+    docs.pending = i;
 }
 
 /** Publishes the errors of the program a file belongs to. */
@@ -280,7 +287,13 @@ function ask(body: String, docs: Documents): String {
         if (p == "") { continue; }
         if (!first) { builder.add(","); }
         first = false;
-        builder.add("${Json.quote(p)}:${Json.quote(docs.texts[i])}");
+        let text: String = "";
+        try {
+            text = Files.readString(docs.textFile(i));
+        } catch (IoError e) {
+            log("cannot read the text of ${p}");
+        }
+        builder.add("${Json.quote(p)}:${Json.quote(text)}");
     }
     builder.add("}}");
     try {

@@ -16,7 +16,7 @@ import semantics.types {
 };
 import semantics.linker { linking };
 import semantics.analyzer.classes { checkFieldDefaults, checkMain, validateClasses, validateInterfaces };
-import semantics.analyzer.compact { resolveRegions };
+import semantics.analyzer.places { resolveRegions };
 import semantics.analyzer.declarations { collect, constants, signatures };
 import semantics.analyzer.flow { flowSummaries };
 import semantics.analyzer.narrowing { hasSymbol };

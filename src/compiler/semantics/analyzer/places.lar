@@ -1,4 +1,4 @@
-// semantics.analyzer.compact: Memory.compact: where a memory may be compacted.
+// semantics.analyzer.places: where the data of an expression is stored, returns, and the branches of an if.
 
 import syntax.ast { Call, Expr, Ident, IfStmt, Index, Member, Param, ReturnStmt, SelfExpr, Stmt };
 import semantics.types {
@@ -14,131 +14,6 @@ import semantics.analyzer { analysis, block, declare, Deferred, DefK, error, fra
 import semantics.analyzer.flow { runCheck };
 import semantics.analyzer.narrowing { narrow, nonNull };
 import semantics.analyzer.statements { analyzeStmts, requireBool };
-
-/** A call to Memory.compact(m): its memory, and the variables that could be seen where it is. */
-public class CompactCall {
-    let call: Call;
-    let memory: Symbol;
-    let visible: Symbol[*] = [];
-}
-
-public let compactCalls: CompactCall[*] = [] in default;
-
-/** Where data of another memory of the same block was stored in a memory with a name. */
-public class Mixing {
-    let memory: Symbol;
-    let line: int32;
-}
-
-public let mixings: Mixing[*] = [] in default;
-
-/** Memory.compact(m) here: m must belong to this function, and the call cannot be inside a for over data. */
-public function noteCompact(c: Call in default, m: Symbol in default): void {
-    if (m.kind == SymbolKind.Global) {
-        error(c.line, "Memory.compact() works on memories declared in a function: declare '${m.name}' in main or in the function that runs the work (let ${m.name}: byte[*] = [] in heap;).");
-        return;
-    }
-    let cc: CompactCall = CompactCall { call: c, memory: m } in default;
-    let sc: Scope? = analysis.scope;
-    while (sc != null) {
-        if (sc.iterating) {
-            error(c.line, "Memory.compact() cannot run inside a 'for' over a list, a table or a text: the loop keeps pointing to what it goes over. Compact before or after the loop.");
-            return;
-        }
-        for (k, v in sc.names.fields) { cc.visible.push(analysis.allSymbols[(v is int32 v_ ? v_ : 0)]); }
-        if (sc == m.scope) { break; }
-        sc = sc.parent;
-    }
-    compactCalls.push(cc);
-}
-
-/**
- * Once every variable's memory is known: the variables of the compacted memory move with it; any other
- * variable of its block (or of a block inside it) that may point into it would be left pointing to freed
- * memory, so it is an error. So is data of another memory of the block stored in it.
- */
-function checkCompacts(): void {
-    for (cc in compactCalls) {
-        let m: Symbol = cc.memory;
-        let mr: Region = m.memRegion!;
-        let line: int32 = cc.call.line;
-        let ok: bool = true;
-        for (x in mixings) {
-            if (x.memory == m) {
-                error(line, "Memory.compact(${m.name}): line ${x.line} keeps data of another memory of this block in '${m.name}', and compact() moves only what lives in '${m.name}'. Create that data in it (... in ${m.name}).");
-                ok = false;
-                break;
-            }
-        }
-        let roots: Symbol[*] = [] in default;
-        for (v in cc.visible) {
-            if (v == m || isMemory(v) || !(v.kind == SymbolKind.Local || v.kind == SymbolKind.Param) || !hasRefs(v.type)) { continue; }
-            let r: Region = resolveRegion(v.region);
-            if (r.memory == m) {
-                let why: String = notMovable(v.type, {} in default);
-                if (why != "") {
-                    error(line, "Memory.compact(${m.name}) cannot move '${v.name}': it holds ${why}, which compact() cannot move.");
-                    ok = false;
-                } else if (v.immutable) {
-                    error(line, "Memory.compact(${m.name}) cannot move '${v.name}': it cannot be given a new value.");
-                    ok = false;
-                } else {
-                    roots.push(v);
-                }
-            } else if (r.kind == RegionKind.Local && isAncestorOrSelf(mr.scope!, r.scope!)) {
-                error(line, "Memory.compact(${m.name}): '${v.name}' lives in ${describe(r)} and may point into '${m.name}', so compact() would leave it pointing to freed memory. Create it in '${m.name}' (... in ${m.name}), or declare it after the compact() call.");
-                ok = false;
-            }
-        }
-        if (ok) {
-            for (rt in roots) { cc.call.call!.roots.push(rt); }
-        }
-    }
-}
-
-/** What a value of this type may hold that compact() cannot move ("" when nothing): "a lambda", "a thread"... */
-function notMovable(t: Type in default, seen: Table in default): String {
-    if (seen.contains(t.text)) { return ""; }
-    seen[t.text] = true;
-    let parts: FieldInfo[*] = [] in default;            // what to look inside
-    if (t == T_ANY) {                                   // a table can hold any class, struct or enum of the program
-        for (c in declared.classes) {
-            let why: String = notMovable(named(c.name, NamedKind.Class), seen);
-            if (why != "") { return "${why} (a Table can hold a ${c.name})"; }
-        }
-        for (st in declared.structs) {
-            let why: String = notMovable(named(st.name, NamedKind.Struct), seen);
-            if (why != "") { return "${why} (a Table can hold a ${st.name})"; }
-        }
-        return "";
-    }
-    switch (t.kind) {
-        case Func -> { return "a lambda"; }
-        case Opt, Array -> { return notMovable(t.elem!, seen); }
-        case Named -> {
-            if (t.namedKind == NamedKind.Interface) { return "an interface value"; }
-            if (t.namedKind == NamedKind.Struct) { for (f in structOf(t.name)!.fields) { parts.push(f); } }
-            if (t.namedKind == NamedKind.Enum) {
-                for (vr in enumOf(t.name)!.variants) { for (f in vr.fields) { parts.push(f); } }
-            }
-            if (t.namedKind == NamedKind.Class) {                 // its fields, its parents' and those of the classes that extend it
-                for (c in declared.classes) {
-                    if (c.name == t.name || isSubclass(t.name, c.name) || isSubclass(c.name, t.name)) {
-                        if (c.sync) { return "a synchronized object (${c.name})"; }
-                        if (c.thread) { return "a thread (${c.name})"; }
-                        for (f in c.fields) { parts.push(f); }
-                    }
-                }
-            }
-        }
-        default -> { return ""; }
-    }
-    for (f in parts) {
-        let why: String = notMovable(f.type, seen);
-        if (why != "") { return "${why} (field '${f.name}' of ${f.owner})"; }
-    }
-    return "";
-}
 
 public function resolveRegions(): void {
     for (s in analysis.varSyms) { s.resolved = R_STATIC; }
@@ -157,7 +32,6 @@ public function resolveRegions(): void {
         guard += 1;
     }
     for (d in analysis.deferred) { runCheck(d, true); }
-    checkCompacts();
 }
 
 /** The object of a field or element access: a.b and a[i] give a. */

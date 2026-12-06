@@ -160,34 +160,6 @@ static inline void lar_memory_limit(LarMemory* m, int64_t bytes, const char* nam
     if (m->limit && m->reserved > m->limit) lar_memory_over_limit(m, 0);
 }
 
-/* Whether p points into one of these blocks (what Memory.compact moves). */
-static inline bool lar_owned(const LarMemoryBlock* c, const void* p) {
-    const uint8_t* q = (const uint8_t*)p;
-    for (; c; c = c->prev) {
-        const uint8_t* d = (const uint8_t*)c + lar_align_up(sizeof(LarMemoryBlock));
-        if (q >= d && q < d + c->cap) return true;
-    }
-    return false;
-}
-
-/* Memory.compact, first half: the memory keeps its name and limit, and starts again with no blocks; its
-   old blocks go to *old, from where the live data is copied back. */
-static inline void lar_memory_compact_begin(LarMemory* m, LarMemory* old, const char* name, int line) {
-    if (m->finals) {
-        static char text[256];
-        snprintf(text, sizeof text, "memory '%s' holds threads, synchronized objects or C resources; compact() cannot move them", name);
-        lar_panic(text, line);
-    }
-    *old = *m;
-    *m = lar_memory_growable();          /* empty again; it keeps its limit, its name and its peak */
-    m->limit = old->limit;
-    m->name = old->name;
-    m->peak = old->peak;
-}
-
-/* Memory.compact, second half: the old blocks are freed. */
-static inline void lar_memory_compact_end(LarMemory* old) { lar_memory_free(old); }
-
 static inline void lar_memory_track(LarMemory* m, size_t add) {
     m->total += add;
     if (m->total > m->peak) m->peak = m->total;
