@@ -5,6 +5,9 @@
 //
 // The bodies are text still; making them structure (CBlock, CStatement) is what comes next.
 
+import std.text { isAscii };
+import semantics.types { ascii };
+
 /** A function of the C: its name, its whole text (header and body), and the names it uses (Prune fills them). */
 public class CFunction {
     let name: String;
@@ -53,4 +56,55 @@ public function cSection(program: CProgram, title: String): void {
     let n: int32 = 70 - title.length;
     if (n < 3) { n = 3; }
     program.add("\n/* ---- ${title} ${"-".repeat(n)} */\n");
+}
+
+/**
+ * Names in C are ASCII: a letter of another alphabet outside strings, characters and comments becomes
+ * _uXXXX, as ascii() writes it (año: a_u00f1o). Larimar's names can use any letter; this keeps every
+ * part of the C naming them the same way.
+ */
+public function asciiC(text: String): String {
+    if (isAscii(text)) { return text; }
+    let out: StringBuilder = {};
+    let n: int32 = text.length;
+    let from: int32 = 0;
+    let i: int32 = 0;
+    while (i < n) {
+        let b: byte = text[i];
+        if (b == '"' || b == '\'') {
+            i = afterQuoted(text, i);
+        } else if (b == '/' && i + 1 < n && text[i + 1] == '/') {
+            i = text.indexOf("\n", i) ?? n;
+        } else if (b == '/' && i + 1 < n && text[i + 1] == '*') {
+            let end: int32? = text.indexOf("*/", i + 2);
+            i = end == null ? n : end! + 2;
+        } else if (b >= 128) {
+            let size: int32 = b >= 240 ? 4 : b >= 224 ? 3 : 2;
+            if (i + size > n) { size = n - i; }
+            out.add(text.substring(from, i));
+            out.add(ascii(text.substring(i, i + size)));
+            i += size;
+            from = i;
+        } else {
+            i += 1;
+        }
+    }
+    out.add(text.substring(from, n));
+    return out.toString();
+}
+
+/** Where a "..." or '...' of C that starts at i ends (after its closing quote). */
+function afterQuoted(text: String, start: int32): int32 {
+    let quote: byte = text[start];
+    let i: int32 = start + 1;
+    while (i < text.length) {
+        if (text[i] == '\\') {
+            i += 2;
+        } else if (text[i] == quote || text[i] == '\n') {
+            return i + 1;
+        } else {
+            i += 1;
+        }
+    }
+    return i;
 }

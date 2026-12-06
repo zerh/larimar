@@ -135,7 +135,7 @@ public function serve(): int32 {
         }
         let body: String? = readMessage();
         if (body == null) { return shutdown ? 0 : 1; }
-        let ended: int32 = handle(body!, kept, docs);
+        let ended: int32 = handle(body!, docs);
         if (ended >= 0) { return ended; }
     }
     return 0;
@@ -144,7 +144,7 @@ public function serve(): int32 {
 let shutdown: bool = false;
 
 /** A message of the editor: -1 to go on, or the exit code of the server. */
-function handle(body: String, kept: byte[*], docs: Documents in kept): int32 {
+function handle(body: String, docs: Documents): int32 {
     let msg: Table = {};
     try {
         msg = Json.parse(body);
@@ -163,10 +163,10 @@ function handle(body: String, kept: byte[*], docs: Documents in kept): int32 {
             respond(id, "null");
         }
         case "exit" -> { return shutdown ? 0 : 1; }
-        case "textDocument/didOpen" -> { keep(kept, docs, docPath(msg), (msg.params.textDocument.text is String v_ ? v_ : "")); }
+        case "textDocument/didOpen" -> { keep(docs, docPath(msg), (msg.params.textDocument.text is String v_ ? v_ : "")); }
         case "textDocument/didChange" -> {
             let changes: Table = msg.params.contentChanges;
-            if (changes.length > 0) { keep(kept, docs, docPath(msg), (changes[changes.length - 1].text is String v_ ? v_ : "")); }
+            if (changes.length > 0) { keep(docs, docPath(msg), (changes[changes.length - 1].text is String v_ ? v_ : "")); }
         }
         case "textDocument/didSave" -> { docs.pending = docs.find(docPath(msg)); }
         case "textDocument/didClose" -> {
@@ -186,15 +186,15 @@ function handle(body: String, kept: byte[*], docs: Documents in kept): int32 {
 }
 
 /** The editor's new text of a file; its errors are published once the editor stops typing. */
-function keep(kept: byte[*], docs: Documents in kept, path: String, text: String): void {
+function keep(docs: Documents, path: String, text: String): void {
     let i: int32 = docs.find(path);
     if (i < 0) {
         i = docs.find("");                          // a slot a closed file left
         if (i >= 0) {
-            docs.paths[i] = path.clone() in kept;
+            docs.paths[i] = path.clone();
         } else {
             i = docs.paths.length;
-            docs.paths.push(path.clone() in kept);
+            docs.paths.push(path.clone());
         }
     }
     try {

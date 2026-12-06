@@ -75,10 +75,6 @@ public function checkIs(isExpr: IsExpr in default): Type {
         error(isExpr.line, "'is' needs an object (a class or interface value), got ${t.text}.");
         return T_BOOL;
     }
-    if (!related(target, inner)) {
-        error(isExpr.line, "A ${t.text} can never be a ${target.name}.");
-        return T_BOOL;
-    }
     isExpr.tested = target;
     if (isExpr.binding != "") {
         if (frame().kind == FrameKind.Global) {
@@ -113,11 +109,6 @@ function checkIsOnTable(isExpr: IsExpr in default): Type {
         note(s.type);
     }
     return T_BOOL;
-}
-
-/** Can a value of class or interface type `t` be a `cls`? */
-public function related(classInfo: ClassInfo in default, type: Type in default): bool {
-    return isClass(type) ? isSubclass(classInfo.name, type.name) || isSubclass(type.name, classInfo.name) : implementor(classInfo.name, type.name) != "";
 }
 
 /** A number or null literal: it takes the type of the other side of ?:. */

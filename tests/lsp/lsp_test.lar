@@ -210,8 +210,8 @@ function change(editor: Editor, lines: String[*], version: int32): void throws P
 }
 
 /** Line 14 becomes `line`; then the completions at its end. */
-function complete(editor: Editor, lines: String[*], line: String in lines, version: int32): Table throws ProcessError {
-    lines[13] = line;
+function complete(editor: Editor, lines: String[*], line: String, version: int32): Table throws ProcessError {
+    lines[13] = line.clone();
     change(editor, lines, version);
     return editor.request("textDocument/completion", at(mainFile(), 13, line.length));
 }

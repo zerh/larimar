@@ -16,7 +16,6 @@ import semantics.analyzer.statements { analyzeBlock, requireBool };
 import semantics.expressions { check, note, variantFieldNames };
 import semantics.expressions.calls { all };
 import semantics.expressions.conversions { coerce, hasRefs, regionOf, setRegion };
-import semantics.expressions.operators { related };
 
 public function analyzeSwitch(switchExpr: SwitchExpr in default, isExpr: bool, expected: Type? in default, place: Place in default): Type {
     let st: Type = check(switchExpr.subject, null, P_TEMP);
@@ -270,10 +269,6 @@ function anyPattern(p: Pattern in default, subject: Expr in default, patternInfo
 
 function classPattern(p: Pattern in default, inner: Type in default, patternInfo: PatternInfo in default, binding: String in default, subject: Expr in default): PatternInfo? {
     let classInfo: ClassInfo = classOf(p.name)!;
-    if (!related(classInfo, inner)) {
-        error(p.line, "A ${inner.text} can never be a ${classInfo.name}.");
-        return null;
-    }
     patternInfo.kind = PatK.Class;
     patternInfo.cls = classInfo;
     if (binding != "") {

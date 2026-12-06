@@ -973,14 +973,14 @@ function tables(module: Module in default): void {
     }
 }
 
-function bring(module: Module, into: Table, n: String in into, from: Module, mangled: String in into, line: int32): void {
+function bring(module: Module, into: Table, n: String, from: Module, mangled: String, line: int32): void {
     if (from.publics[n] == null) {
         error(line, "'${n}' is private to module '${from.path}'; mark it 'public' there to use it here.");
     } else if (into[n] != null && ((into[n] is String v_ ? v_ : "")) != mangled) {
         let last: String = from.path.substring((from.path.lastIndexOf(".") ?? -1) + 1);
         error(line, "'${n}' is already defined in this file; import the module instead and write ${last}.${n}.");
     } else {
-        into[n] = mangled;
+        into[n] = mangled.clone();
     }
 }
 

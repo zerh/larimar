@@ -509,10 +509,6 @@ function checkPlaced(p: Placed in default, expected: Type? in default): Type {
     if (place == null) { return check(inner, expected, P_TEMP); }
     let type: Type = check(inner, expected, place);
     if (expected != null && expected == T_ANY && (isStruct(type) || isEnumT(type))) { inner.place = place; }
-    let branches: bool = inner is Ternary || inner is SwitchExpr || inner is Binary b && b.op == "??";
-    if (inner.place == null && !branches && !isError(type)) {   // (branches: each says it)
-        error(p.line, "'in' has no effect here: this value does not need memory (it is a number, a literal or a plain value).");
-    }
     setRegion(p, regionOf(inner));
     let conversion: Conversion? = inner.conversionOf;
     if (conversion != null) {

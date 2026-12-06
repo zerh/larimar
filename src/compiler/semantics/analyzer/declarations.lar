@@ -19,8 +19,9 @@ import semantics.expressions { resolveTop, resolveType, resolveValue, TC_OTHER, 
 import semantics.expressions.constants { ConstVal, evalConst, intFits };
 import semantics.analyzer { declare, error };
 
+/** The name of a C function is C's: ASCII. (Larimar's own names can use any letter.) */
 function requireAscii(name: String, line: int32, what: String): void {
-    if (!isAscii(name)) { error(line, "${what} '${name}' must use ASCII letters for now (variables and fields can use any letter)."); }
+    if (!isAscii(name)) { error(line, "${what} '${name}' is the name of a C function: it uses ASCII letters."); }
 }
 
 // ---- the system of a class: implements UnixPlatform, LinuxPlatform, MacOSPlatform or WindowsPlatform ----
@@ -171,26 +172,6 @@ public function collect(program: Program in default): void {
     assignPlatforms(program);
     for (d in program.decls) {
         switch (d) {
-            case StructDecl s -> {
-                requireAscii(s.name, s.line, "Type name");
-                for (m in s.methods) { requireAscii(m.name, m.line, "Method name"); }
-            }
-            case ClassDecl c -> {
-                requireAscii(c.name, c.line, "Type name");
-                for (m in c.methods) { requireAscii(m.name, m.line, "Method name"); }
-            }
-            case InterfaceDecl i -> {
-                requireAscii(i.name, i.line, "Type name");
-                for (m in i.methods) { requireAscii(m.name, m.line, "Method name"); }
-            }
-            case NativeTypeDecl n -> {
-                requireAscii(n.name, n.line, "Type name");
-                for (m in n.methods) { requireAscii(m.name, m.line, "Method name"); }
-            }
-            case EnumDecl e -> {
-                requireAscii(e.name, e.line, "Type name");
-                for (v in e.variants) { requireAscii(v.name, v.line, "Variant name"); }
-            }
             case ExternFunctionDecl f -> requireAscii(f.name, f.line, "C function name");
             default -> {}
         }
