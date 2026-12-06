@@ -220,9 +220,6 @@ public function isLValue(e: Expr): bool {
 
 public function analyzeReturn(r: ReturnStmt in default): void {
     let frameOf: Frame = frame();
-    if (state().exprSwitchDepth > 0) {
-        error(r.line, "'return' is not allowed inside a switch expression; use 'yield' to give the case its value.");
-    }
     let rt: Type = frameOf.returnType ?? T_VOID;
     let value: Expr? = r.value;
     if (value == null) {

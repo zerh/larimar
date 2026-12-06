@@ -112,7 +112,6 @@ public function objectLit(literal: ObjectLit in default, type: Type in default):
         forget(held);
         return "((${sn}){ ${inits == "" ? "0" : inits} })";            // {0}: a C struct with nothing given
     }
-    if (type.namedKind != NamedKind.Class) { return interfaceLit(literal, interfaceOf(type.name)!); }
     let classInfo: ClassInfo = classOf(type.name)!;
     let mem: String = hoistAs("LarMemory*", placeMem(literal), "place") in default;      // (field defaults are created there)
     let obj: String = tmp("new_${typeCName(classInfo.name)}");
@@ -160,35 +159,6 @@ function classInit(level: ClassInfo in default, concrete: String, literal: Objec
     }
     if (level.fields.length > 0) { parts.push(fieldInits(level.fields, literal, mem)); }
     return parts.join(", ");
-}
-
-function interfaceLit(literal: ObjectLit in default, interfaceInfo: InterfaceInfo in default): String {
-    let id: int32 = generation.counter;
-    generation.counter += 1;
-    let sn: String = "ILit_${id}";
-    generation.literalTypes.add("typedef struct ${sn} {");
-    for (m in interfaceInfo.methods) { generation.literalTypes.add(" ${cType(m.sig!)} ${m.name};"); }
-    generation.literalTypes.add(" } ${sn};\n");
-    for (m in interfaceInfo.methods) {
-        let parameterText: StringBuilder = {} in default;
-        let asb: StringBuilder = {} in default;
-        for (k, p in paramCTypes(m)) {
-            parameterText.add(", ${p} a${k}");
-            asb.add(", a${k}");
-        }
-        let head: String = "static ${cType(m.sig!.elem!)} ${sn}__${m.name}(void* self${parameterText.toString()})";
-        generation.literalPrototypes.add("${head};\n");
-        let ret: String = m.sig!.elem! == T_VOID ? "" : "return ";
-        generation.literalThunks.add("${head} { ${ret}call_Closure_${m.sig!.funcId}(((${sn}*)self)->${m.name}${asb.toString()}); }\n");
-    }
-    generation.literalTables.add("const ${interfaceInfo.name}_Table ${sn}_table = { NULL");
-    for (m in interfaceInfo.methods) { generation.literalTables.add(", ${sn}__${m.name}"); }
-    generation.literalTables.add(" };\n");
-    let mem: String = placeMem(literal);
-    let obj: String = tmp("interface_object");
-    line("${sn}* ${obj} = (${sn}*)lar_memory_alloc(${mem}, sizeof(${sn}), LINE(${literal.line}));");
-    for (m in interfaceInfo.methods) { line("${obj}->${m.name} = ${value(givenValue(literal, m.name)!)};"); }
-    return "((${interfaceInfo.name}){ (void*)${obj}, &${sn}_table })";
 }
 
 public function arrayLit(a: ArrayLit in default, type: Type): String {

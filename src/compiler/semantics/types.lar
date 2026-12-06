@@ -593,10 +593,7 @@ public function cSuffix(method: MethodInfo): String {
     if (!method.isOperator) { return method.name; }
     return switch (method.name) {
         case "+" -> "op_add";
-        case "-" -> {
-            if (method.sig!.params.length == 0) { yield "op_neg"; }
-            yield "op_sub";
-        }
+        case "-" -> method.sig!.params.length == 0 ? "op_neg" : "op_sub";
         case "*" -> "op_mul";
         case "/" -> "op_div";
         case "%" -> "op_mod";
@@ -815,7 +812,7 @@ public class SwitchInfo {
     let isExpression: bool;
     let exhaustive: bool = false;
     let region: Region;
-    /** Where the value of an expression switch is created (its arms and yields create there). */
+    /** Where the value of an expression switch is created (its arms create there). */
     let place: Place;
 }
 

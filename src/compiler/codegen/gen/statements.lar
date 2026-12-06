@@ -3,7 +3,6 @@
 import syntax.ast {
     allExprs, allStmts, AssignStmt, Binary, BlockStmt, BreakStmt, Call, ContinueStmt, Expr, ExprStmt, ForStmt,
     IfStmt, Index, IsExpr, Member, ReturnStmt, Stmt, SwitchExpr, SwitchStmt, ThrowStmt, TryStmt, VarDecl, WhileStmt,
-    YieldStmt
 };
 import semantics.types {
     ArrayKind, CatchInfo, EnumInfo, enumOf, ForInfo, isOpt, isStruct, LambdaInfo, MemberKind, MemberInfo, optIsPointer,
@@ -15,7 +14,7 @@ import codegen.expressions {
 import codegen.expressions.patterns { bindPattern, patternTest };
 import codegen.expressions.strings { stringLiteral };
 import codegen.gen {
-    ArmCtx, Block, FunctionCode, generation, indent4, line, lineMark, newFunctionCode, popBlock, pushBlock,
+    Block, FunctionCode, generation, indent4, line, lineMark, newFunctionCode, popBlock, pushBlock,
     rootBlock, Temp, tmp, topBlock, TryCtx
 };
 import codegen.gen.classes { returnsData };
@@ -217,13 +216,6 @@ function stmtInner(s: Stmt in default): void {
             line(s is BreakStmt ? "break;" : "continue;");
         }
         case ThrowStmt t -> throwStmt(t);
-        case YieldStmt y -> {
-            let arm: ArmCtx = generation.writing.arms[generation.writing.arms.length - 1];
-            line("${arm.result} = ${value(y.value)};");
-            cleanupsUntil(arm.block);
-            line("goto ${arm.endLabel};");
-            arm.used = true;
-        }
         case TryStmt t -> tryStmt(t);
         case SwitchStmt sw -> switchCode(sw.switchExpr, false);
         default -> {}
@@ -582,7 +574,7 @@ public function switchCode(switchExpr: SwitchExpr in default, isExpr: bool): Str
     line("${cType(st)} ${subj} = ${expr(switchExpr.subject)};");
     let res: String = "";
     if (isExpr) {
-        res = tmp("value") in default;     // (kept in fn.arms while the arms are generated)
+        res = tmp("value") in default;
         line("${cType(switchInfo.resultType!)} ${res};");
         line("memset(&${res}, 0, sizeof ${res});");
     }
@@ -622,22 +614,14 @@ public function switchCode(switchExpr: SwitchExpr in default, isExpr: bool): Str
             generation.writing.indent += 1;
             let blockCode: Block = Block {} in default;
             pushBlock(blockCode);
-            if (isExpr) { generation.writing.arms.push(ArmCtx { endLabel: end, result: res, block: blockCode } in default); }
             openMemory(c.block);
             for (s in c.block) { stmt(s); }
-            if (isExpr) {
-                if (generation.writing.arms[generation.writing.arms.length - 1].used) { jumped = true; }
-                generation.writing.arms.pop();
-            }
             popBlock();
-            let jumps: bool = endsWithJump(c.block) || (isExpr && c.block.length > 0 && c.block[c.block.length - 1] is YieldStmt);
-            if (!jumps) { emitCleanups(blockCode); }
+            if (!endsWithJump(c.block)) { emitCleanups(blockCode); }
             generation.writing.indent -= 1;
             line("}");
-            if (!isExpr) {
-                line("goto ${end};");
-                jumped = true;
-            }
+            line("goto ${end};");
+            jumped = true;
         }
         if (guard != null) {
             generation.writing.indent -= 1;

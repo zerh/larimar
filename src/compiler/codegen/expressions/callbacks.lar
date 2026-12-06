@@ -100,10 +100,7 @@ function trampoline(head: String, callback: CallbackInfo in default): String {
     let called: String = switch (callback.kind) {
         case Closure -> "call_Closure_${type.funcId}(*(${cType(type)}*)a${callback.thisIndex}${rest})";
         case Plain -> "lambda_${callback.lambda!.id}(NULL${rest})";
-        case Method -> {
-            let method: MethodInfo = callback.method!;
-            yield "${dispatchName(method.introducer, method)}((${method.introducer}*)a${callback.thisIndex}${rest})";
-        }
+        case Method -> "${dispatchName(callback.method!.introducer, callback.method!)}((${callback.method!.introducer}*)a${callback.thisIndex}${rest})";
     };
     let out: StringBuilder = {} in default;
     out.add("${head} {\n");

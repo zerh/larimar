@@ -3,7 +3,7 @@
 import syntax.ast {
     allExprs, allStmts, AssignStmt, Binary, BoolLit, Call, Cast, Expr, exprAll, FloatLit, ForStmt, Ident, Index,
     IntLit, IsExpr, Lambda, Member, NullLit, ObjectLit, Param, Placed, ReturnStmt, SelfExpr, Stmt, StringLit,
-    SuperMember, SwitchExpr, Ternary, TypeRefKind, TypeRef, Unary, Unwrap, VarDecl, YieldStmt
+    SuperMember, SwitchExpr, Ternary, TypeRefKind, TypeRef, Unary, Unwrap, VarDecl
 };
 import semantics.types {
     ClassInfo, classOf, declared, describe, enumOf, FieldInfo, findField, FunctionInfo, functionOf, isOpt,
@@ -262,18 +262,6 @@ function mentioned(e: Expr, out: Table, viaPlaced: bool): void {
                     exprAll(m, true, skip);
                 }
             }
-            case SwitchExpr sw -> {          // of a block arm only what it yields is the value; its other statements are not
-                for (k in sw.cases) {
-                    exprAll(k.guard, true, skip);
-                    if (!k.hasBlock) { continue; }
-                    allExprs(k.block, true, skip);
-                    let stmts: Stmt[*] = [];
-                    allStmts(k.block, stmts);
-                    for (st in stmts) {
-                        if (st is YieldStmt y) { mentioned(y.value, out, viaPlaced); }
-                    }
-                }
-            }
             case Ident id -> { out[id.name] = 1; }
             case SelfExpr _ -> { out["self"] = 1; }
             default -> {}
@@ -432,17 +420,24 @@ function createsResult(body: Stmt[*], ret: Type in default, params: Param[*]): b
     return false;
 }
 
+function namedRefs(name: String): bool {
+    let p: Type? = primByName(name);
+    if (p != null) { return hasRefs(p); }
+    if (structOf(name) != null) { return namedHasRefs(name, NamedKind.Struct); }
+    if (enumOf(name) != null) { return namedHasRefs(name, NamedKind.Enum); }
+    return true;
+}
+
+/** Is it written as a Table? (unknown: no) */
+function isTableRef(t: TypeRef?): bool {
+    return t != null && t.kind == TypeRefKind.Named && (t.name == "Any" || t.name == "Table");
+}
+
 /** Has a written type references to memory? (unknown: yes) */
 function refsOf(t: TypeRef?): bool {
     if (t == null) { return true; }
     return switch (t.kind) {
-        case Named -> {
-            let p: Type? = primByName(t.name);
-            if (p != null) { yield hasRefs(p); }
-            if (structOf(t.name) != null) { yield namedHasRefs(t.name, NamedKind.Struct); }
-            if (enumOf(t.name) != null) { yield namedHasRefs(t.name, NamedKind.Enum); }
-            yield true;
-        }
+        case Named -> namedRefs(t.name);
         case Fixed, Infer, Opt -> refsOf(t.inner);
         default -> true;
     };
@@ -460,10 +455,7 @@ function creates(start: Expr?, any: bool, declared: Declared): bool {
         case IsExpr _ -> false;
         case Placed _ -> false;                      // it says where it lives
         case StringLit s -> s.exprs.length > 0;
-        case Ident id -> {
-            let t: TypeRef? = declaredType(declared, id.name);
-            yield any && (t == null || !(t.kind == TypeRefKind.Named && (t.name == "Any" || t.name == "Table")));
-        }
+        case Ident id -> any && !isTableRef(declaredType(declared, id.name));
         case SelfExpr _ -> false;
         case Member _ -> any;
         case Index _ -> any;
@@ -485,17 +477,6 @@ function creates(start: Expr?, any: bool, declared: Declared): bool {
 function switchCreates(switchExpr: SwitchExpr, any: bool, declared: Declared): bool {
     for (k in switchExpr.cases) {
         if (k.expr != null && creates(k.expr, any, declared)) { return true; }
-        if (k.hasBlock && yieldsCreate(k.block, any, declared)) { return true; }
-    }
-    return false;
-}
-
-/** Does a block arm of a switch yield a value it creates? (a local it yields lives in the block: an error, not a result) */
-function yieldsCreate(block: Stmt[*], any: bool, declared: Declared): bool {
-    let stmts: Stmt[*] = [];
-    allStmts(block, stmts);
-    for (s in stmts) {
-        if (s is YieldStmt y && creates(y.value, any, declared)) { return true; }
     }
     return false;
 }

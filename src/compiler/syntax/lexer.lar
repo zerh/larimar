@@ -8,7 +8,7 @@ import std.text { isDigit, isIdentifierPart, isUpper, isLower };
 public enum TokenType {
     Let, Const, Function, Return, If, Else, While, For, In, Is, Break, Continue,
     Struct, Class, Interface, Enum, Extends, Implements, Override, Super, Self, New, Native,
-    True, False, Null, CInclude, CCode, CText, Switch, Case, Default, Yield, When,
+    True, False, Null, CInclude, CCode, CText, Switch, Case, Default, When,
     Try, Catch, Throw, Throws, Heap, Operator, As, Import, Public, Private, Synchronized, Static,
     Ident, Int, Float, Str,
     Assign, Eq, Ne, Lt, Le, Gt, Ge, Plus, Minus, Star, Slash, Percent,
@@ -574,7 +574,6 @@ function keyword(w: String): TokenType {
         case "switch" -> TokenType.Switch;
         case "case" -> TokenType.Case;
         case "default" -> TokenType.Default;
-        case "yield" -> TokenType.Yield;
         case "when" -> TokenType.When;
         case "try" -> TokenType.Try;
         case "catch" -> TokenType.Catch;

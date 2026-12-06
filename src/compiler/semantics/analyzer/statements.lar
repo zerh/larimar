@@ -3,7 +3,7 @@
 import syntax.ast {
     ArrayLit, AssignStmt, BlockStmt, BoolLit, BreakStmt, Call, ContinueStmt, Expr, ExprStmt, ForStmt, Ident, IfStmt,
     Index, Member, Param, PL_HEAP, Placed, ReturnStmt, Stmt, SwitchStmt, ThrowStmt, TypeRefKind, TryStmt, TypeRef, VarDecl,
-    SelfExpr, WhileStmt, YieldStmt
+    SelfExpr, WhileStmt
 };
 import semantics.types {
     ArrayKind, arrayTypeOf, BuiltinKind, CallInfo, CallK, ClassInfo, classOf, declared, FieldInfo,
@@ -29,7 +29,7 @@ import semantics.analyzer.flow {
     blockRegion, mustLiveForever, requireOutlives, returnedNames, returnsArgs, valuePlace
 };
 import semantics.analyzer.narrowing {
-    analyzeFor, analyzeThrow, analyzeTry, analyzeYield, assigns, leaves, narrow, nonNull, reassignedNames, unnarrow
+    analyzeFor, analyzeThrow, analyzeTry, assigns, leaves, narrow, nonNull, reassignedNames, unnarrow
 };
 import semantics.analyzer.threads { useGlobal };
 
@@ -179,25 +179,44 @@ public function alwaysExits(body: Stmt[*]): bool {
         case ReturnStmt, ThrowStmt -> true;
         case ExprStmt e -> isPanic(e.expr);
         case IfStmt i -> i.hasElse && alwaysExits(i.thenBody) && alwaysExits(i.elseBody);
-        case TryStmt t -> {
-            if (!alwaysExits(t.body)) { yield false; }
-            for (c in t.catches) {
-                if (!alwaysExits(c.body)) { yield false; }
-            }
-            yield true;
-        }
+        case TryStmt t -> tryAlwaysExits(t);
         case WhileStmt w -> w.cond is BoolLit b && b.value && !containsBreak(w.body);
         case BlockStmt b -> alwaysExits(b.body);
-        case SwitchStmt s -> {
-            let switchInfo: SwitchInfo? = s.switchExpr.sw;
-            if (switchInfo == null || !switchInfo.exhaustive) { yield false; }
-            for (c in s.switchExpr.cases) {
-                if (!(c.throwStmt != null || (c.hasBlock && alwaysExits(c.block)))) { yield false; }
-            }
-            yield true;
-        }
+        case SwitchStmt s -> switchAlwaysExits(s);
         default -> false;
     };
+}
+
+function tryAlwaysExits(t: TryStmt): bool {
+    if (!alwaysExits(t.body)) { return false; }
+    for (c in t.catches) {
+        if (!alwaysExits(c.body)) { return false; }
+    }
+    return true;
+}
+
+function switchAlwaysExits(s: SwitchStmt): bool {
+    let switchInfo: SwitchInfo? = s.switchExpr.sw;
+    if (switchInfo == null || !switchInfo.exhaustive) { return false; }
+    for (c in s.switchExpr.cases) {
+        if (!(c.throwStmt != null || (c.hasBlock && alwaysExits(c.block)))) { return false; }
+    }
+    return true;
+}
+
+function tryContainsBreak(t: TryStmt): bool {
+    if (containsBreak(t.body)) { return true; }
+    for (c in t.catches) {
+        if (containsBreak(c.body)) { return true; }
+    }
+    return false;
+}
+
+function switchContainsBreak(sw: SwitchStmt): bool {
+    for (c in sw.switchExpr.cases) {
+        if (c.hasBlock && containsBreak(c.block)) { return true; }
+    }
+    return false;
 }
 
 function containsBreak(body: Stmt[*]): bool {
@@ -205,19 +224,8 @@ function containsBreak(body: Stmt[*]): bool {
         let found: bool = switch (s) {
             case BreakStmt -> true;
             case IfStmt i -> containsBreak(i.thenBody) || containsBreak(i.elseBody);
-            case TryStmt t -> {
-                if (containsBreak(t.body)) { yield true; }
-                for (c in t.catches) {
-                    if (containsBreak(c.body)) { yield true; }
-                }
-                yield false;
-            }
-            case SwitchStmt sw -> {
-                for (c in sw.switchExpr.cases) {
-                    if (c.hasBlock && containsBreak(c.block)) { yield true; }
-                }
-                yield false;
-            }
+            case TryStmt t -> tryContainsBreak(t);
+            case SwitchStmt sw -> switchContainsBreak(sw);
             case BlockStmt b -> containsBreak(b.body);
             default -> false;
         };
@@ -289,7 +297,6 @@ function analyzeStmt(s: Stmt in default): void {
             if (state().loopDepth == 0) { error(s.line, "'${s is BreakStmt ? "break" : "continue"}' outside a loop."); }
         }
         case ThrowStmt t -> analyzeThrow(t);
-        case YieldStmt y -> analyzeYield(y);
         case TryStmt t -> analyzeTry(t);
         case SwitchStmt sw -> analyzeSwitch(sw.switchExpr, false, null, P_TEMP);
         case BlockStmt b -> analyzeBlock(b.body);

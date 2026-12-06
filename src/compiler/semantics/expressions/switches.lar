@@ -2,7 +2,7 @@
 
 import syntax.ast {
     BlockStmt, BoolLit, Call, Expr, Ident, IfStmt, Pattern, PT_CONSTANT, PT_DESTRUCTURE, PT_NAME, PT_NULL, PT_TYPE,
-    Stmt, SwitchCase, SwitchExpr, ThrowStmt, TryStmt, YieldStmt
+    Stmt, SwitchCase, SwitchExpr, ThrowStmt, TryStmt
 };
 import semantics.types {
     ClassInfo, classOf, EnumInfo, enumOf, isClass, isEnumT, isError, isInteger, isInterface, isNumeric, isOpt, meet, named,
@@ -300,39 +300,9 @@ function analyzeArm(c: SwitchCase in default, switchInfo: SwitchInfo in default,
         }
         return;
     }
-    let st: FrameState = state();
     if (isExpr) {
-        st.yields.push(switchInfo);
-        st.exprSwitchDepth += 1;
-        let savedLoop: int32 = st.loopDepth;
-        st.loopDepth = 0;
-        analyzeBlock(c.block);
-        st.loopDepth = savedLoop;
-        st.exprSwitchDepth -= 1;
-        st.yields.pop();
-        if (!alwaysYields(c.block)) { error(c.line, "This case must end with 'yield value;' (or throw)."); }
-    } else {
-        // A block in a switch statement shares the enclosing yield context (none).
-        let saved: SwitchInfo[*] = st.yields;
-        st.yields = [] in default;
-        analyzeBlock(c.block);
-        st.yields = saved;
+        error(c.line, "A case of a switch expression is one expression: write a switch statement, or call a function that returns the value.");
+        return;
     }
-}
-
-function alwaysYields(body: Stmt[*]): bool {
-    if (body.length == 0) { return false; }
-    return switch (body[body.length - 1]) {
-        case YieldStmt, ThrowStmt -> true;
-        case IfStmt i -> i.hasElse && alwaysYields(i.thenBody) && alwaysYields(i.elseBody);
-        case TryStmt t -> {
-            let all: bool = alwaysYields(t.body);
-            for (c in t.catches) {
-                if (!alwaysYields(c.body)) { all = false; }
-            }
-            yield all;
-        }
-        case BlockStmt b -> alwaysYields(b.body);
-        default -> false;
-    };
+    analyzeBlock(c.block);
 }

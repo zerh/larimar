@@ -56,48 +56,59 @@ public function resolveValue(typeRef: TypeRef in default, what: String): Type {
 public function resolveType(typeRef: TypeRef in default): Type {
     let r: Type = switch (typeRef.kind) {
         case Named -> resolveNamed(typeRef);
-        case Func -> {
-            let paramTypes: Type[*] = [] in default;
-            let bad: bool = false;
-            for (p in typeRef.params) {
-                let paramType: Type = resolveTop(p, TC_PARAM, "A function parameter");      // T[]: a view, as in a parameter
-                if (isError(paramType)) { bad = true; }
-                paramTypes.push(paramType);
-            }
-            let ret: Type = resolveType(typeRef.inner!);
-            yield !bad && !isError(ret) ? functionTypeOf(paramTypes, ret, typeRef.threadSafe) : T_ERROR;
-        }
-        case Fixed -> {
-            let elem: Type = resolveValue(typeRef.inner!, "An array element");
-            let n: int64 = evalSize(typeRef.size!);
-            yield !isError(elem) && n >= 0 ? arrayTypeOf(elem, ArrayKind.Fixed, n) : T_ERROR;
-        }
-        case Growable -> {
-            let elem: Type = resolveValue(typeRef.inner!, "A list element");
-            yield isError(elem) ? T_ERROR : arrayTypeOf(elem, ArrayKind.Growable, 0);
-        }
-        case Opt -> {
-            let inner: Type = resolveValue(typeRef.inner!, "An optional");
-            if (isOpt(inner)) { error(typeRef.line, "A type cannot be optional twice."); }
-            if (isPtr(inner)) { yield wrong(typeRef.line, "A C pointer can already be null: write ${inner.text}, not ${inner.text}?."); }
-            yield isOpt(inner) || isError(inner) ? T_ERROR : optionalOf(inner);
-        }
+        case Func -> resolveFunctionType(typeRef);
+        case Fixed -> resolveFixedType(typeRef);
+        case Growable -> resolveListType(typeRef);
+        case Opt -> resolveOptionalType(typeRef);
         case Infer -> wrong(typeRef.line, "T[] (capacity taken from the value) is only valid for parameters and for variables with an initializer.");
-        case Ptr -> {
-            let inner: Type = resolveType(typeRef.inner!);
-            if (isError(inner)) { yield T_ERROR; }
-            if (inner == T_VOID) { yield pointerTo(T_VOID); }       // void*: the "this" C gives back to a callback
-            if (!pointable(inner)) {
-                yield wrong(typeRef.line, isResource(inner)
-                    ? "${inner.text} is a resource (released by ${externInfoOf(inner.name)!.decl.releasedBy}): it is passed to C as it is, not through a pointer."
-                    : "A C pointer (T*) points to numbers, bool, C structs, native types or other pointers, not to ${inner.text}.");
-            }
-            yield pointerTo(inner);
-        }
+        case Ptr -> resolvePointerType(typeRef);
     };
     note(r);
     return r;
 }
+
+function resolveFunctionType(typeRef: TypeRef in default): Type {
+    let paramTypes: Type[*] = [] in default;
+    let bad: bool = false;
+    for (p in typeRef.params) {
+        let paramType: Type = resolveTop(p, TC_PARAM, "A function parameter");      // T[]: a view, as in a parameter
+        if (isError(paramType)) { bad = true; }
+        paramTypes.push(paramType);
+    }
+    let ret: Type = resolveType(typeRef.inner!);
+    return !bad && !isError(ret) ? functionTypeOf(paramTypes, ret, typeRef.threadSafe) : T_ERROR;
+}
+
+function resolveFixedType(typeRef: TypeRef in default): Type {
+    let elem: Type = resolveValue(typeRef.inner!, "An array element");
+    let n: int64 = evalSize(typeRef.size!);
+    return !isError(elem) && n >= 0 ? arrayTypeOf(elem, ArrayKind.Fixed, n) : T_ERROR;
+}
+
+function resolveListType(typeRef: TypeRef in default): Type {
+    let elem: Type = resolveValue(typeRef.inner!, "A list element");
+    return isError(elem) ? T_ERROR : arrayTypeOf(elem, ArrayKind.Growable, 0);
+}
+
+function resolveOptionalType(typeRef: TypeRef in default): Type {
+    let inner: Type = resolveValue(typeRef.inner!, "An optional");
+    if (isOpt(inner)) { error(typeRef.line, "A type cannot be optional twice."); }
+    if (isPtr(inner)) { return wrong(typeRef.line, "A C pointer can already be null: write ${inner.text}, not ${inner.text}?."); }
+    return isOpt(inner) || isError(inner) ? T_ERROR : optionalOf(inner);
+}
+
+function resolvePointerType(typeRef: TypeRef in default): Type {
+    let inner: Type = resolveType(typeRef.inner!);
+    if (isError(inner)) { return T_ERROR; }
+    if (inner == T_VOID) { return pointerTo(T_VOID); }       // void*: the "this" C gives back to a callback
+    if (!pointable(inner)) {
+        return wrong(typeRef.line, isResource(inner)
+            ? "${inner.text} is a resource (released by ${externInfoOf(inner.name)!.decl.releasedBy}): it is passed to C as it is, not through a pointer."
+            : "A C pointer (T*) points to numbers, bool, C structs, native types or other pointers, not to ${inner.text}.");
+    }
+    return pointerTo(inner);
+}
+
 
 function resolveNamed(typeRef: TypeRef in default): Type {
     let n: String = typeRef.name;

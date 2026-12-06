@@ -208,28 +208,33 @@ public function checkFieldDefaults(): void {
     }
 }
 
+function isConstName(name: String): bool {
+    let s: Symbol? = lookup(name);
+    return s != null && s.kind == SymbolKind.Const;
+}
+
+function constantFields(o: ObjectLit): bool {
+    for (f in o.fields) {
+        if (!isConstantExpr(f.value)) { return false; }
+    }
+    return true;
+}
+
+function constantElems(a: ArrayLit): bool {
+    for (x in a.elems) {
+        if (!isConstantExpr(x)) { return false; }
+    }
+    return true;
+}
+
 function isConstantExpr(e: Expr): bool {
     return switch (e) {
         case IntLit, FloatLit, BoolLit, NullLit -> true;
         case StringLit s -> s.exprs.length == 0;
-        case Ident id -> {
-            let s: Symbol? = lookup(id.name);
-            yield s != null && s.kind == SymbolKind.Const;
-        }
+        case Ident id -> isConstName(id.name);
         case Unary u -> isConstantExpr(u.operand);
-        case ObjectLit o -> {
-            if (o.typeName != "" && classOf(o.typeName) != null) { yield false; }
-            for (f in o.fields) {
-                if (!isConstantExpr(f.value)) { yield false; }
-            }
-            yield true;
-        }
-        case ArrayLit a -> {
-            for (x in a.elems) {
-                if (!isConstantExpr(x)) { yield false; }
-            }
-            yield true;
-        }
+        case ObjectLit o -> !(o.typeName != "" && classOf(o.typeName) != null) && constantFields(o);
+        case ArrayLit a -> constantElems(a);
         case Member m -> m.object is Ident id && enumOf(id.name) != null && lookup(id.name) == null;
         default -> false;
     };

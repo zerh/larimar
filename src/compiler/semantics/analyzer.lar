@@ -95,8 +95,6 @@ public class HandledSet { let enums: EnumInfo[*] = []; }
 public class FrameState {
     let loopDepth: int32 = 0;
     let handled: HandledSet[*] = [];
-    let yields: SwitchInfo[*] = [];
-    let exprSwitchDepth: int32 = 0;
     let reassigned: Table;
     /** Locals whose value is returned: they are created where the caller says (PlaceK.Result). */
     let returned: Table;

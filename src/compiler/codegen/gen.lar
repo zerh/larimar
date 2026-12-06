@@ -45,13 +45,6 @@ public class TryCtx {
     let block: Block;
 }
 
-public class ArmCtx {
-    let endLabel: String;
-    let result: String;
-    let block: Block;
-    let used: bool = false;        // a yield jumped to endLabel (else the label is not written: -Wunused-label)
-}
-
 public class FunctionCode {
     let out: StringBuilder;
     let indent: int32 = 1;
@@ -60,7 +53,6 @@ public class FunctionCode {
     let throwsOut: bool = false;
     let blocks: Block[*] = [];        // the root first, the innermost last
     let tries: TryCtx[*] = [];
-    let arms: ArmCtx[*] = [];
     let placeOverride: String = "";   // memory for allocations inside field defaults
     let temp: Temp? = null;           // the temporaries of the statement being generated (null outside statements)
     let destUsed: bool = false;       // the function created something in lar_result_memory (the memory of its call)

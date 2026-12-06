@@ -81,47 +81,50 @@ function messageCallback(call: Call in default, m: Member in default): void {
 public function checkCall(call: Call in default, expected: Type? in default, place: Place in default): Type {
     if (call.callee is Member om && om.name == "on") { messageCallback(call, om); }
     return switch (call.callee) {
-        case Ident id -> {
-            let s: Symbol? = lookup(id.name);
-            if (s == null && (id.name == "print" || id.name == "println")) {
-                if (call.args.length != 1) { error(call.line, "'${id.name}' takes one String."); }
-                for (a in call.args) { coerce(a, T_STRING, P_TEMP, "Argument of '${id.name}'"); }
-                builtinCall(call, id.name == "print" ? BuiltinKind.Print : BuiltinKind.Println, null);
-                yield T_VOID;
-            }
-            if (s == null && id.name == "release") {        // release(x): a resource released now, not when its memory is freed
-                if (call.args.length != 1) { error(call.line, "'release' takes one resource: release(file)."); }
-                for (a in call.args) {
-                    let type: Type = check(a, null, P_TEMP);
-                    let inner: Type = isOpt(type) ? type.elem! : type;
-                    if (!isError(type) && !isResource(inner)) {
-                        error(a.line, "release() is for resources (native types declared 'released by'), got ${type.text}.");
-                    }
-                }
-                builtinCall(call, BuiltinKind.Release, null);
-                yield T_VOID;
-            }
-            if (s == null && id.name == "panic") {          // panic("message"): stops the program
-                if (call.args.length != 1) { error(call.line, "'panic' takes one String: panic(\"what went wrong\")."); }
-                for (a in call.args) { coerce(a, T_STRING, P_TEMP, "Argument of 'panic'"); }
-                builtinCall(call, BuiltinKind.Panic, null);
-                yield T_VOID;
-            }
-            if (s != null && s.kind == SymbolKind.Function && s.func!.decl != null && s.func!.decl!.isNative) {
-                id.symbol = s;
-                yield checkMemoryCall(call, s.func!.name.endsWith("compact"));
-            }
-            if (s != null && s.kind == SymbolKind.Function) {
-                id.symbol = s;
-                yield checkFunctionCall(call, s.func!, place);
-            }
-            yield closureCall(call, check(id, null, P_TEMP), regionOf(id), place);
-        }
+        case Ident id -> checkIdentCall(call, id, place);
         case SuperMember sm -> checkSuperCall(call, sm, place);
         case Member m -> checkMethodCall(call, m, expected, place);
         case Lambda l -> l.ref != null ? calledReference(call, l.ref!) : closureCall(call, check(call.callee, null, P_TEMP), regionOf(call.callee), place);
         default -> closureCall(call, check(call.callee, null, P_TEMP), regionOf(call.callee), place);
     };
+}
+
+/** A call by name: a builtin (print, release, panic), a function, or a variable that holds one. */
+function checkIdentCall(call: Call in default, id: Ident in default, place: Place in default): Type {
+    let s: Symbol? = lookup(id.name);
+    if (s == null && (id.name == "print" || id.name == "println")) {
+        if (call.args.length != 1) { error(call.line, "'${id.name}' takes one String."); }
+        for (a in call.args) { coerce(a, T_STRING, P_TEMP, "Argument of '${id.name}'"); }
+        builtinCall(call, id.name == "print" ? BuiltinKind.Print : BuiltinKind.Println, null);
+        return T_VOID;
+    }
+    if (s == null && id.name == "release") {        // release(x): a resource released now, not when its memory is freed
+        if (call.args.length != 1) { error(call.line, "'release' takes one resource: release(file)."); }
+        for (a in call.args) {
+            let type: Type = check(a, null, P_TEMP);
+            let inner: Type = isOpt(type) ? type.elem! : type;
+            if (!isError(type) && !isResource(inner)) {
+                error(a.line, "release() is for resources (native types declared 'released by'), got ${type.text}.");
+            }
+        }
+        builtinCall(call, BuiltinKind.Release, null);
+        return T_VOID;
+    }
+    if (s == null && id.name == "panic") {          // panic("message"): stops the program
+        if (call.args.length != 1) { error(call.line, "'panic' takes one String: panic(\"what went wrong\")."); }
+        for (a in call.args) { coerce(a, T_STRING, P_TEMP, "Argument of 'panic'"); }
+        builtinCall(call, BuiltinKind.Panic, null);
+        return T_VOID;
+    }
+    if (s != null && s.kind == SymbolKind.Function && s.func!.decl != null && s.func!.decl!.isNative) {
+        id.symbol = s;
+        return checkMemoryCall(call, s.func!.name.endsWith("compact"));
+    }
+    if (s != null && s.kind == SymbolKind.Function) {
+        id.symbol = s;
+        return checkFunctionCall(call, s.func!, place);
+    }
+    return closureCall(call, check(id, null, P_TEMP), regionOf(id), place);
 }
 
 /**
@@ -714,25 +717,17 @@ function checkStringMethod(call: Call in default, member: Member in default, pla
     }
     builtinCall(call, BuiltinKind.StringMethod, T_STRING);
     let original: Region = regionOf(member.object);
-    return switch (name) {
-        case "length" -> T_INT32;
-        case "substring" -> {      // a view of the text
-            setRegion(call, original);
-            yield T_STRING;
-        }
-        case "bytes" -> {
-            setRegion(call, original);
-            yield noted(arrayTypeOf(T_BYTE, ArrayKind.Slice, 0));
-        }
-        default -> {               // split, lines: views of the text in a new list
-            let type: Type = noted(arrayTypeOf(T_STRING, ArrayKind.Growable, 0));
-            call.place = place;
-            let placed: Region = placeRegion(place);
-            lifetime(original, placed, call.line, "The parts are views of a text in {v}, but the list lives in {st}, which lives longer. Clone the text first.");
-            setRegion(call, meet(placed, original));
-            yield type;
-        }
-    };
+    if (name == "length") { return T_INT32; }
+    if (name == "substring" || name == "bytes") {        // a view of the text
+        setRegion(call, original);
+        return name == "substring" ? T_STRING : noted(arrayTypeOf(T_BYTE, ArrayKind.Slice, 0));
+    }
+    let type: Type = noted(arrayTypeOf(T_STRING, ArrayKind.Growable, 0));     // split, lines: views of the text in a new list
+    call.place = place;
+    let placed: Region = placeRegion(place);
+    lifetime(original, placed, call.line, "The parts are views of a text in {v}, but the list lives in {st}, which lives longer. Clone the text first.");
+    setRegion(call, meet(placed, original));
+    return type;
 }
 
 /** remove(name), removeAt(i), clear(), removeIf((value) -> ...) or removeIf((name, value) -> ...). */

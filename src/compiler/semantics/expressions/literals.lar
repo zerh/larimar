@@ -187,35 +187,9 @@ public function checkObjectLit(literal: ObjectLit in default, expected: Type? in
         if (classInfo.sync) { checkSynchronizedInits(literal, typeName); }
         return named(typeName, NamedKind.Class);
     }
-    let interfaceInfo: InterfaceInfo? = interfaceOf(typeName);
-    if (interfaceInfo != null) {
-        if (place.kind == PlaceKind.Stack) { error(literal.line, "An interface literal lives in a memory; use 'in' with a memory."); }
-        literal.place = place;
-        let placed: Region = placeRegion(place);
-        let seen: Table = {} in default;
-        for (fi in literal.fields) {
-            let m: MethodInfo? = interfaceMethod(interfaceInfo, fi.name);
-            if (seen.contains(fi.name)) { error(fi.line, "Method '${fi.name}' is given twice."); }
-            seen[fi.name] = true;
-            if (m == null) {
-                error(fi.line, "Interface '${typeName}' has no method '${fi.name}'.");
-                check(fi.value, null, P_TEMP);
-                continue;
-            }
-            if (m.throwsType != null) {
-                error(fi.line, "'${typeName}.${m.name}' can throw; implement it with a class, lambdas cannot throw.");
-                continue;
-            }
-            coerce(fi.value, m.sig!, place, "Method '${fi.name}'");
-            lifetime(regionOf(fi.value), placed, fi.line, "Method '${fi.name}' uses data from {v}, but the object lives in {st}, which lives longer.");
-        }
-        let missing: String[*] = [] in default;
-        for (m in interfaceInfo.methods) {
-            if (seen[m.name] == null) { missing.push(m.name); }
-        }
-        if (missing.length > 0) { error(literal.line, "Missing method(s) of '${typeName}': ${missing.join(", ")}."); }
-        setRegion(literal, placed);
-        return named(typeName, NamedKind.Interface);
+    if (interfaceOf(typeName) != null) {
+        error(literal.line, "An interface is implemented by a class (class X implements ${typeName} { ... }), or by a lambda when it has one method.");
+        return checkValues(literal);
     }
     let dot: int32? = typeName.indexOf(".");
     if (dot != null) {                     // Shape.Rect { width: 3.0, height: 4.0 }

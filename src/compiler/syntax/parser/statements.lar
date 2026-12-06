@@ -3,7 +3,7 @@
 
 import syntax.ast {
     AssignStmt, Binary, BlockStmt, BreakStmt, CatchClause, ContinueStmt, Expr, ExprStmt, ForStmt, Ident, IfStmt,
-    ReturnStmt, Stmt, SwitchExpr, SwitchStmt, ThrowStmt, TryStmt, VarDecl, WhileStmt, YieldStmt
+    ReturnStmt, Stmt, SwitchExpr, SwitchStmt, ThrowStmt, TryStmt, VarDecl, WhileStmt
 };
 import syntax.lexer { Token, TokenType };
 import syntax.parser { Parser, qualifiedName };
@@ -32,67 +32,61 @@ public function block(parser: Parser in default, what: String): Stmt[*] {
 
 /**
  * let ... | return [ expression ] ; | if ... | while ( expression ) block | for ... | break ; | continue ; |
- * throw expression ; | yield expression ; | try ... | block | switch ... | assignment or call
+ * throw expression ; | try ... | block | switch ... | assignment or call
  */
 function statement(parser: Parser in default): Stmt {
     let start: Token = parser.current();
     let line: int32 = start.line;
-    return switch (start.kind) {
-        case Let -> variable(parser);
-        case Const -> misplaced(parser, start, "Constants are declared at top level");
-        case Function -> misplaced(parser, start, "Functions are declared at top level or in a class; use a lambda inside a body");
+    switch (start.kind) {
+        case Let -> { return variable(parser); }
+        case Const -> { return misplaced(parser, start, "Constants are declared at top level"); }
+        case Function -> { return misplaced(parser, start, "Functions are declared at top level or in a class; use a lambda inside a body"); }
         case Return -> {
             parser.advance();
             let statement: ReturnStmt = ReturnStmt { line } in default;
             if (!parser.at(TokenType.Semi)) { statement.value = expression(parser); }
             parser.expect(TokenType.Semi, "Expected ';' after return");
-            yield statement;
+            return statement;
         }
         case If -> {
             parser.advance();
-            yield ifStatement(parser, line);
+            return ifStatement(parser, line);
         }
         case While -> {
             parser.advance();
             parser.expect(TokenType.LParen, "Expected '(' after 'while'");
             let condition: Expr = expression(parser);
             parser.expect(TokenType.RParen, "Expected ')' after while condition");
-            yield WhileStmt { line, cond: condition, body: block(parser, "while body") } in default;
+            return WhileStmt { line, cond: condition, body: block(parser, "while body") } in default;
         }
         case For -> {
             parser.advance();
-            yield forStatement(parser, line);
+            return forStatement(parser, line);
         }
         case Break, Continue -> {
             parser.advance();
             parser.expect(TokenType.Semi, "Expected ';' after ${start.text}");
-            yield start.kind == TokenType.Break ? (BreakStmt { line } in default) : (ContinueStmt { line } in default);
+            return start.kind == TokenType.Break ? (BreakStmt { line } in default) : (ContinueStmt { line } in default);
         }
         case Throw -> {
             parser.advance();
             let value: Expr = expression(parser);
             parser.expect(TokenType.Semi, "Expected ';' after throw");
-            yield ThrowStmt { line, value } in default;
-        }
-        case Yield -> {
-            parser.advance();
-            let value: Expr = expression(parser);
-            parser.expect(TokenType.Semi, "Expected ';' after yield");
-            yield YieldStmt { line, value } in default;
+            return ThrowStmt { line, value } in default;
         }
         case Try -> {
             parser.advance();
-            yield tryStatement(parser, line);
+            return tryStatement(parser, line);
         }
-        case LBrace -> BlockStmt { line, body: block(parser, "block") } in default;
+        case LBrace -> { return BlockStmt { line, body: block(parser, "block") } in default; }
         case Switch -> {
             parser.advance();
             let switchExpression: SwitchExpr = switchExpression(parser, line);
             parser.optional(TokenType.Semi);
-            yield SwitchStmt { line, switchExpr: switchExpression } in default;
+            return SwitchStmt { line, switchExpr: switchExpression } in default;
         }
-        default -> assignmentOrCall(parser, line);
-    };
+        default -> { return assignmentOrCall(parser, line); }
+    }
 }
 
 /** expression [ ( = | += | -= | ... ) expression ] ;      (a += b is a = a + b) */

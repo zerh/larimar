@@ -306,7 +306,6 @@ public class ForStmt extends Stmt {
 public class BreakStmt extends Stmt { }
 public class ContinueStmt extends Stmt { }
 public class ThrowStmt extends Stmt { let value: Expr; }
-public class YieldStmt extends Stmt { let value: Expr; }
 
 public class CatchClause extends Node {
     let typeName: String;
@@ -492,7 +491,6 @@ public function allExprs(body: Stmt[*] in out, lambdas: bool, out: Expr[*]): voi
             case ReturnStmt r -> exprAll(r.value, lambdas, out);
             case ExprStmt e -> exprAll(e.expr, lambdas, out);
             case ThrowStmt t -> exprAll(t.value, lambdas, out);
-            case YieldStmt y -> exprAll(y.value, lambdas, out);
             case SwitchStmt sw -> exprAll(sw.switchExpr, lambdas, out);
             case IfStmt i -> {
                 exprAll(i.cond, lambdas, out);

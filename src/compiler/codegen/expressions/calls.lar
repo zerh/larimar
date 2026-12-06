@@ -217,6 +217,30 @@ function itemsOf(at: Type, obj: Expr in default): String[*] {
     return ["${v}${dot}items", "${v}${dot}length"] in default;
 }
 
+/** The last element; the length goes down by one. */
+function popCall(call: Call in default, obj: Expr in default, at: Type in default): String {
+    let l: String = at.arrayKind == ArrayKind.Growable ? hoistIfNeeded(cType(at), expr(obj), obj) : hoist("${cType(at)}*", addrOf(obj));
+    return "${l}->items[lar_pop(&${l}->length, LINE(${call.line}))]";
+}
+
+function joinCall(call: Call in default, obj: Expr in default, at: Type in default): String {
+    let il: String[*] = itemsOf(at, obj);
+    return "lar_string_join(${il[0]}, ${il[1]}, ${value(call.args[0])}, ${placeMem(call)}, LINE(${call.line}))";
+}
+
+/** A loop that stops at the first element equal to the value. */
+function containsCall(call: Call in default, obj: Expr in default, at: Type in default): String {
+    let il: String[*] = itemsOf(at, obj);
+    let x: String = hoist(cType(at.elem!), value(call.args[0]));
+    let found: String = tmp("found");
+    let k: String = tmp("index");
+    let e: String = "${il[0]}[${k}]";
+    let eq: String = at.elem! == T_STRING ? "lar_string_eq(${e}, ${x})" : isEnumT(at.elem!) ? "${e}.tag == ${x}.tag" : "${e} == ${x}";
+    line("bool ${found} = false;");
+    line("for (int32_t ${k} = 0; ${k} < ${il[1]}; ${k}++) if (${eq}) { ${found} = true; break; }");
+    return found;
+}
+
 function builtin(call: Call in default, b: CallInfo in default): String {
     let k: BuiltinKind = b.builtin;
     if (k == BuiltinKind.Print || k == BuiltinKind.Println) { return printCall(call, k == BuiltinKind.Println); }
@@ -231,38 +255,19 @@ function builtin(call: Call in default, b: CallInfo in default): String {
     let at: Type = b.receiverType ?? T_VOID;
     return switch (k) {
         case Push -> "${structName(at)}_push(${at.arrayKind == ArrayKind.Growable ? expr(obj) : addrOf(obj)}, ${value(call.args[0])})";
-        case Pop -> {      // the last element; the length goes down by one
-            let l: String = at.arrayKind == ArrayKind.Growable ? hoistIfNeeded(cType(at), expr(obj), obj) : hoist("${cType(at)}*", addrOf(obj));
-            yield "${l}->items[lar_pop(&${l}->length, LINE(${call.line}))]";
-        }
+        case Pop -> popCall(call, obj, at);
         case Clear -> "((void)(${paren(at.arrayKind == ArrayKind.Growable ? expr(obj) : addrOf(obj))}->length = 0))";
         case Map, Filter -> mapFilter(call, b);
         case Sort -> sortList(call, at);
-        case AnyPush -> {
-            let o: String = hoist("LarAny", expr(obj));
-            yield "lar_any_push(${o}, ${value(call.args[0])}, LINE(${call.line}))";
-        }
+        case AnyPush -> "lar_any_push(${hoist("LarAny", expr(obj))}, ${value(call.args[0])}, LINE(${call.line}))";
         case AnyLength -> "lar_any_length(${expr(obj)})";
         case AnyRemove -> "lar_any_remove(${expr(obj)}, ${value(call.args[0])}, LINE(${call.line}))";
         case AnyRemoveAt -> "lar_any_remove_at(${expr(obj)}, (int64_t)(${value(call.args[0])}), LINE(${call.line}))";
         case AnyClear -> "lar_any_clear(${expr(obj)}, LINE(${call.line}))";
         case AnyRemoveIf -> anyRemoveIf(call);
         case StringMethod -> stringMethod(call);
-        case Join -> {
-            let il: String[*] = itemsOf(at, obj);
-            yield "lar_string_join(${il[0]}, ${il[1]}, ${value(call.args[0])}, ${placeMem(call)}, LINE(${call.line}))";
-        }
-        case Contains -> {      // a loop that stops at the first element equal to the value
-            let il: String[*] = itemsOf(at, obj);
-            let x: String = hoist(cType(at.elem!), value(call.args[0]));
-            let found: String = tmp("found");
-            let k: String = tmp("index");
-            let e: String = "${il[0]}[${k}]";
-            let eq: String = at.elem! == T_STRING ? "lar_string_eq(${e}, ${x})" : isEnumT(at.elem!) ? "${e}.tag == ${x}.tag" : "${e} == ${x}";
-            line("bool ${found} = false;");
-            line("for (int32_t ${k} = 0; ${k} < ${il[1]}; ${k}++) if (${eq}) { ${found} = true; break; }");
-            yield found;
-        }
+        case Join -> joinCall(call, obj, at);
+        case Contains -> containsCall(call, obj, at);
         case AnyContains -> "lar_any_contains(${expr(obj)}, ${value(call.args[0])})";
         case AnyContainsKey -> "lar_any_contains_key(${expr(obj)}, ${value(call.args[0])})";
         case Wait -> "lar_sync_wait(self->${syncField(classOf(b.receiverType!.name)!)})";

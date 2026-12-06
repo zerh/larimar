@@ -2,7 +2,7 @@
 
 import syntax.ast {
     allStmts, AssignStmt, Binary, BlockStmt, BreakStmt, ContinueStmt, Expr, ForStmt, Ident, IfStmt, IntLit, IsExpr,
-    Lambda, NullLit, Param, Stmt, ThrowStmt, TryStmt, Unary, YieldStmt
+    Lambda, NullLit, Param, Stmt, ThrowStmt, TryStmt, Unary
 };
 import semantics.types {
     CatchInfo, declared, EnumInfo, enumOf, ForInfo, Frame, FrameKind, isEnumT, isError, isInteger, isOpt,
@@ -220,18 +220,6 @@ public function requireHandled(enumInfo: EnumInfo, line: int32, what: String): v
     }
     let where: String = frameOf.kind == FrameKind.Lambda ? "Lambdas cannot throw: handle it with try/catch inside the lambda." : "Handle it with try/catch, or declare 'throws ${enumInfo.name}'.";
     error(line, "${what} can throw ${enumInfo.name}. ${where}");
-}
-
-public function analyzeYield(yieldStmt: YieldStmt in default): void {
-    let st: FrameState = state();
-    if (st.yields.length == 0) {
-        error(yieldStmt.line, "'yield' can only be used inside a block of a switch expression.");
-        check(yieldStmt.value, null, P_TEMP);
-        return;
-    }
-    let switchInfo: SwitchInfo = st.yields[st.yields.length - 1];
-    coerce(yieldStmt.value, switchInfo.resultType ?? T_ERROR, switchInfo.place, "Switch value");
-    switchInfo.region = meet(switchInfo.region, regionOf(yieldStmt.value));
 }
 
 public function analyzeTry(t: TryStmt in default): void {

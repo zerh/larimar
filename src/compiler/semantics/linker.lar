@@ -14,7 +14,7 @@ import std.text { isIdentifierPart, isDigit };
 import syntax.ast {
     Node, Expr, Stmt, TypeRefKind, TypeRef, Program, ImportDecl, NativeInterfaceDecl, CIncludeDecl, CCodeDecl, ExternTypeDecl, ExternFunctionDecl, ExternValueDecl, ConstDecl,
     Param, FunctionDecl, FieldDecl, StructDecl, ClassDecl, InterfaceDecl, NativeTypeDecl, EnumDecl, declName, isTypeDecl, VarDecl,
-    AssignStmt, ReturnStmt, ExprStmt, IfStmt, WhileStmt, ForStmt, ThrowStmt, YieldStmt, TryStmt, SwitchStmt,
+    AssignStmt, ReturnStmt, ExprStmt, IfStmt, WhileStmt, ForStmt, ThrowStmt, TryStmt, SwitchStmt,
     BlockStmt, BoolLit, typeNamed, StringLit, Ident, Member, Index, Call, Unary, Binary, Ternary, IsExpr, Cast, Unwrap, Lambda, ObjectLit,
     ArrayLit, Placed, Pattern, SwitchExpr, PT_NAME, PT_CONSTANT, PT_NULL
 };
@@ -1277,7 +1277,6 @@ function stmt(s: Stmt in default): void {
         case ReturnStmt r -> { r.value = exprOpt(r.value); }
         case ExprStmt e -> { e.expr = expr(e.expr); }
         case ThrowStmt t -> { t.value = expr(t.value); }
-        case YieldStmt y -> { y.value = expr(y.value); }
         case SwitchStmt sw -> switchExpr(sw.switchExpr);
         case IfStmt i -> {
             i.cond = expr(i.cond);

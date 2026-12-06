@@ -633,10 +633,7 @@ function isLvalueExpr(e: Expr): bool {
         case Ident -> e.symbol != null && e.symbol!.kind != SymbolKind.Const;
         case SelfExpr -> true;
         case Member m -> isClass(m.object.ty!) || isPtr(m.object.ty!) || (m.member != null && m.member!.objectType != null && isPtr(m.member!.objectType!)) || isLvalueExpr(m.object);
-        case Index x -> {
-            let ot: Type = x.object.ty!;
-            yield (ot.kind == TypeKind.Array && ot.arrayKind != ArrayKind.Fixed) || isLvalueExpr(x.object);
-        }
+        case Index x -> (x.object.ty!.kind == TypeKind.Array && x.object.ty!.arrayKind != ArrayKind.Fixed) || isLvalueExpr(x.object);
         default -> false;
     };
 }
