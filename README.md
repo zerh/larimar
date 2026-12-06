@@ -3,9 +3,12 @@
 Larimar is a programming language that compiles to C99: classes, interfaces, lambdas, threads and
 modules, with **memory without a garbage collector and without `free`**. Every value lives in a memory
 (the block that created it, an object, a memory of your own), and the compiler checks that nothing
-outlives what it points to. A program has no C of its own: **what Larimar does not have runs in another
-process**, with calls through shared memory or pipes, so a failure there is an error here. The compiler is
+outlives what it points to. Work that runs apart is a `Task`, the same in a thread or in another
+process, and talks through channels; C libraries are reached through native interfaces. The compiler is
 written in Larimar.
+
+> **Larimar 2** (in progress, branch `v2`): what changes and why is in
+> [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
 
 ```ts
 function main(): int32 {
@@ -37,38 +40,56 @@ their own C compiler (tcc), so `larimar hello.lar` runs a file at once.
   [how libraries and tasks are made inside](docs/compiler-libraries.es.md) (in Spanish) and
   [the C of the standard library](docs/std-c.md).
 
-## No C of its own: other programs instead
+## Tasks and channels
 
-Larimar becomes C, and the standard library talks to the operating system through it (files, sockets,
-threads, TLS). That C is std's: **a program and a library written in Larimar have no C of their own**, so all the C a program runs is part of Larimar, written and tested with it, and nobody's library
-can bring C that the compiler does not check. What Larimar does not have runs in another process:
+```ts
+import std.task { Task, Channel };
+import std.os.process { Process };
 
-- **`std.os.rpc`**: calls to another program (JSON-RPC). A `Process` says what runs;
-  `Rpc.startShared(process)` talks to a Larimar program through shared memory, in a few microseconds per
-  call; `Rpc.start(process)` to any program, through its pipes. Any program that answers with `serve()` is
-  a service.
-- **`std.os.sharedmemory`**: streams of bytes between two programs through shared memory (a queue), with no
-  system call while there is something to read, and segments (a board: numbers at offsets, the latest
-  value); `std.io.bytes` writes and reads binary messages.
-- **`Process { run: task }` and `ProcessPool`**: a `Task` of the program runs in a copy of it, used as a
-  thread is (`start`, `join`; `submit`, `wait`); a panic there is a `ProcessError` here.
+class Progress { let done: int32; }
 
-If the other process fails, it does not corrupt the memory of yours: the call gets an error. See
-[chapter 23 of the manual](docs/manual.md#23-other-programs-calls-shared-memory-and-processes).
+class Resize implements Task {
+    let files: String[*];
+    override function run(padre: Channel in self): void {
+        for (i, f in self.files) { padre.send(Progress { done: i + 1 }); }
+    }
+}
 
-A C library goes in an `UnsafeTask`: its class declares the library's **native interface**
-(`native interface Sdl "<SDL2/SDL.h>" { ... }`, then `Sdl.SDL_Init(...)`), and that C runs in the task's
-own process, where a crash is an error of the task ([chapter 27](docs/manual.md#c-of-its-own-in-an-unsafetask)).
+function main(): int32 {
+    let p: Process = { task: Resize { files: ["a.jpg", "b.jpg"] } };     // or a Thread: the same task
+    p.channel().on(Progress, (m) -> println("${m.done}"));
+    p.start();
+    p.join();
+    return 0;
+}
+```
+
+A `Task` takes its data with it and runs in a `Thread` or, the same, in a copy of the program (`Process`,
+`ProcessPool`), where a panic is an error here and not a crash. A `SharedTask` runs only in threads and may
+share objects of synchronized classes. What travels (a task, a message) is data: classes and structs whose
+fields are data, deduced by the compiler with nothing to mark.
+
+## C
+
+Larimar becomes C, and the standard library talks to the operating system through it. A program reaches
+a C library through a **native interface**: its header, and where the library comes from.
+
+```ts
+native interface Sqlite "<sqlite3.h>" from "sqlite3" {      // loaded before main, in this process
+    function sqlite3_libversion(): String;
+}
+optional native interface Gpu "gpu.h" from file "plugins/libgpu.so" { ... }   // Gpu.loaded
+```
+
+Without `from`, the library is linked with the program (`[static]` in `larimar.toml`).
 
 ## Libraries
 
-A project with `kind = "library"` is a library (the other kind is a program, the default). A program names
-its folder in `[dependencies]` and writes `import <name>`: the library's source is compiled with the
-program, with one runtime and the whole language on both sides (interfaces the program implements, lists,
-enums, `throws`). Its modules are `<name>` and `<name>.<part>`, so they never meet the program's, and the
-libraries it uses come with it. What should not share the program's memory is another program, started
-with a `Process` ([chapter 27 of the manual](docs/manual.md#27-libraries-written-in-larimar), and the
-[manual of libraries](docs/libraries.es.md), in Spanish).
+A project is a folder: its name, and `src/<name>.lar`; `larimar.toml` is optional. A project whose main
+file has no `main` is a library. A program names its folder in `[dependencies]` and writes
+`import <name>`: the library's source is compiled with the program, with one runtime and the whole
+language on both sides. Its modules are `<name>` and `<name>.<part>`, so they never meet the program's
+([manual of libraries](docs/libraries.es.md), in Spanish).
 
 ## Building from source
 
@@ -132,7 +153,7 @@ bin/larimarc test tests/std   # only larimarc test, on one folder
 ```
 
 Tests are `test function`s with `std.test` checks ([manual, chapter 26](docs/manual.md#tests-test-function-and-larimar-test)), grouped one file per topic
-(`tests/std/rpc_test.lar`, `tests/language/threads_test.lar`...), run with AddressSanitizer and UBSan. The
+(`tests/std/pool_test.lar`, `tests/language/threads_test.lar`...), run with AddressSanitizer and UBSan. The
 ones that test the compiler itself use `tests/support/compiler.lar`: `failsWith(raw"""...""", "error")` for a
 program the compiler must reject, and `runs("tests/cases/...", [lines])`, `panics(...)`, `memoryError(...)`
 for the programs in `tests/cases/` (chapter 29).
@@ -163,7 +184,7 @@ one JSON object per line: that is how the VS Code extension shows them in its Te
 `larimar build --debug` compiles with `-g -O0`, `#line` directives to the `.lar` files and a debug map
 (`build/<name>.debug.json`, from `codegen/debugmap.lar`). `larimar dap` (`editor/dap.lar`) is the debugger for editors:
 a DAP adapter written in Larimar over LLVM's `lldb-dap`, which shows the stack, variables and values
-as Larimar (names, real classes, Any, enums), understands Larimar paths in evaluate and stops on
+as Larimar (names, real classes, Table, enums), understands Larimar paths in evaluate and stops on
 panics as exceptions. `tools/debuggers/larimar_lldb.py` and
 `tools/debuggers/larimar_gdb.py` show the same values in lldb and gdb from a terminal. `tests/debug/debug_test.lar`
 checks all of it.

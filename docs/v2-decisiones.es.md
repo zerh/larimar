@@ -6,6 +6,7 @@ versión 2 antes de darla por buena.
 - **Aprobado**: lo decidió el autor del lenguaje.
 - **Detalle de implementación**: hacía falta para implementar algo aprobado y no se discutió, o se
   propuso sin confirmar. Se implementó así para poder revisarlo funcionando; puede cambiar.
+- **Estado**: al final, qué quedó hecho en la rama `v2` y qué no.
 - **No adoptado**: se discutió y se descartó.
 - **Pendiente**: se discutió sin decidir; la versión 2 no lo incluye.
 
@@ -24,8 +25,10 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
   2. Al arrancar, la tarea se lleva sus datos: se copian, y quien la creó ya no los usa.
   3. Sus campos son datos y extremos de canal; el compilador lo revisa en la clase.
   4. Las globales que nunca cambian se leen desde cualquier tarea; una tarea no modifica globales.
-- **Híbrido: `SharedTask`**, una interfaz aparte que corre solo en hilos y puede además llevar objetos
+- **Híbrido: `SharedTask`**, una interfaz que corre solo en hilos y puede además llevar objetos
   `synchronized` (compartidos, no copiados). `synchronized class` y `wait until` se quedan para eso.
+  (Implementado con `Task extends SharedTask`: así un `Thread` acepta las dos y un `Process` solo `Task`,
+  y el compilador lo revisa.)
 - `ProcessPool` corre `Task`; lo común entre tareas vive en quien las lanzó y se actualiza por mensajes.
 - Con la cola llena, `send` **espera**, con un tope fijo.
 - Programas que no son de Larimar: se les habla por su entrada y salida estándar o por un socket.
@@ -73,19 +76,23 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
 
 ## 2. Detalles de implementación (a revisar)
 
-- **Canales**: `Channel.pair()` da `first` y `second`; un extremo tiene un solo dueño (usarlo después de
-  entregarlo es un `panic`); `send(v)`, `on(Tipo, cb)`, `onClose(cb)`; **`listen()` es una función
-  suelta** que atiende todos los canales con callbacks de quien la llama y termina cuando se cierran.
-  Un mensaje sin callback de su tipo es un `panic` que dice el tipo.
+- **Canales**: `Channel.pair()` da `first` y `second`; `send(v)` (da `false` si el otro lado ya no está),
+  `on(Tipo, cb)`, `onClose(cb)`; `canal.listen()` atiende un canal, `listen(extremos)` varios, `poll(ms)`
+  espera un rato y `drain()` lee lo que ya llegó. Un mensaje sin callback de su tipo es un `panic` que
+  dice el tipo. Todo viaja como JSON sobre memoria compartida.
+- **`Thread` pasa de `std.lang` a `std.task`** (`import std.task { Thread }`), porque necesita `Channel`.
+- **`run(padre: Channel in self)`**: `in self` hace falta para que los callbacks que la tarea guarda en sus
+  canales puedan usar `padre`.
+- **`Library`**: `Library.open(ruta)` y `lib.bind(Interfaz)` (en lugar de `Iface.of(lib)`).
+- **`is` sobre una tabla**: un entero cuenta como un tipo entero en el que cabe; un patrón float toma
+  solo floats de ese tamaño (para que un `switch` distinga enteros de decimales).
 - **`run` no lanza errores**: si una tarea falla, quien la lanzó se entera por `onClose` o por `join()`.
 - **Vidas de callbacks de C**: sin `in`, vive solo durante la llamada; `in default`, todo el programa;
   `in param` y `in result`, lo que vive ese parámetro o el resultado; `in x.campo`, lo que vive `x`.
-- **Carga de librerías**: `native interface X "h.h" from "nombre"` o `from file "ruta"` (relativa al
-  ejecutable) se carga antes de `main`; `optional native interface` no falla si falta, y `X.loaded` dice
+- **Carga de librerías**: `native interface X "h.h" from "nombre"` o `from file "ruta"` (relativa a la
+  carpeta del programa) se carga antes de `main`; `optional native interface` no falla si falta, y `X.loaded` dice
   si se cargó. Sin `from`, se enlaza estático. Las librerías nunca se descargan.
 - **`[static]`** en el toml: `libraries`, `sources` e `include`.
-- **Convertir a una clase sin genéricos**: la decodificación toma el tipo de la variable que recibe el
-  resultado (como `map`): `let p: Propiedad = Json.decode(texto);`.
 - **`in byte[N]`** se mantiene (se entendió de "dejemos `in` como está").
 
 ## 3. No adoptado
@@ -107,3 +114,42 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
 - La sangría del texto crudo multilínea.
 - Qué hacer ante un bloqueo mutuo por colas llenas.
 - Entregar una memoria entera a otra tarea sin copiarla (datos grandes, juegos).
+
+## 5. Estado de la rama `v2`
+
+Hecho, con pruebas (la suite completa pasa y el compilador se compila a sí mismo):
+
+- Lambdas de una expresión; `as` convierte e `is` pregunta (también como expresión sobre una tabla).
+- `Any` se llama `Table`.
+- Funciones estáticas fuera del tipo (también las nativas de std).
+- `std.task`: `Task`, `SharedTask`, `Channel`, `Thread`; `Process { task }` y `ProcessPool` sobre ellos;
+  serialización deducida; `on(Tipo, cb)`.
+- Se quitaron `std.os.rpc`, el tablero de memoria compartida, `UnsafeTask`, `LibraryLoader`, `Runnable`,
+  `Received` y `onMessage`.
+- C en el proceso: `from`, `from file`, `optional`, `X.loaded`, `Library`; tipos puntero con campos y
+  `released by` al final.
+- `larimar.toml` opcional; `[static]`; sin `version`; programa o biblioteca según `main`.
+- Errores de vida útil que dicen qué escribir.
+- Especificación 2.0, manuales (capítulos 18, 21, 22, 23, 27 y la chuleta), README, CHANGELOG, guía de
+  bibliotecas y documentos del compilador.
+
+Sin hacer, o hecho a medias:
+
+- **`Memory.compact` no se quitó.** El servidor del editor (LSP) lo usa para no crecer sin límite, y sin
+  él una memoria de larga vida no tiene cómo liberarse. Hay que decidir: mantenerlo, algo más simple
+  (`Memory.reset`) o mover esos datos a un proceso que se recicla.
+- **`thread safe` y el análisis de §18.5 siguen.** El servidor de `std.net` los usa para sus manejadores;
+  quitarlos pide rehacer esa API sobre tareas.
+- **En un hilo, la tarea no se copia todavía**: el objeto se comparte con quien lo creó (en un proceso sí
+  viaja copiado). El `panic` por usar un extremo de canal ya entregado tampoco está.
+- **La regla de globales** (una tarea no modifica globales) se revisa para lambdas, no para el `run` de una
+  clase.
+- **Las vidas `in` de callbacks de C** (`in param`, `in result`, `in default`, `in x.campo`) y
+  `released by f(args)` con argumentos no están.
+- **`Json.decode` a una clase** (tomando el tipo de la variable) no está; los mensajes ya se convierten
+  solos.
+- Una interfaz no se convierte a la interfaz que extiende (regla de §9.4): una función que recibe una
+  `Task` no puede pasarla donde se espera una `SharedTask`; un objeto de una clase sí.
+- `docs/manual.html` e `index.html` no se regeneraron.
+- Medido: leer tablas con un valor por defecto aparecía en unas 210 líneas del compilador y 100 de las
+  pruebas, que pasaron a `x is T v ? v : valor`.

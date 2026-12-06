@@ -44,9 +44,9 @@ Los nombres del lenguaje, de la herramienta y de los ejemplos están en inglés;
 18. [Lambdas y closures](#18-lambdas-y-closures)
 19. [Errores: `throw`, `try` y `catch`](#19-errores-throw-try-y-catch)
 20. [Fallos en tiempo de ejecución](#20-fallos-en-tiempo-de-ejecución)
-21. [`Any`: datos de forma libre](#21-any-datos-de-forma-libre)
+21. [`Table`: datos de forma libre](#21-table-datos-de-forma-libre)
 22. [Hilos](#22-hilos)
-23. [Otros programas: llamadas, memoria compartida y procesos](#23-otros-programas-llamadas-memoria-compartida-y-procesos)
+23. [Tareas, canales y C](#23-tareas-canales-y-c)
 24. [Módulos](#24-módulos)
 25. [Biblioteca estándar](#25-biblioteca-estándar)
 26. [Proyectos: `larimar.toml` y `larimar build`](#26-proyectos-larimartoml-y-larimar-build)
@@ -548,7 +548,7 @@ true 007 ababab 72
   con `in`: `s.toUpperCase() in memory`. Las listas de `split`, `lines` y `codePoints` también.
 - `toUpperCase`, `toLowerCase` y `equalsIgnoreCase` cambian solo letras ASCII.
 - Un `String` no se modifica: `s[0] = 65` es un error. Para construir texto está `StringBuilder`.
-- `length` se lee sin paréntesis, aquí y en todo (listas, arrays, `Any`, memorias, `StringBuilder`): lo
+- `length` se lee sin paréntesis, aquí y en todo (listas, arrays, `Table`, memorias, `StringBuilder`): lo
   que es un dato no lleva paréntesis, lo que hace algo sí. `s.length()` es un error que lo dice.
 
 ### `StringBuilder`
@@ -831,16 +831,17 @@ Rexy
 ### Funciones estáticas
 
 Una función estática pertenece al tipo, no a un objeto: no tiene `self` y se llama con el nombre del tipo.
-Se puede escribir dentro del tipo con `static`, o fuera con `function Tipo.nombre`; las dos formas son lo mismo.
+Se escribe fuera del tipo, con `function Tipo.nombre` (en Larimar 2, `static` dentro del tipo es un error
+que dice cómo escribirla).
 
 ```ts
 class Order {
     let id: int32;
     let owner: String;
+}
 
-    static function make(owner: String): Order {
-        return Order { id: 1, owner: owner };
-    }
+function Order.make(owner: String): Order {
+    return Order { id: 1, owner: owner };
 }
 
 function Order.empty(): Order {
@@ -962,9 +963,9 @@ quien usa la interfaz lo encuentre ahí:
 ```ts
 interface Shape {
     function area(): float64;
-
-    static function unit(): Shape { return Square { side: 1.0 }; }
 }
+
+function Shape.unit(): Shape { return Square { side: 1.0 }; }
 
 class Square implements Shape {
     let side: float64;
@@ -1380,7 +1381,7 @@ organiza en **memorias** que se liberan enteras, en momentos que se ven en el c�
 ### Qué necesita memoria
 
 Los números, `bool`, structs, enums y `T[N]` **no** la necesitan: viven con su variable.
-Sí la necesitan los objetos de clase, las listas `T[*]`, los textos interpolados, las tablas `Any` y los
+Sí la necesitan los objetos de clase, las listas `T[*]`, los textos interpolados, las tablas `Table` y los
 literales de interfaz.
 
 ### Memorias automáticas
@@ -1517,7 +1518,7 @@ import std.memory as Memory;
 function jugar(): void {
     let mundo: byte[*] = [] in heap;
     Memory.limit(mundo, 256 * 1024 * 1024);      // más de 256 MB: un panic que nombra 'mundo'
-    let mapa: Any = {} in mundo;
+    let mapa: Table = {} in mundo;
     let rutas: Ruta[*] = [] in mundo;
     let vivo: int64 = 0;
     while (corriendo) {
@@ -1689,12 +1690,14 @@ Una lambda es una función sin nombre que se guarda en una variable o se pasa co
 Su tipo se escribe con los parámetros y el resultado:
 
 ```ts
-let double: (int32) -> int32 = (x) -> { return x * 2; };
+let double: (int32) -> int32 = (x) -> x * 2;
 let add: (int32, int32) -> int32 = (a: int32, b: int32) -> { return a + b; };
-let warn: () -> void = () -> { println("warning"); };
+let warn: () -> void = () -> println("warning");
 ```
 
-El tipo de los parámetros se puede omitir cuando se deduce del contexto.
+El cuerpo es una expresión (`(x) -> x * 2`) o un bloque, como después de `->` en un `switch`. Si el
+resultado es `void`, la expresión es una instrucción (`() -> println("warning")`). Un `{` después de `->`
+siempre abre un bloque. El tipo de los parámetros se puede omitir cuando se deduce del contexto.
 
 ### Capturas
 
@@ -1876,16 +1879,16 @@ Salida, si se llama con 7: `panic [src/main.lar:3]: no sé decir 7`, con código
 
 ---
 
-## 21. `Any`: datos de forma libre
+## 21. `Table`: datos de forma libre
 
 Los structs y las clases sirven para datos cuya forma conoces de antemano. Para datos cuya forma no
-conoces (configuración, mensajes, JSON) está **`Any`**: un valor que puede ser un número, un `bool`, un
+conoces (configuración, mensajes, JSON) está **`Table`**: un valor que puede ser un número, un `bool`, un
 `String`, `null`, un objeto, un struct, un enum o una **tabla**. Una tabla tiene, como en Lua, dos partes: una **por posición**
 (0, 1, 2…) y otra **por nombre**.
 
 ```ts
 function main(): int32 {
-    let config: Any = {
+    let config: Table = {
         "web", "api",                  // posiciones 0 y 1
         name: "server",                // por nombre
         port: 8080,
@@ -1920,19 +1923,20 @@ web server 100
 - `a.length` es el tamaño de la parte por posición. Para una entrada llamada `length`, `push` o `fields`,
   usa corchetes: `a["length"]`.
 
-### Leer un valor: `as`
+### Leer un valor: `is`
 
-Como el tipo de lo que hay dentro no se conoce al compilar, leer un valor con un tipo da un **opcional**:
-el valor si lo hay y es de ese tipo, o `null`. Se combina con `??`:
+Como el tipo de lo que hay dentro no se conoce al compilar, leer un valor es una **pregunta**, y se hace
+con `is`: `config.port is int32 p` es `true` si la entrada tiene un entero que cabe en un `int32`, y lo
+deja en `p`. Con `?:` se da un valor cuando no está:
 
 ```ts
 function main(): int32 {
-    let config: Any = { port: 8080, ratio: 0.75, name: "web" };
-    let port: int32 = config.port as int32 ?? 80;         // 8080: un entero que cabe se convierte
-    let small: byte = config.port as byte ?? 0;           // 0: 8080 no cabe en un byte
-    let ratio: float64 = config.ratio as float64 ?? 1.0;
-    let timeout: int32 = config.server.timeout as int32 ?? 30;   // no existe: 30
-    let name: String = config.name as String ?? "?";
+    let config: Table = { port: 8080, ratio: 0.75, name: "web" };
+    let port: int32 = config.port is int32 p ? p : 80;              // 8080: un entero que cabe
+    let small: byte = config.port is byte b ? b : 0;                // 0: 8080 no cabe en un byte
+    let ratio: float64 = config.ratio is float64 r ? r : 1.0;
+    let timeout: int32 = config.server.timeout is int32 t ? t : 30; // no existe: 30
+    let name: String = config.name is String n ? n : "?";
     println("${port} ${small} ${ratio} ${timeout} ${name} ${config.missing == null}");
     return 0;
 }
@@ -1940,29 +1944,31 @@ function main(): int32 {
 
 Salida: `8080 0 0.75 30 web true`
 
-Los enteros se convierten a cualquier tipo entero en el que quepan, y los números a decimal. `as`
-también sirve con clases, structs y enums: `v as Dog` da un `Dog?`.
+Un entero cuenta como cualquier tipo entero en el que quepa; un patrón decimal (`is float64`) toma solo
+decimales de ese tamaño. `is` también sirve con clases, structs y enums (`v is Dog d`) y con tablas
+(`v is Table t`). `as` sobre un valor de una tabla es un error que dice cómo preguntar con `is`: `as`
+solo convierte números y punteros.
 
 ### Recorrer y distinguir
 
 `for (i, v in table)` recorre la parte por posición y `for (name, v in table.fields)` la parte por nombre.
-Para saber qué hay en cada valor se usa un `switch` con el tipo; `case Any t` es una tabla:
+Para saber qué hay en cada valor se usa un `switch` con el tipo; `case Table t` es una tabla:
 
 ```ts
-function describe(v: Any): String {
+function describe(v: Table): String {
     return switch (v) {
         case int64 n when n > 1000 -> "big number ${n}";
         case int64 n -> "number ${n}";
         case float64 f -> "decimal ${f}";
         case String s -> "text '${s}'";
-        case Any t -> "table of ${t.length}";
+        case Table t -> "table of ${t.length}";
         case null -> "nothing";
         default -> "something else";
     };
 }
 
 function main(): int32 {
-    let packet: Any = { 3, 2.5, "three", { 1, 2 }, name: "sensor", port: 8080 };
+    let packet: Table = { 3, 2.5, "three", { 1, 2 }, name: "sensor", port: 8080 };
     for (i, v in packet) { println("${i}: ${describe(v)}"); }
     for (name, v in packet.fields) { println("${name}: ${describe(v)}"); }
     return 0;
@@ -1979,7 +1985,7 @@ name: text 'sensor'
 port: big number 8080
 ```
 
-- El `switch` sobre un `Any` compara el tipo exacto: `8080` está guardado como `int64`, así que
+- El `switch` sobre una `Table` compara el tipo exacto: `8080` está guardado como `int64`, así que
   `case int32` no lo cubre. Usado como expresión, necesita `default`.
 - Mientras se recorre una tabla se pueden cambiar sus valores, pero no añadir ni quitar entradas: si
   pasa, el programa se detiene con un mensaje.
@@ -1987,11 +1993,11 @@ port: big number 8080
 
 ### Objetos, structs y enums
 
-Un `Any` también guarda objetos, structs y enums, y se recuperan con su tipo:
+Una `Table` también guarda objetos, structs y enums, y se recuperan con su tipo:
 
 - **un objeto se guarda por referencia**: la tabla y la variable apuntan al mismo objeto;
 - **un struct o un enum se guarda copiado** en la memoria de la tabla. Fuera de una tabla, se dice dónde
-  va la copia a la memoria de la variable (o donde digas con `in`): `let v: Any = point;`.
+  va la copia a la memoria de la variable (o donde digas con `in`): `let v: Table = point;`.
 
 ```ts
 struct Point { let x: int32; let y: int32; }
@@ -2001,7 +2007,7 @@ class Dog extends Animal { let breed: String = "mixed"; }
 function main(): int32 {
     let rex: Dog = { name: "Rex", breed: "shepherd" };
     let p: Point = { x: 1, y: 2 };
-    let things: Any = { 42, p, rex, null };
+    let things: Table = { 42, p, rex, null };
 
     for (v in things) {
         let text: String = switch (v) {
@@ -2040,11 +2046,11 @@ también los objetos que contiene, salvo los de clases `synchronized` y los `Thr
 
 `contains` busca números (por valor: `5` es igual a `5.0`), `bool`, `String`, objetos (el mismo objeto) y
 `null`. No mira los valores de las entradas con nombre: esos se recorren con `fields`. Usado con nombres,
-un `Any` es un conjunto:
+una `Table` es un conjunto:
 
 ```ts
 function main(): int32 {
-    let seen: Any = {};
+    let seen: Table = {};
     let words: String[] = ["x", "y", "x"];
     for (w in words) {
         if (seen.contains(w)) { println("again: ${w}"); }
@@ -2068,7 +2074,7 @@ Salida: `again: x`
 
 ```ts
 function main(): int32 {
-    let config: Any = { 1, null, 3, name: "x", debug: null, port: 80 };
+    let config: Table = { 1, null, 3, name: "x", debug: null, port: 80 };
     config.remove("name");
     config.removeAt(0);
     let removed: int32 = config.removeIf((v) -> { return v == null; });
@@ -2091,7 +2097,9 @@ Un hilo ejecuta código al mismo tiempo que el resto del programa. En Larimar, u
 objeto que vive en una memoria, y lo que ejecuta (su `run`) es una lambda escrita ahí mismo:
 
 ```ts
-let worker: Thread = { run: () -> { println("working"); } };
+import std.task { Thread };
+
+let worker: Thread = { task: (padre) -> { println("working"); } };
 worker.start();       // empieza a correr
 worker.join();        // espera a que termine
 ```
@@ -2126,6 +2134,8 @@ Una clase `synchronized` protege sus datos con un candado. Cada método lo toma 
 salir, por cualquier camino, así que dos hilos nunca están dentro del mismo objeto a la vez:
 
 ```ts
+import std.task { Thread };
+
 synchronized class Counter {
     let total: int64 = 0;
     function add(n: int64): void { self.total += n; }
@@ -2140,7 +2150,7 @@ function main(): int32 {
                                                // se esperaría a cada uno al terminar su vuelta)
         for (w in 0..4) {
             let t: Thread = {
-                run: () -> {
+                task: (padre) -> {
                     for (k in 0..1000) { counter.add(k as int64); }
                 }
             } in workers;
@@ -2159,7 +2169,7 @@ decir hasta dónde llegan: al cerrarlo se libera `workers` y, con ella, se esper
 
 Las reglas de una clase `synchronized`:
 - Sus campos solo se usan dentro de sus métodos, a través de `self`.
-- Sus métodos reciben y devuelven valores u objetos `synchronized`, nunca listas, objetos normales ni `Any`:
+- Sus métodos reciben y devuelven valores u objetos `synchronized`, nunca listas, objetos normales ni `Table`:
   así sus datos no salen sin el candado.
 - Solo hereda de otra clase `synchronized`, y solo una clase `synchronized` hereda de ella. El objeto
   tiene un único candado, y todos los métodos lo toman, también los heredados.
@@ -2192,6 +2202,8 @@ Un método de una clase `synchronized` puede decir **cuándo** puede ejecutarse,
 mientras tanto) hasta que la condición se cumpla, y entonces el método corre con el candado tomado:
 
 ```ts
+import std.task { Thread };
+
 synchronized class Queue {
     let items: int32[64] = [];
     let closed: bool = false;
@@ -2219,7 +2231,7 @@ function main(): int32 {
     let queue: Queue = {};
     let total: Total = {};
     let consumer: Thread = {
-        run: () -> {
+        task: (padre) -> {
             while (true) {
                 let v: int32 = queue.take();             // espera hasta que haya algo
                 if (v < 0) { break; }
@@ -2252,24 +2264,32 @@ Salida: `sum 55`
 - **Varias condiciones a la vez:** una cola con capacidad limitada pone `wait until (self.items.length < 4)`
   en `put` y `wait until (self.items.length > 0)` en `take`, y cada lado espera lo suyo.
 
-### Un objeto como trabajo: `Runnable`
+### Un objeto como trabajo: `SharedTask`
 
-En lugar de una lambda, `run` puede ser un objeto `synchronized` que implemente `Runnable`
-(`interface Runnable { function run(): void; }`):
+En lugar de una lambda, `task` puede ser un objeto de una clase que implemente `SharedTask` (o `Task`):
+`run(padre)` recibe el canal con quien lo lanzó ([capítulo 23](#23-tareas-canales-y-c)). Una
+`SharedTask` puede llevar objetos `synchronized`, compartidos con el hilo:
 
 ```ts
-synchronized class Download implements Runnable {
+import std.task { Channel, SharedTask, Thread };
+
+synchronized class Download {
     let done: bool = false;
-    override function run(): void { self.done = true; }
+    function finish(): void { self.done = true; }
     function finished(): bool { return self.done; }
 }
 
+class Job implements SharedTask {
+    let download: Download;
+    override function run(padre: Channel in self): void { self.download.finish(); }
+}
+
 function main(): int32 {
-    let job: Download = {};
-    let t: Thread = { run: job, name: "download" };
+    let d: Download = {};
+    let t: Thread = { task: Job { download: d }, name: "download" };
     t.start();
     t.join();
-    println("${job.finished()}");
+    println("${d.finished()}");
     return 0;
 }
 ```
@@ -2354,12 +2374,14 @@ function main(): int32 {
 ### Lo que el compilador rechaza
 
 ```ts
+import std.task { Thread };
+
 let hits: int32 = 0;
 class Box { let n: int32 = 0; }
 
 function main(): int32 {
     let box: Box = {};
-    let t: Thread = { run: () -> { box.n = 1; hits += 1; } };
+    let t: Thread = { task: (padre) -> { box.n = 1; hits += 1; } };
     t.start();
     return 0;
 }
@@ -2385,351 +2407,120 @@ Windows en Windows. `larimar build` añade lo necesario para compilar.
 
 ---
 
-## 23. Otros programas: llamadas, memoria compartida y procesos
+## 23. Tareas, canales y C
 
-Un programa de Larimar no tiene C propio ni carga código que el compilador no haya revisado. Lo que
-Larimar no tiene corre **en otro proceso**: otro programa (uno que responde llamadas es un servicio) o
-una parte del mismo programa. Se hablan
-por pipes o por memoria compartida, y si el otro proceso falla (se cae, tiene un panic, un error de C), la
-memoria del tuyo no se toca: es un error que capturas, y el otro proceso puede arrancar de nuevo.
+> Larimar 2. Lo que este capítulo cuenta cambió en la versión 2: ya no hay `std.os.rpc`, `UnsafeTask` ni
+> tableros de memoria compartida. Hay una sola forma de trabajar aparte (una tarea) y una sola forma de
+> hablar (un canal), igual en un hilo que en otro proceso; y el C de un programa corre en su proceso.
 
-| Qué | Con qué |
-|---|---|
-| ejecutar cualquier programa y leer lo que imprime | `Process` ([`std.os.process`](#stdosprocess-otros-programas)) |
-| llamar a las funciones de otro programa | `std.os.rpc`: JSON-RPC, por sus pipes o por memoria compartida |
-| pasar bytes de un programa a otro (archivos, frames, audio) | `std.os.sharedmemory`: un stream en memoria compartida |
-| correr trabajo del propio programa en otros procesos | `Process { run: tarea }` y `ProcessPool` |
-| compartir un tablero de números entre programas (el último valor) | `SharedMemorySegment` ([`std.os.sharedmemory`](#un-tablero-entre-programas-sharedmemorysegment)) |
-| mandar mensajes binarios (frames, muestras, órdenes) | `ByteWriter` y `ByteReader` ([`std.io.bytes`](#mensajes-binarios-stdiobytes)) |
+### Una tarea: `Task`
 
-### Llamadas a otro programa: `std.os.rpc`
-
-Un programa que responde llamadas usa `serve` con una función que recibe cada llamada (`RpcCall`: su
-`method` y sus `params`, un `Any`) y devuelve el resultado:
+Una tarea es trabajo que corre aparte. Se lleva sus datos: al arrancar, sus campos se copian, y no
+comparte nada con quien la lanzó. La misma tarea corre en un hilo o en otro proceso.
 
 ```ts
-// calc.lar
-import std.os.rpc { RpcCall, serve };
+import std.task { Task, Channel, Thread };
+import std.os.process { Process, ProcessPool, ProcessError };
 
-function main(): int32 {
-    serve((call) -> {
-        if (call.method == "add") {
-            return (call.params.a as int64 ?? 0) + (call.params.b as int64 ?? 0);
+class Progreso { let hechas: int32; }
+
+class Redimensionar implements Task {
+    let archivos: String[*];
+    let ancho: int32;
+
+    override function run(padre: Channel in self): void {
+        for (i, a in self.archivos) {
+            Imagenes.redimensionar(a, self.ancho);
+            padre.send(Progreso { hechas: i + 1 });
         }
-        call.fail(-32601, "no method ${call.method}");      // la respuesta es un error
-        return null;
-    });
-    return 0;                                                // cuando quien llama cierra
-}
-```
-
-El programa que llama lo arranca y llama:
-
-```ts
-import std.os.rpc { Rpc, RpcError };
-import std.os.rpc as Calls;
-import std.os.process { Process };
-
-function main(): int32 {
-    try {
-        let calc: Rpc = Rpc.startShared(Process { program: "./calc" });
-        let sum: Any = calc.call("add", { a: 2, b: 3 });
-        println("${sum}");                                   // 5
-        calc.close();
-    } catch (RpcError e) {
-        println(Calls.message(e));
-    }
-    return 0;
-}
-```
-
-- **El `Process` dice qué corre** (`program`, `args`, `env`, `quiet`...), y Rpc lo arranca y le habla. Un
-  programa que responde es cualquier programa: uno tuyo, de una ruta del sistema
-  (`Process { program: "/usr/local/bin/images" }`), arrancado y detenido cuando quiere quien llama.
-- **`Rpc.startShared(process)`** arranca un programa Larimar que responde con `serve`: las llamadas van
-  por dos streams de memoria compartida (más abajo; añade `LARIMAR_RPC` al `env` del Process), y la
-  salida del otro programa sigue siendo la de esta consola. Es la forma más rápida: una llamada y su
-  respuesta tardan unos pocos microsegundos.
-- **`Rpc.start(process)`** arranca **cualquier** programa que hable JSON-RPC por su entrada y su salida
-  estándar (una herramienta escrita en Python, Go, C...). Ese programa no escribe nada más en su salida.
-  `serve` también responde por la entrada y la salida estándar cuando no lo arrancó `startShared`, así que
-  un programa Larimar que responde se puede usar desde cualquier lenguaje.
-- **Rpc arranca el Process él mismo.** Un Process con una tarea se usa como un hilo, y Rpc lo rechaza
-  (`RpcError.Ended`: *the Process has a task, not a program: start it with start() and wait for it with
-  join()*); igual con uno sin programa (*the Process has no program*) y con uno ya arrancado (*the
-  Process was started already: Rpc starts it*).
-- **`Rpc.over(input, output)`** y **`serveOver(input, output, f)`** hacen lo mismo sobre cualquier par de
-  streams: un socket, por ejemplo.
-- Cada mensaje es JSON con un encabezado `Content-Length` delante, como en LSP. Los parámetros y el
-  resultado son `Any`: números, `bool`, `String`, `null` y tablas.
-
-**Errores.** Una llamada lanza `RpcError`:
-
-| Variante | Cuándo |
-|---|---|
-| `Failed(code, message)` | el otro programa respondió con un error (`call.fail`) |
-| `Ended(why)` | el otro programa terminó (`"the program ended (exit 101)"`), cerró o mandó algo que no es JSON |
-| `TimedOut` | la respuesta no llegó en `timeout` ms (0, el valor por defecto, espera lo que haga falta) |
-
-Una llamada nunca espera a un programa que ya terminó: el proceso se vigila mientras la llamada espera.
-
-- `calc.notify("log", {...})` manda una llamada que no tiene respuesta, y no espera.
-- `calc.begin(method, params)` manda una llamada y da su id; `calc.finish(id)` espera su respuesta. Con
-  ellas, las llamadas a varios programas corren a la vez.
-- `calc.close()` cierra: el `serve` del otro programa vuelve, y este espera a que termine. `calc.stop()` lo
-  termina enseguida. Cuando se libera la memoria del `Rpc`, el programa que arrancó termina también.
-
-### Bytes entre dos programas: `std.os.sharedmemory`
-
-Un **stream compartido** va de un programa a otro por memoria que ven los dos: los bytes no pasan por el
-sistema, y mientras hay algo que leer (o espacio para escribir) no se hace ninguna llamada al sistema. Un
-programa lo crea por nombre, el otro lo abre:
-
-```ts
-import std.os.sharedmemory { SharedMemoryOutputStream, SharedMemoryInputStream };
-
-// un programa escribe...
-let out: SharedMemoryOutputStream = SharedMemoryOutputStream.create("frames", 1 << 20);   // un anillo de 1 MB
-out.write(frame);                         // espera mientras el anillo está lleno
-out.close();                              // quien lee ve el final después de lo escrito
-
-// ...y otro lee
-let input: SharedMemoryInputStream = SharedMemoryInputStream.open("frames", 5000);        // lo espera hasta 5 s
-let n: int32 = input.read(buffer);        // lo que llegó; 0 cuando quien escribe cerró y se leyó todo
-```
-
-- Cualquiera de los dos lados puede crearlo: `SharedMemoryInputStream.create` y `SharedMemoryOutputStream.open` son la
-  forma al revés. Cada stream tiene un solo escritor y un solo lector.
-- Son **streams** como un archivo o un socket (`InputStream`, `OutputStream`, `Closeable`): un `Reader`,
-  `copy()` y todo lo que recibe un stream funciona con ellos.
-- **Esperas.** Una lectura espera hasta que llega algo, y una escritura mientras el anillo está lleno:
-  primero gira un momento (el otro lado suele estar justo ahí) y luego duerme en pasos cortos, así que un
-  lado que espera mucho no usa el procesador. `timeout` (ms) limita cada lectura o escritura: luego
-  `IoError.TimedOut`. `available()` dice cuántos bytes se pueden leer ya, sin esperar.
-- **Si el otro programa termina sin cerrar** (se cae, tiene un panic), el lado que espera recibe
-  `IoError.Closed`, no una espera sin fin. Si quien lee cierra, la siguiente escritura recibe
-  `IoError.Closed`.
-- **Nombres.** De 1 a 26 letras, dígitos, `.`, `_` o `-`; `uniqueName("frames")` da uno que ningún otro
-  programa usa. Un nombre que usa un programa que está corriendo no se puede crear otra vez
-  (`IoError.Failed`); uno que dejó un programa que terminó se recupera. El nombre se libera en cuanto el
-  otro lado abre el stream, así que no queda nada en el sistema cuando un programa termina.
-- Un stream se cierra solo cuando se libera su memoria.
-
-`Rpc.startShared` usa dos, uno en cada sentido. Para algo del tamaño de frames de video, los streams
-llevan los bytes y `std.os.rpc` las órdenes.
-
-### Un tablero entre programas: `SharedMemorySegment`
-
-Un stream es una cola: cada mensaje una vez, en orden. Un **segmento** es un tablero: bytes en
-posiciones, donde lo último que se escribió es lo que lee quien mire. Un programa lo crea por nombre;
-cualquier otro lo abre:
-
-```ts
-import std.os.sharedmemory { SharedMemorySegment };
-
-let tablero: SharedMemorySegment = SharedMemorySegment.create("juego", 4096);   // 4096 bytes, todos 0
-tablero.putInt64(8, puntos);
-tablero.putFloat64(16, x);
-tablero.putInt64(0, frame);               // al final: quien lea `frame` ve lo que se puso antes
-
-// otro programa
-let visto: SharedMemorySegment = SharedMemorySegment.open("juego", 5000);       // espera hasta 5 s
-let frame: int64 = visto.getInt64(0);
-```
-
-- `get` y `put` de `byte`, `int32`, `int64` y `float64` en una posición, y `getBytes(offset, into)` /
-  `putBytes(offset, bytes)`. **Cada uno se comprueba contra el tamaño**: fuera de él es un panic, como un
-  índice fuera de una lista.
-- **Un `int64` en un múltiplo de 8 se lee y se escribe entero**, y en orden: lo que se puso antes lo ve
-  quien lea ese valor. Así un lado dice "listo" (un número de frame, una cuenta) y el otro sabe que lo
-  demás está ahí. Nada espera: quien lee, lee lo último.
-- El nombre queda mientras su creador lo tenga abierto; `size()` dice sus bytes; se cierra solo cuando se
-  libera su memoria.
-
-### Mensajes binarios: `std.io.bytes`
-
-JSON es fácil de leer pero cuesta en cada llamada. Para muchos números (frames, muestras, órdenes de
-dibujo), `ByteWriter` pone valores uno tras otro, y `ByteReader` los saca en el mismo orden:
-
-```ts
-import std.io.bytes { ByteWriter, ByteReader };
-
-let out: ByteWriter = {};
-out.putInt32(3);
-out.putFloat64(1.5);
-out.putString("hola");
-stream.write(out.bytes);                  // un stream, o segmento.putBytes(0, out.bytes)
-
-let input: ByteReader = { data: recibido };
-let n: int32 = input.getInt32();          // 3, luego getFloat64() 1.5, luego getString() "hola"
-```
-
-Los números van en little-endian; un `String` es su largo (un `int32`) y sus bytes. Un lector que se queda
-sin bytes lanza `IoError.Failed` (el mensaje llegó cortado). `out.clear()` vacía el escritor para el
-siguiente mensaje, en la misma memoria.
-
-### Trabajo en otros procesos: `Process { run: tarea }` y `ProcessPool`
-
-Los procesos se usan como los [hilos](#22-hilos). Un hilo corre un `Runnable` con `start()` y `join()`;
-un proceso corre una **`Task`** igual, en una copia de este mismo programa. El objeto va allí con sus
-campos, su `run()` corre allí, y habla con este programa por un **`Channel`**: lo que un lado manda,
-el otro lo recibe:
-
-```ts
-import std.os.process { Channel, Process, ProcessPool, Task, ProcessError };
-
-class Resize implements Task {
-    let file: String;
-    let width: int32;
-    override function run(channel: Channel): void throws ProcessError {
-        channel.send(Images.resize(self.file, self.width));   // en otro proceso
     }
 }
 
 function main(): int32 {
+    let p: Process = { task: Redimensionar { archivos: ["1.jpg", "2.jpg"], ancho: 800 } };
+    p.channel().on(Progreso, (m) -> println("${m.hechas}"));
     try {
-        let p: Process = { run: Resize { file: "casa.jpg", width: 800 } };
         p.start();
-        dibujarCargando();                              // este programa sigue mientras tanto
-        p.onMessage((imagen) -> { mostrar(imagen); });  // cada cosa que run() manda, aquí
-        p.join();                                       // espera a run() y le da los mensajes
-
-        let pool: ProcessPool = { processes: 4 };
-        let a: Channel = pool.submit(Resize { file: "1.jpg", width: 800 });
-        let b: Channel = pool.submit(Resize { file: "2.jpg", width: 800 });
-        pool.wait();                                    // las dos terminaron; lo que mandaron está en a y b
+        p.join();               // espera a que termine, y mientras tanto atiende los mensajes
     } catch (ProcessError e) {
-        println("una tarea falló");
+        println("falló: ${message(e)}");
     }
     return 0;
 }
 ```
 
-| | Hilo | Proceso |
-|---|---|---|
-| qué corre | un `Runnable` (una lambda) | una `Task` (un objeto: sus campos viajan) |
-| uno | `Thread { run: () -> { ... } }` | `Process { run: Resize { ... } }` |
-| arrancar, esperar | `start()`, `join()` | `start()`, `join()`; `channel()` para hablarle |
-| muchos | `ThreadPool { threads: 8 }` | `ProcessPool { processes: 8 }` |
-| dar trabajo, esperarlo | `submit(lambda)`, `wait()` | `submit(tarea)` da su canal, `wait()` |
+- **`Process { task }`** la corre en una copia del programa: si allá hay un `panic` o se cae, aquí es un
+  `ProcessError.Failed`, no una caída. Para correrla en un hilo, se cambia `Process` por `Thread`: lo
+  demás queda igual.
+- **`ProcessPool { processes: 4 }`** corre muchas tareas en pocos procesos: `submit(tarea)` devuelve el
+  extremo del canal de esa tarea, y `wait()` espera a todas atendiendo sus mensajes.
+- Los campos de una `Task` son **datos**: números, `bool`, `String`, structs, tablas, clases cuyos
+  campos son datos, y opcionales y listas de ellos; y extremos de canal. El compilador lo revisa.
+- **Lo que viaja no se marca**: el compilador deduce qué clases y structs son datos, y escribe cómo se
+  vuelven una tabla y de vuelta.
 
-- **Un `Process` corre un programa o una tarea, no las dos**: `{ program, args }` es otro programa (como
-  en [`std.os.process`](#stdosprocess-otros-programas)), `{ run: tarea }` una copia de este. `join()` de un
-  programa espera a que termine y da su código de salida.
-- **Lo que va con la tarea** son sus campos: números, `bool`, `String`, sus opcionales y listas de
-  ellos. Un campo de otro tipo es un error de compilación (*Field 'box' of Task 'Bad' goes to another
-  process...*). Una tarea puede extender otra clase: los campos de las clases que extiende también van,
-  con la misma regla, y allá corre como su propia clase. Lo que pasa por el canal cruza como `Any` cruza a
-  JSON: números, `bool`, `String` y tablas (un objeto llega como `null`).
-- **Dos formas de recibir**. `onMessage(handler)` y `join()`, cuando el programa solo espera: sin tiempos.
-  `receive(ms)`, cuando el programa tiene su propio bucle (un juego, una ventana) o un límite de tiempo:
-  espera hasta `ms` (0: mira y sigue) y vuelve en cuanto llega algo, con un `Received`:
+### Una tarea que comparte: `SharedTask`
 
-  ```ts
-  switch (c.receive(0)) {
-      case Message { value } -> { mostrarProgreso(value); }
-      case Nothing -> {}                             // no llegó nada: el bucle sigue
-      case Finished -> { corriendo = false; }        // terminó, y se recibió todo lo que mandó
-  }
-  ```
+Una `SharedTask` corre solo en hilos, y además de datos puede llevar objetos de clases `synchronized`,
+compartidos con otros hilos (§22). Una `Task` también es una `SharedTask`: un `Thread` acepta cualquiera
+de las dos, y un `Process` solo una `Task`.
 
-  `receive(ms)` no es un sleep: espera *como mucho* `ms` (como `poll(ms)` de una `BlockingQueue` de Java).
-- **Solo la `Task` de `std.os.process` es esto**: una interfaz tuya que se llame `Task` es solo tuya.
-- **`UnsafeTask`: C propio, en su propio proceso.** Una tarea que usa una librería de C implementa
-  `UnsafeTask`, usa la native interface de la librería (declarada en su clase, o en un módulo) y la enlaza
-  en `setup`, que corre una vez en cada proceso. Las funciones se buscan en la librería cuando la tarea
-  corre, y un crash en ellas es un `ProcessError` aquí, no el final del programa. Solo los métodos de una
-  clase que implementa `UnsafeTask` las llaman (y las lambdas escritas en esos métodos); desde cualquier
-  otro lugar es un error de compilación. Así una biblioteca escrita en Larimar da la interfaz y una tarea
-  con métodos que llaman a C (`class SdlTask implements UnsafeTask`), y la tarea de un programa la extiende.
+### Canales
 
-  ```ts
-  import std.os.process { Channel, UnsafeTask, ProcessError };
-  import std.os.library { LibraryLoader, LoadError };
-
-  class Root implements UnsafeTask {
-      let x: float64;
-      native interface LibM "<math.h>" {               // el header: tipos, constantes, el tipo de cada función
-          function sqrt(x: float64): float64;
-      }
-      override function setup(loader: LibraryLoader): void throws LoadError {
-          loader.bind(LibM, "m");                      // la librería: libm.so, libm.dylib o m.dll
-      }
-      override function run(channel: Channel): void throws ProcessError {
-          channel.send(LibM.sqrt(self.x));
-      }
-  }
-  ```
-
-  Cada tarea enlaza, en su propio `setup`, las interfaces que llama: una llamada a una que su proceso no
-  enlazó es un panic que lo dice (`LibM.sqrt is not bound in this process: bind LibM in the setup of the task`).
-  Una librería que no está, o una función que no tiene, termina la tarea con un `ProcessError.Failed` que
-  dice cuál (`cannot open the library SDL2 (tried libSDL2.so, ...)`, `the library z has no function
-  sqrt`). Un `ProcessPool` prepara la librería una vez en cada uno de sus procesos.
-- **La única diferencia con un hilo**: un `Runnable` puede ser una lambda que captura variables, porque
-  el hilo comparte la memoria de este programa; una `Task` es un objeto cuyos campos se copian, porque el
-  otro proceso no la ve.
-- **Un panic en una tarea es un `ProcessError` aquí** (`Failed: "the program ended (exit 101)"`),
-  y el pool arranca procesos nuevos para lo que sigue. El mensaje del panic sale en la consola: las copias
-  usan la de este programa.
-- Las copias del pool arrancan cuando hay trabajo para ellas y se quedan para las tareas siguientes hasta
-  que se va la memoria del pool. Una copia no corre `main`: arranca sus globales y corre tareas.
-
-### Librerías de C en una tarea: dinámicas, estáticas y por lotes
-
-Una `UnsafeTask` abre sus librerías al correr, así que **un programa no necesita flags de C para
-usarlas**: ni `-lSDL2`, ni `-L`. Lo que el compilador de C sí necesita es el **header**:
-cuando no está en los lugares de siempre (Homebrew pone los suyos en `/opt/homebrew/include`), `[c]` dice
-dónde:
-
-```toml
-[c]
-flags = ["-O2", "-I/opt/homebrew/include"]
-```
-
-**Una librería dinámica** (`.so`, `.dylib`, `.dll`) es lo que abre `bind`, de una de dos formas:
-
-| `bind(Sdl, ...)` | Qué abre | Cuándo |
-|---|---|---|
-| `"SDL2"`, un nombre | la del sistema: `libSDL2.so` (o `libSDL2.so.N`), `libSDL2.dylib` (también en `/opt/homebrew/lib` y `/usr/local/lib`), `SDL2.dll` | la librería la instala, y la actualiza, el sistema |
-| `"libs/libSDL2.so"`, un archivo | ese archivo; uno relativo está **junto al programa**, no donde se arrancó | el programa trae la suya, siempre la misma versión (como los juegos traen su `SDL2.dll`) |
-
-Un archivo es lo que tiene una carpeta, o termina en `.so`, `.dylib` o `.dll`. Lo que esa librería a su
-vez necesita (SDL2_image necesita libpng) lo busca el sistema por su cuenta: en Windows, primero junto a
-la DLL que lo pide; en Linux y macOS, según se compiló la librería (su `rpath`).
-
-**Una librería estática** (`.a`, `.lib`) no se puede abrir cuando el programa corre: es código objeto
-que solo usa el enlazador, al compilar. **Conviértela en compartida**, y hazle `bind` como archivo (sus objetos tienen que estar compilados
-  con `-fPIC`, como los de los gestores de paquetes):
-  ```sh
-  cc -shared -o libxyz.so -Wl,--whole-archive libxyz.a -Wl,--no-whole-archive     # Linux
-  cc -dynamiclib -o libxyz.dylib -Wl,-all_load libxyz.a                            # macOS
-  ```
-
-**Por lotes: pocos mensajes, no muchos.** Lo que pasa por un canal se copia de un proceso al otro. Un
-mensaje por cada cosa pequeña (cada sprite de un cuadro, cada fila de una tabla) cuesta más que la cosa
-misma. El trabajo de la tarea va en la tarea, y lo que cruza se junta antes, como el `SpriteBatch` de
-libGDX junta los dibujos de un cuadro y los manda juntos a la GPU:
+Un `Channel` es un extremo de un canal. `run(padre)` recibe el extremo del canal con quien la lanzó
+(`Thread.channel()`, `Process.channel()`); para que dos tareas hablen entre sí, `Channel.pair()` da los
+dos extremos de uno nuevo, y cada tarea lleva uno en un campo:
 
 ```ts
-// en el programa: la lógica del juego, sin C
-self.batch.begin();
-for (e in self.enemigos) { self.batch.draw(self.nave, e.x, e.y); }   // solo se anota
-self.batch.end();                                                     // un mensaje para todo el cuadro
+let tuberia: ChannelPair = Channel.pair();
+let d: Process = { task: Descargador { urls, hacia: tuberia.first } };
+let r: Process = { task: Redimensionador { desde: tuberia.second } };
+```
 
-// en la UnsafeTask: SDL, y lo que dice el cuadro
-switch (channel.receive(16)) {
-    case Message { value } -> { dibujarCuadro(value); }
-    ...
+- `send(valor)` envía datos; si el otro lado va atrasado, espera.
+- `on(Tipo, (valor) -> ...)` registra un callback para los mensajes de ese tipo; `onClose(() -> ...)`,
+  para cuando el otro lado termina.
+- `listen()` atiende los mensajes uno por uno hasta que el otro lado termina; `join()` y `wait()` los
+  atienden mientras esperan.
+- Un mensaje sin callback de su tipo es un `panic` que dice cuál.
+
+### C de un programa: `native interface`
+
+Un programa llega a una librería de C con una interfaz nativa: su header, y de dónde viene la librería.
+Su C corre en el proceso del programa.
+
+```ts
+native interface Sqlite "<sqlite3.h>" from "sqlite3" {          // se carga antes de main
+    type sqlite3 released by sqlite3_close;
+    function sqlite3_libversion(): String;
+}
+
+optional native interface Gpu "gpu.h" from file "plugins/libgpu.so" {   // el programa arranca sin ella
+    function gpu_init(): int32;
+}
+
+function main(): int32 {
+    println(Sqlite.sqlite3_libversion());
+    if (Gpu.loaded) { Gpu.gpu_init(); }
+    return 0;
 }
 ```
 
-- **Un mensaje por cuadro**, o por lote de trabajo, nunca uno por cosa.
-- **Lo grande va en memoria compartida**: un `SharedMemorySegment` ([std.os.sharedmemory](#25-biblioteca-estándar))
-  guarda el cuadro en bytes (`ByteWriter`), y el canal solo avisa "cuadro listo". Dos segmentos que se
-  turnan dejan que el programa llene uno mientras la tarea dibuja el otro.
-- **Lo que es del lado de C se queda allí**: texturas, ventanas y handles viven en el proceso de la tarea;
-  el programa guarda sus números.
+- **`from "nombre"`**: `"sqlite3"` es `libsqlite3.so`, `libsqlite3.dylib` o `sqlite3.dll`. **`from file`**:
+  una ruta, junto al programa si es relativa. Si no se encuentra, el programa no arranca y dice por qué;
+  con **`optional`** arranca igual, y `Nombre.loaded` es `false`.
+- **Sin `from`**, la librería se enlaza con el programa: va en `[static]` del `larimar.toml`
+  (`libraries`, `sources` para archivos de C, `include` para carpetas de headers).
+- **Plugins**: `Library.open(ruta)` y `lib.bind(Gpu)` (`std.os.library`) cargan una librería elegida
+  mientras corre el programa.
+- Un tipo de C que es un puntero puede tener campos, y decir al final qué lo libera:
+  `type Archivo = FILE* { let _flags: int32; } released by fclose;`.
+
+### Otros programas
+
+Un programa que no es de Larimar se lanza con `Process { program, args }` y se le habla por su entrada y
+salida (`write`, `readLine`) o por un socket, en el formato que entienda. Si hace falta JSON,
+`std.encoding.json` lo escribe.
 
 ## 24. Módulos
 
@@ -2769,7 +2560,7 @@ public function area(s: Shape): float64 {
 No hay `private`: escribirlo es un error (`'private' is not needed: ...`), porque sin `public` ya lo es.
 
 Por convención, un campo o un método que no está pensado para usarse fuera de su clase empieza con `_`:
-`let _cache: Any = {};`. El compilador no lo exige; se lo dice a quien lee. (Un solo `_`: los nombres
+`let _cache: Table = {};`. El compilador no lo exige; se lo dice a quien lee. (Un solo `_`: los nombres
 no pueden tener `__`.)
 
 ### `import`
@@ -2836,7 +2627,7 @@ importa entra en el programa, y el ejecutable no necesita la carpeta `std` para 
 
 | Módulo | Para qué |
 |---|---|
-| `std.lang` | tipos y métodos disponibles en todo programa (`String`, `Any`, `Thread`, `StringBuilder`); se ve sin importarlo |
+| `std.lang` | tipos y métodos disponibles en todo programa (`String`, `Table`, `Thread`, `StringBuilder`); se ve sin importarlo |
 | `std.io` | lo que comparte toda entrada y salida: `IoError`, `InputStream`, `OutputStream`, `Closeable`, `Reader`, `copy`, `buffer`, streams en memoria |
 | `std.io.files` | archivos y carpetas: archivos enteros de una vez, como `Files` de Java, y un `File` abierto para leer o escribir por partes |
 | `std.io.path` | rutas: carpeta, nombre, extensión, unir, normalizar |
@@ -2850,8 +2641,8 @@ importa entra en el programa, y el ejecutable no necesita la carpeta `std` para 
 | `std.crypto` | SHA-256, SHA-1, HMAC-SHA256 y bytes aleatorios seguros |
 | `std.text` | clasificar bytes (para lexers y parsers) |
 | `std.text.regex` | expresiones regulares: `Regex`, `Match` (escritas en Larimar, sin bibliotecas de C) |
-| `std.encoding.json` | JSON a `Any` y `Any` a JSON |
-| `std.encoding.toml` | TOML a `Any` y `Any` a TOML |
+| `std.encoding.json` | JSON a `Table` y `Table` a JSON |
+| `std.encoding.toml` | TOML a `Table` y `Table` a TOML |
 | `std.encoding.base64`, `hex`, `url` | bytes como texto base64 y hex; codificación de URL y *query strings* |
 | `std.net` | TCP y UDP: `TcpSocket`, `TcpListener`, `TcpServer` (normal o https), `UdpSocket`, `UdpServer`, `EventLoop`, `Connection`, `OpenSslProvider`, `StopSignal` |
 | `std.net.http` | cliente HTTP/1.1 y `https://`: `Client`, `Request`; el cuerpo como texto, JSON o stream |
@@ -3074,32 +2865,21 @@ function main(): int32 {
 | `read(count, ms): String?` | exactamente `count` bytes de su salida (`null` si no llegaron todos en `ms`) |
 | `readAll(ms): String` | toda su salida hasta que termine (lo que llegó, si no terminó en `ms`) |
 | `wait(ms): int32?` | espera hasta `ms` (`-1`: lo que haga falta) a que termine: su código de salida, o `null` |
-| `join(): Any` | espera a que termine: su código de salida (de una tarea, lo que dio su `run()`) |
+| `join(): Table` | espera a que termine: su código de salida (de una tarea, lo que dio su `run()`) |
 | `kill()` | lo termina ya |
 
 `findProgram(name): String?` dice dónde está un programa en el PATH. Un `Process` que sigue ejecutándose
 cuando se libera su memoria se termina. Con `std.os.process` están escritas las pruebas que hablan con
 `larimar lsp`, `larimar dap` y los depuradores.
 
-`std.os.process` también tiene las tareas que corren en copias del programa (`Task`, `Process { run: tarea }`, `ProcessPool`): [capítulo 23](#trabajo-en-otros-procesos-process--run-tarea--y-processpool). Una tarea que falla
-es `ProcessError.Failed(why)`.
+`std.os.process` también corre tareas (`std.task`) en copias del programa (`Process { task }`,
+`ProcessPool`): [capítulo 23](#23-tareas-canales-y-c). Una tarea que falla es `ProcessError.Failed(why)`.
 
-### `std.os.rpc`: llamadas a otro programa
+### `std.task`: tareas y canales
 
-JSON-RPC 2.0: `Rpc.startShared(process)` (un programa Larimar que responde con `serve`, por memoria
-compartida), `Rpc.start(process)` (cualquier programa, por su entrada y su salida estándar) y
-`Rpc.over(input, output)`; `call(method, params): Any`, `notify`, `begin` y `finish`, `timeout`,
-`close()` y `stop()`. El otro lado: `serve((call) -> ...)` y `serveOver(input, output, f)`. Errores:
-`RpcError` (`Failed`, `Ended`, `TimedOut`). Ver el [capítulo 23](#llamadas-a-otro-programa-stdosrpc).
-
-### `std.os.sharedmemory`: memoria que ven varios programas
-
-`SharedMemoryOutputStream` y `SharedMemoryInputStream`: `create(name, capacity)` en un lado,
-`open(name, ms)` en el otro; `read`, `write`, `available()`, `close()` y `timeout`, como streams
-(`InputStream`, `OutputStream`). `SharedMemorySegment`: `create(name, size)` / `open(name, ms)`, y
-`get`/`put` de `byte`, `int32`, `int64`, `float64` y bytes en una posición, cada uno comprobado contra
-`size()`. `uniqueName(prefix)` da un nombre que ningún otro programa usa. Ver el
-[capítulo 23](#bytes-entre-dos-programas-stdossharedmemory).
+`Task` (se lleva sus datos; corre en un hilo o en otro proceso), `SharedTask` (solo hilos; puede compartir
+objetos `synchronized`), `Thread`, `Channel` (`pair`, `send`, `on`, `onClose`, `listen`, `poll`) y
+`listen(ends)`. Ver el [capítulo 23](#23-tareas-canales-y-c).
 
 ### `std.io.bytes`: mensajes binarios
 
@@ -3376,7 +3156,7 @@ function main(): int32 {
             println("status ${r.status} ${r.reason}");      // un 404 es una respuesta, no un error
             return 1;
         }
-        let user: Any = r.json();
+        let user: Table = r.json();
         println("${user.name} (${r.header("Content-Type") ?? "?"})");
 
         let saved: Response = api.send({                    // la Request, como literal
@@ -3431,6 +3211,8 @@ Si hacen falta varias a la vez, cada una va en un `Thread` (no hay `sendAsync`: 
 una, dónde vive su respuesta y cuándo se espera):
 
 ```ts
+import std.task { Thread };
+
 import std.net.http { get, HttpError, message };
 
 synchronized class Results {
@@ -3448,7 +3230,7 @@ function main(): int32 {
         for (path in paths) {
             let url: String = "http://127.0.0.1:8080${path}" in threads;   // vive tanto como los hilos
             let t: Thread = {
-                run: () -> {
+                task: (padre) -> {
                     try { results.add("${url}: ${get(url).text().length} bytes"); }
                     catch (HttpError e) { results.add("${url}: ${message(e)}"); }
                 }
@@ -3497,11 +3279,11 @@ sistema:
 `TlsProvider` es una interfaz: una clase que la implementa, dada al cliente (`Client { tls: ... }`),
 reemplaza al TLS del sistema. Un proveedor que necesite una biblioteca de C (mbedTLS, para llevar el TLS
 dentro del ejecutable, por ejemplo) sería parte de la biblioteca estándar, u otro programa que corre aparte,
-porque un programa no tiene C propio ([capítulo 23](#23-otros-programas-llamadas-memoria-compartida-y-procesos)).
+porque un programa no tiene C propio ([capítulo 23](#23-tareas-canales-y-c)).
 
 ### `std.encoding.json`: JSON
 
-`Json.parse(text): Any throws JsonError` convierte un texto JSON en un `Any`: un objeto es una tabla con
+`Json.parse(text): Table throws JsonError` convierte un texto JSON en una `Table`: un objeto es una tabla con
 nombres, un arreglo una tabla por posiciones, los números enteros que caben son `int64` y los demás
 `float64`. `Json.stringify(v)` hace lo contrario (una tabla vacía se escribe `{}`), y `Json.quote(s)` da
 un `String` como cadena JSON, con sus comillas y escapes.
@@ -3512,8 +3294,8 @@ import std.encoding.json { JsonError };
 
 function main(): int32 {
     try {
-        let config: Any = Json.parse("{\"port\": 8080, \"names\": [\"a\", \"b\"], \"debug\": true}");
-        println("port ${config.port as int64 ?? 80}, ${config.names.length} names");
+        let config: Table = Json.parse("{\"port\": 8080, \"names\": [\"a\", \"b\"], \"debug\": true}");
+        println("port ${(config.port is int64 p ? p : 80)}, ${config.names.length} names");
         println(Json.stringify({ ok: true, list: { 1, 2, 3 }, name: "x\ty" }));
         Json.parse("[1, 2");
     } catch (JsonError e) {
@@ -3535,7 +3317,7 @@ invalid JSON at 5: expected ',' or ']'
 
 ### `std.encoding.toml`: TOML
 
-`Toml.parse(text): Any` (`throws TomlError`) y `Toml.stringify(table): String`, como `std.encoding.json`. Cubre lo
+`Toml.parse(text): Table` (`throws TomlError`) y `Toml.stringify(table): String`, como `std.encoding.json`. Cubre lo
 que usan los archivos de configuración: `[secciones]` (también `[a.b]`, una tabla dentro de otra),
 `clave = valor` con textos, números enteros, `true`/`false` y listas (que pueden ocupar varias líneas), y
 comentarios con `#`. Es el mismo lector que usa el compilador para `larimar.toml`.
@@ -3546,7 +3328,7 @@ import std.encoding.toml { TomlError, message };
 
 function main(): int32 {
     try {
-        let config: Any = Toml.parse("[project]\nname = \"demo\"\n[c]\nflags = [\"-O2\", \"-Wall\"]\n");
+        let config: Table = Toml.parse("[project]\nname = \"demo\"\n[c]\nflags = [\"-O2\", \"-Wall\"]\n");
         println("${config.project.name} ${config.c.flags.length}");
         println(Toml.stringify({ server: { port: 8080, hosts: { "a", "b" } } }));
         Toml.parse("[a]\nnada\n");
@@ -3644,7 +3426,7 @@ let session: String = Base64.encodeUrl(Crypto.randomBytes(32));
 | `Base64.encodeUrl(bytes)`, `Base64.decodeUrl(text)` | base64 para URLs, nombres de archivo y cookies: `-` y `_`, sin `=` |
 | `Hex.encode(bytes)`, `Hex.decode(text): byte[*]?` | dos dígitos hex por byte |
 | `Url.encode(text)`, `Url.decode(text): String?` | codificación de URL: todo salvo letras, dígitos y `- _ . ~` como `%XX` |
-| `Url.parseQuery("a=1&b=dos+palabras"): Any` | una *query string* (o un formulario) como tabla de textos; `+` es un espacio |
+| `Url.parseQuery("a=1&b=dos+palabras"): Table` | una *query string* (o un formulario) como tabla de textos; `+` es un espacio |
 | `Url.query(tabla): String` | una *query string* con las entradas con nombre de una tabla |
 
 Un decodificador da `null` cuando el texto no es válido, en lugar de lanzar: qué hacer entonces lo decide quien llama.
@@ -3659,7 +3441,6 @@ empieza un comentario. El que crea `larimar new` basta para empezar:
 ```toml
 [project]
 name = "hello"
-version = "0.1.0"
 main = "src/main.lar"
 
 [c]
@@ -3672,8 +3453,6 @@ con qué opciones. Todas las claves:
 ```toml
 [project]
 name = "melody"              # obligatorio: nombre del ejecutable
-version = "0.1.0"
-kind = "program"             # por defecto; o "library" (ver el capítulo 27)
 main = "src/main.lar"        # por defecto; su carpeta es la raíz de los módulos
 output = "dist/melody"       # por defecto build/<name> (build/<name>.exe en Windows)
 
@@ -3690,7 +3469,7 @@ que una errata no pase desapercibida.
 
 `[c]` no tiene archivos de C, carpetas de cabeceras ni bibliotecas que enlazar: un programa no tiene C
 propio, y lo que no está en Larimar corre en otro proceso
-([capítulo 23](#23-otros-programas-llamadas-memoria-compartida-y-procesos)). Lo que necesita el C de la
+([capítulo 23](#23-tareas-canales-y-c)). Lo que necesita el C de la
 biblioteca estándar (la biblioteca matemática, los hilos, OpenSSL) el compilador lo encuentra en el C que
 genera, y lo enlaza.
 
@@ -3845,7 +3624,7 @@ responde él, con el mapa:
   | enum | `Circle(r=1.5)`, y sus campos |
   | objeto de clase | con su clase real (un `Animal` que es un `Dog` se ve como `Dog`) y los campos de todos los niveles |
   | interfaz | el objeto que hay detrás |
-  | `Any` | lo que guarda: `42`, `"x"`, `{ 2 items, 2 entries }` con sus entradas al abrirlo, o el objeto |
+  | `Table` | lo que guarda: `42`, `"x"`, `{ 2 items, 2 entries }` con sus entradas al abrirlo, o el objeto |
 
   Los valores se leen con expresiones de C que lldb evalúa (`(long long)(x).len`, `memory read`...):
   no hay nada que instalar en lldb. Un ámbito **C** muestra además todo lo que ve lldb, tal cual.
@@ -3907,7 +3686,6 @@ Un programa de `$LARIMAR_HOME/bin` puede añadir comandos a `larimar`, declarado
 [plugin]
 name = "mytool"
 program = "mytool"           # en $LARIMAR_HOME/bin, en ningún otro sitio
-version = "1.0.0"
 
 [commands]
 hello = ["hello"]            # larimar hello x  ->  bin/mytool hello x
@@ -4040,20 +3818,19 @@ Las reglas:
 
 ## 27. Bibliotecas escritas en Larimar
 
-El código escrito en Larimar se comparte como **biblioteca** (`kind = "library"`), que un programa nombra
+El código escrito en Larimar se comparte como **biblioteca** (una carpeta cuyo archivo principal no tiene `main`), que un programa nombra
 en su `[dependencies]`: el programa compila su código con el suyo. Un solo C, un solo runtime y todo el
 lenguaje a los dos lados (clases, interfaces que el programa implementa, listas, enums, `throws`). No hay
 nada que construir antes.
 
-Lo que no debe compartir la memoria del programa es otro programa: uno que responde llamadas con `serve`,
-que el programa arranca con un `Process` y `Rpc.startShared` ([capítulo 23](#llamadas-a-otro-programa-stdosrpc)).
-Los tipos de proyecto son un programa (por defecto) y una biblioteca.
+Lo que no debe compartir la memoria del programa corre en otro proceso: una `Task` en un `Process`
+([capítulo 23](#23-tareas-canales-y-c)). Un proyecto cuyo archivo principal no tiene `main` es una
+biblioteca; `larimar.toml` es opcional (el nombre es el de la carpeta y el archivo principal
+`src/<nombre>.lar`).
 
 ```toml
 [project]
 name = "textkit"
-version = "1.0.0"
-kind = "library"             # "program" (por defecto) o "library"
 main = "src/textkit.lar"     # sus partes: src/textkit/<parte>.lar
 
 [dependencies]                   # las bibliotecas que usa ella misma
@@ -4123,58 +3900,44 @@ function main(): int32 {
 - `larimar build` en la carpeta de la biblioteca la revisa (sus errores), y `larimar test` ejecuta sus
   `tests/`, que la importan como lo hace un programa.
 
-### C propio: en una `UnsafeTask`
+### C de una biblioteca: `native interface`
 
-Un programa o una biblioteca tiene el C de la biblioteca estándar, y ningún C propio en su proceso. Una
-biblioteca de C que necesite va en una **`UnsafeTask`** ([capítulo 23](#23-otros-programas-llamadas-memoria-compartida-y-procesos)):
-llama a la **native interface** de la biblioteca (declarada en su clase, o en un módulo; solo los métodos
-de una `UnsafeTask` la llaman, así que una biblioteca en Larimar puede darla con una tarea que la usa,
-`class SdlTask implements UnsafeTask`, para que la tarea de un programa la extienda), lo que da una
-cabecera de C bajo un nombre, y
-ese C corre en el propio proceso de la tarea, donde un crash es un `ProcessError` que el programa captura.
-El Larimar que usa la biblioteca corre allí también, a la velocidad de C: un bucle que dibuja, un
-ordenamiento con su callback.
+Una biblioteca escrita en Larimar llega al C como un programa: con una **native interface** arriba de un
+módulo ([capítulo 23](#23-tareas-canales-y-c)). Su C corre en el proceso del programa: enlazado con él
+(sin `from`), o cargado antes de `main` (`from "sqlite3"`).
 
 ```ts
-class Users implements UnsafeTask {
-    native interface Sqlite "<sqlite3.h>" {
-        type sqlite3 released by sqlite3_close;
-        function sqlite3_open(path: String, db: sqlite3?*): int32;
-        function sqlite3_exec(db: sqlite3, sql: String, row: (void*, int32, String[], String?[]) -> int32,
-                              data: void*, error: void*): int32;
-    }
+native interface Sqlite "<sqlite3.h>" from "sqlite3" {
+    type sqlite3 released by sqlite3_close;
+    function sqlite3_open(path: String, db: sqlite3?*): int32;
+    function sqlite3_exec(db: sqlite3, sql: String, row: (void*, int32, String[], String?[]) -> int32,
+                          data: void*, error: void*): int32;
+}
 
-    override function setup(loader: LibraryLoader): void throws LoadError { loader.bind(Sqlite, "sqlite3"); }
-
-    override function run(channel: Channel): void throws ProcessError {
-        let names: String[*] = [];
-        let row: (void*, int32, String[], String?[]) -> int32 = (data, count, values, columns) -> {
-            names.push(values[0].clone());       // values: tantos como count
-            return 0;
-        };
-        // ... sqlite3_open, y luego:
-        // Sqlite.sqlite3_exec(db!, "select name from users", row, row, null);
-        channel.send(names.join(","));
-    }
+public function nombres(db: sqlite3): String[*] {
+    let names: String[*] = [];
+    let row: (void*, int32, String[], String?[]) -> int32 = (data, count, values, columns) -> {
+        names.push(values[0].clone());       // values: tantos como count
+        return 0;
+    };
+    Sqlite.sqlite3_exec(db, "select name from users", row, row, null);
+    return names;
 }
 ```
 
 - **Un tipo de C** es un `type` en la interfaz: `type FILE released by fclose;` es el `FILE*` de C, y la
-  memoria donde está llama a `fclose` cuando se libera. Una función que recibe un puntero dice `T*`, y la
-  llamada da `&x`.
+  memoria donde está llama a `fclose` cuando se libera. Si el puntero tiene campos que se usan, van entre
+  llaves, y `released by` al final. Una función que recibe un puntero dice `T*`, y la llamada da `&x`.
 - **Callbacks**: una función de C que llama de vuelta recibe una función y su "this", un `void*`. Larimar
   pasa el mismo par: un método y su objeto (`self::onRow, self`), una lambda y ella misma (`row, row`,
-  como arriba), o una función sin estado (una lambda que no captura nada, `::compare`) y `null`. El
-  compilador escribe la función de C que convierte el `void*` de vuelta en el objeto o la lambda (spec
+  como arriba), o una función sin estado (una lambda que no captura nada, `::compare`) y `null` (spec
   §D.10).
-- `ccode`, `cinclude` y las funciones con cuerpo de C son de la biblioteca estándar; fuera de una
-  `UnsafeTask`, también lo es una native interface.
+- `ccode`, `cinclude` y las funciones con cuerpo de C son de la biblioteca estándar.
 
 ### Aclaraciones
 
-- **Sin C propio en el proceso.** Una biblioteca, como un programa, tiene el C de std; una biblioteca de
-  C va en una `UnsafeTask` ([capítulo 23](#23-otros-programas-llamadas-memoria-compartida-y-procesos)), y
-  una biblioteca escrita en Larimar puede dar una.
+- **C por native interface.** Una biblioteca, como un programa, llega al C con native interfaces, y ese C
+  corre en el proceso del programa ([capítulo 23](#23-tareas-canales-y-c)).
 - **Sin gestor de paquetes.** `[dependencies]` nombra carpetas; cómo llegan ahí lo decide el proyecto.
 - **¿Biblioteca u otro programa?** Una biblioteca es más rápida (una llamada es una llamada) y lo comparte
   todo con el programa; otro programa está aparte (una llamada va a otro proceso y vuelve, unos
@@ -4248,7 +4011,7 @@ Y es legible:
 | lo que devuelve una función | un primer parámetro `LarMemory* lar_result_memory`: la memoria de la llamada (`NULL` si la función no crea su resultado) |
 | `geo.shapes.area` | `geo__shapes__area` (el archivo principal conserva sus nombres) |
 | `main` | `user_main`, llamada desde el `main` de C |
-| `Any` | `LarAny`: `{ kind; union de valores }`; una tabla es un `LarTable*` con índice hash; un struct va en una copia |
+| `Table` | `LarAny`: `{ kind; union de valores }`; una tabla es un `LarTable*` con índice hash; un struct va en una copia |
 | `Thread`, `synchronized` | hilos del sistema (`pthread` o Windows); un candado recursivo por objeto |
 
 ### Comprobar la memoria
@@ -4362,7 +4125,7 @@ estándar en `$LARIMAR_HOME/std` (o, en el repositorio, `$LARIMAR_HOME/src/std`)
 en `runtime/`. En el repositorio también vale `LARIMAR_HOME=src`: ahí `std.io` siempre es std, porque los
 módulos del compilador están en `src/compiler`.
 
-**El runtime es C, no Larimar.** Las memorias, los textos, `Any`, las clases y los hilos son el suelo
+**El runtime es C, no Larimar.** Las memorias, los textos, `Table`, las clases y los hilos son el suelo
 sobre el que se apoya el C generado, así que están escritos en C: el `ccode` de `src/runtime/*.lar` (un archivo por
 parte, en el orden en que los lista `codegen/prune.lar`). El compilador los lee al generar un
 programa y se queda solo con los párrafos que usa. Cambiar el runtime no cambia el compilador: no hace
@@ -4423,7 +4186,7 @@ LARIMARC=build/larimarc_stage2 tests/run-tests.sh
 `tests/memory/` cubre el modelo de memoria: lo que devuelve una función (creado, vista de un argumento,
 uno de sus argumentos), llamadas anidadas, valores por defecto de campos, interpolación, bucles, `map` y
 `filter`, lambdas guardadas, `in default`, memorias propias, `clone()`, excepciones con temporales
-vivos, `switch` que crea, objetos, `Any`, hilos, y lo que debe
+vivos, `switch` que crea, objetos, `Table`, hilos, y lo que debe
 rechazarse. **Cada fallo que se encuentre entra primero como prueba**, y después se arregla.
 
 Tres archivos de pruebas lanzan otros programas con `std.os.process` y les hablan como lo haría un editor,
@@ -4448,7 +4211,7 @@ cuerpo `chunked`, uno grande con `copy()`, un POST, una redirección de `http://
 
 Lo que Larimar no tiene, ni va a tener, con lo que se usa en su lugar:
 
-- **Sin genéricos.** Los arreglos (`T[N]`, `T[*]`) y `Any` ya guardan cualquier tipo, y las interfaces cubren el resto.
+- **Sin genéricos.** Los arreglos (`T[N]`, `T[*]`) y `Table` ya guardan cualquier tipo, y las interfaces cubren el resto.
 - **Sin recolector de basura.** La memoria se libera en el `;` y en la `}`: siempre se ve dónde ([sección 16](#16-memoria)).
 - **Sin constructores.** Un literal crea el objeto; si hay que validar, una función normal lo hace.
 - **Sin sobrecarga.** Cada nombre es una función, y el C generado se lee sin adivinar.
@@ -4457,12 +4220,12 @@ Lo que Larimar no tiene, ni va a tener, con lo que se usa en su lugar:
 - **Sin `null` por sorpresa.** Solo puede ser `null` lo que lleva `?` ([sección 14](#14-opcionales-y-null)).
 - **Sin conversiones implícitas.** Entre tipos numéricos se convierte con `as`, a la vista: `int32 + int64` no compila.
 - **Sin comportamiento indefinido.** Los enteros dan la vuelta, los índices se comprueban y un fallo se detiene con su archivo y su línea ([sección 20](#20-fallos-en-tiempo-de-ejecución)).
-- **Sin C propio en el proceso.** Un programa y sus bibliotecas usan el C de la biblioteca estándar; una biblioteca de C corre en otro proceso, una `UnsafeTask`, donde un crash es un error de la tarea ([capítulo 27](#c-propio-en-una-unsafetask)).
+- **Una sola puerta a C.** Un programa y sus bibliotecas llegan al C por native interfaces, que dicen su header y de dónde viene la librería ([capítulo 23](#23-tareas-canales-y-c)).
 
 ### Todavía no
 
 - No hay `defer`.
-- Un `Any` no guarda listas `[*]`, lambdas ni interfaces.
+- Una `Table` no guarda listas `[*]`, lambdas ni interfaces.
 - `wait until` no tiene tiempo límite (espera hasta que la condición se cumpla).
 - La biblioteca estándar es pequeña: archivos, consola, rutas, entorno, otros programas, tiempo, hashes y
   bytes aleatorios, expresiones regulares, JSON, TOML, base64, hex y URLs, TCP y UDP con sus servidores
@@ -4470,10 +4233,9 @@ Lo que Larimar no tiene, ni va a tener, con lo que se usa en su lugar:
   framework encima de `TcpServer`), WebSockets ni un bucle de eventos. Una conexión TLS mantenida ocupa su
   hilo mientras espera. El servidor TLS aún no está en Windows. El TLS de cliente de macOS y Windows está
   escrito y compila, pero sus pruebas solo se han ejecutado en Linux.
-- Algunas operaciones de `String` y `Any` siguen siendo intrínsecas del compilador; las listas aún no se declaran en `std.lang`.
-- Lo que cruza a otro proceso (una `Task`, una llamada de `std.os.rpc`) es lo que lleva JSON: números,
-  `bool`, `String`, listas y tablas, incluso sobre memoria compartida. Para muchos números,
-  `std.io.bytes` sobre un stream o un segmento.
+- Algunas operaciones de `String` y `Table` siguen siendo intrínsecas del compilador; las listas aún no se declaran en `std.lang`.
+- Lo que viaja a otro proceso o por un canal se codifica como JSON, incluso sobre memoria compartida;
+  para muchos datos aún no hay una forma binaria ni se entrega una memoria sin copiarla.
 - No se puede vaciar una memoria a mano (`clear()`); se libera al final de su bloque.
 - El compilador decide sin ejecutar si una función crea su resultado. Si a veces devuelve algo nuevo y a
   veces algo que ya existía, se la trata como si siempre creara: lo que devuelve vive en la memoria de
@@ -4489,6 +4251,8 @@ Lo que Larimar no tiene, ni va a tener, con lo que se usa en su lugar:
 ## 31. Referencia rápida
 
 ```ts
+import std.task { Thread };
+
 // Módulos
 import geo.shapes;                      // shapes.area(s)
 import geo.shapes as g;                 // g.area(s)
@@ -4568,42 +4332,37 @@ sb.add("x = ${n}");
 import std.io.files as Files;
 let content: String = Files.readString(args[0]);
 
-// Any
-let t: Any = { 1, "two", name: "x", inner: { 3 } };
-let n: int32 = t.port as int32 ?? 80;
+// Table
+let t: Table = { 1, "two", name: "x", inner: { 3 } };
+let n: int32 = t.port is int32 p ? p : 80;              // leer de una tabla: is
 for (k, v in t.fields) { }
 
 // Hilos
 synchronized class Box { let n: int32 = 0; function inc(): void { self.n += 1; } }
 function take(): int32 wait until (self.n > 0) { ... }           // en una clase synchronized: espera a que se cumpla
 let onConnect: (TcpSocket) -> void thread safe;                 // la llaman otros hilos: su lambda se comprueba
-let th: Thread = { run: () -> { box.inc(); } };   // al liberarse su memoria, se espera a que termine
+let th: Thread = { task: (padre) -> { box.inc(); } };   // al liberarse su memoria, se espera a que termine
 th.start();
 th.join();
 
 // Fallos del programa
 panic("no debería pasar: ${x}");                     // se detiene con el mensaje (código 101)
 
-// Otros programas (capítulo 23)
-let calc: Rpc = Rpc.startShared(Process { program: "./calc" });   // std.os.rpc: un programa que responde
-let sum: Any = calc.call("add", { a: 2, b: 3 });      // lanza RpcError
-serve((call) -> { return call.params.a; });           // el otro lado
-let out: SharedMemoryOutputStream = SharedMemoryOutputStream.create("frames", 1 << 20);   // std.os.sharedmemory
-let input: SharedMemoryInputStream = SharedMemoryInputStream.open("frames", 5000);
-let tablero: SharedMemorySegment = SharedMemorySegment.create("juego", 4096);     // un tablero: putInt64(0, n)
-let msg: ByteWriter = {};                             // std.io.bytes: putInt32, putString... ByteReader
-class Job implements Task {
+// Tareas, canales y C (capítulo 23)
+class Doble { let n: int64; }
+class Job implements Task {                           // std.task: se lleva sus datos
     let n: int64;
-    override function run(channel: Channel): void throws ProcessError { channel.send(self.n * 2); }
+    override function run(padre: Channel in self): void { padre.send(Doble { n: self.n * 2 }); }
 }
-let job: Process = { run: Job { n: 21 } };
+let job: Process = { task: Job { n: 21 } };           // o un Thread: la misma tarea
+job.channel().on(Doble, (d) -> println("${d.n}"));    // 42
 job.start();
-job.onMessage((r) -> { println("${r}"); });           // en otro proceso: 42
-job.join();
+job.join();                                           // atiende los mensajes mientras espera
 let pool: ProcessPool = { processes: 4 };
-let c: Channel = pool.submit(Job { n: 1 });           // su canal
+pool.submit(Job { n: 1 }).on(Doble, (d) -> println("${d.n}"));
 pool.wait();                                          // todas terminaron
+native interface Z "<zlib.h>" from "z" { function zlibVersion(): String; }   // C en el proceso
 
-// Bibliotecas: [dependencies] textkit = "../textkit" (capítulo 27); [project] kind = "library"
+// Bibliotecas: [dependencies] textkit = "../textkit" (capítulo 27); una biblioteca no tiene main
 import textkit;                                       // se compila con el programa
 ```

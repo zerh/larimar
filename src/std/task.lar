@@ -117,7 +117,8 @@ public class Channel {
                 self.deliver(text!);
                 return true;
             }
-            self.input!.timeout = 50;
+            if (ms <= 0 && self.input!.available() == 0) { return true; }     // only what already came
+            self.input!.timeout = ms > 0 && ms < 50 ? ms : 50;
             try {
                 if (!self.frames.fill(self.input!)) {
                     self.finish();

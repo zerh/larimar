@@ -1,35 +1,30 @@
-# Bibliotecas y tareas: cómo están hechas en el compilador
+# Bibliotecas, tareas y C: cómo están hechas en el compilador
 
-Para quien tenga que **tocar el compilador**. Dice dónde vive cada pieza de las bibliotecas y de las tareas
-(`Task`), y qué recorre cada caso, con los nombres reales de las funciones.
+Para quien tenga que **tocar el compilador** (Larimar 2). Dice dónde vive cada pieza de las bibliotecas,
+de las tareas (`std.task`), de lo que viaja y del C de un programa, con los nombres reales de las
+funciones.
 
-- Para escribir o usar una biblioteca, u otro programa que responde llamadas: [libraries.es.md](libraries.es.md) y el capítulo 27 del
-  [manual](manual.es.md). No hace falta nada de esto.
+- Para escribir o usar una biblioteca: [libraries.es.md](libraries.es.md) y el capítulo 27 del
+  [manual](manual.es.md). Las tareas y el C: capítulo 23.
 - Cómo se organiza el código en general: [CONTRIBUTING.md](../CONTRIBUTING.md).
 - Cada función del compilador, con su firma: [compiler-reference.md](compiler-reference.md).
 - El C de la biblioteca estándar: [std-c.md](std-c.md).
+- Las decisiones de Larimar 2: [v2-decisiones.es.md](v2-decisiones.es.md).
 
-Los dos casos comparten una idea: **lo que el compilador escribe para el programa es Larimar**, que se
-analiza como cualquier módulo. No hay C a mano para ellos en el compilador; el C que hace falta (la
-memoria compartida, los procesos) está en std.
-
-- **Una biblioteca** es código fuente que el linker carga como módulos del programa. Lo hacen
-  `project/libraries.lar`, `pipeline.lar` y `semantics/linker.lar`.
-- **Una tarea** es un objeto de una clase que implementa `std.os.process.Task` (importada por nombre o
-  por un alias de ese módulo: `taskInterface`). El linker escribe, en cada módulo que tiene esas clases,
-  cómo sus objetos van a otro proceso; escribe `std.os.process.tasks` para que pregunte a esos módulos, y
-  cambia `encodeTask` y `startTask` de `std.os.process` para que le pregunten a él (`writeTasks`). std no
-  importa `tasks`: así no tiene ciclos.
+Todo comparte una idea: **lo que el compilador escribe para el programa es Larimar** (o AST de Larimar),
+que se analiza como cualquier módulo. El C que hace falta (la memoria compartida, los procesos, cargar
+librerías) está en std.
 
 ## Contenido
 
 1. [El mapa](#1-el-mapa)
 2. [Una biblioteca en un programa](#2-una-biblioteca-en-un-programa)
-3. [C solo en la biblioteca estándar](#3-c-solo-en-la-biblioteca-estándar)
-4. [Las tareas](#4-las-tareas)
-5. [Lo que hay debajo: std.os.rpc y std.os.sharedmemory](#5-lo-que-hay-debajo-stdosrpc-y-stdossharedmemory)
-6. [Si quieres cambiar…](#6-si-quieres-cambiar)
-7. [Lo que cuesta mantener](#7-lo-que-cuesta-mantener)
+3. [Lo que viaja: serialización deducida](#3-lo-que-viaja-serialización-deducida)
+4. [Tareas, hilos y procesos](#4-tareas-hilos-y-procesos)
+5. [Canales](#5-canales)
+6. [El C de un programa](#6-el-c-de-un-programa)
+7. [Si quieres cambiar…](#7-si-quieres-cambiar)
+8. [Lo que cuesta mantener](#8-lo-que-cuesta-mantener)
 
 ---
 
@@ -37,168 +32,122 @@ memoria compartida, los procesos) está en std.
 
 ```mermaid
 flowchart TB
-    toml["main.lar: project<br/>lee [dependencies]"]
-    libs["project/libraries.lar<br/>larimarLibraries: carpetas y nombres"]
-    session["pipeline.lar<br/>findLibraryRoots (Link)"]
-    linker["semantics/linker.lar<br/>libraryNames, libraryRoots<br/>moduleFile, visit"]
-    tasks["semantics/linker.lar<br/>writeTasks"]
+    toml["main.lar: project<br/>larimar.toml opcional, [static]"]
+    libs["project/libraries.lar<br/>larimarLibraries, libraryConfig"]
+    linker["semantics/linker.lar<br/>visit, moduleFile"]
+    data["linker.lar: writeData<br/>std.task.data"]
+    loads["linker.lar: writeLibraries<br/>Nombre__loaded antes de main"]
+    on["expressions/calls.lar<br/>messageCallback: on(Tipo, cb)"]
+    threads["analyzer/threads.lar<br/>checkThreadRun, checkTaskFields"]
     wrapper["codegen/gen/classes.lar<br/>mainWrapper: LARIMAR_PROCESS"]
     toml --> libs
-    session --> libs
-    session --> linker
-    linker --> tasks
-    tasks -. systemProcesses .-> wrapper
-    rule["semantics/linker.lar<br/>trusted, noC: C solo en std"]
-    linker --> rule
+    libs --> linker
+    linker --> data
+    linker --> loads
+    data -. taskClasses .-> wrapper
 ```
 
 | Archivo | Qué hace |
 |---|---|
-| `src/compiler/project/libraries.lar` | `larimarLibraries`: las bibliotecas de `[dependencies]`, y las suyas, comprobadas (`libraryConfig`) |
-| `src/compiler/pipeline.lar` | `findLibraryRoots` (en el paso Link): lee el `larimar.toml` del archivo que se compila y llena `libraryNames` y `libraryRoots` |
-| `src/compiler/semantics/linker.lar` | `libraryOf` y `moduleFile`: un módulo `nombre` o `nombre.parte` se busca en la carpeta de su biblioteca. `visit`: el choque con un archivo del programa. `writeTasks`: las tareas. `trusted` y `noC`: la regla de C |
-| `src/compiler/main.lar` | `project`: `kind` (`program` o `library`) y `[dependencies]`. `checkLibrary`, `createLibrary`. `--unsafe-c` |
-| `src/compiler/codegen/gen/classes.lar` | `mainWrapper`: con `systemProcesses`, una copia arrancada por un `ProcessPool` corre `serveTasks` en vez de `main` |
-| `src/std/os/process.lar`, `src/std/os/process/tasks.lar` | `Task`, `Process { run }`, `ProcessPool`, `serveTasks`, `encodeTask`/`startTask`; `tasks.lar` es cómo es ese módulo en un programa sin tareas |
-| `src/std/os/rpc.lar`, `src/std/os/sharedmemory.lar` | JSON-RPC y los streams de memoria compartida, sobre los que va todo lo demás |
+| `src/compiler/main.lar` | `load` y `project`: sin `larimar.toml`, la carpeta lo dice (nombre, `src/<nombre>.lar`); `kind` se deduce de `main`; `[static]` da `staticBefore` y `staticAfter` al comando de C |
+| `src/compiler/project/libraries.lar` | `larimarLibraries` y `libraryConfig`: una biblioteca puede no tener toml; es biblioteca si su archivo principal no tiene `main` |
+| `src/compiler/semantics/linker.lar` | `writeData` (lo que viaja y las tareas), `writeLibraries` (librerías de C), `linkFirst`, `inLanguageFile` |
+| `src/compiler/semantics/expressions/calls.lar` | `messageCallback`: `canal.on(Tipo, cb)` pasa a `onKey("Tipo", (m_) -> { if (m_ is Tipo v) { ... } })` |
+| `src/compiler/semantics/analyzer/threads.lar` | `checkThreadRun` (`Thread { task: ... }`), `checkTaskFields` (campos de `Task` y `SharedTask`), `isChannel` |
+| `src/compiler/codegen/gen.lar` | `Thread__entry` llama a `Thread.body`; `launch` y `join` los escribe el compilador |
+| `src/std/task.lar` | `SharedTask`, `Task`, `Channel`, `ChannelPair`, `Thread`, `listen`, `encodeValue`/`decodeValue` |
+| `src/std/os/process.lar` | `Process { task }`, `ProcessPool`, `serveTasks`, `TaskWire` (control: task, done, fail) |
+| `src/std/os/process/shared.lar` | los streams de memoria compartida, transporte de los canales |
+| `src/std/os/library.lar` | `Library.open`, `bind`, `load` (lo que corre antes de `main`) |
 
 ---
 
 ## 2. Una biblioteca en un programa
 
 No hay frontera: la biblioteca son módulos más del programa. Lo único especial es dónde se buscan sus
-archivos.
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant S as pipeline: Link
-    participant L as libraries: larimarLibraries
-    participant K as linker: link, visit
-    participant A as analizador y generador
-
-    S->>L: el larimar.toml del archivo
-    Note over L: por cada nombre de [dependencies]:<br/>su carpeta, su larimar.toml (kind = library,<br/>el mismo nombre), su main nombre.lar<br/>y, si es biblioteca, sus [dependencies]
-    L-->>S: nombre, carpeta de sus módulos, carpeta del proyecto
-    S->>K: libraryNames, libraryRoots
-    K->>K: import textkit.words
-    Note over K: libraryOf: empieza por "textkit"<br/>moduleFile: carpeta de textkit + textkit/words.lar
-    Note over K: si el programa tiene su textkit/words.lar: error
-    K-->>A: un solo Program, con todos los módulos
-    Note over A: el mismo análisis y el mismo C<br/>que para cualquier módulo
-```
-
-- Los nombres de C de un módulo de biblioteca salen de su ruta (`textkit__words__of`), como los de
-  cualquier módulo: no chocan con los del programa.
-- `larimar check` y el editor usan el mismo camino, así que ven las bibliotecas igual que `larimar build`.
-- Los problemas de `[dependencies]` (sin carpeta, un programa, otro nombre, dos con el mismo nombre) los dice
-  `project` en `main.lar`, antes de compilar; `findLibraryRoots` los ignora.
-- `larimar build` de una biblioteca la revisa (`checkLibrary`: `analyzeFile` sin generar C).
+archivos (`libraryOf`, `moduleFile`) y que el nombre de un módulo del programa no puede chocar con uno de
+una biblioteca (`visit`). Sin `larimar.toml`, el nombre es el de la carpeta y el archivo principal
+`src/<nombre>.lar` (o `src/main.lar`).
 
 ---
 
-## 3. C solo en la biblioteca estándar
+## 3. Lo que viaja: serialización deducida
 
-```mermaid
-flowchart LR
-    m["un módulo cargado"] --> t{"trusted:<br/>--unsafe-c, std.*, std.lang<br/>o un archivo dentro de stdDir"}
-    t -- sí --> ok["sigue"]
-    t -- no --> n["noC: cada CIncludeDecl, CCodeDecl,<br/>ExternTypeDecl, ExternFunctionDecl,<br/>ExternValueDecl, NativeTypeDecl,<br/>native struct o función native es un error"]
-```
+`writeData` corre en el linker cuando el programa enlaza `std.task`:
 
-- La comprobación está en `link`, después de cargar todos los módulos, así que vale igual para un
-  programa, una biblioteca y el editor.
-- El compilador no tiene C propio: `bootstrap/build.sh` y `build.ps1` lo construyen sin `--unsafe-c`.
-  El servidor de lenguaje y el depurador arrancan sus procesos con `std.os.process` y esperan la
-  entrada con `Console.waitForInput`. `--unsafe-c` queda en `tests/run-tests.sh` y en los ayudantes
-  de `tests/support/compiler.lar`, para los casos de prueba que traen C propio. `larimar test --unsafe-c` lo pasa a cada
-  `test-main` (`project/testing.lar`).
+1. Junta las clases (no `synchronized`) y structs de los módulos que no son de std, con los campos de
+   sus clases padre (`classChain`).
+2. Decide, a punto fijo, cuáles **viajan**: cada campo es un escalar (`taskScalar`), `Table`, un extremo
+   de canal (`Channel`, solo como campo simple), otro tipo que viaja, o un opcional o una lista de ellos
+   (`travels`). Se resuelve por nombre (`dataTypeNamed`: del módulo, importado por nombre o `alias.Nombre`).
+3. Escribe en cada módulo `larimarDataEncode(v: Table): Table` (`{ "@t": clave, f: campos, d: profundidad }`)
+   y `larimarDataDecode(name, fields): Table`, y para sus clases `Task`, `larimarTaskValue` y
+   `larimarTaskOf`. La clave es el nombre del tipo en el programa (`mangledIn`), el mismo que usa
+   `messageCallback`.
+4. Escribe el módulo `std.task.data`, que pregunta a todos (el más profundo gana: una subclase antes que su
+   padre), y cambia `encodeObject`, `decodeObject`, `taskData` y `taskFrom` de `std.task` para que le
+   pregunten. std no importa `std.task.data` por sí mismo: así no tiene ciclos.
 
----
-
-## 4. Las tareas
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant K as linker: link
-    participant W as writeTasks
-    participant G as generador
-    participant P as Process o ProcessPool (en el programa)
-    participant C as la copia del programa
-
-    K->>W: después de visit(root), antes de loadLang
-    Note over W: por cada módulo que no es de std: sus clases<br/>con implements Task (de std.os.process).<br/>Comprueba los campos y que no extienda otra clase
-    W->>W: añade al módulo larimarTaskEncode y larimarTaskStart<br/>(Larimar, parseado con la línea de la clase)
-    W->>W: escribe std.os.process.tasks: import de cada módulo,<br/>encode y start le preguntan a cada uno
-    W->>W: std.os.process: import de tasks;<br/>encodeTask y startTask le preguntan
-    W-->>K: taskClasses = true
-    K->>G: mainWrapper: if (getenv("LARIMAR_PROCESS")) serveTasks
-    P->>C: Rpc.startShared(Child { program: programPath, env: [LARIMAR_PROCESS=1] })
-    P->>C: begin("run", encodeTask(tarea))
-    Note over C: init_globals, serveTasks:<br/>startTask(nombre, campos).run()
-    C-->>P: finish(id): lo que dio run()
-```
-
-- **`larimarTaskEncode(task)`** prueba `task is Clase t` por cada clase del módulo y da
-  `{ name: "módulo.Clase", fields: {...} }`. **`larimarTaskStart(name, fields)`** hace el objeto con un
-  literal de todos sus campos; las listas se llenan después con `push`, porque una lista creada antes en
-  la función viviría menos que el objeto.
-- Los campos se escriben con corchetes (`f["nombre"]`): `fields`, `length` y `push` son palabras de `Any`.
-- El módulo principal se importa por su ruta desde la carpeta del proyecto (`modulePathOf`; en las pruebas,
-  también desde la carpeta de encima, como hace `moduleFile`). Ese import lo resuelve `visit` como el del
-  archivo abierto solo que importan sus partes.
-- `tasks` se crea en `writeTasks` (no viene de un import) y va al final de `order` (`visit`), así que se
-  analiza después de los módulos que importa.
-- La copia corre `init_globals` y después `serveTasks`: los globales del programa existen, `main` no corre.
-- Un `Process { run: tarea }` arranca una copia en `start()` (`begin`) y la espera en `join()` (`finish`).
-  Un `ProcessPool` es un `Rpc[*]`: `submit` reparte con `begin` a un trabajador libre (arranca otro hasta
-  `processes`) y `wait` recoge con `finish`; ante un `RpcError` para todos (`stop`), vacía las listas y
-  lanza `ProcessError.Failed`.
+Un extremo de canal viaja como los nombres de sus dos streams (`{ "@ch": [envío, recibo] }`).
 
 ---
 
-## 5. Lo que hay debajo: std.os.rpc y std.os.sharedmemory
+## 4. Tareas, hilos y procesos
 
-```mermaid
-flowchart LR
-    subgraph p["el programa"]
-        rpc["Rpc: SharedWire<br/>Frames: Content-Length + JSON"]
-    end
-    subgraph s["el otro proceso"]
-        serve["serve: SharedWire<br/>o StreamWire (stdin/stdout)"]
-    end
-    rpc -- "SharedMemoryOutputStream rq-…" --> serve
-    serve -- "SharedMemoryOutputStream rs-…" --> rpc
-    rpc -. "Process: shareConsole,<br/>LARIMAR_RPC=rq,rs" .-> serve
-```
-
-- **El anillo** (`src/std/os/sharedmemory/common.lar`) es un productor y un consumidor: `head` lo mueve solo quien
-  escribe y `tail` solo quien lee, con stores de liberación y loads de adquisición (`__atomic_*`; en tcc,
-  `mfence`). Un lado que espera gira 100 µs y después duerme en pasos que crecen (`lar_shared_wait`).
-- **El otro lado vivo** se mira cada 50 ms (`lar_shared_peer`): en Unix con `waitid(WNOWAIT)` para un hijo que
-  terminó y no se esperó todavía (si no, `kill(pid, 0)` lo vería vivo), y si no con `kill`; en Windows con
-  `OpenProcess` y `WaitForSingleObject`.
-- **El nombre** (`/lar.<nombre>` en Unix, `Local\lar.<nombre>` en Windows) lo borra quien abre en cuanto
-  está dentro (`lar_shared_open`), así que no queda nada si un programa muere. Uno que quedó de un programa
-  que ya no corre se recupera al crearlo (`lar_shared_create`).
-- **Rpc** espera las respuestas en pasos de 200 ms para ver si el proceso terminó (`SharedWire.receive`,
-  `PipeWire.receive`): una llamada nunca espera a un programa muerto.
-- En Linux, `#define LAR_SHARED_MEMORY` hace que se enlace `-lrt` (`project/cc.lar`, `systemLibraries`).
+- **`Thread`** es de `std.task`; `classInfo.thread` es la clase `std__task__Thread`. `start()` está en
+  Larimar (abre el canal con la tarea) y llama a `launch()`, que escribe el compilador; el hilo nuevo corre
+  `body()`, que llama a `task.run(theirs)` y cierra el canal.
+- **`checkThreadRun`**: una lambda en `task:` se revisa como antes (§18.5: lo que captura, y las globales);
+  un objeto de una clase, con `checkTaskFields`: una `Task` lleva datos y extremos de canal; una
+  `SharedTask`, valores, extremos y objetos `synchronized`.
+- **`Process { task }`**: `start()` codifica la tarea (`taskValue`), arranca una copia (`startCopy`) y le
+  manda `{ kind: "task", value, send, receive }` por el `TaskWire`. La copia (`serveTasks`, porque
+  `mainWrapper` ve `LARIMAR_PROCESS`) hace la tarea de nuevo (`taskOfValue`), arma su extremo del canal y
+  corre `run(padre)`. `join()` atiende el canal mientras espera `done` o `fail`, y al final `drain()`.
+- **`ProcessPool`**: `submit` codifica y encola; `dispatch` reparte entre copias; `wait` atiende los
+  canales y los avisos de cada copia.
 
 ---
 
-## 6. Si quieres cambiar…
+## 5. Canales
+
+- Un `Channel` son dos nombres de stream (envío y recibo) y, al usarse, los streams abiertos. **El
+  primero que lo usa crea cada stream; el otro lo abre** (`streamOut`, `streamIn`: primero abre, si no
+  existe crea, y si otro lo creó en ese momento, abre).
+- Un stream **conserva su nombre** mientras el otro lado no lo abrió, aunque quien lo creó ya lo cerró
+  (`lar_shared_close`): lo escrito antes de cerrar no se pierde.
+- `send` codifica con `encodeValue` y escribe un frame (`framed`, JSON); `poll` y `listen` leen frames
+  (`Frames`) y `deliver` llama al callback de la clave del mensaje; sin callback, un `panic` que la nombra.
+- `drain` lee lo que ya llegó sin esperar (`available()`), y termina el extremo (`onClose`).
+
+---
+
+## 6. El C de un programa
+
+- **`native interface X "h" from "lib"`** (o `from file`, u `optional`) se parsea en `nativeInterface`
+  (`syntax/parser/natives.lar`): queda `opened`, sus funciones son punteros (`X__f__bound`) y no tienen
+  cuerpo de C. `writeLibraries` agrega al principio del módulo un global
+  `X__loaded: bool = LarimarLibrary.load(X, "lib", esArchivo, opcional)`, y `loaded` como miembro de `X`:
+  los globales se inicializan antes de `main`, así que la librería se carga entonces.
+- **Sin `from`**, la interfaz es estática: llamadas directas, y la librería va en `[static]`.
+- `NoCOutsideStd` (`semantics/rules.lar`) deja native interfaces arriba de un módulo de un programa; lo
+  demás de C sigue siendo de std.
+- `type T = c_t* { campos } released by f;`: `nativeCType` acepta `released by` después de los campos;
+  `typeWithFields` distingue un puntero con campos de un struct por valor.
+
+---
+
+## 7. Si quieres cambiar…
 
 | Quieres | Toca |
 |---|---|
-| Cómo se busca o se comprueba una biblioteca de `[dependencies]` | `collect`, `libraryConfig` (`project/libraries.lar`) |
-| Qué módulos son de una biblioteca | `libraryOf`, `moduleFile`, `visit` (`semantics/linker.lar`) |
-| Dónde se permite C | `trusted`, `noC` (`semantics/linker.lar`) |
-| Qué campos lleva una tarea | `TASK_SCALARS`, `taskScalar`, `fromTable`, `writeTasks` (`semantics/linker.lar`) |
+| Qué tipos viajan, y cómo | `travels`, `writeData` (`semantics/linker.lar`); `encodeValue`, `decodeValue` (`src/std/task.lar`) |
+| Qué puede llevar una tarea | `checkTaskFields`, `sendableIn` (`analyzer/threads.lar`) |
+| `on(Tipo, cb)` | `messageCallback` (`expressions/calls.lar`), `onKey` (`src/std/task.lar`) |
 | Cómo arranca una copia | `mainWrapper` (`codegen/gen/classes.lar`), `serveTasks` y `TASKS_ENV` (`src/std/os/process.lar`) |
-| El protocolo | `Frames`, `framed`, `lengthOf` y los `Wire` (`src/std/os/rpc.lar`) |
-| Cómo esperan los streams | `lar_shared_wait`, `lar_shared_sys_nap` (`src/std/os/sharedmemory/common.lar`, `posix.lar`, `windows.lar`) |
+| Cómo se carga una librería de C | `writeLibraries` (`semantics/linker.lar`), `load` (`src/std/os/library.lar`) |
+| El proyecto sin toml, `[static]` | `load`, `project` (`main.lar`), `libraryConfig` (`project/libraries.lar`) |
+| Cómo esperan los streams | `lar_shared_wait`, `lar_shared_close` (`src/std/os/process/shared/common.lar`) |
 
 Después de cualquier cambio en `src/compiler`:
 
@@ -207,16 +156,16 @@ flowchart TB
     a["Cambio en src/compiler"] --> b["Punto fijo:<br/>dos C seguidos idénticos"]
     b --> c["cp a bootstrap/larimarc.c"]
     c --> d["./bootstrap/build.sh --verify --test"]
-    d --> e["tests/project/libraries_test.lar<br/>tests/std/sharedmemory_test.lar, rpc_test.lar, pool_test.lar"]
+    d --> e["tests/std/pool_test.lar, tests/project/libraries_test.lar,<br/>tests/c/native_interface_test.lar"]
 ```
 
 ---
 
-## 7. Lo que cuesta mantener
+## 8. Lo que cuesta mantener
 
-- **El código que escribe el compilador está en textos.** `writeTasks` arma Larimar con `StringBuilder`; un
-  error en él sale como un error de análisis del módulo generado.
-- **Todo cruza por JSON**, también sobre memoria compartida: es simple y se puede leer, pero cada llamada
-  serializa. Para datos grandes están los streams, los segmentos y `std.io.bytes`.
-- **Solo se ha ejecutado en Linux.** Para Windows el C se compila (mingw), y para macOS no se ha compilado
-  en este equipo: `waitid` y `shm_open` existen allí, pero nada de esto se ha corrido.
+- **El código que escribe el compilador está en textos** (`writeData`); un error en él sale como un error
+  de análisis del módulo generado. `writeLibraries` arma AST directamente.
+- **Todo viaja por JSON**, también sobre memoria compartida: simple y legible, pero cada mensaje se
+  serializa; aún no hay una forma binaria ni se entrega una memoria sin copiar.
+- **Solo se ha ejecutado en Linux.** En Windows, un stream con nombre desaparece cuando se cierra su último
+  handle: lo escrito por un proceso que ya terminó, y que el otro lado no abrió, puede perderse allí.

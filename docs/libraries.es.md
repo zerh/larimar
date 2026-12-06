@@ -26,11 +26,11 @@ de memoria (`-fsanitize=address`, con detección de fugas). Ninguno dio avisos.
 9. [Errores de `[dependencies]`](#9-errores-de-dependencies)
 10. [Sin C propio](#10-sin-c-propio)
 
-**Parte III. Otro programa: código en su propio proceso**
+**Parte III. Código en su propio proceso**
 
-11. [Un programa que responde](#11-un-programa-que-responde)
-12. [Qué cruza, y qué pasa si falla](#12-qué-cruza-y-qué-pasa-si-falla)
-13. [Desde otros lenguajes](#13-desde-otros-lenguajes)
+11. [Una tarea en otro proceso](#11-una-tarea-en-otro-proceso)
+12. [Qué viaja, y qué pasa si falla](#12-qué-viaja-y-qué-pasa-si-falla)
+13. [Otros programas](#13-otros-programas)
 
 **Parte IV. Seguridad y límites**
 
@@ -54,18 +54,18 @@ lo que debe ir aparte es otro programa, que el programa arranca y al que llama:
 
 ```mermaid
 flowchart LR
-    lib["textkit/<br/>larimar.toml (kind = library)<br/>src/textkit.lar"]
+    lib["textkit/<br/>src/textkit.lar (sin main)"]
     prog["Un programa<br/>[dependencies] textkit<br/>import textkit"]
-    exe["./calc<br/>otro programa (serve)"]
+    exe["una Task<br/>en otro proceso"]
     lib -- "su código, compilado con el programa" --> prog
-    prog -- "Process + Rpc.startShared:<br/>llamadas por memoria compartida" --> exe
+    prog -- "Process { task }:<br/>mensajes por un Channel" --> exe
 ```
 
-- **Una biblioteca** (`kind = "library"`): el programa compila su código junto con el suyo. No hay nada que
+- **Una biblioteca** (una carpeta cuyo archivo principal no tiene `main`; `larimar.toml` es opcional): el programa compila su código junto con el suyo. No hay nada que
   construir antes, ni archivos intermedios: la biblioteca es código Larimar como el del programa.
-- **Otro programa**: corre en un proceso propio y responde con `serve`. El programa lo arranca con un
-  `Process` y `Rpc.startShared`, y cada llamada va allí. Lo que falle allí se queda allí: aquí es un error
-  de la llamada ([Parte III](#parte-iii-otro-programa-código-en-su-propio-proceso)).
+- **Otro proceso**: una `Task` corre en una copia del programa (`Process { task }`) y habla por su canal.
+  Lo que falle allí se queda allí: aquí es un `ProcessError`
+  ([Parte III](#parte-iii-código-en-su-propio-proceso)).
 
 ### 1.1 Una biblioteca: un solo programa
 
@@ -112,8 +112,6 @@ resultado aquí. El resultado vive donde lo pone quien llama, como el de cualqui
 ```toml
 [project]
 name = "textkit"
-version = "1.0.0"
-kind = "library"
 main = "src/textkit.lar"
 ```
 
@@ -454,8 +452,6 @@ public function uses(): int32 { return calls; }
 ```toml
 [project]
 name = "four"
-version = "1.0.0"
-kind = "library"
 main = "src/four.lar"
 
 [dependencies]
@@ -510,6 +506,7 @@ Project Error [larimar.toml]: two libraries are called 'tiny': tiny and tiny2
 ### 7.1 Una biblioteca con estado y clases
 
 ```ts
+import std.task { Thread };
 /** Una cuenta: sus movimientos viven con ella. */
 public class Account {
     let owner: String;
@@ -535,8 +532,8 @@ synchronized class Total {
 /** Suma los saldos en dos hilos de la biblioteca. */
 public function audit(a: int64, b: int64): int64 {
     let total: Total = { } in default;
-    let t1: Thread = { run: () -> { total.add(a); } } in default;
-    let t2: Thread = { run: () -> { total.add(b); } } in default;
+    let t1: Thread = { task: (padre) -> { total.add(a); } } in default;
+    let t2: Thread = { task: (padre) -> { total.add(b); } } in default;
     t1.start();
     t2.start();
     t1.join();
@@ -610,12 +607,13 @@ Semantic Error [src/main.lar:8]: 'a' lives in the memory of this block, but the 
 Compartir con un hilo un objeto que no es `synchronized`:
 
 ```ts
+import std.task { Thread };
 import bank;
 import bank { Account };
 
 function main(): int32 {
     let a: Account = bank.open("Ana");
-    let t: Thread = { run: () -> { a.deposit(1, "hilo"); } };
+    let t: Thread = { task: (padre) -> { a.deposit(1, "hilo"); } };
     t.start();
     t.join();
     return 0;
@@ -670,7 +668,7 @@ se dice antes de compilar:
 | `[dependencies]` | Error |
 |---|---|
 | `textkit = "libs/textkit"` (no existe) | `library 'textkit': none/libs/textkit has no larimar.toml` |
-| `textkit = "../prog"` (un programa) | `library 'textkit': prog is a program, not a library ([project] kind = "library")` |
+| `textkit = "../prog"` (un programa) | `library 'textkit': prog is a program, not a library (its main file has a main)` |
 | `textkit = "../other"` (otro nombre) | `library 'textkit': the library in other is called 'other'` |
 | `textkit = 3` | `textkit in [dependencies] is the folder of the library: textkit = "libs/textkit"` |
 
@@ -739,63 +737,42 @@ function main(): int32 {
 b221d9dbb083a7f3
 ```
 
-**Para lo que `std` no tiene** (una base de datos, imágenes), el camino de Larimar es otro proceso: un
-programa que responde (Parte III), o cualquier programa con el que se habla por llamadas
-(`std.os.rpc`) o por un stream de memoria compartida (`std.os.sharedmemory`). Si ese proceso falla, no corrompe
-la memoria del tuyo. Lo cuenta el [capítulo 23 del manual](manual.es.md#23-otros-programas-llamadas-memoria-compartida-y-procesos).
+**Para lo que `std` no tiene** (una base de datos, imágenes), una biblioteca llega al C con una native
+interface (`native interface Sqlite "<sqlite3.h>" from "sqlite3" { ... }`), que corre en el proceso del
+programa; lo que no deba compartir su memoria va en una `Task` en otro proceso (Parte III). Lo cuenta el
+[capítulo 23 del manual](manual.es.md#23-tareas-canales-y-c).
 
 ---
 
-# Parte III. Otro programa: código en su propio proceso
+# Parte III. Código en su propio proceso
 
-## 11. Un programa que responde
+## 11. Una tarea en otro proceso
 
 Lo que no debe compartir la memoria del programa (código que conviene poder reiniciar, o que puede
-caerse) va en **otro programa**. Un programa que responde llamadas es un programa cualquiera que usa
-`serve` de `std.os.rpc`; no hay un tipo de proyecto para eso:
+caerse) corre en **otro proceso**: una `Task` (`std.task`) en un `Process`. Es la misma tarea que corre en
+un hilo; se lleva sus datos y habla por su canal:
 
 ```ts
-// calc.lar
-import std.os.rpc { RpcCall, serve };
+import std.task { Channel, Task };
+import std.os.process { Process, ProcessError, message };
 
-function add(a: int64, b: int64): int64 { return a + b; }
+class Resultado { let valor: int64; }
 
-function main(): int32 {
-    serve((call) -> {
-        switch (call.method) {
-            case "add" -> { return add(call.params.a as int64 ?? 0, call.params.b as int64 ?? 0); }
-            case "upper" -> { return (call.params.text as String ?? "").toUpperCase(); }
-            case "crash" -> {
-                let none: int32[*] = [];
-                return none[1];
-            }
-            default -> {}
-        }
-        call.fail(-32601, "calc has no function ${call.method}");
-        return null;
-    });
-    return 0;
+class Calcular implements Task {
+    let a: int64;
+    let b: int64;
+    override function run(padre: Channel in self): void {
+        padre.send(Resultado { valor: self.a + self.b });
+    }
 }
-```
-
-Quien llama dice qué corre con un `Process` y lo arranca con `Rpc.startShared`:
-
-```ts
-// app.lar
-import std.os.rpc { Rpc, RpcError, message };
-import std.os.process { Process };
 
 function main(): int32 {
+    let p: Process = { task: Calcular { a: 2, b: 40 } };
+    p.channel().on(Resultado, (r) -> println("${r.valor}"));
     try {
-        let calc: Rpc = Rpc.startShared(Process { program: "./calc" });
-        println("${calc.call("add", { a: 2, b: 40 })}");
-        println("${calc.call("upper", { text: "playa" })}");
-        try {
-            calc.call("crash", null);
-        } catch (RpcError e) {
-            println(message(e));
-        }
-    } catch (RpcError e) {
+        p.start();
+        p.join();
+    } catch (ProcessError e) {
         println(message(e));
         return 1;
     }
@@ -804,46 +781,27 @@ function main(): int32 {
 ```
 
 ```
-panic [calc.lar:12]: index 1 out of range (length 0)
 42
-PLAYA
-ended: the program ended (exit 101)
 ```
 
-- **Dónde está** lo decide quien llama: una ruta del sistema (`/usr/local/bin/calc`), junto a su
-  ejecutable, o lo que diga su configuración. Cada uno se construye con su propio `larimar build`.
-- **Cuándo corre** también: `close()` lo termina con orden, `stop()` en seguida, y si el `Rpc` se libera,
-  el programa que arrancó termina. Para reiniciarlo, otro `Rpc.startShared`.
-- El `Process` da también `args`, `env` y `quiet`. Rpc lo arranca él mismo: uno con una tarea
-  (`run`), sin programa o ya arrancado lo rechaza con `RpcError.Ended`.
+- **Una biblioteca puede dar tareas**: sus clases que implementan `Task` corren en un proceso del
+  programa que la usa, igual que las del programa.
+- **Muchas tareas**: `ProcessPool { processes: 4 }`, `submit(tarea)` (devuelve su canal) y `wait()`.
 
-## 12. Qué cruza, y qué pasa si falla
+## 12. Qué viaja, y qué pasa si falla
 
-**Lo que cruza** es lo que lleva JSON: números, `bool`, `String`, `null` y tablas (`Any`). Un objeto o un
-error con `throws` no cruzan: quien responde los trata dentro y da un valor, o `call.fail(code, text)`.
-Para muchos números (frames, muestras), `std.io.bytes` sobre un stream de `std.os.sharedmemory`.
+**Lo que viaja** son datos: números, `bool`, `String`, tablas, y las clases y structs cuyos campos son
+datos, sin marcar nada (el compilador lo deduce). Un objeto `synchronized` no viaja: es para compartir
+entre hilos, y otro proceso no comparte memoria.
 
-**Si el otro programa falla**, la llamada lanza `RpcError`: `Ended` (terminó: arriba, el panic de
-`crash`), `Failed` (respondió con `call.fail`) y `TimedOut` (con `timeout` en ms, si la respuesta no llega
-a tiempo). El programa que llama sigue: su memoria no se tocó.
+**Si la tarea falla** (un `panic`, o el proceso se cae), `join()` y `wait()` lanzan
+`ProcessError.Failed`. El programa sigue: su memoria no se tocó.
 
-## 13. Desde otros lenguajes
+## 13. Otros programas
 
-`serve` responde por memoria compartida cuando lo arrancó `Rpc.startShared`, y si no por su entrada y su
-salida estándar, así que **un programa en cualquier lenguaje puede usarlo**:
-
-```
-printf 'Content-Length: 62\r\n\r\n{"jsonrpc":"2.0","id":1,"method":"add","params":{"a":1,"b":2}}' | ./calc
-```
-
-```
-Content-Length: 35
-
-{"jsonrpc":"2.0","id":1,"result":3}
-```
-
-Y al revés: `Rpc.start(Process { program: "herramienta.py" })` habla con cualquier programa que responda
-JSON-RPC por su entrada y su salida.
+Un programa que no es de Larimar se lanza con `Process { program, args }` y se le habla por su entrada y
+salida (`write`, `readLine`) o por un socket, en el formato que entienda; si es JSON, con
+`std.encoding.json`.
 
 ---
 
@@ -860,9 +818,9 @@ JSON-RPC por su entrada y su salida.
 
 **Entre un programa y su biblioteca**, nada queda fuera: es el mismo análisis que dentro de un programa.
 
-**Entre un programa y otro programa**, el compilador revisa cada uno, pero no puede saber qué hace el otro
-en cada llamada: puede tardar, fallar o devolver otra cosa. Por eso cada llamada puede lanzar `RpcError`, y
-el programa decide qué hacer: otro programa que falla no deja a este en un estado roto.
+**Entre un programa y una tarea en otro proceso**, el compilador revisa los dos lados, pero no puede saber
+si el otro proceso se caerá: por eso `join()` y `wait()` pueden lanzar `ProcessError`, y el programa decide
+qué hacer; un proceso que falla no deja a este en un estado roto.
 
 ## 16. Límites conocidos
 
@@ -871,9 +829,8 @@ el programa decide qué hacer: otro programa que falla no deja a este en un esta
 - **No hay gestor de paquetes ni versiones.** `[dependencies]` nombra carpetas; cómo llegan ahí (una copia, un
   submódulo de git) lo decide el proyecto. Si dos bibliotecas necesitan versiones distintas de una tercera,
   hay que elegir una.
-- **Otro programa da valores**: los objetos no cruzan (el que guarda estado lo guarda dentro, y quien llama
-  lo nombra con números o textos). Cada llamada pasa por JSON, también sobre memoria compartida: para
-  mover muchos datos, `std.os.sharedmemory` tiene streams y segmentos, y `std.io.bytes` mensajes binarios.
+- **Otro proceso recibe datos**: una tarea se lleva copias, y los mensajes también se copian. Todo pasa
+  por JSON, también sobre memoria compartida: para muchos datos aún no hay una forma binaria.
 
 ---
 
@@ -893,8 +850,8 @@ el programa decide qué hacer: otro programa que falla no deja a este en un esta
 | Las pruebas de una biblioteca | `theTestsOfALibraryUseItsRules` |
 | `larimar build` de una biblioteca la revisa | `aLibraryIsChecked` |
 | `[c]` solo elige el compilador | `cIsOnlyTheCompiler` |
-| Llamadas a otro programa, por memoria compartida y por pipes; un panic allí | `tests/std/rpc_test.lar` |
-| Rpc rechaza un Process con tarea, sin programa o ya arrancado | `rpcStartsOnlyAProgram` |
+| Tareas en otro proceso y en un hilo, canales, un panic allí | `tests/std/pool_test.lar` |
+| Proyecto sin `larimar.toml`, C estático | `aProjectWithoutToml`, `staticCIsLinkedIntoTheProgram` |
 | C solo en `std` | `tests/c/only_std_test.lar` |
 
 ## B. Chuleta
@@ -903,7 +860,6 @@ el programa decide qué hacer: otro programa que falla no deja a este en un esta
 # una biblioteca: textkit/larimar.toml
 [project]
 name = "textkit"
-kind = "library"
 main = "src/textkit.lar"     # sus partes: src/textkit/<parte>.lar
 
 [dependencies]                    # las bibliotecas que usa
@@ -920,7 +876,7 @@ textkit = "../textkit"
 import textkit;                       // la biblioteca
 import textkit.words as Words;        // una de sus partes
 import textkit { Counter };           // sus nombres
-// otro programa: let calc: Rpc = Rpc.startShared(Process { program: "./calc" }); calc.call("add", {...})
+// otro proceso: let p: Process = { task: Calcular { a: 2, b: 40 } }; p.start(); p.join();
 ```
 
 ```

@@ -53745,14 +53745,14 @@ LarAny std__task__encodeValue(LarMemory* lar_result_memory, LarAny v) {
     LarAny t__7079;
     memset(&t__7079, 0, sizeof t__7079);
     if (lar_any_has_std__task__Channel(v, &c__7075)) {
-        LarTable* table_2 = lar_table_new(lar_result_memory, LINE(80000260));
-        lar_table_push(table_2, lar_any_s((c__7075)->sendName), LINE(80000260));
-        lar_table_push(table_2, lar_any_s((c__7075)->receiveName), LINE(80000260));
+        LarTable* table_2 = lar_table_new(lar_result_memory, LINE(80000261));
+        lar_table_push(table_2, lar_any_s((c__7075)->sendName), LINE(80000261));
+        lar_table_push(table_2, lar_any_s((c__7075)->receiveName), LINE(80000261));
         LarAny names = lar_any_t(table_2);
-        LarTable* table_3 = lar_table_new(lar_result_memory, LINE(80000261));
+        LarTable* table_3 = lar_table_new(lar_result_memory, LINE(80000262));
         LarAny out = lar_any_t(table_3);
         LarAny value_2 = out;
-        lar_any_set(value_2, lar_string("@ch", 3), names, LINE(80000262));
+        lar_any_set(value_2, lar_string("@ch", 3), names, LINE(80000263));
         return out;
     }
     LarAny object = std__task__encodeObject(lar_result_memory, v);
@@ -53760,19 +53760,19 @@ LarAny std__task__encodeValue(LarMemory* lar_result_memory, LarAny v) {
         return object;
     }
     if (lar_any_has_any(v, &t__7079)) {
-        LarTable* table_4 = lar_table_new(lar_result_memory, LINE(80000268));
+        LarTable* table_4 = lar_table_new(lar_result_memory, LINE(80000269));
         LarAny out = lar_any_t(table_4);
         {
             LarAny table_5_v = t__7079;
             LarTable* table_5 = table_5_v.kind == LAR_ANY_TABLE ? table_5_v.as.t : NULL;
             int32_t count_2 = table_5 ? table_5->length : 0;
             for (int32_t index = 0; index < count_2; index++) {
-                if (table_5->length != count_2) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(80000269));
+                if (table_5->length != count_2) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(80000270));
                 int32_t i = index;
                 (void)i;
                 LarAny x = table_5->items[index];
                 LarAny value_3 = out;
-                lar_any_push(value_3, std__task__encodeValue(lar_any_mem(out, LINE(80000269)), x), LINE(80000269));
+                lar_any_push(value_3, std__task__encodeValue(lar_any_mem(out, LINE(80000270)), x), LINE(80000270));
             }
         }
         {
@@ -53780,17 +53780,17 @@ LarAny std__task__encodeValue(LarMemory* lar_result_memory, LarAny v) {
             LarTable* table_6 = table_6_v.kind == LAR_ANY_TABLE ? table_6_v.as.t : NULL;
             int32_t count_3 = table_6 ? table_6->count : 0;
             for (int32_t index_2 = 0; index_2 < count_3; index_2++) {
-                if (table_6->count != count_3) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(80000270));
+                if (table_6->count != count_3) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(80000271));
                 LarString k = table_6->keys[index_2];
                 LarAny x = table_6->values[index_2];
                 LarAny value_4 = out;
-                lar_any_set(value_4, k, std__task__encodeValue(lar_any_mem(out, LINE(80000270)), x), LINE(80000270));
+                lar_any_set(value_4, k, std__task__encodeValue(lar_any_mem(out, LINE(80000271)), x), LINE(80000271));
             }
         }
         return out;
     }
     if (!(std__task__plain(v))) {
-        lar_panic_str(lar_string("this value cannot travel: only data does (numbers, bool, String, tables, and classes and structs whose fields are data)", 119), LINE(80000273));
+        lar_panic_str(lar_string("this value cannot travel: only data does (numbers, bool, String, tables, and classes and structs whose fields are data)", 119), LINE(80000274));
     }
     return v;
 }
@@ -53811,7 +53811,7 @@ LarAny std__task__decodeValue(LarMemory* lar_result_memory, LarAny v) {
     }
     if (lar_any_has_any(lar_any_get(t__7086, lar_string("@ch", 3)), &names__7087)) {
         LarMemory* place = lar_result_memory;
-        std__task__Channel* new_std__task__Channel = (std__task__Channel*)lar_memory_alloc(place, sizeof(std__task__Channel), LINE(80000281));
+        std__task__Channel* new_std__task__Channel = (std__task__Channel*)lar_memory_alloc(place, sizeof(std__task__Channel), LINE(80000282));
         LarCloneMap clones = lar_clone_map();
         LarString copy = clone_s((lar_any_has_s(lar_any_at(names__7087, (int64_t)(0)), &a__7088) ? a__7088 : lar_string("", 0)), lar_result_memory, &clones);
         lar_clone_done(&clones);
@@ -53833,29 +53833,29 @@ LarAny std__task__decodeValue(LarMemory* lar_result_memory, LarAny v) {
     if (lar_any_has_s(lar_any_get(t__7086, lar_string("@t", 2)), &name__7091)) {
         LarAny made = std__task__decodeObject(lar_result_memory, name__7091, lar_any_get(t__7086, lar_string("f", 1)));
         if (lar_any_is_null(made)) {
-            LarMemory line80000286_temps = lar_memory_growable();
-            LarTextBuilder text = lar_text_builder_mem(&line80000286_temps, LINE(80000286));
+            LarMemory line80000287_temps = lar_memory_growable();
+            LarTextBuilder text = lar_text_builder_mem(&line80000287_temps, LINE(80000287));
             lar_text_builder_add(&text, "a value of type ", 16);
-            lar_text_builder_str(&text, String_replace(name__7091, &line80000286_temps, lar_string("__", 2), lar_string(".", 1)));
+            lar_text_builder_str(&text, String_replace(name__7091, &line80000287_temps, lar_string("__", 2), lar_string(".", 1)));
             lar_text_builder_add(&text, " came, and this program cannot make it", 38);
-            lar_panic_str(lar_text_builder_finish(&text), LINE(80000286));
-            lar_memory_free(&line80000286_temps);
+            lar_panic_str(lar_text_builder_finish(&text), LINE(80000287));
+            lar_memory_free(&line80000287_temps);
         }
         return made;
     }
-    LarTable* table_2 = lar_table_new(lar_result_memory, LINE(80000289));
+    LarTable* table_2 = lar_table_new(lar_result_memory, LINE(80000290));
     LarAny out = lar_any_t(table_2);
     {
         LarAny table_3_v = t__7086;
         LarTable* table_3 = table_3_v.kind == LAR_ANY_TABLE ? table_3_v.as.t : NULL;
         int32_t count_2 = table_3 ? table_3->length : 0;
         for (int32_t index = 0; index < count_2; index++) {
-            if (table_3->length != count_2) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(80000290));
+            if (table_3->length != count_2) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(80000291));
             int32_t i = index;
             (void)i;
             LarAny x = table_3->items[index];
             LarAny value_3 = out;
-            lar_any_push(value_3, std__task__decodeValue(lar_any_mem(out, LINE(80000290)), x), LINE(80000290));
+            lar_any_push(value_3, std__task__decodeValue(lar_any_mem(out, LINE(80000291)), x), LINE(80000291));
         }
     }
     {
@@ -53863,11 +53863,11 @@ LarAny std__task__decodeValue(LarMemory* lar_result_memory, LarAny v) {
         LarTable* table_4 = table_4_v.kind == LAR_ANY_TABLE ? table_4_v.as.t : NULL;
         int32_t count_3 = table_4 ? table_4->count : 0;
         for (int32_t index_2 = 0; index_2 < count_3; index_2++) {
-            if (table_4->count != count_3) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(80000291));
+            if (table_4->count != count_3) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(80000292));
             LarString k = table_4->keys[index_2];
             LarAny x = table_4->values[index_2];
             LarAny value_4 = out;
-            lar_any_set(value_4, k, std__task__decodeValue(lar_any_mem(out, LINE(80000291)), x), LINE(80000291));
+            lar_any_set(value_4, k, std__task__decodeValue(lar_any_mem(out, LINE(80000292)), x), LINE(80000292));
         }
     }
     return out;
@@ -53903,14 +53903,14 @@ std__os__process__TaskWire* std__os__process__startCopy(LarMemory* lar_result_me
     LarString answers = std__os__process__shared__uniqueName(lar_result_memory, lar_string("ts", 2));
     std__os__process__TaskWire* wire = NULL;
     LarMemory* place = lar_result_memory;
-    std__os__process__internal__Child* new_std__os__process__internal__Child = (std__os__process__internal__Child*)lar_memory_alloc(place, sizeof(std__os__process__internal__Child), LINE(67000161));
+    std__os__process__internal__Child* new_std__os__process__internal__Child = (std__os__process__internal__Child*)lar_memory_alloc(place, sizeof(std__os__process__internal__Child), LINE(67000165));
     List_s* list = List_s_new(place, LINE(68000031));
     List_s* list_2 = List_s_new(place, LINE(68000033));
     List_u8* list_3 = List_u8_new(place, LINE(68000043));
     List_u8* list_4 = List_u8_new(place, LINE(68000045));
     *new_std__os__process__internal__Child = (std__os__process__internal__Child){ .header = { (const void*)&methods_std__os__process__internal__Child, place }, .program = std__os__programPath(lar_result_memory), .args = list, .env_ = list_2, .quiet = false, .mergeErrors = false, .shareConsole = true, .handle = NULL, .pending = list_3, .taken = 0, .chunk = list_4, .ended = false };
     std__os__process__internal__Child* copy = new_std__os__process__internal__Child;
-    LarTextBuilder text = lar_text_builder_mem(((copy)->env_)->mem, LINE(67000162));
+    LarTextBuilder text = lar_text_builder_mem(((copy)->env_)->mem, LINE(67000166));
     lar_text_builder_str(&text, lar_string("LARIMAR_PROCESS", 15));
     lar_text_builder_add(&text, "=", 1);
     lar_text_builder_str(&text, requests);
@@ -53919,7 +53919,7 @@ std__os__process__TaskWire* std__os__process__startCopy(LarMemory* lar_result_me
     List_s_push((copy)->env_, lar_text_builder_finish(&text));
     {
         LarMemory* place_2 = lar_result_memory;
-        std__os__process__TaskWire* new_std__os__process__TaskWire = (std__os__process__TaskWire*)lar_memory_alloc(place_2, sizeof(std__os__process__TaskWire), LINE(67000164));
+        std__os__process__TaskWire* new_std__os__process__TaskWire = (std__os__process__TaskWire*)lar_memory_alloc(place_2, sizeof(std__os__process__TaskWire), LINE(67000168));
         std__os__process__shared__SharedMemoryOutputStream* value_2 = std__os__process__shared__SharedMemoryOutputStream_create(lar_result_memory, requests, 1048576, &err);
         if (err.kind != 0) {
             goto try_catch;
@@ -53943,9 +53943,9 @@ std__os__process__TaskWire* std__os__process__startCopy(LarMemory* lar_result_me
         std__io__IoError e = err.as.e_std__io__IoError;
         (void)e;
         err.kind = 0;
-        LarMemory line67000170_temps = lar_memory_growable();
+        LarMemory line67000174_temps = lar_memory_growable();
         LarCloneMap clones = lar_clone_map();
-        LarString copy_2 = clone_s(std__os__programPath(&line67000170_temps), &lar_default_memory, &clones);
+        LarString copy_2 = clone_s(std__os__programPath(&line67000174_temps), &lar_default_memory, &clones);
         lar_clone_done(&clones);
         LarString value_5 = copy_2;
         LarCloneMap clones_2 = lar_clone_map();
@@ -53953,7 +53953,7 @@ std__os__process__TaskWire* std__os__process__startCopy(LarMemory* lar_result_me
         lar_clone_done(&clones_2);
         err.kind = 24;
         err.as.e_std__os__process__ProcessError = ((std__os__process__ProcessError){ .tag = std__os__process__ProcessError_CannotStart, .as.CannotStart = { .program = value_5, .why = copy_3 } });
-        lar_memory_free(&line67000170_temps);
+        lar_memory_free(&line67000174_temps);
         lar_memory_free(&memory);
         *err_out = err;
         return NULL;
@@ -53965,9 +53965,9 @@ std__os__process__TaskWire* std__os__process__startCopy(LarMemory* lar_result_me
     try_end: ;
     Opt_s why = std__os__process__internal__Child_launch__dispatch((std__os__process__internal__Child*)copy, &memory);
     if (!(!(why).has)) {
-        LarMemory line67000173_temps = lar_memory_growable();
+        LarMemory line67000177_temps = lar_memory_growable();
         LarCloneMap clones_3 = lar_clone_map();
-        LarString copy_4 = clone_s(std__os__programPath(&line67000173_temps), &lar_default_memory, &clones_3);
+        LarString copy_4 = clone_s(std__os__programPath(&line67000177_temps), &lar_default_memory, &clones_3);
         lar_clone_done(&clones_3);
         LarString value_6 = copy_4;
         LarCloneMap clones_4 = lar_clone_map();
@@ -53975,12 +53975,12 @@ std__os__process__TaskWire* std__os__process__startCopy(LarMemory* lar_result_me
         lar_clone_done(&clones_4);
         err.kind = 24;
         err.as.e_std__os__process__ProcessError = ((std__os__process__ProcessError){ .tag = std__os__process__ProcessError_CannotStart, .as.CannotStart = { .program = value_6, .why = copy_5 } });
-        lar_memory_free(&line67000173_temps);
+        lar_memory_free(&line67000177_temps);
         lar_memory_free(&memory);
         *err_out = err;
         return NULL;
     }
-    std__os__process__TaskWire* result = ((std__os__process__TaskWire*)lar_unwrap((void*)(wire), LINE(67000174)));
+    std__os__process__TaskWire* result = ((std__os__process__TaskWire*)lar_unwrap((void*)(wire), LINE(67000178)));
     lar_memory_free(&memory);
     return result;
 }
@@ -54000,13 +54000,13 @@ LarAny std__os__process__encoded(LarMemory* lar_result_memory, std__task__Task t
         memset(&zero_value, 0, sizeof zero_value);
         return zero_value;
     }
-    LarTable* table = lar_table_new(lar_result_memory, LINE(67000181));
-    lar_table_set(table, lar_string("kind", 4), lar_any_s(lar_string("task", 4)), LINE(67000181));
-    lar_table_set(table, lar_string("send", 4), lar_any_s((theirs)->sendName), LINE(67000181));
-    lar_table_set(table, lar_string("receive", 7), lar_any_s((theirs)->receiveName), LINE(67000181));
+    LarTable* table = lar_table_new(lar_result_memory, LINE(67000185));
+    lar_table_set(table, lar_string("kind", 4), lar_any_s(lar_string("task", 4)), LINE(67000185));
+    lar_table_set(table, lar_string("send", 4), lar_any_s((theirs)->sendName), LINE(67000185));
+    lar_table_set(table, lar_string("receive", 7), lar_any_s((theirs)->receiveName), LINE(67000185));
     LarAny out = lar_any_t(table);
     LarAny value_2 = out;
-    lar_any_set(value_2, lar_string("value", 5), value, LINE(67000182));
+    lar_any_set(value_2, lar_string("value", 5), value, LINE(67000186));
     return out;
 }
 
@@ -54014,9 +54014,9 @@ std__os__process__Ends* std__os__process__newEnds(LarMemory* lar_result_memory) 
     LarString a = std__os__process__shared__uniqueName(lar_result_memory, lar_string("ch", 2));
     LarString b = std__os__process__shared__uniqueName(lar_result_memory, lar_string("ch", 2));
     LarMemory* place = lar_result_memory;
-    std__os__process__Ends* new_std__os__process__Ends = (std__os__process__Ends*)lar_memory_alloc(place, sizeof(std__os__process__Ends), LINE(67000195));
+    std__os__process__Ends* new_std__os__process__Ends = (std__os__process__Ends*)lar_memory_alloc(place, sizeof(std__os__process__Ends), LINE(67000199));
     LarMemory* place_2 = lar_result_memory;
-    std__task__Channel* new_std__task__Channel = (std__task__Channel*)lar_memory_alloc(place_2, sizeof(std__task__Channel), LINE(67000195));
+    std__task__Channel* new_std__task__Channel = (std__task__Channel*)lar_memory_alloc(place_2, sizeof(std__task__Channel), LINE(67000199));
     LarMemory* place_3 = place_2;
     std__os__internal__frames__Frames* new_std__os__internal__frames__Frames = (std__os__internal__frames__Frames*)lar_memory_alloc(place_3, sizeof(std__os__internal__frames__Frames), LINE(80000064));
     List_u8* list = List_u8_new(place_3, LINE(75000021));
@@ -54027,7 +54027,7 @@ std__os__process__Ends* std__os__process__newEnds(LarMemory* lar_result_memory) 
     *new_std__task__Channel = (std__task__Channel){ .header = { (const void*)&methods_std__task__Channel, place_2 }, .sendName = a, .receiveName = b, .output = NULL, .input = NULL, .frames = new_std__os__internal__frames__Frames, .keys = list_3, .handlers = list_4, .closeHandler = ((Opt_F2){ .has = false }), .ended = false, .closed = false };
     std__task__Channel* value = new_std__task__Channel;
     LarMemory* place_4 = lar_result_memory;
-    std__task__Channel* new_std__task__Channel_2 = (std__task__Channel*)lar_memory_alloc(place_4, sizeof(std__task__Channel), LINE(67000195));
+    std__task__Channel* new_std__task__Channel_2 = (std__task__Channel*)lar_memory_alloc(place_4, sizeof(std__task__Channel), LINE(67000199));
     LarMemory* place_5 = place_4;
     std__os__internal__frames__Frames* new_std__os__internal__frames__Frames_2 = (std__os__internal__frames__Frames*)lar_memory_alloc(place_5, sizeof(std__os__internal__frames__Frames), LINE(80000064));
     List_u8* list_5 = List_u8_new(place_5, LINE(75000021));
@@ -63961,13 +63961,13 @@ int32_t plugin(LarString cmd, Slice_s args) {
 }
 
 int32_t version(void) {
-    printf("larimar %.*s (language %.*s)\n", (int)(lar_string("1.12.0", 6)).len, (lar_string("1.12.0", 6)).ptr, (int)(lar_string("1.4", 3)).len, (lar_string("1.4", 3)).ptr);
+    printf("larimar %.*s (language %.*s)\n", (int)(lar_string("2.0.0", 5)).len, (lar_string("2.0.0", 5)).ptr, (int)(lar_string("2.0", 3)).len, (lar_string("2.0", 3)).ptr);
     return 0;
 }
 
 int32_t usage(void) {
     LarMemory memory = lar_memory_growable();
-    printf("larimar %.*s (language %.*s)\n\n  larimar new <name> [--library] create a project in a new folder (a program, or a library)\n  larimar build [folder]        compile the project (larimar.toml) to an executable (a library: check it;\n                                programs use it from their [dependencies])\n  larimar run [folder] [-- args] build, then run it with the arguments\n  larimar build --debug         with -g -O0 and the .lar lines, for a debugger (lldb, gdb, VS Code)\n  larimar check [file|folder]   find the errors without generating C (--json for tools)\n  larimar test [file|folder]... run the tests (tests/ by default; --only <text>, --test <name>,\n                                --list, --json, --no-sanitize)\n  larimar lsp                   language server for editors (speaks LSP on stdin/stdout)\n  larimar dap [--backend <lldb-dap>]  debugger for editors (DAP on stdin/stdout, over lldb-dap)\n  larimar <file.lar> [args]     build one file and run it (with the bundled tcc when there is one:\n                                it starts fast); its own arguments after '--' when they look like ours\n  larimar c <file.lar>          print the generated C of a file\n  larimar <file.lar> -o <out.c> write the generated C of a file\n  larimar build --cc <program>  build with that C compiler instead of the project's ('tcc': the bundled one)\n  larimar ... --target <platform>  generate the C of one platform only (linux, macos, windows, unix),\n                                with no #if: by default the same C builds on every one\n\n", (int)(lar_string("1.12.0", 6)).len, (lar_string("1.12.0", 6)).ptr, (int)(lar_string("1.4", 3)).len, (lar_string("1.4", 3)).ptr);
+    printf("larimar %.*s (language %.*s)\n\n  larimar new <name> [--library] create a project in a new folder (a program, or a library)\n  larimar build [folder]        compile the project (larimar.toml) to an executable (a library: check it;\n                                programs use it from their [dependencies])\n  larimar run [folder] [-- args] build, then run it with the arguments\n  larimar build --debug         with -g -O0 and the .lar lines, for a debugger (lldb, gdb, VS Code)\n  larimar check [file|folder]   find the errors without generating C (--json for tools)\n  larimar test [file|folder]... run the tests (tests/ by default; --only <text>, --test <name>,\n                                --list, --json, --no-sanitize)\n  larimar lsp                   language server for editors (speaks LSP on stdin/stdout)\n  larimar dap [--backend <lldb-dap>]  debugger for editors (DAP on stdin/stdout, over lldb-dap)\n  larimar <file.lar> [args]     build one file and run it (with the bundled tcc when there is one:\n                                it starts fast); its own arguments after '--' when they look like ours\n  larimar c <file.lar>          print the generated C of a file\n  larimar <file.lar> -o <out.c> write the generated C of a file\n  larimar build --cc <program>  build with that C compiler instead of the project's ('tcc': the bundled one)\n  larimar ... --target <platform>  generate the C of one platform only (linux, macos, windows, unix),\n                                with no #if: by default the same C builds on every one\n\n", (int)(lar_string("2.0.0", 5)).len, (lar_string("2.0.0", 5)).ptr, (int)(lar_string("2.0", 3)).len, (lar_string("2.0", 3)).ptr);
     List_s* list_2 = List_s_new(&memory, LINE(230));
     List_s* problems_8546 = list_2;
     List_Plugin* found = plugins(&memory, problems_8546);
@@ -69816,18 +69816,24 @@ static bool std__task__Channel_poll(std__task__Channel* self_, int32_t ms) {
             lar_memory_free(&memory);
             return result;
         }
-        (((std__os__process__shared__SharedMemoryInputStream*)lar_unwrap((void*)((self)->input), LINE(80000120))))->timeout = 50;
+        if ((ms <= 0) && (std__os__process__shared__SharedMemoryInputStream_available__dispatch((std__os__process__shared__SharedMemoryInputStream*)((std__os__process__shared__SharedMemoryInputStream*)lar_unwrap((void*)((self)->input), LINE(80000120)))) == 0LL)) {
+            bool result_2 = true;
+            lar_memory_free(&memory);
+            return result_2;
+        }
+        std__os__process__shared__SharedMemoryInputStream* value_3 = ((std__os__process__shared__SharedMemoryInputStream*)lar_unwrap((void*)((self)->input), LINE(80000121)));
+        (value_3)->timeout = (((ms > 0) && (ms < 50)) ? ms : 50);
         {
-            std__os__internal__frames__Frames* value_3 = (self)->frames;
-            bool value_4 = std__os__internal__frames__Frames_fill__dispatch((std__os__internal__frames__Frames*)value_3, ((std__io__InputStream){ (void*)(((std__os__process__shared__SharedMemoryInputStream*)lar_unwrap((void*)((self)->input), LINE(80000122)))), &std__os__process__shared__SharedMemoryInputStream__std__io__InputStream_table }), &err);
+            std__os__internal__frames__Frames* value_4 = (self)->frames;
+            bool value_5 = std__os__internal__frames__Frames_fill__dispatch((std__os__internal__frames__Frames*)value_4, ((std__io__InputStream){ (void*)(((std__os__process__shared__SharedMemoryInputStream*)lar_unwrap((void*)((self)->input), LINE(80000123)))), &std__os__process__shared__SharedMemoryInputStream__std__io__InputStream_table }), &err);
             if (err.kind != 0) {
                 goto try_catch;
             }
-            if (!(value_4)) {
+            if (!(value_5)) {
                 std__task__Channel_finish__dispatch((std__task__Channel*)self);
-                bool result_2 = false;
+                bool result_3 = false;
                 lar_memory_free(&memory);
-                return result_2;
+                return result_3;
             }
         }
         goto try_end;
@@ -69837,33 +69843,33 @@ static bool std__task__Channel_poll(std__task__Channel* self_, int32_t ms) {
             (void)e;
             err.kind = 0;
             std__io__IoError subject = e;
-            bool value_5;
-            memset(&value_5, 0, sizeof value_5);
+            bool value_6;
+            memset(&value_6, 0, sizeof value_6);
             {
                 if (subject.tag == std__io__IoError_TimedOut) {
-                    value_5 = true;
+                    value_6 = true;
                     goto switch_end;
                 }
             }
             {
                 if (1) {
-                    value_5 = false;
+                    value_6 = false;
                     goto switch_end;
                 }
             }
-            lar_panic("no case of the switch matched", LINE(80000127));
+            lar_panic("no case of the switch matched", LINE(80000128));
             switch_end: ;
-            bool timedOut = value_5;
+            bool timedOut = value_6;
             if (!(timedOut)) {
                 std__task__Channel_finish__dispatch((std__task__Channel*)self);
-                bool result_3 = false;
-                lar_memory_free(&memory);
-                return result_3;
-            }
-            if (std__time__monotonic() >= until) {
-                bool result_4 = true;
+                bool result_4 = false;
                 lar_memory_free(&memory);
                 return result_4;
+            }
+            if (std__time__monotonic() >= until) {
+                bool result_5 = true;
+                lar_memory_free(&memory);
+                return result_5;
             }
         } else {
             lar_memory_free(&memory);
@@ -69892,14 +69898,14 @@ static void std__task__Channel_drain(std__task__Channel* self_) {
                 lar_memory_free(&memory);
                 continue;
             }
-            if (std__os__process__shared__SharedMemoryInputStream_available__dispatch((std__os__process__shared__SharedMemoryInputStream*)((std__os__process__shared__SharedMemoryInputStream*)lar_unwrap((void*)((self)->input), LINE(80000154)))) <= 0LL) {
+            if (std__os__process__shared__SharedMemoryInputStream_available__dispatch((std__os__process__shared__SharedMemoryInputStream*)((std__os__process__shared__SharedMemoryInputStream*)lar_unwrap((void*)((self)->input), LINE(80000155)))) <= 0LL) {
                 lar_memory_free(&memory);
                 break;
             }
-            (((std__os__process__shared__SharedMemoryInputStream*)lar_unwrap((void*)((self)->input), LINE(80000155))))->timeout = 1;
+            (((std__os__process__shared__SharedMemoryInputStream*)lar_unwrap((void*)((self)->input), LINE(80000156))))->timeout = 1;
             {
                 std__os__internal__frames__Frames* value_2 = (self)->frames;
-                bool value_3 = std__os__internal__frames__Frames_fill__dispatch((std__os__internal__frames__Frames*)value_2, ((std__io__InputStream){ (void*)(((std__os__process__shared__SharedMemoryInputStream*)lar_unwrap((void*)((self)->input), LINE(80000157)))), &std__os__process__shared__SharedMemoryInputStream__std__io__InputStream_table }), &err);
+                bool value_3 = std__os__internal__frames__Frames_fill__dispatch((std__os__internal__frames__Frames*)value_2, ((std__io__InputStream){ (void*)(((std__os__process__shared__SharedMemoryInputStream*)lar_unwrap((void*)((self)->input), LINE(80000158)))), &std__os__process__shared__SharedMemoryInputStream__std__io__InputStream_table }), &err);
                 if (err.kind != 0) {
                     goto try_catch;
                 }
@@ -69938,13 +69944,13 @@ static void std__task__Channel_close(std__task__Channel* self_) {
     (self)->closed = true;
     {
         if (!((self)->output == NULL)) {
-            std__os__process__shared__SharedMemoryOutputStream_close__dispatch((std__os__process__shared__SharedMemoryOutputStream*)((std__os__process__shared__SharedMemoryOutputStream*)lar_unwrap((void*)((self)->output), LINE(80000171))), &err);
+            std__os__process__shared__SharedMemoryOutputStream_close__dispatch((std__os__process__shared__SharedMemoryOutputStream*)((std__os__process__shared__SharedMemoryOutputStream*)lar_unwrap((void*)((self)->output), LINE(80000172))), &err);
             if (err.kind != 0) {
                 goto try_catch;
             }
         }
         if (!((self)->input == NULL)) {
-            std__os__process__shared__SharedMemoryInputStream_close__dispatch((std__os__process__shared__SharedMemoryInputStream*)((std__os__process__shared__SharedMemoryInputStream*)lar_unwrap((void*)((self)->input), LINE(80000172))), &err);
+            std__os__process__shared__SharedMemoryInputStream_close__dispatch((std__os__process__shared__SharedMemoryInputStream*)((std__os__process__shared__SharedMemoryInputStream*)lar_unwrap((void*)((self)->input), LINE(80000173))), &err);
             if (err.kind != 0) {
                 goto try_catch;
             }
@@ -70011,7 +70017,7 @@ static void std__task__Channel_finish(std__task__Channel* self_) {
     }
     (self)->ended = true;
     if (!(!((self)->closeHandler).has)) {
-        call_Closure_2(Opt_F2_unwrap((self)->closeHandler, LINE(80000192)));
+        call_Closure_2(Opt_F2_unwrap((self)->closeHandler, LINE(80000193)));
     }
 }
 
@@ -70039,7 +70045,7 @@ static void std__task__Channel_deliver(std__task__Channel* self_, LarString text
         std__encoding__json__JsonError e = err.as.e_std__encoding__json__JsonError;
         (void)e;
         err.kind = 0;
-        lar_panic_str(lar_string("a message of a channel is not one of Larimar", 44), LINE(80000201));
+        lar_panic_str(lar_string("a message of a channel is not one of Larimar", 44), LINE(80000202));
     } else {
         lar_memory_free(&memory);
         lar_panic("uncaught error", 0);
@@ -70053,21 +70059,21 @@ static void std__task__Channel_deliver(std__task__Channel* self_, LarString text
             int32_t i = index;
             LarString k = list->items[index];
             if (lar_string_eq(k, key)) {
-                call_Closure_1(((self)->handlers)->items[lar_index((int64_t)(i), ((self)->handlers)->length, LINE(80000207))], value);
+                call_Closure_1(((self)->handlers)->items[lar_index((int64_t)(i), ((self)->handlers)->length, LINE(80000208))], value);
                 lar_memory_free(&memory);
                 return;
             }
         }
     }
-    LarMemory line80000211_temps = lar_memory_growable();
-    LarTextBuilder text = lar_text_builder_mem(&line80000211_temps, LINE(80000211));
+    LarMemory line80000212_temps = lar_memory_growable();
+    LarTextBuilder text = lar_text_builder_mem(&line80000212_temps, LINE(80000212));
     lar_text_builder_add(&text, "a message ", 10);
-    lar_text_builder_str(&text, String_replace(key, &line80000211_temps, lar_string("__", 2), lar_string(".", 1)));
+    lar_text_builder_str(&text, String_replace(key, &line80000212_temps, lar_string("__", 2), lar_string(".", 1)));
     lar_text_builder_add(&text, " came through a channel, and nothing listens to it: add channel.on(", 67);
-    lar_text_builder_str(&text, String_replace(key, &line80000211_temps, lar_string("__", 2), lar_string(".", 1)));
+    lar_text_builder_str(&text, String_replace(key, &line80000212_temps, lar_string("__", 2), lar_string(".", 1)));
     lar_text_builder_add(&text, ", (m) -> ...)", 13);
-    lar_panic_str(lar_text_builder_finish(&text), LINE(80000211));
-    lar_memory_free(&line80000211_temps);
+    lar_panic_str(lar_text_builder_finish(&text), LINE(80000212));
+    lar_memory_free(&line80000212_temps);
     lar_memory_free(&memory);
 }
 
@@ -70100,13 +70106,20 @@ static LarAny std__os__process__TaskWire_read(std__os__process__TaskWire* self_,
             }
             try_end: ;
         }
-        ((self)->input)->timeout = 200;
+        if ((ms == 0) && (std__os__process__shared__SharedMemoryInputStream_available__dispatch((std__os__process__shared__SharedMemoryInputStream*)(self)->input) == 0LL)) {
+            if ((!((self)->process == NULL)) && (!(!(std__os__process__internal__Child_wait__dispatch((std__os__process__internal__Child*)((std__os__process__internal__Child*)lar_unwrap((void*)((self)->process), LINE(67000100))), 0)).has))) {
+                (self)->ended = true;
+            }
+            return lar_any_null();
+        }
+        std__os__process__shared__SharedMemoryInputStream* value_3 = (self)->input;
+        (value_3)->timeout = (((ms > 0) && (ms < 200)) ? ms : 200);
         {
-            bool value_3 = std__os__internal__frames__Frames_fill__dispatch((std__os__internal__frames__Frames*)(self)->frames, ((std__io__InputStream){ (void*)((self)->input), &std__os__process__shared__SharedMemoryInputStream__std__io__InputStream_table }), &err);
+            bool value_4 = std__os__internal__frames__Frames_fill__dispatch((std__os__internal__frames__Frames*)(self)->frames, ((std__io__InputStream){ (void*)((self)->input), &std__os__process__shared__SharedMemoryInputStream__std__io__InputStream_table }), &err);
             if (err.kind != 0) {
                 goto try_catch_2;
             }
-            if (!(value_3)) {
+            if (!(value_4)) {
                 (self)->ended = true;
             }
         }
@@ -70117,24 +70130,24 @@ static LarAny std__os__process__TaskWire_read(std__os__process__TaskWire* self_,
             (void)e;
             err.kind = 0;
             std__io__IoError subject = e;
-            bool value_4;
-            memset(&value_4, 0, sizeof value_4);
+            bool value_5;
+            memset(&value_5, 0, sizeof value_5);
             {
                 if (subject.tag == std__io__IoError_TimedOut) {
-                    value_4 = true;
+                    value_5 = true;
                     goto switch_end;
                 }
             }
             {
                 if (1) {
-                    value_4 = false;
+                    value_5 = false;
                     goto switch_end;
                 }
             }
-            lar_panic("no case of the switch matched", LINE(67000103));
+            lar_panic("no case of the switch matched", LINE(67000107));
             switch_end: ;
-            bool timedOut = value_4;
-            if ((!(timedOut)) || ((!((self)->process == NULL)) && (!(!(std__os__process__internal__Child_wait__dispatch((std__os__process__internal__Child*)((std__os__process__internal__Child*)lar_unwrap((void*)((self)->process), LINE(67000107))), 0)).has)))) {
+            bool timedOut = value_5;
+            if ((!(timedOut)) || ((!((self)->process == NULL)) && (!(!(std__os__process__internal__Child_wait__dispatch((std__os__process__internal__Child*)((std__os__process__internal__Child*)lar_unwrap((void*)((self)->process), LINE(67000111))), 0)).has)))) {
                 (self)->ended = true;
             } else {
                 if ((ms >= 0) && (std__time__monotonic() >= until)) {
@@ -70158,15 +70171,15 @@ static bool std__os__process__TaskWire_write(std__os__process__TaskWire* self_, 
         return false;
     }
     {
-        LarMemory line67000121_temps = lar_memory_growable();
+        LarMemory line67000125_temps = lar_memory_growable();
         std__os__process__shared__SharedMemoryOutputStream* value = (self)->output;
-        LarString value_2 = std__os__internal__frames__framed(&line67000121_temps, std__encoding__json__stringify(&line67000121_temps, message));
+        LarString value_2 = std__os__internal__frames__framed(&line67000125_temps, std__encoding__json__stringify(&line67000125_temps, message));
         std__os__process__shared__SharedMemoryOutputStream_write__dispatch((std__os__process__shared__SharedMemoryOutputStream*)value, ((Slice_u8){ (uint8_t*)value_2.ptr, value_2.len }), &err);
         if (err.kind != 0) {
-            lar_memory_free(&line67000121_temps);
+            lar_memory_free(&line67000125_temps);
             goto try_catch;
         }
-        lar_memory_free(&line67000121_temps);
+        lar_memory_free(&line67000125_temps);
     }
     goto try_end;
     try_catch:
@@ -70186,9 +70199,9 @@ static LarString std__os__process__TaskWire_why(std__os__process__TaskWire* self
     std__os__process__TaskWire* self = (std__os__process__TaskWire*)self_;
     (void)self;
     if (!((self)->process == NULL)) {
-        Opt_i32 code = std__os__process__internal__Child_wait__dispatch((std__os__process__internal__Child*)((std__os__process__internal__Child*)lar_unwrap((void*)((self)->process), LINE(67000131))), 1000);
+        Opt_i32 code = std__os__process__internal__Child_wait__dispatch((std__os__process__internal__Child*)((std__os__process__internal__Child*)lar_unwrap((void*)((self)->process), LINE(67000135))), 1000);
         if (!(!(code).has)) {
-            LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(67000132));
+            LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(67000136));
             lar_text_builder_add(&text, "the program ended (exit ", 24);
             lar_text_builder_i64(&text, (int64_t)(code.value));
             lar_text_builder_add(&text, ")", 1);
@@ -70223,8 +70236,8 @@ static void std__os__process__TaskWire_close(std__os__process__TaskWire* self_) 
         lar_panic("uncaught error", 0);
     }
     try_end: ;
-    if ((!((self)->process == NULL)) && (!(std__os__process__internal__Child_wait__dispatch((std__os__process__internal__Child*)((std__os__process__internal__Child*)lar_unwrap((void*)((self)->process), LINE(67000143))), 5000)).has)) {
-        std__os__process__internal__Child_kill__dispatch((std__os__process__internal__Child*)((std__os__process__internal__Child*)lar_unwrap((void*)((self)->process), LINE(67000143))));
+    if ((!((self)->process == NULL)) && (!(std__os__process__internal__Child_wait__dispatch((std__os__process__internal__Child*)((std__os__process__internal__Child*)lar_unwrap((void*)((self)->process), LINE(67000147))), 5000)).has)) {
+        std__os__process__internal__Child_kill__dispatch((std__os__process__internal__Child*)((std__os__process__internal__Child*)lar_unwrap((void*)((self)->process), LINE(67000147))));
     }
 }
 
@@ -70234,7 +70247,7 @@ static void std__os__process__TaskWire_stop(std__os__process__TaskWire* self_) {
     LarError err;
     err.kind = 0;
     if (!((self)->process == NULL)) {
-        std__os__process__internal__Child_kill__dispatch((std__os__process__internal__Child*)((std__os__process__internal__Child*)lar_unwrap((void*)((self)->process), LINE(67000148))));
+        std__os__process__internal__Child_kill__dispatch((std__os__process__internal__Child*)((std__os__process__internal__Child*)lar_unwrap((void*)((self)->process), LINE(67000152))));
     }
     {
         std__os__process__shared__SharedMemoryOutputStream_close__dispatch((std__os__process__shared__SharedMemoryOutputStream*)(self)->output, &err);
@@ -70301,7 +70314,7 @@ static std__task__Channel* std__os__process__Process_channel(std__os__process__P
     if ((self)->ends == NULL) {
         (self)->ends = std__os__process__newEnds(lar_object_mem(self));
     }
-    return (((std__os__process__Ends*)lar_unwrap((void*)((self)->ends), LINE(67000215))))->mine;
+    return (((std__os__process__Ends*)lar_unwrap((void*)((self)->ends), LINE(67000219))))->mine;
 }
 
 static void std__os__process__Process_start(std__os__process__Process* self_, LarError* err_out) {
@@ -70330,8 +70343,8 @@ static void std__os__process__Process_start(std__os__process__Process* self_, La
         if ((self)->ends == NULL) {
             (self)->ends = std__os__process__newEnds(lar_object_mem(self));
         }
-        std__task__Task value_3 = Opt_std__task__Task_unwrap((self)->task, LINE(67000223));
-        LarAny value_4 = std__os__process__encoded(&memory_2, value_3, (((std__os__process__Ends*)lar_unwrap((void*)((self)->ends), LINE(67000223))))->theirs, &err);
+        std__task__Task value_3 = Opt_std__task__Task_unwrap((self)->task, LINE(67000227));
+        LarAny value_4 = std__os__process__encoded(&memory_2, value_3, (((std__os__process__Ends*)lar_unwrap((void*)((self)->ends), LINE(67000227))))->theirs, &err);
         if (err.kind != 0) {
             lar_memory_free(&memory_2);
             lar_memory_free(&memory);
@@ -70347,15 +70360,15 @@ static void std__os__process__Process_start(std__os__process__Process* self_, La
             return;
         }
         (self)->wire = value_5;
-        if (!(std__os__process__TaskWire_write__dispatch((std__os__process__TaskWire*)((std__os__process__TaskWire*)lar_unwrap((void*)((self)->wire), LINE(67000225))), params))) {
-            std__os__process__TaskWire_stop__dispatch((std__os__process__TaskWire*)((std__os__process__TaskWire*)lar_unwrap((void*)((self)->wire), LINE(67000226))));
-            LarMemory line67000227_temps = lar_memory_growable();
+        if (!(std__os__process__TaskWire_write__dispatch((std__os__process__TaskWire*)((std__os__process__TaskWire*)lar_unwrap((void*)((self)->wire), LINE(67000229))), params))) {
+            std__os__process__TaskWire_stop__dispatch((std__os__process__TaskWire*)((std__os__process__TaskWire*)lar_unwrap((void*)((self)->wire), LINE(67000230))));
+            LarMemory line67000231_temps = lar_memory_growable();
             LarCloneMap clones_3 = lar_clone_map();
-            LarString copy_3 = clone_s(std__os__process__TaskWire_why__dispatch((std__os__process__TaskWire*)((std__os__process__TaskWire*)lar_unwrap((void*)((self)->wire), LINE(67000227))), &line67000227_temps), &lar_default_memory, &clones_3);
+            LarString copy_3 = clone_s(std__os__process__TaskWire_why__dispatch((std__os__process__TaskWire*)((std__os__process__TaskWire*)lar_unwrap((void*)((self)->wire), LINE(67000231))), &line67000231_temps), &lar_default_memory, &clones_3);
             lar_clone_done(&clones_3);
             err.kind = 24;
             err.as.e_std__os__process__ProcessError = ((std__os__process__ProcessError){ .tag = std__os__process__ProcessError_Failed, .as.Failed = { .why = copy_3 } });
-            lar_memory_free(&line67000227_temps);
+            lar_memory_free(&line67000231_temps);
             lar_memory_free(&memory_2);
             lar_memory_free(&memory);
             *err_out = err;
@@ -70416,24 +70429,24 @@ static int32_t std__os__process__Process_join(std__os__process__Process* self_, 
             return (int32_t)0;
         }
         (self)->joined = true;
-        std__os__process__TaskWire* w = ((std__os__process__TaskWire*)lar_unwrap((void*)((self)->wire), LINE(67000245)));
+        std__os__process__TaskWire* w = ((std__os__process__TaskWire*)lar_unwrap((void*)((self)->wire), LINE(67000249)));
         Opt_s failure = ((Opt_s){ .has = false });
         bool done = false;
         bool open_ = true;
         while ((!(done)) && (!(failure).has)) {
             LarMemory memory_2 = lar_memory_growable();
             if (open_) {
-                open_ = std__task__Channel_poll__dispatch((std__task__Channel*)(((std__os__process__Ends*)lar_unwrap((void*)((self)->ends), LINE(67000250))))->mine, 20);
+                open_ = std__task__Channel_poll__dispatch((std__task__Channel*)(((std__os__process__Ends*)lar_unwrap((void*)((self)->ends), LINE(67000254))))->mine, 20);
             }
             LarAny m = std__os__process__TaskWire_read__dispatch((std__os__process__TaskWire*)w, &memory_2, (open_ ? 0 : 200));
             if (lar_any_is_null(m)) {
                 if ((w)->ended) {
-                    LarMemory line67000253_temps = lar_memory_growable();
+                    LarMemory line67000257_temps = lar_memory_growable();
                     LarCloneMap clones = lar_clone_map();
-                    LarString copy = clone_s(std__os__process__TaskWire_why__dispatch((std__os__process__TaskWire*)w, &line67000253_temps), &memory, &clones);
+                    LarString copy = clone_s(std__os__process__TaskWire_why__dispatch((std__os__process__TaskWire*)w, &line67000257_temps), &memory, &clones);
                     lar_clone_done(&clones);
                     failure = ((Opt_s){ .has = true, .value = copy });
-                    lar_memory_free(&line67000253_temps);
+                    lar_memory_free(&line67000257_temps);
                 }
                 lar_memory_free(&memory_2);
                 continue;
@@ -70450,7 +70463,7 @@ static int32_t std__os__process__Process_join(std__os__process__Process* self_, 
             }
             lar_memory_free(&memory_2);
         }
-        std__task__Channel_drain__dispatch((std__task__Channel*)(((std__os__process__Ends*)lar_unwrap((void*)((self)->ends), LINE(67000260))))->mine);
+        std__task__Channel_drain__dispatch((std__task__Channel*)(((std__os__process__Ends*)lar_unwrap((void*)((self)->ends), LINE(67000264))))->mine);
         if (!(!(failure).has)) {
             std__os__process__TaskWire_stop__dispatch((std__os__process__TaskWire*)w);
             LarCloneMap clones_3 = lar_clone_map();
@@ -70501,7 +70514,7 @@ static void std__os__process__Process_kill(std__os__process__internal__Child* se
     (void)self;
     std__os__process__internal__Child_kill((std__os__process__internal__Child*)self);
     if (!((self)->wire == NULL)) {
-        std__os__process__TaskWire_stop__dispatch((std__os__process__TaskWire*)((std__os__process__TaskWire*)lar_unwrap((void*)((self)->wire), LINE(67000281))));
+        std__os__process__TaskWire_stop__dispatch((std__os__process__TaskWire*)((std__os__process__TaskWire*)lar_unwrap((void*)((self)->wire), LINE(67000285))));
     }
 }
 

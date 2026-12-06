@@ -1,13 +1,19 @@
 # The Larimar Language Specification
 
-**Version 1.4**
+**Version 2.0**
+
+> **Larimar 2.** This version changes the language: `as` only converts and `is` asks (§10.10, §17.3);
+> `Any` is called `Table` (§17); lambdas can be one expression (§10.13); static functions are written
+> outside their type (§8.2); threads and processes run the same `Task` and talk through a `Channel`
+> (§18, §19); a program reaches C through native interfaces that run in its own process (Appendix D).
+> The decisions behind it, and what is still open, are in [v2-decisiones.es.md](v2-decisiones.es.md).
 
 This document defines the Larimar programming language. It is normative: a program means what this
 document says, and an implementation is correct when it does what this document says. The
 [Manual](manual.md) teaches the language with examples; when the two disagree, this document wins.
 
 The compiler has its own version, independent of this one. `larimar --version` shows both:
-`larimar 1.12.0 (language 1.4)`. A compiler release may add to the standard library and to the tools
+`larimar 2.0.0 (language 2.0)`. A compiler release may add to the standard library and to the tools
 without changing the language; a change to anything in this document is a new language version.
 
 ## Contents
@@ -28,7 +34,7 @@ without changing the language; a change to anything in this document is a new la
 14. [Memory](#14-memory)
 15. [The lifetime rule](#15-the-lifetime-rule)
 16. [Errors and panics](#16-errors-and-panics)
-17. [Any](#17-any)
+17. [Table](#17-table)
 18. [Threads](#18-threads)
 19. [Libraries and tasks](#19-libraries-and-tasks)
 20. [Platforms](#20-platforms)
@@ -191,7 +197,7 @@ applied to `1`.
 An **integer literal** has no type of its own. It takes the type expected where it is written (the type
 of the variable, of the parameter, of the other operand, of the field): any integer type, or a floating
 type. The value must fit in that type, or it is an error (`let b: byte = 256;`). Where no type is
-expected, it is `int32`; inside an `Any` ([§17](#17-any)) it is `int64`.
+expected, it is `int32`; inside a `Table` ([§17](#17-table)) it is `int64`.
 
 A **floating literal** takes the floating type expected (`float32` or `float64`), and is `float64`
 where none is expected.
@@ -210,7 +216,7 @@ A string literal is written between `"` on one line. Escapes: `\n`, `\t`, `\r`, 
 
 `${expression}` inside a string literal is an **interpolation**: the value of the expression is written
 there as text. Its type must be a number, `bool`, `String`, an enum (its variant's name is written) or
-`Any` ([§17](#17-any)). Optionals cannot be interpolated. `\$` writes a literal `$`.
+`Table` ([§17](#17-table)). Optionals cannot be interpolated. `\$` writes a literal `$`.
 
 The text of a value:
 
@@ -221,7 +227,7 @@ The text of a value:
 | `bool` | `true` or `false` |
 | `String` | itself |
 | an enum | the name of the variant (`Circle`), without its data |
-| `Any` | [§17.6](#176-text-of-an-any) |
+| `Table` | [§17.6](#176-text-of-a-table) |
 
 A string literal without interpolation is a constant and needs no memory. One with interpolation
 creates a new `String` ([§14](#14-memory)).
@@ -301,9 +307,9 @@ an interface literal or a lambda.
 parentheses choose another: in `(A) -> (B) -> C thread safe` it applies to `(B) -> C`, and in
 `((A) -> (B) -> C) thread safe` to the outer type.
 
-### 5.7 `Any`
+### 5.7 `Table`
 
-A value of any of the types listed in [§17](#17-any), carrying its type at run time, or a table.
+A value of any of the types listed in [§17](#17-table), carrying its type at run time, or a table.
 
 ### 5.8 Memories
 
@@ -331,7 +337,7 @@ A value of type `V` is **assignable** to a place of type `T` when:
 5. `V` is `S[N]`, `T` is `S[M]` and `N <= M` (the elements are copied);
 6. `V` is any array or list of `S` and `T` is the parameter type `S[]`;
 7. `V` is `F thread safe` and `T` is the plain function type `F`;
-8. `T` is `Any` and `V` is a type an `Any` can hold ([§17](#17-any));
+8. `T` is `Table` and `V` is a type a `Table` can hold ([§17](#17-table));
 9. the value is a literal that adapts to `T` (§4.6, §4.7, object literals in §10.4, lambdas in §10.13).
 
 There are no other conversions. Numeric conversions are written with `as` ([§10.10](#1010-conversions-as)).
@@ -435,10 +441,10 @@ of a struct can modify `self`; the change is made on the variable it was called 
 ### 8.2 Static functions
 
 A static function belongs to a type: it has no `self` and is called as `Type.name(...)` (or
-`module.Type.name(...)`), never through a value. It is declared inside the type with `static function`,
-or outside it, in the same module, as `function Type.name(...)`; the two forms are the same. Static
-functions exist in structs, classes, enums, native types and interfaces (§9.4). They are not virtual and
-cannot be overridden.
+`module.Type.name(...)`), never through a value. It is declared outside the type, in the same module,
+as `function Type.name(...)` (`native function Type.name(...) { C }` in std); `static` inside a type is
+an error that says how to write it. Static functions exist in structs, classes, enums, native types and
+interfaces (§9.4). They are not virtual and cannot be overridden.
 
 ### 8.3 Operators
 
@@ -501,11 +507,12 @@ with `in` ([§14](#14-memory)): it lives in its variable.
 
 ```
 interface NAME [ extends qualifiedName ( , qualifiedName )* ]
-    { ( function NAME parameters [ : Type ] [ throws Type ] ; | static function ... )* }
+    { ( function NAME parameters [ : Type ] [ throws Type ] ; )* }
 ```
 
-An interface has method signatures, and static functions (§8.2): functions of the interface itself, with
-a body and no `self`, called as `NAME.function(...)`. It has no fields, and a method that is not static
+An interface has method signatures, and static functions (§8.2), written after it as
+`function NAME.function(...)`: functions of the interface itself, with a body and no `self`, called as
+`NAME.function(...)`. It has no fields, and a method that is not static
 has no body. `interface A extends B, C` has also the methods of `B` and `C`
 (and of what they extend); an interface that extends itself, directly or not, is an error. A value of an
 interface type is one of:
@@ -536,7 +543,7 @@ An enum value is one of its variants; a variant can carry fields. Enums are valu
 
 ### 9.6 Types of the language
 
-`type NAME { ... }` declares the methods of a type that the compiler already knows (`String`, `Any`).
+`type NAME { ... }` declares the methods of a type that the compiler already knows (`String`, `Table`).
 It is only in `std.lang` ([§23](#23-predeclared-names)); in any other module it is an error. The types of
 C are in [§D.4](#d4-native-types). In it:
 
@@ -620,7 +627,7 @@ alone is short for `NAME: NAME`.
   Fields not given take their default value. `Dog {}` is a literal with no fields given.
 - For an interface: an interface literal ([§9.4](#94-interfaces)).
 - For an enum variant: `E.V { ... }` ([§9.5](#95-enums)).
-- For `Any`: a table ([§17](#17-any)); entries without a name go by position.
+- For `Table`: a table ([§17](#17-table)); entries without a name go by position.
 - For a C struct: [§D.5](#d5-native-structs-constants-and-variables).
 
 There is no `new` and there are no constructors: a literal creates the value; when something must be
@@ -695,19 +702,21 @@ be `null` ([§12](#12-optionals-and-narrowing)), `!` is allowed and does nothing
 | an integer | a floating type | the nearest value |
 | a floating type | an integer | truncated toward zero; a value beyond the limits gives the nearest limit; NaN gives 0 |
 | `float64` | `float32` and back | IEEE 754 conversion |
-| `Any` | any type an `Any` holds | an optional: [§17.3](#173-reading-a-value-as) |
 | a pointer | another pointer, or an opaque `native type` | the same address ([§D.6](#d6-pointers)) |
 
-`as` between other types is an error. There are no implicit conversions.
+**`as` converts, `is` asks.** `as` never fails and always gives a `T`. Whether a value of a table, or an
+object of a class or interface, is of a type is a question: `is` ([§13.4](#134-is),
+[§17.3](#173-reading-a-value-is)). `as` between other types is an error that says so. There are no
+implicit conversions.
 
 ### 10.11 Calls, fields and indexes
 
 - `f(a, b)` calls a function; `x.m(a)` calls a method; `x.f` reads a field. A field of an optional
   value cannot be read until it is known not to be `null` ([§12](#12-optionals-and-narrowing)).
-- `x[i]` indexes an array, a list, a `String` (a `byte`, read only) or an `Any`.
+- `x[i]` indexes an array, a list, a `String` (a `byte`, read only) or a `Table`.
 - A call to a function that declares `throws` must be inside a `try` that catches its error type, or in a
   function that declares the same `throws` ([§16](#16-errors-and-panics)).
-- `length` is read without parentheses on strings, arrays, lists, `Any` tables, memories and
+- `length` is read without parentheses on strings, arrays, lists, `Table` tables, memories and
   `StringBuilder`; `x.length()` is an error. What is a value is read without parentheses; what does
   something is called with them.
 
@@ -729,10 +738,12 @@ Coverage: [§13.3](#133-coverage).
 ### 10.13 Lambdas
 
 ```
-( [ parameter ( , parameter )* ] ) -> block
+( [ parameter ( , parameter )* ] ) -> ( block | expression )
 ```
 
-A lambda is an anonymous function value. Parameter types can be left out when the expected type gives
+A lambda is an anonymous function value. Its body is a block, or one expression, as after `->` in a
+`switch`: `(x) -> x * 2`. With a `void` result, the expression is a statement: `(x) -> println(x)`. A
+`{` after `->` always opens a block. Parameter types can be left out when the expected type gives
 them. Its type is a function type, or an interface with one method.
 
 - **Captures.** A lambda can use the local variables and parameters around it. It copies them when it is
@@ -783,7 +794,7 @@ An expression used as a statement must be a call (or a `switch` used as a statem
 
 ### 11.2 Assignment
 
-`place = value;` where the place is a variable, a field, an element (`x[i]`) or an entry of an `Any`.
+`place = value;` where the place is a variable, a field, an element (`x[i]`) or an entry of a `Table`.
 The value must be assignable to the type of the place ([§5.10](#510-type-identity-and-assignability))
 and must obey the lifetime rule ([§15](#15-the-lifetime-rule)).
 
@@ -811,8 +822,8 @@ for ( [ NAME , ] NAME in expression [ .. expression ] ) block
 - `for (i in a..b)`: `i` takes the values from `a` to `b - 1`. `a` and `b` are integers of one type, are
   evaluated once before the first turn, and `i` has their type.
 - `for (x in e)` and `for (i, x in e)`: each element of `e`, with its index (`int32`) when two names are
-  given. `e` is an array, a list, a `String` (its bytes) or an `Any` (its positions).
-  `for (name, v in t.fields)` goes over the named entries of an `Any` ([§17.4](#174-going-over-a-table)).
+  given. `e` is an array, a list, a `String` (its bytes) or a `Table` (its positions).
+  `for (name, v in t.fields)` goes over the named entries of a `Table` ([§17.4](#174-going-over-a-table)).
 - Over a list, the length is read before each turn: elements pushed during the loop are visited.
 - The variables of a `for` cannot be assigned in its body.
 
@@ -873,15 +884,15 @@ use.
 | `V` | an enum | the variant `V` |
 | `V { f, g: name }` | an enum | the variant `V`, binding its fields (`f` to `f`, `g` to `name`) |
 | `V name`, `V { f } name` | an enum | the variant, with the whole value bound to `name` |
-| `T name` | a class, an interface, `Any` | a value whose actual type is `T` or a subclass of `T`, bound as a `T` |
+| `T name` | a class, an interface, `Table` | a value whose actual type is `T` or a subclass of `T`, bound as a `T` |
 | `null` | an optional | `null` |
 | `default` | anything | anything |
 
 Fields of a pattern are named, not positional: order does not matter and fields not named are ignored.
 A case can list several patterns: `case 1, 2, 3 ->`. `when expression` adds a condition to a case.
 
-Over an `Any`, a type pattern matches the exact type of the value it holds: an integer kept as `int64`
-does not match `int32`. `case Any t` matches a table.
+Over a `Table`, a type pattern matches the exact type of the value it holds: an integer kept as `int64`
+does not match `int32`. `case Table t` matches a table.
 
 ### 13.2 Bindings
 
@@ -897,7 +908,7 @@ The names bound by a pattern exist only in its case, with the types of the field
 ### 13.4 `is`
 
 `x is T` is `true` when `x` (an object, an optional object or an interface) is a `T` or a subclass of
-`T`. `x is T name` also binds `name`, as a `T`, where the test is known to be true: inside the `if`, on
+`T`; on a value of a table, when it holds a value of that kind ([§17.3](#173-reading-a-value-is)). `x is T name` also binds `name`, as a `T`, where the test is known to be true: inside the `if`, on
 the right of `&&`, in the corresponding operand of `?:`, and after `if (!(x is T name)) { ... }` when
 that block always leaves.
 
@@ -909,7 +920,7 @@ that block always leaves.
 
 Numbers, `bool`, structs, enums, `T[N]` arrays and string constants need no memory: they live in their
 variable, field or element. Class objects, `T[*]` lists, strings created at run time (interpolation, the
-methods that create text), `Any` tables, interface literals and threads need memory: each one is created
+methods that create text), `Table` tables, interface literals and threads need memory: each one is created
 **in a memory**, and a memory is freed whole.
 
 There is no garbage collector, and nothing is freed one by one.
@@ -995,7 +1006,7 @@ name (not a parameter that receives a memory):
    lives in the memory of `m`'s block or of a block inside it, and not in `m`: it could point into `m`
    and would be left pointing to freed storage;
 3. data that lives in the memory of `m`'s block (not in `m`) is stored in `m` anywhere in its block;
-4. a variable of `m` holds, or may hold through a class, a struct, an enum or `Any`, a lambda, an
+4. a variable of `m` holds, or may hold through a class, a struct, an enum or `Table`, a lambda, an
    interface value, a synchronized object or a thread;
 5. the call is inside a `for` over a list, a table or a text, between the call and `m`'s block.
 
@@ -1093,9 +1104,9 @@ other, it is the local one, if one is local, and caller-any otherwise.
 | a local variable | the region of its value (§15.2 for reassigned ones) |
 | a parameter `p` | caller(p); with `in default`, static; with `in q`, the region of `q`; with `in self`, the region of `self` |
 | `self` | caller(self) |
-| `a.f`, `a[i]`, the read of an entry of an `Any` | the region of `a` |
+| `a.f`, `a[i]`, the read of an entry of a `Table` | the region of `a` |
 | a view of `a` (`substring`, `trim`, `bytes`, `toString` of a `StringBuilder`, the elements of `split`) | the region of `a` |
-| a value created here: an object, list or table literal, an interpolated string, `clone()`, a method of `String` or `Any` that creates text or lists | the region of the place it is created in ([§14.2](#142-automatic-memories)); with `in`, the region of that memory |
+| a value created here: an object, list or table literal, an interpolated string, `clone()`, a method of `String` or `Table` that creates text or lists | the region of the place it is created in ([§14.2](#142-automatic-memories)); with `in`, the region of that memory |
 | a call to a function that **creates** its result (§15.6) | the meet of the region of the place the result goes to and, for each parameter the result **flows** from, the region of its argument |
 | a call to a function that does not create its result | the meet of the regions of the arguments the result flows from, or static when there are none |
 | a method call | as a call, with the object as one more argument (`self`) |
@@ -1157,11 +1168,11 @@ is in the flow. A value creates when it is:
   something other than a literal;
 - a call to a function that creates, or to one whose result flows from an argument that creates;
 - `c ? a : b`, `x ?? y` or a `switch` with a branch that creates;
-- when the result is an `Any`: also a variable, a field or an element (a struct or an enum put in an `Any`
+- when the result is a `Table`: also a variable, a field or an element (a struct or an enum put in a `Table`
   is copied).
 
 A value does not create when it is a literal without interpolation, `null`, a comparison, an `is`, a
-variable, a parameter, `self`, a field or an element (outside an `Any`), or a value placed with `in`
+variable, a parameter, `self`, a field or an element (outside a `Table`), or a value placed with `in`
 (it says where it lives). The property is computed again until nothing changes.
 
 A method of a struct, and one of a class outside those of the fixed answers, is read as a function:
@@ -1268,16 +1279,16 @@ The causes:
 | a field read through a null C pointer | a message saying so |
 | using a released resource | `a released T was used` |
 | adding or removing entries of a table while it is gone over | a message saying so |
-| writing to an `Any` that is not a table | a message saying so |
+| writing to a `Table` that is not a table | a message saying so |
 | `panic(message)` | the message |
 
 `panic(text)` stops the program on purpose. A function can end with `panic(...)` instead of `return`.
 
 ---
 
-## 17. Any
+## 17. Table
 
-An `Any` holds a value whose type is known at run time: a number, a `bool`, a `String`, `null`, an
+A `Table` holds a value whose type is known at run time: a number, a `bool`, a `String`, `null`, an
 object, a struct, an enum, or a **table**. It cannot hold `T[*]` lists, lambdas or interfaces.
 
 ### 17.1 Tables
@@ -1286,12 +1297,12 @@ A table has two parts: entries **by position** (0, 1, 2…) and entries **by nam
 they were added in.
 
 ```ts
-let config: Any = { "web", "api", name: "server", limits: { max: 100 } };
+let config: Table = { "web", "api", name: "server", limits: { max: 100 } };
 ```
 
 - A table lives in a memory, like an object. Tables inside it, and values assigned or pushed to it, live
   in its memory.
-- Integer literals in an `Any` are `int64`, floating literals `float64`, unless converted:
+- Integer literals in a `Table` are `int64`, floating literals `float64`, unless converted:
   `0xFF as byte`.
 - An object is held by reference. A struct or an enum is copied into the table's memory.
 
@@ -1302,14 +1313,21 @@ let config: Any = { "web", "api", name: "server", limits: { max: 100 } };
 - `t.name = v`, `t["name"] = v` and `t[i] = v` write an entry; writing a new name adds it. Writing to a
   value that is not a table is a panic.
 - `t.push(v)` adds at the end of the positions.
-- `length`, `push` and `fields` are names of the language on an `Any`; entries with those names are
+- `length`, `push` and `fields` are names of the language on a `Table`; entries with those names are
   reached with brackets: `t["length"]`.
 
-### 17.3 Reading a value: `as`
+### 17.3 Reading a value: `is`
 
-`v as T` gives a `T?`: the value, if `v` holds a value of that type, or `null`. Integers convert to any
-integer type in which they fit (otherwise `null`), and numbers to floating types. `as` with a class
-gives the object if it is of that class or a subclass.
+Reading a value of a table is a question, asked with `is` ([§13.4](#134-is)): `t.port is int32 p` is
+`true` when the entry holds an integer that fits in an `int32`, and binds it as `p`. A floating pattern
+(`is float64`) takes only floating values of that size; `is String`, `is bool`, `is Table` (a table)
+take values of that kind; `is` with a class, struct or enum takes a value of that type (a class: or a
+subclass). `as` on a value of a table is an error that says how to ask with `is`.
+
+```ts
+let port: int32 = config.port is int32 p ? p : 8080;
+if (config.limits is Table limits && limits.max is int64 max) { ... }
+```
 
 ### 17.4 Going over a table
 
@@ -1332,9 +1350,9 @@ order. During the walk values can be changed, but adding or removing entries is 
 
 Removing entries does not free memory: their storage is freed with the table's memory.
 
-### 17.6 Text of an `Any`
+### 17.6 Text of a `Table`
 
-Interpolating an `Any` writes its value; a table as `{a, b, name: value}`, with strings in quotes; an
+Interpolating a `Table` writes its value; a table as `{a, b, name: value}`, with strings in quotes; an
 object or a struct as `<TypeName>`.
 
 ---
@@ -1343,9 +1361,10 @@ object or a struct as `<TypeName>`.
 
 ### 18.1 `Thread`
 
-`Thread` is a predeclared class ([§23](#23-predeclared-names)) with the fields `run` (a `Runnable`: a
-lambda or a `synchronized` object that implements it) and `name`, and the methods `start()` (once) and
-`join()`.
+`Thread` is a class of `std.task` with the fields `task` (a `SharedTask`, [§19.2](#192-tasks)) and
+`name`, and the methods `start()` (once), `join()` and `channel()` (the other end of the channel the
+task's `run(padre)` receives). `Thread { task: (padre) -> { ... } }` runs a lambda; an object of a class
+that implements `Task` or `SharedTask` runs its `run`.
 
 A thread lives in a memory like any object. **When its memory is freed, the thread is joined first**:
 a thread never outlives its memory, and everything it uses exists while it runs. Threads in the default
@@ -1359,7 +1378,7 @@ releases it on every exit. The lock is re-entrant: a method can call another met
 
 - Its fields are used only inside its methods, through `self`.
 - Its methods take and return only values ([§18.5](#185-what-a-thread-can-use)), objects of synchronized
-  classes and `thread safe` functions: never lists, ordinary objects or `Any`.
+  classes and `thread safe` functions: never lists, ordinary objects or `Table`.
 - It extends only another synchronized class, and only a synchronized class extends it. The object has a
   single lock, taken by every method, the inherited ones too.
 - Inside a lambda of its methods, `self` is used only to call its methods (`self.m()`, `self::m`), which
@@ -1388,7 +1407,8 @@ A value of type `F thread safe` can be called by several threads at once.
 
 ### 18.5 What a thread can use
 
-The `run` lambda of a thread, and a `thread safe` lambda, can use from outside only:
+The task lambda of a thread, and a `thread safe` lambda, can use from outside only (an end of a
+`Channel` too):
 
 1. values, which they receive copied: numbers, `bool`, `String`, and structs, enums and `T[N]` made of
    them;
@@ -1406,56 +1426,63 @@ between synchronized objects.
 
 ## 19. Libraries and tasks
 
-A program has no C of its own, and loads no code the compiler did not check
-([Appendix D](#appendix-d-the-c-of-the-standard-library)). Code written in Larimar is shared as source
-(libraries, §19.1); what must not share the program's memory runs in another process: another program
-(`std.os.process`, `std.os.rpc`), or a task of the program itself (§19.2).
+Code written in Larimar is shared as source (libraries, §19.1). Work that runs apart, in a thread or in
+another process of the same program, is a task (§19.2); it talks through channels (§19.3). A program
+reaches C through native interfaces, in its own process
+([Appendix D](#appendix-d-the-c-of-the-standard-library)).
 
 ### 19.1 Libraries
 
-A project with `kind = "library"` is a library. It has no `main`. The program's project file names, in
-`[dependencies]`, each library it uses with the folder of its project. The library's main module is `NAME`
-(its main file, `NAME.lar`), and its other modules are `NAME.PART` (`NAME/PART.lar`, next to it);
-`import NAME` and `import NAME.PART` find them there. A module of the program with one of those names is
-an error. The `[dependencies]` of a library are read too, relative to its folder; two libraries with the
-same name in different folders are an error. The library's modules are compiled with the program's, as
-modules of the same program: every rule of this document applies across them.
+A project is a folder: its name is the folder's (or `name` in `[project]`), and its main file is
+`src/NAME.lar` (or `main`). `larimar.toml` is optional: it says what the folder does not, its
+`[dependencies]`, C linked into the program (`[static]`: `sources`, `include`, `libraries`) and flags of
+the C compiler (`[c]`). A project whose main file has no `main` is a **library**. The program names, in
+`[dependencies]`, each library it uses with its folder. The library's main module is `NAME` (its main
+file, `NAME.lar`), and its other modules are `NAME.PART` (`NAME/PART.lar`, next to it); `import NAME`
+and `import NAME.PART` find them there. A module of the program with one of those names is an error. The
+`[dependencies]` of a library are read too, relative to its folder; two libraries with the same name in
+different folders are an error. The library's modules are compiled with the program's, as modules of the
+same program: every rule of this document applies across them.
 
-The kinds of a project are `program` (the default) and `library`; any other `kind` is an error.
+### 19.2 Tasks
 
-### 19.2 Tasks: `Task`
+`std.task` has two interfaces of one method, `run(padre: Channel in self): void`:
 
-A class that implements `std.os.process.Task` (it names it in its `implements`, imported from
-`std.os.process` by name or through an alias of that module) is a **task**: an object of it can be run in
-another process of the same program, by a `Process` (`Process { run: task }`, then `start()` and
-`join()`) or a `ProcessPool` (`submit(task)`, then `wait()`). So is a class that extends a task, in any
-module. Each of its fields, and of the fields of the classes it extends, is of a **type that crosses**: the numbers, `bool`, `String`, their optionals and `T[*]` lists
-of them; otherwise it is a compile error. Its object arrives there as an object of its own class (not of
-the class it extends) with the values of its fields, `run()`
-runs there as `run(channel: Channel): void throws ProcessError`. The **channel** carries values both
-ways while it runs, as `Any` crosses to JSON (an object in it arrives as `null`): `send(value)`, and
-`receive(ms)`, which waits up to `ms` and gives a `Received`: `Message(value)`, `Nothing` (nothing came in
-that time) or `Finished` (the task ended and everything it sent was received). `Process.channel()` and
-what `ProcessPool.submit` returns are its other end; `Process.onMessage(handler)` gives `handler` each
-message while `join()` waits. An interface called
-`Task` of another module is not this one.
+- **`SharedTask`**: work that runs in a `Thread`. Its fields are values, channel ends and objects of
+  synchronized classes, which it shares with other threads.
+- **`Task`** (it extends `SharedTask`): work that takes its data with it. Its fields are **data**
+  (numbers, `bool`, `String`, structs, tables, classes whose fields are data, and optionals and lists of
+  them) and channel ends. It runs in a `Thread` or, the same, in another process: a `Process`
+  (`Process { task }`, of `std.os.process`, then `start()` and `join()`) or a `ProcessPool`
+  (`submit(task)`, then `wait()`).
 
-**`UnsafeTask`** (`std.os.process`) is a `Task` with C of its own: `setup(loader: LibraryLoader): void
-throws LoadError`, called once in each process before its first task of that class. A native interface
-of a program or a library, declared in a class that implements it or in a module, is **opened**: its header still gives its types, constants and
-the type of each function, but its functions are found when the task runs, in the library that
-`loader.bind(Name, "library")` opens (`std.os.library`; the interface's name, as a value, is what binds
-it). Each call goes through a pointer of the header's own type, so the C compiler checks it as before.
-The library is a name without `lib` and its extension (`"SDL2"`: `libSDL2.so`, `libSDL2.dylib`,
-`SDL2.dll`), or a file. Its C runs only in the task's process, where a crash
-is a `ProcessError.Failed` for the program. A library not found, or a function it does not have, is a
-`LoadError`, and ends the task with what it says. A call to a function of an interface its process did
-not bind is a panic that names it (*LibM.sqrt is not bound in this process*). Its functions are called only in the methods of a class
-that implements `UnsafeTask` (itself, or a class it extends), and in the lambdas written in them: a call
-anywhere else is a compile error. Its types, structs and constants are data, and go anywhere.
+A class that names `Task` (imported from `std.task`) in its `implements` is checked: a field that is not
+data is a compile error. A task in another process arrives there as an object of its own class with the
+values of its fields; that process runs the initialization of the globals
+([§24](#24-program-execution)) and then the tasks it is sent, not `main`. A panic there ends that process
+only: `join()` and `wait()` throw `ProcessError.Failed`. A lambda is a task for a `Thread`; it does not
+go to another process.
 
-A process started this way runs the initialization of the globals ([§24](#24-program-execution)) and then
-the tasks it is sent, not `main`.
+**What travels.** A class or struct whose fields are data is data: nothing marks it, the compiler
+deduces it, and writes how it becomes a table and back. That is how a task goes to another process and
+how a message goes through a channel.
+
+### 19.3 Channels
+
+A `Channel` is one end of a channel: what one end sends, the other receives, in order. `Channel.pair()`
+gives the two ends of a new one; the `run(padre)` of every task receives the end of a channel with
+whoever started it (`Thread.channel()`, `Process.channel()` and what `ProcessPool.submit` returns are the
+other end). An end can be a field of a task, and goes with it.
+
+- `send(value)` sends data; when the other end is behind, it waits (a channel holds a fixed amount). It
+  gives `false` when the other end is gone.
+- `on(Type, (value) -> ...)` calls the lambda with each message of that class or struct. `Type` is a
+  type, not a value: the call is written that way only.
+- `onClose(() -> ...)` runs once the other end is gone (it ended, closed it, or its process ended).
+- `listen()` runs the callbacks of the messages that come, one at a time, until the other end is gone;
+  `poll(ms)` waits up to `ms`, and `listen(ends)` (of `std.task`) serves several ends. `join()` and
+  `wait()` run them while they wait.
+- A message that comes with no callback of its type is a panic that names it.
 
 ## 20. Platforms
 
@@ -1556,7 +1583,8 @@ the compiler); their meaning is part of the language.
 
 ### 23.2 Types
 
-`String`, `StringBuilder`, `Any`, `Thread` and `Runnable` (`interface Runnable { function run(): void; }`).
+`String`, `StringBuilder` and `Table`. (`Thread`, `Task`, `SharedTask` and `Channel` are of `std.task`,
+§19.2.)
 
 ### 23.3 Methods of `String`
 
@@ -1598,7 +1626,7 @@ when more is added or after `clear()`) and `clear()`. Created with `{}`; it grow
   positive when it goes after. Sorting is in place and **stable**. `sort()` on other element types is an
   error.
 
-### 23.6 Methods of `Any`
+### 23.6 Methods of `Table`
 
 [§17.5](#175-methods).
 
@@ -1633,7 +1661,7 @@ topLevel             = const NAME : Type = expression ;
                            { ( field | static staticMember | [ override ] function | [ override ] native nativeFunction | native nativeLet | operator
                                | cinclude "TEXT" ; | ccode { C TEXT } | native nativeInterface )* }
                      | interface NAME [ extends qualifiedName ( , qualifiedName )* ]
-                           { ( function NAME parameters [ : Type ] [ throws Type ] ; | static function )* }
+                           { ( function NAME parameters [ : Type ] [ throws Type ] ; )* }
                      | enum NAME { [ variant ( , variant )* [ , ] ] }
                      | type NAME { ( static staticMember | nativeLet | nativeOperator | function )* }
                      | cinclude "TEXT" ;
@@ -1643,7 +1671,7 @@ topLevel             = const NAME : Type = expression ;
 
 (type NAME { }, and functions without a body: only in std.lang, §9.6. cinclude, ccode, native declarations
 and the native members of classes: only in the standard library, Appendix D; native interfaces also in a program,
-called in the methods of an UnsafeTask, §19.2.)
+at the top of a module, Appendix D.0.)
 
 function             = function [ NAME . ] NAME parameters [ : Type ] [ in lives ] [ throws Type ]
                            [ wait until ( expression ) ] ( block | ; )
@@ -1746,8 +1774,8 @@ These belong to the tools and the library, which have their own versions and doc
 [Manual](manual.md)):
 
 - the modules of the standard library other than `std.lang` (`std.io`, `std.io.files`, `std.os`,
-  `std.os.process`, `std.os.rpc`, `std.os.sharedmemory`, `std.time`, `std.crypto`, `std.encoding.json`,
-  `std.net`, `std.test`, ...), except what §19.2 says of `Task`;
+  `std.os.process`, `std.time`, `std.crypto`, `std.encoding.json`, `std.net`, `std.test`, ...), except
+  what §19 says of `std.task`;
 - the commands `larimar build`, `run`, `check`, `test`, `lsp`, `dap`, the plugins, and the file
   `larimar.toml` (with `[dependencies]`);
 - the names and the shape of the generated C, other than what [Appendix D](#appendix-d-the-c-of-the-standard-library) defines
@@ -1763,9 +1791,9 @@ only in the modules of the standard library (and in `std.lang`). In any other mo
 library, each one is a compile error: a program has no C of its own
 ([§19](#19-libraries-and-tasks)), with one door:
 
-- A program or a library may declare **native interfaces** (§D.0), in a module or in a class, and nothing
-  else of this appendix: they are opened, their functions are called only in the methods of an
-  `UnsafeTask` (§19.2), and their C runs in the task's own process.
+- A program or a library may declare **native interfaces** (§D.0), at the top of a module, and nothing
+  else of this appendix: their C runs in the program's own process, linked with it or loaded before
+  `main` (`from`).
 
 `larimarc --unsafe-c` lifts the whole rule, for tests that bring C of their own; a program built
 with it has none of the guarantees of this document.
@@ -1778,10 +1806,12 @@ whoever maintains the standard library is [std-c.md](std-c.md).
 ### D.0 Native interfaces
 
 ```
-native interface NAME STRING ( , STRING )* [ extends NAME ( , NAME )* ] { member* }
+[ optional ] native interface NAME STRING ( , STRING )* [ from [ file ] STRING ]
+                 [ extends NAME ( , NAME )* ] { member* }
 member = function NAME ( [ parameter ( , parameter )* [ , ... ] ] ) [ : Type ] [ = C ] [ released by NAME ] ;
        | type NAME [ = CTYPE ] [ released by NAME ] ;
-       | type NAME [ = C ] { ( let NAME : Type [ = NAME ] ; | function ... | static function ... )* }
+       | type NAME [ = C ] { ( let NAME : Type [ = NAME ] ; | function ... )* }
+       | type NAME = CTYPE * { let NAME : Type ; ... } [ released by NAME ] ;
        | ( const | let ) NAME : Type [ = C ] ;
 ```
 
@@ -1791,9 +1821,18 @@ the members are declared as in §D.3 to §D.5. Its functions and values are reac
 names in the module (`type FILE released by fclose;`); a `type` without `=` is a pointer to the C type of
 its name (`FILE*`). A `released by` names a function of the same interface.
 
-Outside the standard library (§19.2) an interface is **opened**: its functions are found in a
-library when the task runs (`loader.bind(Name, "library")`), it has no functions with a body of C, and
-its C runs in the task's process only.
+**Where its C comes from.** Its C runs in the program's own process. Without `from`, its library is
+linked with the program (std's are; a program says its own in `[static]`, §19.1). With
+`from "name"` (a name without `lib` and its extension: `"SDL2"` is `libSDL2.so`, `libSDL2.dylib`,
+`SDL2.dll`) or `from file "path"` (relative to the program's folder), the library is **loaded before
+`main`**, and each call goes through a pointer of the header's own type, so the C compiler checks it as
+before; such an interface has no functions with a body of C. A library not found, or a function it does
+not have, stops the program before `main` with what it says, unless the interface is **`optional`**:
+then the program starts without it, `NAME.loaded` is `false`, and a call to one of its functions is a
+panic that names it. `Library.open(path)` and `lib.bind(NAME)` (`std.os.library`) bind an interface to a
+library chosen while the program runs. A library opened stays open.
+
+A native interface of a program goes at the top of a module; its functions are called from anywhere.
 
 Everything of C in an interface is a **`type`**, in one of three forms:
 
@@ -1802,6 +1841,7 @@ Everything of C in an interface is a **`type`**, in one of three forms:
 | `type X;` | a pointer the library gives and takes (`X*`) | passes it from one function to another |
 | `type X released by f;` | the same, with an owner (§D.7) | the same; `f` frees it when its memory goes |
 | `type X [ = C ] { fields }` | a **struct or a union**, by value | makes it, copies it, reads and writes its fields |
+| `type X = c_t* { fields } [ released by f ];` | a pointer the library gives, with fields reached through it | reads and writes its fields; `f` frees it |
 
 A type with fields is what `native struct` is (§D.5), and is used the same way. It declares **only the
 fields the program uses**, in any order: the C that Larimar writes includes the header, so the C compiler
@@ -1818,8 +1858,8 @@ fields, or as a `String`, read-only. An interface that `extends`
 others has their members too (imported by name, or of the same module). Imported by name
 (`import m { LibC }`), it brings its members with it.
 
-A native interface may be declared in a class: it is the class's own, and its C is only for the class's
-system (§D.9). The headers of a native interface reach the C only when something it declares is used.
+In the standard library, a native interface may be declared in a class: it is the class's own, and its
+C is only for the class's system (§D.9). The headers of a native interface reach the C only when something it declares is used.
 
 ### D.1 `cinclude`
 
@@ -1883,7 +1923,8 @@ CTYPE  = [ struct ] NAME *...  |  c"C TYPE"
 member = let NAME : Type [ = NAME ] ;
        | native function NAME parameters [ : Type ] [ in lives ] [ throws Type ] = ( C | expression ) ;
        | native let NAME : Type = ( C | expression ) ;
-       | function ...  |  static function ...  |  static native function ... = C ;
+       | function ...
+(static functions of the type are written after it: function NAME.f ... / native function NAME.f ... = C ;)
 ```
 
 Each native type is distinct, even when two declarations are equal. The members of a C type:
@@ -1897,8 +1938,8 @@ Each native type is distinct, even when two declarations are equal. The members 
 - After `= C` of either, `released by r` works as for a native function ([§D.3](#d3-native-functions)):
   the text C makes is copied where the value goes, then released.
 - **`function`** is a method written in Larimar; `self` is the C value.
-- **`static native function f(...) = C;`** calls that C function without `self`; `static function` is
-  written in Larimar. Both are called as `NAME.f(...)`.
+- **`native function NAME.f(...) = C;`**, written after the type, calls that C function without `self`;
+  `function NAME.f(...)` is written in Larimar. Both are called as `NAME.f(...)` (§8.2).
 
 The methods of a type the compiler knows
 (`type String { ... }`) are declared only in `std.lang` ([§9.6](#96-types-of-the-language)).
@@ -2010,13 +2051,13 @@ what it passes as the function:
 | a lambda written there that captures nothing, or `::f` | anything (`null`) | none |
 
 ```ts
-class Users implements UnsafeTask {                  // a native interface of a program is an UnsafeTask's
-    native interface Sqlite "<sqlite3.h>" {
-        type sqlite3 released by sqlite3_close;
-        function sqlite3_exec(db: sqlite3, sql: String, row: (void*, int32, String[], String?[]) -> int32,
-                              data: void*, error: void*): int32;
-    }
+native interface Sqlite "<sqlite3.h>" from "sqlite3" {
+    type sqlite3 released by sqlite3_close;
+    function sqlite3_exec(db: sqlite3, sql: String, row: (void*, int32, String[], String?[]) -> int32,
+                          data: void*, error: void*): int32;
+}
 
+class Users {
     function onRow(data: void*, count: int32, values: String[], columns: String?[]): int32 { ... }
 
     function load(db: sqlite3): void {
@@ -2028,7 +2069,6 @@ class Users implements UnsafeTask {                  // a native interface of a 
         Sqlite.sqlite3_exec(db, "select name from users", row, row, null);
         Sqlite.sqlite3_exec(db, "select name from users", self::onRow, self, null);
     }
-    // setup and run, as every UnsafeTask
 }
 ```
 

@@ -8,19 +8,23 @@
 // biggest of them in the program (a union). Here every () -> void is 200 KB: that is why this case is a
 // program of its own.
 
-import std.os.process { ProcessPool, Task, ProcessError, message };
+import std.os.process { ProcessPool, ProcessError, message };
+import std.task { Channel, Task };
 import std.thread { ThreadPool };
 import std.time as Time;
 
 const WORKERS: int32 = 4;
 const PART: int32 = 25000;
 
+/** What a part sends back. */
+class Sum { let value: int64; }
+
 class SumPart implements Task {
     let values: int64[*];
-    override function run(): Any {
+    override function run(padre: Channel in self): void {
         let s: int64 = 0;
         for (v in self.values) { s += v; }
-        return s;
+        padre.send(Sum { value: s });
     }
 }
 
@@ -69,16 +73,17 @@ function summing(count: int32): void throws ProcessError {
 
     let t2: int64 = Time.monotonic();
     let ppool: ProcessPool = { processes: WORKERS };
+    let sums: int64[*] = [];
     for (w in 0..parts) {
         let mine: int64[PART] = store.part(w * PART);       // the same copy out of main's data
         let values: int64[*] = [];
         for (v in mine) { values.push(v); }
-        ppool.submit(SumPart { values });
+        ppool.submit(SumPart { values }).on(Sum, (r) -> sums.push(r.value));
     }
-    let results: Any = ppool.wait();
+    ppool.wait();
     let processes: int64 = Time.monotonic() - t2;
     let sum: int64 = 0;
-    for (i, r in results) { sum += r as int64 ?? 0; }
+    for (x in sums) { sum += x; }
     if (sum != total.get()) { println("the sums differ: ${sum} ${total.get()}"); }
     row("sum ${count / 1000}K numbers of main, in ${parts} parts of ${PART / 1000}K", ms(threads), ms(processes));
 }

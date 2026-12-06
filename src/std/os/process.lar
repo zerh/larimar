@@ -96,7 +96,11 @@ class TaskWire {
                     return null;
                 }
             }
-            self.input.timeout = 200;
+            if (ms == 0 && self.input.available() == 0) {       // only what already came: no waiting
+                if (self.process != null && self.process!.wait(0) != null) { self.ended = true; }
+                return null;
+            }
+            self.input.timeout = ms > 0 && ms < 200 ? ms : 200;
             try {
                 if (!self.frames.fill(self.input)) { self.ended = true; }
             } catch (IoError e) {
@@ -326,7 +330,7 @@ public class ProcessPool {
             pending = false;
             self.dispatch();
             for (i, e in self.ends) {
-                e.mine.poll(5);
+                e.mine.poll(0);                                     // what came, without waiting on each
                 if (self.failures[i] != "") {
                     let why: String = self.failures[i].clone();
                     self.reset();
@@ -335,6 +339,7 @@ public class ProcessPool {
                 if (!self.finished[i]) { pending = true; }
             }
             self.pump();
+            if (pending) { Time.sleep(1); }
         }
         for (e in self.ends) { e.mine.drain(); }
         self.ends.clear();

@@ -5,18 +5,17 @@ threads, TLS, the clock. That C is written in std, with the declarations of this
 
 **A program and a library written in Larimar have no C of their own.** `cinclude`, `ccode`, the
 `native` declarations and the functions with a body of C are only for the standard library; anywhere else
-they are an error (a program's C library goes in the [native interface](#what-a-header-gives-native-interface)
-of an `UnsafeTask`, in a process of its own):
+they are an error (a program reaches a C library through a
+[native interface](#what-a-header-gives-native-interface), in its own process):
 
 ```
 Module Error [src/main.lar:1]: ccode is only for the standard library: C is written there, and a program uses what std gives.
 ```
 
 So all the C a program runs is part of Larimar, written and tested with it, and a library someone else
-wrote cannot bring C that the compiler does not check. For what std does not have, a program uses another
-process instead of loading its C: another program, a call of `std.os.rpc`, a stream of `std.os.sharedmemory`
-([chapter 23 of the manual](manual.md#23-other-programs-calls-shared-memory-and-processes)). If that
-process fails, it does not corrupt the memory of yours.
+wrote cannot bring C that the compiler does not check, other than through native interfaces, which say
+their header and where the library comes from (`from "sqlite3"`, loaded before `main`, or linked with
+`[static]`): [chapter 23 of the manual](manual.md#23-tasks-channels-and-c).
 
 This document is for whoever writes or reads the standard library; the [manual](manual.md) of the
 language does not have it, because a program cannot use any of it. `larimarc --unsafe-c` lets a file
@@ -24,7 +23,7 @@ outside std use these declarations: the compiler is built with it (its editor to
 own) and so are its tests of std's C. A program built with it has none of the language's guarantees.
 The rules, exactly, are in [Appendix D of the specification](spec.md#appendix-d-the-c-of-the-standard-library).
 
-**`native` always means C.** What the compiler writes itself (the core of `String` and `Any`,
+**`native` always means C.** What the compiler writes itself (the core of `String` and `Table`,
 `Thread.start`) has no body in `std.lang` and no `native`: `type String { let length: int32; ... }`.
 
 ## What a header gives: `native interface`
@@ -67,8 +66,8 @@ function main(): int32 {
   nothing for the ones a program does not call.
 - **Inside a class for one system** ([below](#c-for-each-system-classes-with-c-in-their-methods)) the
   interface is the class's: its C is only for that system.
-- This is how `std.math`, `std.os`, `std.io.console` and `std.io.files` reach libc. Outside std, an
-  `UnsafeTask` declares them in its class ([chapter 27 of the manual](manual.md#c-of-its-own-in-an-unsafetask)).
+- This is how `std.math`, `std.os`, `std.io.console` and `std.io.files` reach libc. Outside std, a program declares them at the
+  top of a module ([chapter 27 of the manual](manual.md#a-librarys-c-native-interface)).
 
 The rest of this document is the older, finer tool: one declaration at a time, with `cinclude`.
 
@@ -266,7 +265,7 @@ small `ccode` only for what needs C (`strtod`, for `toFloat`).
 ## C for each system: classes with C in their methods
 
 What changes between systems is written as **a class for each system**, whose static functions are
-**native functions with a body of C** (`static native function f(): T { C }`). Each class says the
+**native functions with a body of C**, written after the class (`native function Clock.f(): T { C }`). Each class says the
 platform it is for by implementing it (`UnixPlatform`, `WindowsPlatform`...), and which one runs is
 chosen with a `switch` on `Platform.current()`. It is how the standard library does it (`std.time`,
 `std.os`, `std.net`...): its modules are only `.lar` files, and no `#if` is written by hand.
@@ -286,12 +285,13 @@ public class PosixClock implements UnixPlatform {
         }
     }
 
-    static native function monotonic(): int64 { return ms_of(CLOCK_MONOTONIC); }
+}
 
-    static native function sleep(ms: int64): void {
-        struct timespec t = { (time_t)(ms / 1000), (long)(ms % 1000) * 1000000L };
-        nanosleep(&t, NULL);
-    }
+native function PosixClock.monotonic(): int64 { return ms_of(CLOCK_MONOTONIC); }
+
+native function PosixClock.sleep(ms: int64): void {
+    struct timespec t = { (time_t)(ms / 1000), (long)(ms % 1000) * 1000000L };
+    nanosleep(&t, NULL);
 }
 
 // src/std/time/windows.lar: the same, with GetTickCount64 and Sleep, implements WindowsPlatform
@@ -349,7 +349,7 @@ Which to use, from less C to more:
 1. **A native interface**, when a header already has the function, type or constant: almost always.
 2. **`ccode { ... }`**, a few lines that C writes better: a cast, a macro, a loop on `EINTR`.
 3. **`native function f(...): T { C }`**, a function whose body is C: when the C is only for it.
-4. **A class for each platform with static native functions**, when the systems do it differently.
+4. **A class for each platform, with native functions of its own**, when the systems do it differently.
 
 ## The C of one platform only: `--target`
 
@@ -534,8 +534,9 @@ Output: `clicks: 17 17`
   `native let name: String = item_name released by free;`.
 - With any other expression after `=`, the method is that Larimar expression, as in a class:
   `native function ok(text: String): void = reply(self, 200, text);`.
-- **`function`** is a method written in Larimar, and **`static native function`** calls a C function
-  without `self` (`Counter.make(...)`). `static function` works too.
+- **`function`** is a method written in Larimar. A static function is written after the type:
+  `native function Counter.make(...) = c_new;` calls a C function without `self`, and
+  `function Counter.make(...)` is written in Larimar (Larimar 2: `static` inside a type is an error).
 
 ## C structs: `native struct`
 

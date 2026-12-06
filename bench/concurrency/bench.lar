@@ -3,14 +3,15 @@
 //   larimar run bench/concurrency/bench.lar            (or: larimarc bench.lar -o b.c, cc -O2, ./b)
 //
 // It prints Markdown tables. Every case does the same work both ways:
-//   1. starting and waiting for one (an empty Runnable / an empty Task), and many tiny tasks in a pool;
+//   1. starting and waiting for one (an empty lambda in a Thread / an empty Task in a Process), and many tiny tasks in a pool;
 //   2. computing without data (a loop of arithmetic, split in parts);
 //   3. the memory of the program with its workers up (RSS, from ps).
 // Summing data that main has is in data.lar: its lambdas carry 200 KB each, and in this program that
 // would make every lambda of the same type as big (see data.lar).
 
 import std.os;
-import std.os.process { Process, ProcessPool, Task, ProcessError, message };
+import std.os.process { Process, ProcessPool, ProcessError, message };
+import std.task { Channel, Task, Thread };
 import std.thread { ThreadPool };
 import std.time as Time;
 import std.math as Math;
@@ -30,22 +31,25 @@ function crunch(seed: int64, steps: int64): int64 {
     return x;
 }
 
+/** What a task sends back. */
+class Result { let value: int64; }
+
 class Empty implements Task {
     let n: int32 = 0;
-    override function run(): Any { return self.n; }
+    override function run(padre: Channel in self): void {}
 }
 
 class Crunch implements Task {
     let seed: int64;
     let steps: int64;
-    override function run(): Any { return crunch(self.seed, self.steps); }
+    override function run(padre: Channel in self): void { padre.send(Result { value: crunch(self.seed, self.steps) }); }
 }
 
 class Pid implements Task {
     let n: int32 = 0;
-    override function run(): Any {
+    override function run(padre: Channel in self): void {
         Time.sleep(300);                         // long enough for every worker to be up at once
-        return os.processId();
+        padre.send(Result { value: os.processId() });
     }
 }
 
@@ -87,14 +91,14 @@ function startCosts(): void throws ProcessError {
     let n: int32 = 50;
     let t0: int64 = Time.monotonic();
     for (i in 0..n) {
-        let t: Thread = { run: () -> {} };
+        let t: Thread = { task: (padre) -> {} };
         t.start();
         t.join();
     }
     let threads: int64 = Time.monotonic() - t0;
     let t1: int64 = Time.monotonic();
     for (i in 0..n) {
-        let p: Process = { run: Empty { n: i } };
+        let p: Process = { task: Empty { n: i } };
         p.start();
         p.join();
     }
@@ -145,8 +149,9 @@ function computing(): void throws ProcessError {
 
     let t2: int64 = Time.monotonic();
     let ppool: ProcessPool = { processes: WORKERS };
-    for (w in 0..WORKERS) { ppool.submit(Crunch { seed: w as int64 + 7, steps: part }); }
-    let results: Any = ppool.wait();
+    let results: int64[*] = [];
+    for (w in 0..WORKERS) { ppool.submit(Crunch { seed: w as int64 + 7, steps: part }).on(Result, (r) -> results.push(r.value)); }
+    ppool.wait();
     let processes: int64 = Time.monotonic() - t2;
     if (one == 0 && total.get() == 0 && results.length == 0) { println("?"); }
     row("${steps / 1000000}M steps of arithmetic, in one (no parallelism)", ms(alone), ms(alone));
@@ -165,11 +170,12 @@ function memoryOf(): void throws ProcessError {
     pool.wait();
 
     let ppool: ProcessPool = { processes: WORKERS };
-    for (w in 0..WORKERS) { ppool.submit(Pid {}); }
-    let pids: Any = ppool.wait();
+    let pids: int64[*] = [];
+    for (w in 0..WORKERS) { ppool.submit(Pid {}).on(Result, (r) -> pids.push(r.value)); }
+    ppool.wait();
     // the copies stay up for the next tasks: measure them now
     let children: int64 = 0;
-    for (i, pid in pids) { children += rssOf(pid as int64 ?? 0); }
+    for (pid in pids) { children += rssOf(pid); }
     let withProcesses: int64 = rssOf(me) + children;
     row("memory (RSS) with ${WORKERS} workers up", "${withThreads / 1024} MB (the program alone: ${before / 1024} MB)", "${withProcesses / 1024} MB (${children / (WORKERS as int64) / 1024} MB each copy)");
 }
