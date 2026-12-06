@@ -102,7 +102,7 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
 - Quitar `::`; quitar la conversión de lambda a interfaz.
 - Leer entradas de `Table` solo con corchetes; limitar `Table` a datos.
 - `as T ?? valor` obligatorio.
-- Clases `synchronized` compartidas entre procesos.
+- Clases `synchronized` compartidas entre procesos. (Se retomó en la revisión: ver §6.)
 - Exigir que las tareas vivan en su propio módulo.
 - Deducir dónde nace un valor; `in` sobre una lista u objeto; `in` en bloques.
 - Quitar los operadores definidos por el usuario.
@@ -153,3 +153,74 @@ Sin hacer, o hecho a medias:
 - `docs/manual.html` e `index.html` no se regeneraron.
 - Medido: leer tablas con un valor por defecto aparecía en unas 210 líneas del compilador y 100 de las
   pruebas, que pasaron a `x is T v ? v : valor`.
+
+---
+
+## 6. Revisión de la versión 2
+
+Lo que salió de revisar la rama `v2` funcionando. Nada de esto está implementado todavía.
+
+### Aprobado en la revisión
+
+- **Rendimiento:** la versión 2 es más lenta que la 1 con procesos (medido en la misma máquina: arrancar un
+  proceso 6,8 ms → 25,8 ms; una tarea pequeña en el pool 65–97 µs → 462–483 µs). La meta no es volver a
+  los números de v1 sino **mejorarlos**.
+- **`Task` sin `padre`:** `override function run(): void`, sin parámetro ni `in self`. La tarea **va y
+  vuelve**: al arrancar viaja copiada y en `join()` sus campos se copian de vuelta al objeto original.
+  Quien necesita hablar mientras la tarea corre le pone un campo `Channel`.
+- **Se mantienen las `synchronized class`.** Creadas en memoria normal las comparten los hilos; creadas en
+  memoria compartida también los procesos.
+- **Memoria compartida con la forma actual de las memorias:**
+  - se declara con `let m: byte[*] = [] in shared heap;` (como `in heap`, y también `byte[N]`);
+  - un valor se crea en ella con `in shared m` (la palabra `shared` es obligatoria ahí, para que se vea);
+  - sirve **solo para compartir estado**: un proceso no está obligado a usar memoria compartida; dentro de
+    él, su memoria propia sigue siendo privada.
+- **Sin bloques de candado** (`with`, `in m { }`): el candado es el de los métodos de la clase
+  sincronizada, como hoy.
+- **Una sola forma de poner C: `native interface`.** Se eliminan `ccode` y `cinclude` del lenguaje: el
+  encabezado va en la interfaz, el C auxiliar de std pasa a archivos `.c` cargados con `from file`, y las
+  funciones con cuerpo en C siguen en su interfaz. La regla `no-c-outside-std` desaparece.
+
+- **Más simplificaciones aprobadas:**
+  - una interfaz se implementa con una clase, o con un lambda si tiene un solo método: se quita el
+    literal de interfaz;
+  - un `case` de un `switch` expresión es una sola expresión: se quitan `yield` y sus bloques;
+  - el código por sistema operativo va solo en módulos por sistema: se quitan las clases de un sistema;
+  - se quitan el búfer temporal `in byte[N]`, `Memory.compact`, `in p` entre parámetros (quedan
+    `in self` e `in default`), los errores sobre código inofensivo y la segunda forma de callback de C;
+  - los nombres de tipos y funciones aceptan cualquier letra, como las variables.
+
+### Propuesto, sin confirmar
+
+- **Una sola regla para lo que cruza a otra tarea:** se copia, salvo los canales y los objetos
+  sincronizados, que se comparten (para un proceso, el objeto debe estar en memoria compartida). Con eso
+  se irían `SharedTask` y `thread safe`: el manejador del servidor viaja como campo de una tarea y se
+  copia a cada hilo. Lo que viaja no puede modificar lo que capturó (sería su copia): eso es un error.
+- **Lo que entra y sale de un método sincronizado se copia**, en lugar de las reglas actuales sobre sus
+  parámetros, lo que devuelve y sus campos.
+- **El canal cambia de extremo al cruzar:** `let avisos: Channel = {};` se le da a la tarea, y lo que viaja
+  es el otro extremo. Se irían `Channel.pair()`, `ChannelPair`, `mine` y `theirs`. Un canal conecta
+  exactamente dos tareas; darlo a una segunda es un error.
+- **En memoria compartida solo se crean objetos de clases sincronizadas** (lo que guardan en sus campos
+  nace ahí solo); nada de funciones en sus campos (sus direcciones cambian entre procesos). Si un proceso
+  muere a mitad de un método, el objeto queda marcado como dañado y la próxima llamada es un `panic`.
+- **Sin memoria compartida por defecto** (`in shared` sin nombre): cada estado compartido se declara con
+  su nombre y su candado. Si hiciera falta, por simetría sería `in shared default`.
+- **Esperar sin sondeo:** cada tarea duerme en un solo punto y despierta cuando llega algo; nada de
+  `sleep(1)` ni de esperar un canal y luego otro.
+
+### Meta: el compilador, al menos 5.000 líneas menos
+
+Quitando reglas innecesarias (y con ellas sus pruebas), no funciones. Candidatas, sin medir regla por
+regla todavía (estimado entre 1.500 y 2.500 líneas, no llega solo):
+
+1. Las reglas de hilos y clases sincronizadas que reemplaza la regla única de arriba.
+2. `Memory.compact` (ya aprobado en §1; el LSP es lo que lo frena).
+3. `in p` entre parámetros (se usa unas 5 veces): quedarían `in self` y `in default`.
+4. Una sola forma de callback de C (un lambda, con su "this" en el `void*` que C devuelve).
+5. Errores sobre código inofensivo (`'in' has no effect`, `can never be null`, `can never be a`).
+6. `ccode` y `cinclude` (aprobado arriba).
+7. El búfer temporal `in byte[N]` (se usa 5 veces): es más una función que una regla; sin decidir.
+
+La otra fuente grande sería sacar del compilador el soporte para editores (2.025 líneas) y el depurador
+(1.490) a un programa de herramientas aparte; sin decidir.
