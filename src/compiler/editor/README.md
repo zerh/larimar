@@ -6,8 +6,8 @@ Larimar's names. No line of C: what it starts, it starts with `std.os.process`.
 
 - `session.lar`: one analysis of a program without generating C (the passes up to Analyze), for
   `larimar check` (`--json` for tools) and for the language server.
-- `lsp.lar`: the language server. It keeps the editor's texts (in a memory it compacts) and nothing
-  else; each question is answered by a new `larimarc lsp-worker`, so an analysis never leaves memory
+- `lsp.lar`: the language server. It keeps the editor's texts (in files, one per open document) and
+  nothing else; each question is answered by a new `larimarc lsp-worker`, so an analysis never leaves memory
   behind and a crash only loses one answer.
 - `opendocuments.lar`: the texts of the open files, which the linker reads before the disk.
 - `ide.lar`: the answers, from an analyzed program.

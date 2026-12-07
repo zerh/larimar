@@ -186,9 +186,9 @@ function bodyOfC(parser: Parser in default, owner: String in default, f: ExternF
 }
 
 /**
- * The functions of an interface of an UnsafeTask are found when the task runs: each call goes through a
- * pointer of the header's own type (so the C compiler still checks it), and a C function binds them all
- * to an opened library. The interface's name, as a value, is that function (loader.bind(Name, "...")).
+ * The functions of an interface that comes from a library (`from`) are found before main: each call goes
+ * through a pointer of the header's own type (so the C compiler still checks it), and a C function binds
+ * them all to the opened library. The interface's name, as a value, is that function (loader.bind(Name, "...")).
  */
 function openedFunctions(parser: Parser in default, declaration: NativeInterfaceDecl in default, functions: ExternFunctionDecl[*] in default): void {
     let key: String = declaration.owner != "" ? "${declaration.owner}_${declaration.name}" : "${declaration.name}_${declaration.line}";   // a module's: its line tells it apart
