@@ -207,6 +207,13 @@ Lo que salió de revisar la rama `v2` funcionando. Lo implementado está en «Re
 - **Descartado:** sacar de la lambda las capturas grandes (una lambda vive poco, y su memoria se libera
   con su región).
 - **Descartado:** la memoria congelada (`freeze m`).
+- **`xs.remove(i)` en arreglos y listas (decidido):** saca el elemento de esa posición y lo devuelve; los
+  siguientes se corren un lugar (un `memmove`), así que el orden se mantiene. Solo por posición, para no
+  tener la ambigüedad de Java con `remove(3)` en una lista de números; por valor ya está `filter`. No se
+  usan marcas de borrado como en `Table`: en una lista se busca por posición, y con marcas `xs[i]` dejaría
+  de ser inmediato.
+- **Descartado:** una `Queue` en std. Sin genéricos no puede servir para cualquier tipo; el patrón
+  (clase sincronizada con `wait until`) es corto y va como ejemplo en el manual.
 
 - **Rendimiento:** la versión 2 es más lenta que la 1 con procesos (medido en la misma máquina: arrancar un
   proceso 6,8 ms → 25,8 ms; una tarea pequeña en el pool 65–97 µs → 462–483 µs). La meta no es volver a

@@ -526,7 +526,7 @@ function methodCreates(member: Member, call: Call, coarse: bool, any: bool, decl
     if (creatingMethods.contains(n)) { return true; }
     let receiver: bool = creates(member.object, false, declared);
     return switch (n) {
-        case "substring", "trim", "trimStart", "trimEnd", "bytes", "pop" -> receiver;
+        case "substring", "trim", "trimStart", "trimEnd", "bytes", "pop", "remove" -> receiver;
         case "length", "isEmpty", "isBlank", "contains", "containsKey", "startsWith", "endsWith", "equalsIgnoreCase", "count",
              "compareTo", "codePointCount", "indexOf", "lastIndexOf", "toInt", "toFloat", "toBool", "push", "clear",
              "remove", "removeAt", "removeIf", "sort", "__wait" -> false;

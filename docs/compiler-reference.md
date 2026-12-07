@@ -6,7 +6,7 @@ Cada módulo de `src/`, con su descripción y **todas** sus funciones, clases y 
 
 Para la visión de conjunto (fases, datos que pasan de una a otra, recetas), ver la guía de mantenimiento. Aquí está el detalle.
 
-**54 módulos, 1145 funciones y métodos** (589 con comentario, 556 sin él).
+**54 módulos, 1146 funciones y métodos** (590 con comentario, 556 sin él).
 
 ## Módulos
 
@@ -44,7 +44,7 @@ Para la visión de conjunto (fases, datos que pasan de una a otra, recetas), ver
 - [`src/compiler/codegen/debugmap.lar`](#codegen-debugmap) — 10 funciones
 - [`src/compiler/codegen/expressions.lar`](#codegen-expressions) — 52 funciones
 - [`src/compiler/codegen/expressions/callbacks.lar`](#codegen-expressions-callbacks) — 6 funciones
-- [`src/compiler/codegen/expressions/calls.lar`](#codegen-expressions-calls) — 20 funciones
+- [`src/compiler/codegen/expressions/calls.lar`](#codegen-expressions-calls) — 21 funciones
 - [`src/compiler/codegen/expressions/clone.lar`](#codegen-expressions-clone) — 9 funciones
 - [`src/compiler/codegen/expressions/lambdas.lar`](#codegen-expressions-lambdas) — 9 funciones
 - [`src/compiler/codegen/expressions/operators.lar`](#codegen-expressions-operators) — 13 funciones
@@ -939,7 +939,7 @@ function f(...): T { C } in a native interface: a function of Larimar, Name.f, w
 <sub>línea 172</sub>
 
 `function openedFunctions(parser: Parser in default, declaration: NativeInterfaceDecl in default, functions: ExternFunctionDecl[*] in default): void`  
-The functions of an interface of an UnsafeTask are found when the task runs: each call goes through a pointer of the header's own type (so the C compiler still checks it), and a C function binds them all to an opened library. The interface's name, as a value, is that function (loader.bind(Name, "...")).  
+The functions of an interface that comes from a library (`from`) are found before main: each call goes through a pointer of the header's own type (so the C compiler still checks it), and a C function binds them all to the opened library. The interface's name, as a value, is that function (loader.bind(Name, "...")).  
 <sub>línea 193</sub>
 
 `function typeWithFields(parser: Parser in default): bool`  
@@ -1900,7 +1900,7 @@ When C takes one void* and a callback in the same call, the void* is the callbac
 
 ## semantics.expressions.calls
 
-`src/compiler/semantics/expressions/calls.lar` · 795 líneas · 32 funciones
+`src/compiler/semantics/expressions/calls.lar` · 804 líneas · 32 funciones
 semantics.expressions.calls: calls: functions, methods, constructors and what the language has built in.
 
 `public function checkAllArgs(call: Call in default): Type`
@@ -1982,39 +1982,39 @@ push, pop and clear change a fixed array in place: it must be a variable or a fi
 
 `function checkSort(call: Call in default, obj: Expr in default, at: Type in default): Type`  
 list.sort(): numbers and Strings in their natural order. list.sort(compare): any elements, in the order that compare(a, b) says (negative: a goes first; zero: equal; positive: b goes first). Stable, in place.  
-<sub>línea 580</sub>
+<sub>línea 589</sub>
 
 `function checkMapFilter(call: Call in default, obj: Expr in default, isMap: bool, at: Type in default, expected: Type? in default, place: Place in default): Type`
-<sub>línea 597</sub>
+<sub>línea 606</sub>
 
 `function stringForms(name: String): String`  
 The String methods the compiler writes itself (the rest are written in Larimar in std/lang.lar).  
-<sub>línea 631</sub>
+<sub>línea 640</sub>
 
 `function checkStringMethod(call: Call in default, member: Member in default, place: Place in default): Type`  
 The core methods of String: its length, views of it (substring, bytes) and lists of views (split, lines).  
-<sub>línea 641</sub>
+<sub>línea 650</sub>
 
 `function checkAnyMethod(call: Call in default, member: Member in default): Type`  
 remove(name), removeAt(i), clear(), removeIf((value) -> ...) or removeIf((name, value) -> ...).  
-<sub>línea 693</sub>
+<sub>línea 702</sub>
 
 `function comparableInAny(type: Type): bool`  
 Values contains() can find in a Table: compared by value (numbers, bool, String) or identity (objects).  
-<sub>línea 765</sub>
+<sub>línea 774</sub>
 
 `function comparable(type: Type): bool`  
 Elements contains() can compare with ==.  
-<sub>línea 771</sub>
-
-`function markGlobalMutation(obj: Expr in default): void`
-<sub>línea 775</sub>
-
-`function recordValueMutation(obj: Expr in default, line: int32): void`
 <sub>línea 780</sub>
 
+`function markGlobalMutation(obj: Expr in default): void`
+<sub>línea 784</sub>
+
+`function recordValueMutation(obj: Expr in default, line: int32): void`
+<sub>línea 789</sub>
+
 `function throughRef(target: Expr): bool`
-<sub>línea 787</sub>
+<sub>línea 796</sub>
 
 ---
 
@@ -3376,7 +3376,7 @@ String or String?: a char* in C.
 
 ## codegen.expressions.calls
 
-`src/compiler/codegen/expressions/calls.lar` · 457 líneas · 20 funciones
+`src/compiler/codegen/expressions/calls.lar` · 468 líneas · 21 funciones
 codegen.expressions.calls: calls.
 
 `public function receiver(call: Call): Expr`  
@@ -3416,40 +3416,44 @@ The elements of an array as C: items and length.
 The last element; the length goes down by one.  
 <sub>línea 221</sub>
 
+`function removeCall(call: Call in default, obj: Expr in default, at: Type in default): String`  
+The element at a position; the ones after it move back one place (the order stays).  
+<sub>línea 227</sub>
+
 `function joinCall(call: Call in default, obj: Expr in default, at: Type in default): String`
-<sub>línea 226</sub>
+<sub>línea 236</sub>
 
 `function containsCall(call: Call in default, obj: Expr in default, at: Type in default): String`  
 A loop that stops at the first element equal to the value.  
-<sub>línea 232</sub>
+<sub>línea 242</sub>
 
 `function builtin(call: Call in default, b: CallInfo in default): String`
-<sub>línea 244</sub>
+<sub>línea 254</sub>
 
 `function printCall(call: Call in default, newline: bool): String`
-<sub>línea 277</sub>
+<sub>línea 288</sub>
 
 `function stringMethod(call: Call in default): String`
-<sub>línea 291</sub>
+<sub>línea 302</sub>
 
 `function splitText(call: Call in default, s: String, sep: String, isLines: bool): String`  
 split, lines: views of the text in a new list.  
-<sub>línea 306</sub>
+<sub>línea 317</sub>
 
 `public function lines(text: String in default): void`  
 Several lines of C, each written like line() does (a final newline adds no empty line).  
-<sub>línea 337</sub>
+<sub>línea 348</sub>
 
 `function anyRemoveIf(call: Call in default): String`  
 Keeps the entries for which the lambda says false; returns how many were removed.  
-<sub>línea 345</sub>
+<sub>línea 356</sub>
 
 `function sortList(call: Call in default, at: Type in default): String`  
 list.sort(...): a merge sort, bottom up, in place (stable: of two equal elements the first stays first), with a buffer for one copy of the elements while it runs.  
-<sub>línea 390</sub>
+<sub>línea 401</sub>
 
 `function mapFilter(call: Call in default, b: CallInfo): String`
-<sub>línea 429</sub>
+<sub>línea 440</sub>
 
 ---
 
@@ -4603,7 +4607,7 @@ lldb-dap: the one given, $LARIMAR_LLDB_DAP, on the PATH, or Xcode's (xcrun).
 
 ## editor.ide
 
-`src/compiler/editor/ide.lar` · 1503 líneas · 74 funciones
+`src/compiler/editor/ide.lar` · 1504 líneas · 74 funciones
 editor.ide: answers the editor's questions (larimar lsp) from an analyzed program: errors, hover, go to
 definition, references, the symbols of a file, completion and the signature being written.
 
@@ -4859,32 +4863,32 @@ A method, or a native let (read without parentheses).
 <sub>línea 1250</sub>
 
 `function docOf(encoded: int32): String`
-<sub>línea 1310</sub>
+<sub>línea 1311</sub>
 
 `function nameItem(items: Items, name: String, linked: String): void`  
 A name a file can see, by its name after linking.  
-<sub>línea 1316</sub>
+<sub>línea 1317</sub>
 
 `function nameItems(items: Items, index: int32): void`
-<sub>línea 1340</sub>
+<sub>línea 1341</sub>
 
 `function enclosingStart(index: int32, line: int32): int32`  
 The line where the function or method around a line starts, or 0.  
-<sub>línea 1364</sub>
+<sub>línea 1365</sub>
 
 `function closer(best: int32, index: int32, start: int32, line: int32): int32`
-<sub>línea 1379</sub>
+<sub>línea 1380</sub>
 
 `public function signatureJson(path: String): String`  
 The signature of the call being written, after prepareCompletion(..., true) and the analysis.  
-<sub>línea 1387</sub>
+<sub>línea 1388</sub>
 
 `function methodOf(firstType: Type, name: String): MethodInfo?`
-<sub>línea 1442</sub>
+<sub>línea 1443</sub>
 
 `public function diagnosticsJson(requested: String): String`  
 The errors of the analysis, per file: one { uri, diagnostics } per line, for every file of the program that is not part of std (so a file whose errors are fixed gets an empty list), and for any file with errors.  
-<sub>línea 1474</sub>
+<sub>línea 1475</sub>
 
 ---
 

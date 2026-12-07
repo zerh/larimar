@@ -1284,13 +1284,14 @@ It grows inside its memory. If the memory has a fixed size and fills up, `push` 
 | `.length`, `x[i]`, `x[i] = v`, `for` | yes | yes | yes |
 | `.push(v)` → `bool`, `.clear()` | yes | no | yes |
 | `.pop()` → the last one (and removes it) | yes | no | yes |
+| `.remove(i)` → the one at `i` (and removes it; the rest keep their order) | yes | no | yes |
 | `.contains(v)` → `bool` (compares with `==`) | yes | yes | yes |
 | `.filter(f)`, `.map(f)` | give `T[N]` | give `T[*]` | give `T[*]` |
 | `.sort()`, `.sort(compare)` (in place) | yes | yes | yes |
 | `.join(sep)` (lists of `String`) | yes | yes | yes |
 | `.clone()` | yes | no | yes |
 
-An index out of range, or `pop()` on an empty list, stops the program with a message
+An index out of range (also in `remove(i)`), or `pop()` on an empty list, stops the program with a message
 ([section 20](#20-failures-at-run-time)).
 
 `map` needs to know the type of the result, so it is used where there is a declared type:

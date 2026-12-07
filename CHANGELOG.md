@@ -11,6 +11,8 @@ open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
   value of a table is read with `is`, now also an expression: `t.port is int32 p ? p : 80`. An integer
   that fits counts as a smaller integer type; a float pattern takes only floats.
 - **`Any` is called `Table`.** `Any` outside std.lang is an error that says so.
+- **`remove(i)` on arrays and lists**: takes out the element at a position and gives it; the ones after
+  it move back, so the order stays. Only by position (by value: `filter`).
 - **Lambdas of one expression**: `(x) -> x * 2`; with a `void` result, a statement. One parameter
   without a type needs no parentheses: `x -> x * 2`.
 - **Static functions are written outside their type**: `function Type.f()`, and in std

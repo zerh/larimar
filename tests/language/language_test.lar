@@ -285,6 +285,36 @@ test function lambdaOfOneExpression(): void {
         """), ["2 8", "v2", "v4"]);
 }
 
+/** remove(i): takes out the element at a position; the rest keep their order. Out of range, a panic. */
+test function removeAtAPosition(): void {
+    runs(caseFile("remove_at.lar", raw"""
+        struct P { let x: int32; }
+        class Box { let names: String[*] = []; }
+        function main(): int32 {
+            let xs: int64[*] = [10, 20, 30, 40];
+            let r: int64 = xs.remove(1);
+            let fixed: int32[5] = [1, 2, 3];
+            let f: int32 = fixed.remove(0);
+            let ps: P[*] = [P { x: 1 }, P { x: 2 }, P { x: 3 }];
+            let p: P = ps.remove(2);
+            let b: Box = {};
+            b.names.push("a");
+            b.names.push("b");
+            b.names.push("c");
+            let n: String = b.names.remove(0);
+            println("${r} ${xs.length} ${xs[1]} ${f} ${fixed.length} ${fixed[0]} ${p.x} ${ps.length} ${n} ${b.names.join(",")}");
+            return 0;
+        }
+        """), ["20 3 30 1 2 2 3 2 a b,c"]);
+    panics(caseFile("remove_out.lar", raw"""
+        function main(): int32 {
+            let empty: int64[*] = [];
+            empty.remove(0);
+            return 0;
+        }
+        """), "index 0 out of range (length 0)");
+}
+
 /** v2: one parameter without a type needs no parentheses: x -> ...; several, or with types, do. */
 test function lambdaOfOneParameter(): void {
     runs(caseFile("lambda_one.lar", raw"""

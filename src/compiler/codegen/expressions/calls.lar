@@ -223,6 +223,16 @@ function popCall(call: Call in default, obj: Expr in default, at: Type in defaul
     return "${l}->items[lar_pop(&${l}->length, LINE(${call.line}))]";
 }
 
+/** The element at a position; the ones after it move back one place (the order stays). */
+function removeCall(call: Call in default, obj: Expr in default, at: Type in default): String {
+    let l: String = at.arrayKind == ArrayKind.Growable ? hoistIfNeeded(cType(at), expr(obj), obj) : hoist("${cType(at)}*", addrOf(obj));
+    let k: String = hoist("int32_t", "lar_index(${value(call.args[0])}, ${l}->length, LINE(${call.line}))");
+    let e: String = hoist(cType(at.elem!), "${l}->items[${k}]");
+    line("memmove(&${l}->items[${k}], &${l}->items[${k} + 1], sizeof(${l}->items[0]) * (size_t)(${l}->length - ${k} - 1));");
+    line("${l}->length--;");
+    return e;
+}
+
 function joinCall(call: Call in default, obj: Expr in default, at: Type in default): String {
     let il: String[*] = itemsOf(at, obj);
     return "lar_string_join(${il[0]}, ${il[1]}, ${value(call.args[0])}, ${placeMem(call)}, LINE(${call.line}))";
@@ -255,6 +265,7 @@ function builtin(call: Call in default, b: CallInfo in default): String {
     return switch (k) {
         case Push -> "${structName(at)}_push(${at.arrayKind == ArrayKind.Growable ? expr(obj) : addrOf(obj)}, ${value(call.args[0])})";
         case Pop -> popCall(call, obj, at);
+        case Remove -> removeCall(call, obj, at);
         case Clear -> "((void)(${paren(at.arrayKind == ArrayKind.Growable ? expr(obj) : addrOf(obj))}->length = 0))";
         case Map, Filter -> mapFilter(call, b);
         case Sort -> sortList(call, at);
