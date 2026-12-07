@@ -25,7 +25,7 @@ if (!(Test-Path "bin")) {
 }
 
 # Validación adaptada para incluir larimar.cmd en lugar del script bash
-$requiredFiles = @("bootstrap/larimarc.c", "src/std/lang.lar", "src/runtime/memory.lar", "docs/manual.md", "bin/larimar.cmd")
+$requiredFiles = @("bootstrap/larimarc.c", "src/std/lang.lar", "src/runtime/memory.c", "docs/manual.md", "bin/larimar.cmd")
 foreach ($f in $requiredFiles) {
     if (!(Test-Path $f)) {
         Write-Error "ERROR: $f not found in $ScriptDir"

@@ -37,9 +37,9 @@ test function internalImport(): void {
 
 test function noCOutsideStd(): void {
     failsInAProgram("""
-        ccode { int x; }
-        function main(): int32 { return 0; }
-        """, "error[no-c-outside-std] ccode is only for the standard library");
+        native function abs(x: int32): int32;
+        function main(): int32 { return abs(-1); }
+        """, "error[no-c-outside-std] native function at the top of a module is only for the standard library");
 }
 
 test function bodyNeeded(): void {

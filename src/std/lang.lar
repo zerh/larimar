@@ -308,9 +308,8 @@ function padded(s: String, width: int32, fill: String, atStart: bool): String {
     return byte_text_view(t);
 }
 
-// Reading a float needs C's strtod.
-ccode {
-    #include <stdlib.h>
+/** The C of this module (lang.c). */
+native interface LangC "lang.c" {
 }
 
 native function text_is_float(s: String, n: int32): bool {
@@ -321,11 +320,6 @@ native function text_is_float(s: String, n: int32): bool {
     return end == s + n;
 }
 native function text_to_float(s: String): float64 { return strtod(s, NULL); }
-
-// StringBuilder: text built piece by piece in the memory of the builder; toString() is a view of it.
-ccode {
-    typedef struct { LarMemory* mem; char* buf; int32_t len, cap; } TextBuf;
-}
 
 native type TextBuf = TextBuf*;
 
@@ -371,11 +365,6 @@ public class StringBuilder {
     native let length: int32 = text_buf_length(self.buf);
     function toString(): String in self { return text_buf_view(self.buf); }
     function clear(): void { text_buf_clear(self.buf); }
-}
-
-// ByteText: a String built from bytes, of a size known first (it grows if it has to)
-ccode {
-    typedef struct { LarMemory* mem; char* bytes; int32_t length; int32_t capacity; } ByteText;
 }
 
 native type ByteText = ByteText*;

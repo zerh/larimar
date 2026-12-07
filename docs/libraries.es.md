@@ -24,7 +24,7 @@ de memoria (`-fsanitize=address`, con detección de fugas). Ninguno dio avisos.
 7. [Estado, objetos e hilos](#7-estado-objetos-e-hilos)
 8. [Probar una biblioteca](#8-probar-una-biblioteca)
 9. [Errores de `[dependencies]`](#9-errores-de-dependencies)
-10. [Sin C propio](#10-sin-c-propio)
+10. [El C, por interfaces nativas](#10-el-c-por-interfaces-nativas)
 
 **Parte III. Código en su propio proceso**
 
@@ -85,12 +85,12 @@ tablas), copiados en cada llamada; un panic, un bucle sin fin o un error de memo
 programa. Es la forma de usar código que no debe compartir la memoria del programa, o que conviene poder
 reiniciar.
 
-### 1.3 Sin C propio
+### 1.3 El C, por interfaces nativas
 
-Ni un programa ni una biblioteca escritos en Larimar tienen C propio: `ccode`, `cinclude` y
-las declaraciones `native` son solo de la biblioteca estándar. Se usa lo que `std` da (archivos, red, hilos,
-cifrado). Así, una biblioteca de terceros no puede meter en tu programa código que el compilador no
-comprueba. El [capítulo 10](#10-sin-c-propio) muestra los errores.
+Un programa o una biblioteca escritos en Larimar llegan a C solo por una interfaz nativa, al principio de un
+módulo: sus cabeceras, sus archivos `.c` y las funciones que escribe en C. Las demás declaraciones `native`
+sueltas son de la biblioteca estándar. Así, lo que una biblioteca de terceros trae de C está dicho en un
+solo lugar, con su cabecera y de dónde viene su biblioteca. El [capítulo 10](#10-el-c-por-interfaces-nativas) muestra cómo.
 
 ## 2. Las reglas de memoria
 
@@ -672,9 +672,10 @@ se dice antes de compilar:
 | `textkit = "../other"` (otro nombre) | `library 'textkit': the library in other is called 'other'` |
 | `textkit = 3` | `textkit in [dependencies] is the folder of the library: textkit = "libs/textkit"` |
 
-## 10. Sin C propio
+## 10. El C, por interfaces nativas
 
-C se escribe solo en la biblioteca estándar. Una biblioteca que declara una función de C:
+C entra por una interfaz nativa, al principio de un módulo. Una biblioteca que declara una función de C
+suelta:
 
 ```ts
 native function abs(x: int32): int32;
@@ -683,40 +684,24 @@ public function size(x: int32): int32 { return abs(x); }
 ```
 
 ```
-Module Error [fast/src/fast.lar:1]: native function is only for the standard library: C is written there, and a program uses what std gives.
+Module Error [fast/src/fast.lar:1]: error[no-c-outside-std] native function at the top of a module is only for the standard library: a program reaches C through a native interface (native interface X "x.h", "x.c" from "x" { ... }).
 ```
 
-Lo mismo en un programa, con `ccode`:
+Con una interfaz nativa sí:
 
 ```ts
-ccode { static int one(void) { return 1; } }
-
-function main(): int32 { return 0; }
-```
-
-```
-Module Error [src/main.lar:1]: ccode is only for the standard library: C is written there, and a program uses what std gives.
-```
-
-o en una clase para un sistema:
-
-```ts
-import std.platform { UnixPlatform };
-
-class Clock implements UnixPlatform {
-    cinclude "<time.h>";
-    native function now(): int64 { return (int64_t)time(NULL); }
+native interface LibC "<stdlib.h>" {
+    function abs(x: int32): int32;
 }
 
-function main(): int32 { return 0; }
+public function size(x: int32): int32 { return LibC.abs(x); }
 ```
 
-```
-Module Error [src/main.lar:4]: cinclude is only for the standard library: C is written there, and a program uses what std gives.
-Module Error [src/main.lar:5]: a function with a body of C is only for the standard library: C is written there, and a program uses what std gives.
-```
+`ccode` y `cinclude` ya no existen: el C propio va en un archivo `.c` junto al módulo, que la interfaz nombra
+entre sus cabeceras (`native interface Rapido "<stdint.h>", "rapido.c" { ... }`), o en el cuerpo de una
+función de la interfaz (`function doble(x: int32): int32 { return 2 * x; }`).
 
-Lo que `std` da se usa como siempre. Su C es de la biblioteca estándar, que sí lo tiene:
+Lo que `std` da se usa como siempre, con su propio C:
 
 ```ts
 import std.io.files as Files;

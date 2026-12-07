@@ -1,6 +1,8 @@
-// runtime.any: Table: values of any type, tables.
-// Part of the runtime: the compiler takes from here what a program uses (it is not imported).
-ccode {
+/*
+ * runtime.any: Table: values of any type, tables.
+ * Part of the runtime: the compiler copies into a program the C of here that it uses.
+ */
+
     /* ---- runtime: Table ---------------------------------------------------- */
 
     enum { LAR_ANY_NULL, LAR_ANY_I8, LAR_ANY_I16, LAR_ANY_I32, LAR_ANY_I64, LAR_ANY_U8, LAR_ANY_U16, LAR_ANY_U32, LAR_ANY_U64,
@@ -315,4 +317,3 @@ ccode {
         for (int32_t e = 0; e < src->count; e++) lar_table_set(t, src->keys[e], lar_any_clone(src->values[e], mem, cm), 0);
         return lar_any_t(t);
     }
-}

@@ -1,14 +1,12 @@
 // std.crypto.posix: secure random bytes on Unix (/dev/urandom).
 
-import std.platform { UnixPlatform };
-
-public class UrandomSource implements UnixPlatform {
+public native interface UrandomSource {
+    function fill(items: byte[]): bool {
+        FILE* f = fopen("/dev/urandom", "rb");
+        if (!f) return false;
+        size_t n = fread(items, 1, (size_t)items_length, f);
+        fclose(f);
+        return n == (size_t)items_length;
+    }
 }
 
-native function UrandomSource.fill(items: byte[]): bool {
-    FILE* f = fopen("/dev/urandom", "rb");
-    if (!f) return false;
-    size_t n = fread(items, 1, (size_t)items_length, f);
-    fclose(f);
-    return n == (size_t)items_length;
-}

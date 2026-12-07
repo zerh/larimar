@@ -47,7 +47,7 @@ for arg in "$@"; do
     esac
 done
 
-for f in bootstrap/larimarc.c src/std/lang.lar src/runtime/memory.lar docs/manual.md bin/larimar; do
+for f in bootstrap/larimarc.c src/std/lang.lar src/runtime/memory.c docs/manual.md bin/larimar; do
     if [ ! -e "$f" ]; then
         echo "ERROR: $f not found in $HERE"
         exit 1

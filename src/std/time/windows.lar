@@ -1,24 +1,15 @@
 // std.time.windows: the clock on Windows.
 
-import std.platform { WindowsPlatform };
-
-public class WindowsClock implements WindowsPlatform {
-    cinclude "<windows.h>";
-
-    ccode {
-        #if defined(__TINYC__)          /* the windows.h of tcc predates Vista */
-        ULONGLONG WINAPI GetTickCount64(void);
-        #endif
+public native interface WindowsClock "<windows.h>", "windows.c" {
+    function now(): int64 {
+        FILETIME f;
+        GetSystemTimeAsFileTime(&f);
+        uint64_t t = ((uint64_t)f.dwHighDateTime << 32) | f.dwLowDateTime;     /* 100 ns since 1601 */
+        return (int64_t)(t / 10000) - 11644473600000LL;
     }
+
+    function monotonic(): int64 { return (int64_t)GetTickCount64(); }
+
+    function sleep(ms: int64): void { if (ms > 0) Sleep((DWORD)ms); }
 }
 
-native function WindowsClock.now(): int64 {
-    FILETIME f;
-    GetSystemTimeAsFileTime(&f);
-    uint64_t t = ((uint64_t)f.dwHighDateTime << 32) | f.dwLowDateTime;     /* 100 ns since 1601 */
-    return (int64_t)(t / 10000) - 11644473600000LL;
-}
-
-native function WindowsClock.monotonic(): int64 { return (int64_t)GetTickCount64(); }
-
-native function WindowsClock.sleep(ms: int64): void { if (ms > 0) Sleep((DWORD)ms); }

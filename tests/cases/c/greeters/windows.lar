@@ -1,0 +1,9 @@
+// greeters.windows: C of Windows, only in the Windows build.
+
+public native interface WindowsGreeting "<windows.h>" {
+    function twice(x: int32): int32 { return (int32_t)GetTickCount64() * 0 + 2 * x; }
+
+    function label(name: String, items: byte[]): String { return "windows"; }
+
+    function ticks(): int64 { return (int64_t)GetTickCount64(); }
+}

@@ -11,23 +11,25 @@ test function cLibraryNames(): void {
 
 test function larNameUnknown(): void {
     failsWith(raw"""
-        ccode {
-            static int32_t both(int32_t a) { return lar"nope"(a); }
+        native interface Both {
+            function both(a: int32): int32 { return lar"nope"(a); }
         }
-        native function both(a: int32): int32;
-        function main(): int32 { return both(1); }
-        """, "lar\"nope\" in ccode: 'nope' is not a function, type or global of Larimar seen here");
+        function main(): int32 { return Both.both(1); }
+        """, "lar\"nope\" in C: 'nope' is not a function, type or global of Larimar seen here");
 }
 
-// The old way to give a function a body of C: now it is native function f(): T { C }.
+// A function of Larimar has no body of C: that is a function of a native interface.
 test function cBodyNeedsNative(): void {
     failsWith(raw"""
-        function hack(): int32 ccode { return 1; }
+        native interface Hack {
+        }
+        function hack(): int32 { return 1; }
+        ccode { int x; }
         function main(): int32 { return 0; }
-        """, "A body of C belongs to a native function");
+        """, "C comes in through a native interface");
 }
 
-// lar"name" in ccode: the C name of a Larimar function (a module's: lar"module.name").
+// lar"name" in the C of a native interface: the C name of a Larimar function (a module's: lar"module.name").
 test function larNamesInCCode(): void {
     runs("tests/cases/c/lar_names_in_ccode.lar", [
         "25"
@@ -35,7 +37,7 @@ test function larNamesInCCode(): void {
 }
 
 // Solo llega al C lo que el programa usa: ni los métodos de String que no llama, ni los tipos que solo
-// aparecen en sus firmas, ni el ccode de la biblioteca estándar que nadie usa.
+// aparecen en sus firmas, ni el C de la biblioteca estándar que nadie usa.
 test function unusedStdNotEmitted(): void {
     runs("tests/cases/c/unused_std_not_emitted.lar", [
         "HOLA true"
@@ -49,7 +51,7 @@ test function unusedStdNotEmitted(): void {
     check(!hasWord(c, "byte_text_new"), "the generated C should not contain byte_text_new");
 }
 
-// El ccode del programa se copia entero, aunque Larimar no use cada cosa directamente
+// El .c del programa se copia entero, aunque Larimar no use cada cosa directamente
 // (aquí, un puntero a función global que solo usa otra función de C).
 test function userCCodeStaysWhole(): void {
     runs("tests/cases/c/user_ccode_stays_whole.lar", [
@@ -60,8 +62,8 @@ test function userCCodeStaysWhole(): void {
     check(hasWord(c, "sumar"), "the generated C should contain sumar");
 }
 
-// native function f(...): T { C }: methods and functions whose body is C; a class for one system
-// (implements UnixPlatform, WindowsPlatform...) puts its C only in that system's build.
+// function f(...): T { C } in a native interface: a body of C; a module for one system (its name ends in
+// posix, linux, macos or windows) puts its C only in that system's build.
 test function cBodies(): void {
     runs("tests/cases/c/c_bodies.lar", [
         "42 x:3:7 101"
@@ -74,29 +76,14 @@ test function cBodyOfAnotherSystem(): void {
     panics("tests/cases/c/c_body_other_system.lar", "is for");
 }
 
-// The platform of a class follows the hierarchy: LinuxPlatform is a UnixPlatform, so both say linux.
-test function narrowerPlatform(): void {
-    let c: String = generatedC("tests/cases/c/platform_narrower.lar");
-    check(c.contains("#if defined(__linux__)"), "the subclass is for linux");
-    check(c.contains("#if !defined(_WIN32)"), "its superclass is for every Unix");
-}
-
-test function oneSystemPerClass(): void {
-    failsWith(raw"""
-        import std.platform { UnixPlatform, WindowsPlatform };
-        class Both implements UnixPlatform, WindowsPlatform {}
-        function main(): int32 { return 0; }
-        """, "A class is for one system");
-}
-
-// --target: the C of one platform only. No #if around its classes, nothing of the others, and the
+// --target: the C of one platform only. No #if around its modules' C, nothing of the others, and the
 // switch on Platform.current() is its arm.
 test function targetPlatform(): void {
     let all: String = generatedC("tests/cases/c/c_bodies.lar");
     check(all.contains("<windows.h>") && all.contains("#if defined(_WIN32)"), "without a target, every platform's C, each in its #if");
     let linux: String = generatedFor("tests/cases/c/c_bodies.lar", "linux");
     check(!linux.contains("<windows.h>") && !linux.contains("GetTickCount64"), "nothing of Windows in the C for linux");
-    check(linux.contains("<unistd.h>") && !linux.contains("#if !defined(_WIN32)\n#include <unistd.h>"), "the header of the Unix class, with no #if");
+    check(linux.contains("<unistd.h>") && !linux.contains("#if !defined(_WIN32)\n#include <unistd.h>"), "the header of the Unix module, with no #if");
     let windows: String = generatedFor("tests/cases/c/c_bodies.lar", "windows");
     check(windows.contains("<windows.h>") && !windows.contains("<unistd.h>"), "and the other way for windows");
 }

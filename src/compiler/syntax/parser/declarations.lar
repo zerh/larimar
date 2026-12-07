@@ -2,7 +2,7 @@
 // Each function reads one construction; the comment above it shows its form (the notation is in syntax.parser).
 
 import syntax.ast {
-    BlockStmt, Call, CCodeDecl, CIncludeDecl, ClassDecl, ConstDecl, EnumDecl, EnumVariant, ExprStmt,
+    BlockStmt, Call, ClassDecl, ConstDecl, EnumDecl, EnumVariant, ExprStmt,
     ExternFunctionDecl, FieldDecl, FunctionDecl, Ident, InterfaceDecl, NativeInterfaceDecl, Node, Param, ReturnStmt, Stmt, StructDecl,
     TypeRefKind, typeNamed, TypeRef
 };
@@ -14,16 +14,12 @@ import syntax.parser.statements { block, variable };
 import syntax.parser.types { type };
 
 /**
- * ccode { C } | ccode "FILE" ; | cinclude "HEADER" ; | native ... | test function ... | const ... |
+ * native ... | test function ... | const ... |
  * let ... | function ... | struct ... | [synchronized] class ... | interface ... | enum ... | native type ...
  */
 public function topLevelDeclaration(parser: Parser in default): Node {
     let start: Token = parser.current();
-    if (parser.optional(TokenType.CCode)) { return CCodeDecl { line: start.line, code: parser.previous().text } in default; }
-    if (parser.optional(TokenType.CInclude)) {
-        let include: CIncludeDecl = CIncludeDecl { line: start.line, header: parser.expect(TokenType.Str, "Expected the header after 'cinclude': cinclude \"<math.h>\";").text } in default;
-        return endedBySemicolon(parser, include, "'cinclude'");
-    }
+    if (parser.atWord("ccode") || parser.atWord("cinclude")) { return cOutsideInterface(parser); }
     if (parser.atWord("test") && parser.next().kind == TokenType.Function) {
         parser.advance();
         return testFunction(parser);
@@ -216,16 +212,11 @@ function classDeclaration(parser: Parser in default, isSynchronized: bool): Clas
             if (!parser.optional(TokenType.Comma)) { break; }
         }
     }
-    parser.cOwner = declaration.name;              // its system (implements UnixPlatform...) is known after linking
+    parser.cOwner = declaration.name;              // what its C bodies are named after
     parser.expect(TokenType.LBrace, "Expected '{' to open class body");
     while (!parser.at(TokenType.RBrace) && !parser.atEnd()) {
-        if (parser.at(TokenType.CInclude)) {                  // the headers of its C: only on its system
-            let include: CIncludeDecl = CIncludeDecl { line: parser.advance().line, header: parser.expect(TokenType.Str, "Expected the header after 'cinclude': cinclude \"<math.h>\";").text, owner: declaration.name } in default;
-            parser.expect(TokenType.Semi, "Expected ';' after the header of 'cinclude'");
-            parser.nativeParts.push(include);
-        } else if (parser.at(TokenType.CCode)) {              // C its methods share: only on its system
-            let code: Token = parser.advance();
-            parser.nativeParts.push(CCodeDecl { line: code.line, code: code.text, owner: declaration.name } in default);
+        if (parser.atWord("ccode") || parser.atWord("cinclude")) {
+            cOutsideInterface(parser);
         } else if (parser.at(TokenType.Let)) {
             declaration.fields.push(field(parser));
         } else if (parser.optional(TokenType.Static)) {
@@ -267,9 +258,8 @@ function classDeclaration(parser: Parser in default, isSynchronized: bool): Clas
 }
 
 /**
- * native function f(params): T { C } (a method, a static function): the body is C. It becomes a C function the compiler writes (its
- * parameters with their C types and names), and f calls it. In a class for one system (it implements
- * UnixPlatform...), f calls it only there (elsewhere it panics; the C of that system reaches no other).
+ * native function f(params): T { C } (a method): the body is C. It becomes a C function the compiler writes (its
+ * parameters with their C types and names), and f calls it.
  */
 public function cBodied(p: Parser in default, declaration: FunctionDecl in default): void {
     let code: Token = p.advance();
@@ -289,6 +279,14 @@ public function cBodied(p: Parser in default, declaration: FunctionDecl in defau
     declaration.hasBody = true;
 }
 
+/** ccode and cinclude are gone: C comes in through a native interface (its headers and its .c files). */
+function cOutsideInterface(parser: Parser in default): Node {
+    let line: int32 = parser.current().line;
+    parser.error(line, "C comes in through a native interface: native interface X \"<header.h>\", \"file.c\" { function f(...): T; function g(...): T { C } }");
+    parser.advance();
+    return BlockStmt { line } in default;
+}
+
 /** A method of a class: in a synchronized class it may say `wait until`. */
 function method(parser: Parser in default, ofSynchronizedClass: bool, isOverride: bool): FunctionDecl {
     parser.waitUntilAllowed = ofSynchronizedClass;
@@ -301,7 +299,7 @@ function method(parser: Parser in default, ofSynchronizedClass: bool, isOverride
 function interfaceDeclaration(parser: Parser in default): InterfaceDecl {
     let name: Token = parser.expect(TokenType.Ident, "Expected interface name");
     let declaration: InterfaceDecl = InterfaceDecl { line: name.line, name: name.text } in default;
-    if (parser.optional(TokenType.Extends)) {                 // interface LinuxPlatform extends UnixPlatform
+    if (parser.optional(TokenType.Extends)) {                 // interface Shape extends Drawable
         while (true) {
             declaration.parents.push(qualifiedName(parser, "Expected the name of the interface it extends"));
             if (!parser.optional(TokenType.Comma)) { break; }

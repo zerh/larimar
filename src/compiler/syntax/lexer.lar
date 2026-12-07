@@ -8,7 +8,7 @@ import std.text { isDigit, isIdentifierPart, isUpper, isLower };
 public enum TokenType {
     Let, Const, Function, Return, If, Else, While, For, In, Is, Break, Continue,
     Struct, Class, Interface, Enum, Extends, Implements, Override, Super, Self, New, Native,
-    True, False, Null, CInclude, CCode, CText, Switch, Case, Default, When,
+    True, False, Null, CCode, CText, Switch, Case, Default, When,
     Try, Catch, Throw, Throws, Heap, Operator, As, Import, Public, Private, Synchronized, Static,
     Ident, Int, Float, Str,
     Assign, Eq, Ne, Lt, Le, Gt, Ge, Plus, Minus, Star, Slash, Percent,
@@ -71,7 +71,7 @@ public class Lexer {
         self.toks.push(Token { kind: TokenType.Eof, text: "", line: self.line });
     }
 
-    /** After the header of a native function (native function f(...): T): its body is C, not Larimar. */
+    /** After the header of a native function (native function f(...): T, or a function of a native interface): its body is C, not Larimar. */
     function inNativeHeader(): bool {
         let depth: int32 = 0;
         let i: int32 = self.toks.length - 1;
@@ -81,9 +81,32 @@ public class Lexer {
                 case LParen, LBracket -> { depth -= 1; }
                 case Semi, LBrace, RBrace, Assign -> { if (depth == 0) { return false; } }
                 case CCode, Class, Interface, Struct, Enum, Let, Const, Import -> { return false; }
-                case Function -> { return i > 0 && self.toks[i - 1].kind == TokenType.Native; }
+                case Function -> { return i > 0 && (self.toks[i - 1].kind == TokenType.Native || self.inNativeInterface(i)); }
                 default -> {}
             }
+            i -= 1;
+        }
+        return false;
+    }
+
+    /** Whether the token at i is inside the braces of a native interface (native interface X ... { here }). */
+    function inNativeInterface(at: int32): bool {
+        let depth: int32 = 0;
+        let i: int32 = at - 1;
+        while (i >= 0) {
+            let kind: TokenType = self.toks[i].kind;
+            if (kind == TokenType.RBrace) { depth += 1; }
+            if (kind == TokenType.LBrace) {
+                if (depth == 0) { break; }
+                depth -= 1;
+            }
+            i -= 1;
+        }
+        i -= 1;
+        while (i >= 1) {                    // the header of what that brace opens
+            let kind: TokenType = self.toks[i].kind;
+            if (kind == TokenType.Semi || kind == TokenType.RBrace || kind == TokenType.LBrace || kind == TokenType.CCode) { return false; }
+            if (kind == TokenType.Interface) { return self.toks[i - 1].kind == TokenType.Native; }
             i -= 1;
         }
         return false;
@@ -126,10 +149,6 @@ public class Lexer {
             self.fail(self.line, "'${word}': names cannot contain '__' (it is reserved for module names in the generated C).");
             return;
         }
-        if (word == "ccode") {
-            self.cCode();
-            return;
-        }
         self.toks.push(Token { kind: keyword(word), text: word, line: self.line });
     }
 
@@ -154,7 +173,8 @@ public class Lexer {
     }
 
     /**
-     * ccode { ... }: the C text up to the matching brace (braces in C strings and comments do not count).
+     * The body of C of a native function: the C text up to the matching brace (braces in C strings and
+     * comments do not count).
      */
     function cCode(): void {
         let startLine: int32 = self.line;
@@ -162,10 +182,7 @@ public class Lexer {
             if (self.src[self.pos] == '\n') { self.line += 1; }
             self.pos += 1;
         }
-        if (self.pos >= self.src.length || self.src[self.pos] != '{') {
-            self.fail(self.line, "Expected '{' after ccode: ccode { C }");
-            return;
-        }
+        if (self.pos >= self.src.length || self.src[self.pos] != '{') { return; }
         self.pos += 1;
         let begin: int32 = self.pos;
         let depth: int32 = 1;
@@ -203,7 +220,7 @@ public class Lexer {
                 self.pos += 1;
             }
         }
-        self.fail(startLine, "ccode { is never closed");
+        self.fail(startLine, "The body of C that starts here is never closed");
     }
 
     /** A literal whose digits are `digits` (without '_') in base `radix`. */
@@ -570,7 +587,6 @@ function keyword(w: String): TokenType {
         case "true" -> TokenType.True;
         case "false" -> TokenType.False;
         case "null" -> TokenType.Null;
-        case "cinclude" -> TokenType.CInclude;
         case "switch" -> TokenType.Switch;
         case "case" -> TokenType.Case;
         case "default" -> TokenType.Default;

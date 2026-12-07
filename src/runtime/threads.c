@@ -1,6 +1,8 @@
-// runtime.threads: threads and locks of the system (pthreads, Win32).
-// Part of the runtime: the compiler takes from here what a program uses (it is not imported).
-ccode {
+/*
+ * runtime.threads: threads and locks of the system (pthreads, Win32).
+ * Part of the runtime: the compiler copies into a program the C of here that it uses.
+ */
+
 #ifdef LAR_THREADS
 /* ---- runtime: threads (POSIX or Windows) ------------------------------ */
 
@@ -62,5 +64,3 @@ static inline void lar_shared_lock(void) { pthread_mutex_lock(&lar_shared_mutex)
 static inline void lar_shared_unlock(void) { pthread_mutex_unlock(&lar_shared_mutex); }
 #endif
 #endif
-
-}

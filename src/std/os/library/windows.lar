@@ -1,19 +1,16 @@
 // std.os.library.windows: the C libraries of a program, on Windows (LoadLibrary).
 
-import std.platform { WindowsPlatform };
+public native interface WindowsLibraries "<windows.h>" {
+    /** The library of that file (a name Windows looks for, or a path), or 0 when it cannot be opened. */
+    function open(file: String): int64 { return (int64_t)(intptr_t)LoadLibraryA(file); }
 
-public class WindowsLibraries implements WindowsPlatform {
-    cinclude "<windows.h>";
+    /** Binds the functions of an interface to an opened library: false and the name of the missing one in `missing`. */
+    function bindTo(functions: int64, library: int64, missing: byte[]): bool {
+        const char* (*bind)(void*) = (const char* (*)(void*))(intptr_t)functions;
+        const char* name = bind((void*)(intptr_t)library);
+        if (name == NULL) return true;
+        snprintf((char*)missing, (size_t)missing_length, "%s", name);
+        return false;
+    }
 }
 
-/** The library of that file (a name Windows looks for, or a path), or 0 when it cannot be opened. */
-native function WindowsLibraries.open(file: String): int64 { return (int64_t)(intptr_t)LoadLibraryA(file); }
-
-/** Binds the functions of an interface to an opened library: false and the name of the missing one in `missing`. */
-native function WindowsLibraries.bindTo(functions: int64, library: int64, missing: byte[]): bool {
-    const char* (*bind)(void*) = (const char* (*)(void*))(intptr_t)functions;
-    const char* name = bind((void*)(intptr_t)library);
-    if (name == NULL) return true;
-    snprintf((char*)missing, (size_t)missing_length, "%s", name);
-    return false;
-}

@@ -217,6 +217,7 @@ and its symbol; or the errors that say why not.
   - `function libraryOf(path: String): int32`: The library a module belongs to (its name, or <name>.<part>): its index, or -1
   - `function stdFileOpened(module: Module in default): bool`: A file of std opened alone (the editor, larimar check std/x.lar): it is std, whatever its module path
   - `function isLanguage(module: Module in default): bool`: std.lang (or std/lang.lar opened alone): what has no body there the compiler writes
+  - `function modulePlatform(path: String): String`: The system a module is for, by the last part of its name: posix and unix (every Unix), linux, macos, windows; "" for every one
   - `function decode(msg: String): String`: "[Line 2000005]" -> "[src/geo.lar:5]", "line 7" -> "main.lar:7", and geo__Shape -> geo.Shape
   - `function namesOfFile(index: int32): Table`: What a file can name: name -> its name after linking (its own, imported and the language's)
   - `function isLangHelper(name: String): bool`: A name std.lang keeps to itself (its helpers): every file sees it, but the editor does not offer it

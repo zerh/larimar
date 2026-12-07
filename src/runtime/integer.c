@@ -1,6 +1,8 @@
-// runtime.integer: integer arithmetic with overflow checks.
-// Part of the runtime: the compiler takes from here what a program uses (it is not imported).
-ccode {
+/*
+ * runtime.integer: integer arithmetic with overflow checks.
+ * Part of the runtime: the compiler copies into a program the C of here that it uses.
+ */
+
 /* ---- runtime: integer arithmetic without undefined behavior ----------- */
 
 static inline int8_t lar_div_i8(int8_t a, int8_t b, int line) {
@@ -102,6 +104,4 @@ static inline uint64_t lar_float_to_unsigned(double d, uint64_t hi) {
     if (d != d || d <= 0.0) return 0;
     if (d >= (double)hi) return hi;
     return (uint64_t)d;
-}
-
 }

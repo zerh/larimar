@@ -4,7 +4,7 @@ Every module of `std` a program can import, and everything it makes public: type
 
 > This file is **generated** from `src/std/` with `tools/std_reference.py`; it is not edited by hand. The [manual](manual.md#25-standard-library) explains the library with examples. The parts of std for std itself (`*.posix`, `*.windows`, `*.macos`, `*.common`, `*.internal`) are not here: a program cannot import them.
 
-**31 modules, 206 public names.**
+**31 modules, 202 public names.**
 
 ## Modules
 
@@ -31,7 +31,7 @@ Every module of `std` a program can import, and everything it makes public: type
 - [`std.os.library`](#stdoslibrary): the C libraries of a program's native interfaces, loaded in its own process.
 - [`std.os.process`](#stdosprocess): processes. A Process runs another program, or a task of this one in a copy of it; a
 - [`std.os.process.shared`](#stdosprocessshared): the transport of a Channel between processes (internal to std.os.process). A
-- [`std.platform`](#stdplatform): the system the program is built for, and the marks of the classes that are for one.
+- [`std.platform`](#stdplatform): the system the program is built for.
 - [`std.task`](#stdtask): work that runs apart, in a thread or in another process, and talks through channels.
 - [`std.task.data`](#stdtaskdata): what travels of a program's own types (deduced serialization).
 - [`std.test`](#stdtest): the checks that test functions use (larimar test runs them).
@@ -1302,13 +1302,13 @@ Linux uses it too).
 
 `src/std/net/openssl.lar`
 
-### class `LinuxOpenSslNames implements LinuxPlatform`
+### native interface `LinuxOpenSslNames "openssl.c"`
 Where OpenSSL is on Linux, and what to say when it is not there.
 
-### class `MacOSOpenSslNames implements MacOSPlatform`
+### native interface `MacOSOpenSslNames`
 Where OpenSSL is on macOS (Homebrew), and what to say when it is not there.
 
-### class `OpenSslServers implements UnixPlatform`
+### native interface `OpenSslServers`
 The TLS servers on Unix: OpenSSL, loaded at run time (std.net.tls's client on Linux uses it too).
 
 ---
@@ -1357,7 +1357,7 @@ the TLS client on Linux, over the OpenSSL of std.net's servers.
 
 `src/std/net/tls/openssl.lar`
 
-### class `OpenSslTls implements LinuxPlatform`
+### native interface `OpenSslTls "openssl.c"`
 Linux: OpenSSL, loaded at run time (std.net's, shared with its TLS servers).
 
 ---
@@ -1707,15 +1707,14 @@ The reading side of a stream between two programs.
 ## std.platform
 
 ```
-the system the program is built for, and the marks of the classes that are for one.
+the system the program is built for.
 
   import std.platform { Platform, OS };
   if (Platform.current() == OS.Windows) { ... }
 
-What differs between systems is a class for each, marked with the platform it is for (implements
-UnixPlatform, LinuxPlatform, MacOSPlatform or WindowsPlatform), with the C of that system in it: its C
-reaches only that system's build. A switch on Platform.current() chooses the one that runs (with
---target, the compiler chooses it). This module imports nothing: every part of std can mark its classes.
+What differs between systems is a module for each, whose name says it (time/posix.lar,
+time/windows.lar): its C reaches only that system's build. A switch on Platform.current() chooses the
+one that runs (with --target, the compiler chooses it). This module imports nothing.
 ```
 
 `src/std/platform.lar`
@@ -1724,15 +1723,7 @@ reaches only that system's build. A switch on Platform.current() chooses the one
 The systems Larimar runs on (Unix: another Unix, a BSD).
 
 ### interface `Platform`
-What a class is for: a class that implements one of these is for that platform. Its C (cinclude, ccode, the C bodies of its methods) reaches only that system's build; elsewhere its methods with C panic.
-
-### interface `UnixPlatform extends Platform`
-
-### interface `LinuxPlatform extends UnixPlatform`
-
-### interface `MacOSPlatform extends UnixPlatform`
-
-### interface `WindowsPlatform extends Platform`
+The system: Platform.current() and Platform.name().
 
 ---
 

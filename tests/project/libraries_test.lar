@@ -316,7 +316,7 @@ test function dependenciesAreChecked(): void throws IoError {
     }
 }
 
-// A library written in Larimar has no C of its own, as a program has none: C is std's.
+// A library written in Larimar reaches C as a program does: through a native interface.
 test function aLibraryHasNoCOfItsOwn(): void throws IoError {
     let lib: String = writeNamedLibrary("lib-with-c", "fast", raw"""
         native function abs(x: int32): int32;
@@ -325,7 +325,7 @@ test function aLibraryHasNoCOfItsOwn(): void throws IoError {
     let app: String = writeProgram("lib-with-c-app", "[dependencies]\nfast = \"${lib}\"\n", "import fast;\nfunction main(): int32 { return fast.size(-1); }\n");
     let output: String[*] = [];
     checkInt(1, larimarc(["build", app], output));
-    check(output.join("").contains("native function is only for the standard library"), "C in a library: ${output.join("")}");
+    check(output.join("").contains("native function at the top of a module is only for the standard library"), "C in a library: ${output.join("")}");
 }
 
 // The library and the program share one runtime, and their names do not meet: each module has its own.
@@ -434,32 +434,33 @@ test function aReleaserIsCalledOnlyByTheCompiler(): void {
 // A text that C makes with malloc: copied into the memory of the call (a buffer too), then freed.
 test function aTextOfCIsCopiedAndReleased(): void {
     runs(caseFile("released_text.lar", raw"""
-        ccode {
-            #include <stdio.h>
-            #include <stdlib.h>
-            static char* make_text(int n) {
+        native interface Texts "<stdio.h>", "<stdlib.h>" {
+            function make_text(n: int32): String released by free {
                 char* p = (char*)malloc(32);
                 snprintf(p, 32, "text %d", n);
                 return p;
             }
-            static char* maybe_text(int n) { return n > 0 ? make_text(n) : NULL; }
+            function maybe_text(n: int32): String? released by free {
+                if (n <= 0) return NULL;
+                char* p = (char*)malloc(32);
+                snprintf(p, 32, "text %d", n);
+                return p;
+            }
+            function free(text: String): void;
         }
-        native function make_text(n: int32): String released by free;
-        native function maybe_text(n: int32): String? released by free;
-        native function free(text: String): void;
 
-        function made(n: int32): String { return make_text(n); }
+        function made(n: int32): String { return Texts.make_text(n); }
 
         function main(): int32 {
             for (i in 0..1000) {
-                let t: String = make_text(i);
+                let t: String = Texts.make_text(i);
                 if (i == 999) { println(t); }
             }
             println(made(7));
-            println(maybe_text(0) ?? "null");
-            println(maybe_text(2) ?? "null");
+            println(Texts.maybe_text(0) ?? "null");
+            println(Texts.maybe_text(2) ?? "null");
             let buffer: byte[64] = [];
-            let b: String = make_text(5) in buffer;
+            let b: String = Texts.make_text(5) in buffer;
             println(b);
             return 0;
         }

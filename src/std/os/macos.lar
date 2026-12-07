@@ -1,13 +1,10 @@
 // std.os.macos: what changes on macOS (where its executable is).
 
-import std.platform { MacOSPlatform };
-
 /** macOS is a Unix: only where its executable is changes. */
-public class MacOSSystem implements MacOSPlatform {
-    cinclude "<mach-o/dyld.h>";
+public native interface MacOSSystem "<mach-o/dyld.h>" {
+    function programPath(into: byte[]): void {
+        uint32_t size = (uint32_t)into_length - 1;
+        _NSGetExecutablePath((char*)into, &size);
+    }
 }
 
-native function MacOSSystem.programPath(into: byte[]): void {
-    uint32_t size = (uint32_t)into_length - 1;
-    _NSGetExecutablePath((char*)into, &size);
-}

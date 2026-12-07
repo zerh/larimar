@@ -1,6 +1,8 @@
-// runtime.memory: memories (arenas), their limits and finalizers.
-// Part of the runtime: the compiler takes from here what a program uses (it is not imported).
-ccode {
+/*
+ * runtime.memory: memories (arenas), their limits and finalizers.
+ * Part of the runtime: the compiler copies into a program the C of here that it uses.
+ */
+
 /* ---- runtime: memories ------------------------------------------------ */
 
 #define LAR_ALIGN 16
@@ -275,4 +277,3 @@ static inline void lar_memory_on_free(LarMemory* m, void (*fn)(void*), void* p, 
 static LarMemory lar_default_memory = { NULL, 0, 0, 0, 0, 0, NULL, NULL, 0, true, NULL, true };
 
 #ifdef LAR_THREADS
-}

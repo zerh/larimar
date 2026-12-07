@@ -3,7 +3,7 @@
 
 import syntax.ast {
     BlockStmt, Call, CCodeDecl, CIncludeDecl, Expr, ExprStmt, ExternFunctionDecl, ExternTypeDecl, ExternValueDecl, FieldDecl, FunctionDecl,
-    Ident, NativeInterfaceDecl, NativeTypeDecl, Node, Param, ReturnStmt, SelfExpr, StructDecl, TypeRef, TypeRefKind, typeNamed
+    Ident, NativeInterfaceDecl, NativeTypeDecl, Node, Param, ReturnStmt, SelfExpr, Stmt, StructDecl, TypeRef, TypeRefKind, typeNamed
 };
 import syntax.lexer { Token, TokenType };
 import syntax.parser { endedBySemicolon, lives, Parser, qualifiedName };
@@ -39,18 +39,12 @@ function namesItsC(parser: Parser in default): bool {
 public function nativeDeclaration(parser: Parser in default, line: int32): Node {
     if (parser.optional(TokenType.Interface)) { return nativeInterface(parser, "", false, false); }
     if (parser.optional(TokenType.Function)) {
-        if (parser.at(TokenType.Ident) && parser.next().kind == TokenType.Dot) {   // native function Type.name(...) { C }: static
+        if (parser.at(TokenType.Ident) && parser.next().kind == TokenType.Dot) {   // native function Type.name(...) = c_f;: a native type's
             let owner: String = parser.advance().text;
             parser.advance();
-            if (namesItsC(parser)) { return nativeMember(parser, owner, line, false, true); }   // = c_function (a native type's)
-            let saved: String = parser.cOwner;
-            parser.cOwner = owner;                  // its C belongs to the type, as when it was written inside
-            let found: FunctionDecl = nativeFunction(parser, line);
-            parser.cOwner = saved;
-            if (!found.hasBody) { parser.error(found.line, "A static native function needs its C: native function ${owner}.${found.name}(...) { ... }"); }
-            found.typeName = owner;
-            found.isStatic = true;
-            return found;
+            if (namesItsC(parser)) { return nativeMember(parser, owner, line, false, true); }
+            parser.error(line, "A function with a body of C goes in its native interface: native interface ${owner} \"<header.h>\" { function f(...): T { C } }");
+            return nativeFunction(parser, line);
         }
         return nativeFunctionOfC(parser);
     }
@@ -96,9 +90,6 @@ public function nativeInterface(parser: Parser in default, owner: String in defa
             if (!parser.optional(TokenType.Comma)) { break; }
         }
     }
-    if (declaration.headers.length == 0 && declaration.parents.length == 0) {
-        parser.error(name.line, "A native interface says its header: native interface ${name.text} \"<header.h>\" { ... }");
-    }
     let gives: String[*] = [] in default;
     let types: ExternTypeDecl[*] = [] in default;
     let functions: ExternFunctionDecl[*] = [] in default;
@@ -106,8 +97,13 @@ public function nativeInterface(parser: Parser in default, owner: String in defa
     while (!parser.at(TokenType.RBrace) && !parser.atEnd() && !parser.hasFailed()) {
         if (parser.optional(TokenType.Function)) {
             let f: ExternFunctionDecl = nativeFunctionOfC(parser);
-            if (f.cBody == "") { gives.push(f.cName); }
             declaration.members.push(f.name);
+            if (f.cBody != "") {
+                bodyOfC(parser, name.text, f);
+                functions.push(f);
+                continue;
+            }
+            gives.push(f.cName);
             f.name = "${name.text}__${f.name}" in default;
             f.owner = owner;
             functions.push(f);
@@ -146,6 +142,9 @@ public function nativeInterface(parser: Parser in default, owner: String in defa
             parser.advance();
         }
     }
+    if (gives.length > 0 && declaration.headers.length == 0 && declaration.parents.length == 0) {
+        parser.error(name.line, "A native interface that names C functions says their header: native interface ${name.text} \"<header.h>\" { ... }");
+    }
     parser.expect(TokenType.RBrace, "Expected '}' to close the native interface");
     parser.optional(TokenType.Semi);
     for (t in types) {                          // released by fclose: its own fclose
@@ -155,10 +154,35 @@ public function nativeInterface(parser: Parser in default, owner: String in defa
         if (declaration.members.contains(f.releasedBy)) { f.releasedBy = "${name.text}__${f.releasedBy}" in default; }
     }
     for (h in declaration.headers) {
-        parser.nativeParts.push(CIncludeDecl { line: name.line, header: h, owner, gives: gives.join(" ") in default } in default);
+        if (h.endsWith(".c") && !h.startsWith("<")) {          // C of its own, next to the module: copied into the program
+            parser.nativeParts.push(CCodeDecl { line: name.line, code: "", file: h, owner: name.text, ofInterface: true } in default);
+        } else {
+            parser.nativeParts.push(CIncludeDecl { line: name.line, header: h, owner, gives: gives.join(" ") in default } in default);
+        }
     }
     if (opened) { openedFunctions(parser, declaration, functions); }
     return declaration;
+}
+
+/**
+ * function f(...): T { C } in a native interface: a function of Larimar, Name.f, whose body calls the C
+ * function the compiler writes with that body. In a module of one system (std.time.posix) the C is only
+ * there, and elsewhere Name.f panics.
+ */
+function bodyOfC(parser: Parser in default, owner: String in default, f: ExternFunctionDecl in default): void {
+    let line: int32 = f.line;
+    let wrapper: FunctionDecl = FunctionDecl { line, name: "${owner}__${f.name}" in default, params: f.params, ret: f.ret } in default;
+    f.cName = "lar_${owner}_${f.name}_${line}" in default;
+    f.name = "${owner}__c_${f.name}" in default;
+    parser.nativeParts.push(f);
+    let call: Call = Call { line, callee: Ident { line, name: f.name } in default } in default;
+    for (p in f.params) { call.args.push(Ident { line, name: p.name } in default); }
+    let run: Stmt = ReturnStmt { line, value: call } in default;
+    if (f.ret.kind == TypeRefKind.Named && f.ret.name == "void") { run = ExprStmt { line, expr: call } in default; }
+    wrapper.body.push(run);
+    wrapper.cBodied = true;
+    wrapper.hasBody = true;
+    parser.nativeParts.push(wrapper);
 }
 
 /**

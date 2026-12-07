@@ -102,8 +102,7 @@ public function flush(): void { Stdio.fflush(Stdio.stdout); }
 /** Input and output byte by byte, as they are (on Windows, without turning \n into \r\n). */
 public function binaryMode(): void {
     if (Platform.current() == OS.Windows) {
-        let console: WindowsConsole = {};
-        console.binaryMode();
+        WindowsConsole.binaryMode();
     }
 }
 

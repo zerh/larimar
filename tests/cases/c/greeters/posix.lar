@@ -1,0 +1,14 @@
+// greeters.posix: C of Unix. The last part of a module's name says its system (posix, linux, macos,
+// windows): its headers, its .c and its bodies of C reach only that build.
+
+public native interface UnixGreeting "<unistd.h>", "posix.c" {
+    function twice(x: int32): int32 { return lar_doubled(x); }
+
+    function label(name: String, items: byte[]): String {
+        static char out[64];
+        snprintf(out, sizeof out, "%s:%d:%d", name, (int)items_length, (int)items[0]);
+        return out;
+    }
+
+    function pid(): int64 { return (int64_t)getpid(); }
+}

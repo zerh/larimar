@@ -181,7 +181,7 @@ public function assemble(): Program {
         for (d in m.program!.decls) {
             if (langItself && m == linking.root) { d.builtin = true; }       // its declarations are the language's
             if (d is CIncludeDecl c) {
-                let key: String = "${c.header}|${c.platform}|${c.owner != "" ? "${m.path}.${c.owner}" : ""}|${c.gives}" in default;   // a class's: its system is known later
+                let key: String = "${c.header}|${modulePlatform(m.path)}|${c.gives}" in default;      // once for each system
                 if (seen[key] != null) { continue; }
                 seen[key] = 1;
             }
@@ -217,6 +217,7 @@ function loadLang(): void {
         linking.errors.push(p.error);
         return;
     }
+    readCFiles(p, moduleFile("std.lang"));
     let lines: String[*] = source.split("\n") in default;
     // String and Table have methods written here: every program may call them without naming the type
     // (\"ab\".repeat(2)). What it does not call leaves the C later (prune).
@@ -801,6 +802,7 @@ function parse(module: Module in default, source: String in default): void {
         }
     }
     module.program = p;
+    readCFiles(p, module == linking.root ? linking.linkedMain : linking.filePaths[module.index]);
     for (d in p.decls) {
         let name: String = declName(d);
         if (name == "") { continue; }
@@ -1031,7 +1033,7 @@ function nativeKnown(module: Module in default, name: String): bool {
 }
 
 /**
- * lar"name" in ccode: a function, type or global of Larimar, by its Larimar name (module.name for another
+ * lar"name" in C (a .c file or a body of C): a function, type or global of Larimar, by its Larimar name (module.name for another
  * module); it becomes lar"its linked name", and the generator writes its C name there.
  */
 function larNames(module: Module in default, code: String, line: int32): String {
@@ -1045,13 +1047,13 @@ function larNames(module: Module in default, code: String, line: int32): String 
         }
         let close: int32? = code.indexOf("\"", at! + 4);
         if (close == null) {
-            error(line, "lar\" without its closing quote in ccode: lar\"name\"");
+            error(line, "lar\" without its closing quote in C: lar\"name\"");
             return code.clone();
         }
         out.add(code.substring(i, at!));
         let name: String = code.substring(at! + 4, close!);
         let linked: String = larName(module, name);
-        if (linked == "") { error(line, "lar\"${name}\" in ccode: '${name}' is not a function, type or global of Larimar seen here."); }
+        if (linked == "") { error(line, "lar\"${name}\" in C: '${name}' is not a function, type or global of Larimar seen here."); }
         out.add("lar\"${linked}\"");
         i = close! + 1;
     }
@@ -1081,6 +1083,7 @@ function rewriteDecl(module: Module in default, d: Node in default): void {
     let own: String = (linking.lang != null && module == linking.lang! && mapped != "" ? mapped : "${module.prefix}${dn}") in default;
     switch (d) {
         case FunctionDecl f -> {
+            if (f.cBodied) { f.platform = modulePlatform(module.path); }
             if (f.typeName == "") {
                 function_(f, own);
             } else {                                                 // static: Type.name, in the module of Type
@@ -1133,11 +1136,9 @@ function rewriteDecl(module: Module in default, d: Node in default): void {
         case CCodeDecl c -> {
             c.fromStd = (linking.lang != null && module == linking.lang!) || isStd(module.path);
             if (c.code.contains("lar\"")) { c.code = larNames(module, c.code, c.line); }
-            if (c.owner != "") { c.owner = typeName(c.owner, c.line); }
+            c.platform = modulePlatform(module.path);
         }
-        case CIncludeDecl c -> {
-            if (c.owner != "") { c.owner = typeName(c.owner, c.line); }
-        }
+        case CIncludeDecl c -> { c.platform = modulePlatform(module.path); }
         case ExternTypeDecl t -> {
             t.name = own;
             if (t.fieldsStruct != "") { t.fieldsStruct = ((rm.types[t.fieldsStruct] is String v_ ? v_ : t.fieldsStruct)).clone() in default; }
@@ -1158,12 +1159,43 @@ function rewriteDecl(module: Module in default, d: Node in default): void {
             f.prototype = !headers;
             if (f.cBody.contains("lar\"")) { f.cBody = larNames(module, f.cBody, f.line); }
             if (f.owner != "") { f.owner = typeName(f.owner, f.line); }
+            f.platform = modulePlatform(module.path);
             if (f.releasedBy != "") {            // what releases its text: a name of this module (or one it sees)
                 let v: String = (rm.values[f.releasedBy] is String v_ ? v_ : "");
                 if (v != "") { f.releasedBy = v; }
             }
         }
         default -> {}
+    }
+}
+
+/**
+ * The system a module is for, by the last part of its name: posix and unix (every Unix), linux, macos,
+ * windows; "" for every one. Its C (headers, .c files, bodies of C) goes only there.
+ */
+public function modulePlatform(path: String): String {
+    let parts: String[*] = path.split(".");
+    if (parts.length == 0) { return ""; }
+    return switch (parts[parts.length - 1]) {
+        case "posix", "unix" -> "unix";
+        case "linux" -> "linux";
+        case "macos" -> "macos";
+        case "windows" -> "windows";
+        default -> "";
+    };
+}
+
+/** The .c files of a module's native interfaces (native interface X "x.c" { }), read next to the module. */
+function readCFiles(p: Program in default, moduleFile: String): void {
+    for (d in p.decls) {
+        if (!(d is CCodeDecl c) || c.file == "") { continue; }
+        let path: String = Paths.join(Paths.parent(moduleFile), c.file);
+        let text: String? = readSource(path);
+        if (text == null) {
+            error(c.line, "The C file '${c.file}' of native interface '${c.owner}' was not found (looked for ${path}).");
+            continue;
+        }
+        c.code = text!.clone() in default;
     }
 }
 

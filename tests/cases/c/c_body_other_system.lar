@@ -1,25 +1,13 @@
-// A method of a class for another system: its C is not in this build, so calling it panics.
-import std.platform { Platform, OS, WindowsPlatform, UnixPlatform };
-
-class WindowsOnly implements WindowsPlatform {
-    cinclude "<windows.h>";
-
-    native function ticks(): int64 { return (int64_t)GetTickCount64(); }
-}
-
-class UnixOnly implements UnixPlatform {
-    cinclude "<unistd.h>";
-
-    native function pid(): int64 { return (int64_t)getpid(); }
-}
+// A function of another system's module: its C is not in this build, so calling it panics.
+import std.platform { Platform, OS };
+import greeters.posix { UnixGreeting };
+import greeters.windows { WindowsGreeting };
 
 function main(): int32 {
     if (Platform.current() == OS.Windows) {
-        let u: UnixOnly = {};
-        println("${u.pid()}");
+        println("${UnixGreeting.pid()}");
     } else {
-        let w: WindowsOnly = {};
-        println("${w.ticks()}");
+        println("${WindowsGreeting.ticks()}");
     }
     return 0;
 }

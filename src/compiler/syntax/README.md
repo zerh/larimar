@@ -26,7 +26,7 @@ per kind of node, and the errors of syntax. Nothing here knows about other files
   - `function typeNamed(name: String in default, line: int32): TypeRef`
   - `class Program extends Node`
   - `class ImportDecl extends Node`: import a.b; import a.b as x; import a.b { n1, n2 };
-  - `class CIncludeDecl extends Node`: platform: "" (every one), "windows", "macos", "linux" or "unix": that of the class it is in (the analyzer sets it)
+  - `class CIncludeDecl extends Node`: A header of a native interface
   - `class CCodeDecl extends Node`
   - `class NativeInterfaceDecl extends Node`: native interface Name "<h>" [extends A, B] { function...; type...; const...; let
   - `class ExternTypeDecl extends Node`: native type X; = T*; = c"C TYPE"; 
@@ -101,11 +101,11 @@ per kind of node, and the errors of syntax. Nothing here knows about other files
   - `function looseList(parser: Parser in default, close: TokenType, readItem: () -> void): void`: Like strictList, but a comma may also end the list
   - `function lives(parser: Parser in default): String`: in ( default | self | NAME ): where a parameter or a result lives
 - **`syntax.parser.declarations`**: what a file declares (functions, structs, classes, interfaces, enums, constants)
-  - `function topLevelDeclaration(parser: Parser in default): Node`: ccode { C } | ccode "FILE" ; | cinclude "HEADER" ; | native 
+  - `function topLevelDeclaration(parser: Parser in default): Node`: native 
   - `function parameter(parser: Parser in default, typeRequired: bool): Param`: NAME : Type [ in lives ] (in a lambda: NAME [ : Type ])
   - `function parameters(parser: Parser in default): Param[*]`: ( [ parameter ( , parameter )* ] )
   - `function functionDeclaration(parser: Parser in default, isOverride: bool, withBody: bool): FunctionDecl`
-  - `function cBodied(p: Parser in default, declaration: FunctionDecl in default): void`: native function f(params): T { C } (a method, a static function): the body is C
+  - `function cBodied(p: Parser in default, declaration: FunctionDecl in default): void`: native function f(params): T { C } (a method): the body is C
   - `function staticInside(parser: Parser in default, owner: String in default): void`: `static` inside a type: Larimar 2 writes a static function outside it, as function Type.name
   - `function staticFunction(parser: Parser in default, owner: String in default): void`: (after `static`, inside the type `owner`) function 
   - `function field(parser: Parser in default): FieldDecl`: let NAME : Type [ = expression ] ;

@@ -2949,7 +2949,7 @@ function main(): int32 {
 - `handle()` da el socket del sistema (un `Socket`, el tipo de `std.net`), para el TLS de la propia
   biblioteca estándar, que trabaja sobre una conexión ya abierta. El socket sigue siendo del `TcpSocket`, y
   se cierra con él.
-- `std.net` está escrito en Larimar sobre las funciones de sockets del sistema, sin `ccode`: es un buen
+- `std.net` está escrito en Larimar sobre las funciones de sockets del sistema, casi sin C propio: es un buen
   ejemplo de una clase por plataforma, con punteros y recursos ([el C de la biblioteca estándar](std-c.md),
   en inglés).
 - `NetError.Tls(reason)` es un fallo del cifrado (un certificado rechazado, un saludo TLS fallido) y
@@ -3244,8 +3244,7 @@ sistema:
 
 `TlsProvider` es una interfaz: una clase que la implementa, dada al cliente (`Client { tls: ... }`),
 reemplaza al TLS del sistema. Un proveedor que necesite una biblioteca de C (mbedTLS, para llevar el TLS
-dentro del ejecutable, por ejemplo) sería parte de la biblioteca estándar, u otro programa que corre aparte,
-porque un programa no tiene C propio ([capítulo 23](#23-tareas-canales-y-c)).
+dentro del ejecutable, por ejemplo) llega a ella por una interfaz nativa ([capítulo 23](#23-tareas-canales-y-c)).
 
 ### `std.encoding.json`: JSON
 
@@ -3433,9 +3432,8 @@ textkit = "../textkit"
 Las rutas son relativas a la carpeta del proyecto. Una clave o sección desconocida es un error, para
 que una errata no pase desapercibida.
 
-`[c]` no tiene archivos de C, carpetas de cabeceras ni bibliotecas que enlazar: un programa no tiene C
-propio, y lo que no está en Larimar corre en otro proceso
-([capítulo 23](#23-tareas-canales-y-c)). Lo que necesita el C de la
+`[c]` dice cómo se compila el C; el C de un programa llega por sus interfaces nativas (sus cabeceras y
+sus archivos `.c`), y `[static]` añade lo que se enlaza con él ([capítulo 23](#23-tareas-canales-y-c)). Lo que necesita el C de la
 biblioteca estándar (la biblioteca matemática, los hilos, OpenSSL) el compilador lo encuentra en el C que
 genera, y lo enlaza.
 
@@ -3898,7 +3896,10 @@ public function nombres(db: sqlite3): String[*] {
   pasa el mismo par: una lambda y ella misma (`row, row`, como arriba; un método va en una lambda que lo
   llama), o una función sin estado (una lambda que no captura nada, `::compare`) y `null`. El "this"
   vuelve en el primer `void*` del callback (spec §D.10).
-- `ccode`, `cinclude` y las funciones con cuerpo de C son de la biblioteca estándar.
+- **C propio**: una interfaz nativa puede nombrar un archivo `.c` junto a su módulo (`native interface Fast
+  "fast.c" { function sum(a: int32[]): int64; }`), y escribir una función en C: `function twice(x: int32):
+  int32 { return x * 2; }`. Un módulo cuyo nombre termina en `posix`, `linux`, `macos` o `windows` tiene C
+  solo para ese sistema.
 
 ### Aclaraciones
 
@@ -3932,8 +3933,8 @@ programa usa**. Se decide en dos pasos, siguiendo los nombres:
    algo de eso nombra, y así sucesivamente. Un método de `String` que el programa no llama, el `Opt_i64`
    que solo aparecía en su firma o la función de `std` que nadie usa no llegan al C.
 2. **El runtime.** Del runtime se añaden las piezas que define algún nombre de lo que quedó (y las que
-   esas usan), con sus `#include`. El runtime es el C de `runtime/` (`src/runtime/` en el repositorio: `memory.lar`, `string.lar`,
-   `any.lar`..., un `ccode` cada uno), leído del `std/` instalado como el resto de la biblioteca. Un programa que no usa memorias no lleva el código de memorias; uno que
+   esas usan), con sus `#include`. El runtime es el C de `runtime/` (`src/runtime/` en el repositorio: `memory.c`, `string.c`,
+   `any.c`...), leído del `std/` instalado como el resto de la biblioteca. Un programa que no usa memorias no lleva el código de memorias; uno que
    no divide no lleva las comprobaciones de división; un `println` de números y textos se escribe con
    `printf`.
 
@@ -4092,7 +4093,7 @@ en `runtime/`. En el repositorio también vale `LARIMAR_HOME=src`: ahí `std.io`
 módulos del compilador están en `src/compiler`.
 
 **El runtime es C, no Larimar.** Las memorias, los textos, `Table`, las clases y los hilos son el suelo
-sobre el que se apoya el C generado, así que están escritos en C: el `ccode` de `src/runtime/*.lar` (un archivo por
+sobre el que se apoya el C generado, así que están escritos en C: `src/runtime/*.c` (un archivo por
 parte, en el orden en que los lista `codegen/prune.lar`). El compilador los lee al generar un
 programa y se queda solo con los párrafos que usa. Cambiar el runtime no cambia el compilador: no hace
 falta regenerar `bootstrap/larimarc.c`, solo volver a pasar las pruebas.

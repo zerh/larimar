@@ -199,11 +199,19 @@ Lo que salió de revisar la rama `v2` funcionando. Nada de esto está implementa
   sin copiarlos, y sin él no hay otra forma en datos que no viven en `default`.
 - **Los errores `can never be null` y `'??' ... can never be null` se mantienen**: no son código
   inofensivo, `null` no es un valor de ese tipo y el C no compilaría.
-- **`ccode` y `cinclude`, y el código por sistema solo en módulos, en pausa.** `from file` carga una
-  biblioteca compilada, no C fuente; y la biblioteca estándar no usa `native interface`: habla con C por
-  clases de un sistema con `cinclude` y `native function T.f() { C }` (29 archivos, 27 `ccode`, 56
-  `cinclude`). Quitarlos es rehacer ese modelo, con Windows y macOS sin poder probarse aquí. Falta
-  decidir: rehacerlo sobre `native interface`, o dejar el modelo actual solo dentro de std.
+- **`ccode` y `cinclude` se quitaron, y el código por sistema va en módulos.** `from file` carga una
+  biblioteca compilada, no C fuente, así que el C propio no va por ahí: una interfaz nativa nombra sus
+  archivos `.c` entre sus cabeceras (`"posix.c"`, junto al módulo; el compilador lo copia al programa) y
+  puede escribir funciones con cuerpo de C, también en un programa. La biblioteca estándar pasó de clases
+  de un sistema (`implements UnixPlatform`, con `cinclude`, `ccode` y `native function T.f() { C }`) a
+  interfaces nativas en módulos de un sistema: el sistema lo dice el último nombre del módulo (`posix`,
+  `linux`, `macos`, `windows`). Un `.c` más estrecho que su módulo (los nombres de OpenSSL de Linux y de
+  macOS) lo dice con `#if`. El runtime pasó a archivos `.c`. Windows y macOS no se pudieron compilar
+  aquí: se comparó el C que genera el compilador para esos sistemas (`--target`) con el de antes (las
+  mismas cabeceras y las mismas funciones de C).
+- **La regla `no-c-outside-std` se mantiene, más corta**: las declaraciones `native` sueltas al principio
+  de un módulo (`native function`, `native type`, `native const`) siguen siendo solo de la biblioteca
+  estándar; un programa usa una interfaz nativa.
 
 ### Propuesto, sin confirmar
 

@@ -1,6 +1,8 @@
-// runtime.panic: panics: the message, the line, the exit code.
-// Part of the runtime: the compiler takes from here what a program uses (it is not imported).
-ccode {
+/*
+ * runtime.panic: panics: the message, the line, the exit code.
+ * Part of the runtime: the compiler copies into a program the C of here that it uses.
+ */
+
 /* ---- runtime: panics -------------------------------------------------- */
 
 static inline void lar_panic(const char* msg, int line) {
@@ -27,6 +29,4 @@ static inline int32_t lar_index(int64_t i, int32_t len, int line) {
 static inline int32_t lar_pop(int32_t* length, int line) {
     if (*length <= 0) lar_panic("pop() on an empty list", line);
     return --*length;
-}
-
 }

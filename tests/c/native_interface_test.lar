@@ -46,7 +46,7 @@ test function namesAreChecked(): void {
     failsWith(raw"""
         native interface M { function cbrt(x: float64): float64; }
         function main(): int32 { return 0; }
-        """, "A native interface says its header");
+        """, "A native interface that names C functions says their header");
 }
 
 // v2: a native interface of a program runs in its own process: linked with it (no `from`), or loaded

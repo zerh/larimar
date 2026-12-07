@@ -1,6 +1,8 @@
-// runtime.thread: Thread and synchronized objects.
-// Part of the runtime: the compiler takes from here what a program uses (it is not imported).
-ccode {
+/*
+ * runtime.thread: Thread and synchronized objects.
+ * Part of the runtime: the compiler copies into a program the C of here that it uses.
+ */
+
 /* ---- runtime: Thread and synchronized objects ------------------------- */
 
 typedef struct LarThread {
@@ -93,5 +95,3 @@ static inline void lar_sync_wait(LarSync* s) {
     s->depth = d;
 }
 #endif
-
-}

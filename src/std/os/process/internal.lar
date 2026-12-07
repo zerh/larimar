@@ -6,8 +6,9 @@ import std.platform { Platform, OS };
 import std.os.process.posix { PosixProcesses, PosixExecutables };
 import std.os.process.windows { WindowsProcesses, WindowsExecutables };
 
-cinclude "<time.h>";
-cinclude "<errno.h>";
+/** The C of this module (internal.c). */
+native interface InternalC "internal.c" {
+}
 
 native type ProcessHandle = LarProcess* released by lar_process_free;
 native function lar_process_free(p: ProcessHandle): void;

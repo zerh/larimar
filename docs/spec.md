@@ -146,13 +146,12 @@ else      enum      extends   false     for       function  heap      if
 implements import   in        interface is        let       native
 new       null      operator  override  private   public    return    self
 static    struct    super     switch    synchronized          throw     throws
-true      try       when      while     cinclude  ccode
+true      try       when      while
 ```
 
 Also part of the language, but not reserved: `wait until`, `thread safe`, `released by`, `test`,
-`type`, `lar` (only inside `ccode`) and `raw` (see the table below). `cinclude`, `ccode`, `native`,
-`type`, `c`, `lar` and `released by` belong to the C of the standard library
-([Appendix D](#appendix-d-the-c-of-the-standard-library)).
+`type`, `lar` (only inside C) and `raw` (see the table below). `native`, `type`, `c`, `lar` and
+`released by` belong to C ([Appendix D](#appendix-d-the-c-of-the-standard-library)).
 
 `new` and `private` are reserved but have no meaning: `new` is an error (objects are created with
 literals), and `private` is an error that says it is not needed (what is not `public` is private).
@@ -170,7 +169,7 @@ These words have a meaning only in one place, and are identifiers everywhere els
 | `thread safe` | after a function type ([§18.4](#184-thread-safe-functions)) |
 
 The two-word clauses (`released by`, `wait until`, `thread safe`) describe a declaration and read like
-a phrase; keywords that start a declaration are a single token (`cinclude`, `ccode`).
+a phrase.
 
 ### 4.5 Operators and punctuation
 
@@ -354,7 +353,7 @@ program = import* ( [ public ] declaration )*
 
 A file is a list of imports followed by declarations. At the top level there are only declarations:
 `const`, `let`, `function`, `test function`, `struct`, `class`, `synchronized class`, `interface` and
-`enum`; in the standard library also `cinclude`, `ccode` and the `native` declarations
+`enum`, and native interfaces; in the standard library also the other `native` declarations
 ([Appendix D](#appendix-d-the-c-of-the-standard-library)). Statements go only inside functions.
 
 Statements end with `;`. Blocks are written between `{` and `}`.
@@ -1634,20 +1633,17 @@ topLevel             = const NAME : Type = expression ;
                      | test function
                      | struct NAME { ( field | static staticMember | function | operator )* }
                      | [ synchronized ] class NAME [ extends qualifiedName ] [ implements qualifiedName ( , qualifiedName )* ]
-                           { ( field | static staticMember | [ override ] function | [ override ] native nativeFunction | native nativeLet | operator
-                               | cinclude "TEXT" ; | ccode { C TEXT } | native nativeInterface )* }
+                           { ( field | static staticMember | [ override ] function | [ override ] native nativeFunction | native nativeLet | operator )* }
                      | interface NAME [ extends qualifiedName ( , qualifiedName )* ]
                            { ( function NAME parameters [ : Type ] [ throws Type ] ; )* }
                      | enum NAME { [ variant ( , variant )* [ , ] ] }
                      | type NAME { ( static staticMember | nativeLet | nativeOperator | function )* }
-                     | cinclude "TEXT" ;
-                     | ccode { C TEXT }
                      | native nativeInterface
                      | native cDeclaration
 
-(type NAME { }, and functions without a body: only in std.lang, §9.6. cinclude, ccode, native declarations
-and the native members of classes: only in the standard library, Appendix D; native interfaces also in a program,
-at the top of a module, Appendix D.0.)
+(type NAME { }, and functions without a body: only in std.lang, §9.6. The other native declarations and the
+native members of classes: only in the standard library, Appendix D; native interfaces in any module, at its
+top, Appendix D.0.)
 
 function             = function [ NAME . ] NAME parameters [ : Type ] [ in lives ] [ throws Type ]
                            [ wait until ( expression ) ] ( block | ; )
@@ -1759,16 +1755,12 @@ These belong to the tools and the library, which have their own versions and doc
 
 ## Appendix D. The C of the standard library
 
-The standard library talks to the operating system in C, with the declarations of this appendix:
-native interfaces (§D.0), `cinclude`, `ccode`, the other `native` declarations, the functions with a body
-of C (also inside classes) and the classes for one system. `native` always means C. They are allowed
-only in the modules of the standard library (and in `std.lang`). In any other module, of a program, a
-library, each one is a compile error: a program has no C of its own
-([§19](#19-libraries-and-tasks)), with one door:
-
-- A program or a library may declare **native interfaces** (§D.0), at the top of a module, and nothing
-  else of this appendix: their C runs in the program's own process, linked with it or loaded before
-  `main` (`from`).
+C comes into a program through **native interfaces** (§D.0), at the top of a module: their headers,
+their `.c` files and the functions they write in C. `native` always means C. The other `native`
+declarations of this appendix, at the top of a module (§D.3 to §D.5), are the standard library's (and
+`std.lang`'s): in a program or a library each one is a compile error that points to a native interface.
+The C of a native interface runs in the program's own process, linked with it or loaded before `main`
+(`from`).
 
 `larimarc --unsafe-c` lifts the whole rule, for tests that bring C of their own; a program built
 with it has none of the guarantees of this document.
@@ -1781,17 +1773,20 @@ whoever maintains the standard library is [std-c.md](std-c.md).
 ### D.0 Native interfaces
 
 ```
-[ optional ] native interface NAME STRING ( , STRING )* [ from [ file ] STRING ]
+[ optional ] native interface NAME [ STRING ( , STRING )* ] [ from [ file ] STRING ]
                  [ extends NAME ( , NAME )* ] { member* }
 member = function NAME ( [ parameter ( , parameter )* [ , ... ] ] ) [ : Type ] [ = C ] [ released by NAME ] ;
+       | function NAME ( [ parameter ( , parameter )* ] ) [ : Type ] [ released by NAME ] { C TEXT }
        | type NAME [ = CTYPE ] [ released by NAME ] ;
        | type NAME [ = C ] { ( let NAME : Type [ = NAME ] ; | function ... )* }
        | type NAME = CTYPE * { let NAME : Type ; ... } [ released by NAME ] ;
        | ( const | let ) NAME : Type [ = C ] ;
 ```
 
-A native interface is what C headers give, under one name: each STRING is a header (`"<math.h>"`), and
-the members are declared as in §D.3 to §D.5. Its functions and values are reached through its name:
+A native interface is what C headers give, under one name: each STRING is a header (`"<math.h>"`,
+`"mine.h"`) or a **C file** next to the module (`"clock.c"`, a name that ends in `.c`), whose text is
+copied into the program (D.2). The members are declared as in §D.3 to §D.5; a function with a body of C
+(D.8) is written by the compiler. An interface that names C functions says their header. Its functions and values are reached through its name:
 `LibM.cbrt(x)` calls the C function `cbrt`, `LibC.errno` reads `errno`. Its types and structs keep their
 names in the module (`type FILE released by fclose;`); a `type` without `=` is a pointer to the C type of
 its name (`FILE*`). A `released by` names a function of the same interface.
@@ -1833,27 +1828,28 @@ fields, or as a `String`, read-only. An interface that `extends`
 others has their members too (imported by name, or of the same module). Imported by name
 (`import m { LibC }`), it brings its members with it.
 
-In the standard library, a native interface may be declared in a class: it is the class's own, and its
-C is only for the class's system (§D.9). The headers of a native interface reach the C only when something it declares is used.
+The headers of a native interface that names C functions reach the C only when something it declares is
+used; the others always do.
 
-### D.1 `cinclude`
+**A module for one system.** The C of a module whose name ends in `posix` or `unix` (every Unix),
+`linux`, `macos` or `windows` (`std.time.posix`) reaches only that system's build: its headers, its `.c`
+files and its functions with a body of C. Elsewhere such a function panics, naming itself. A switch on
+`Platform.current()` chooses which runs; with `--target`, the compiler chooses it.
 
-`cinclude "<header.h>";` or `cinclude "file.h";` adds an `#include` to the generated C.
+### D.1 Headers
 
-### D.2 `ccode`
+A header of a native interface (`"<header.h>"` or `"file.h"`) becomes an `#include` in the generated C.
 
-```
-ccode { C text }
-```
+### D.2 C files
 
-The C text is copied to the generated C, after the headers and before the program. Braces inside C
-strings, characters and comments do not count toward the closing brace. Inside it, **`lar"NAME"`** (or
-`lar"module.NAME"`) is replaced by the C name of that Larimar function, type or global variable; a name
-that does not exist is a compile error. The prototypes of the functions named this way whose types are
-numbers, `bool`, `String` or `void` are written before the `ccode`. Otherwise the C must use only the
-doors of this appendix: `native` declarations (C seen from Larimar) and `lar"..."`; the names the
-compiler generates for everything else are not part of the language. Code in
-`ccode` is outside every guarantee of this document.
+A C file of a native interface (`native interface Clock "<time.h>", "clock.c" { ... }`) is read next to its
+module and copied to the generated C, after the headers and before the program. Inside it, and inside a
+body of C, **`lar"NAME"`** (or `lar"module.NAME"`) is replaced by the C name of that Larimar function,
+type or global variable; a name that does not exist is a compile error. The prototypes of the functions
+named this way whose types are numbers, `bool`, `String` or `void` are written before the C. Otherwise
+the C must use only the doors of this appendix: `native` declarations (C seen from Larimar) and
+`lar"..."`; the names the compiler generates for everything else are not part of the language. C is
+outside every guarantee of this document.
 
 ### D.3 Native functions
 
@@ -1883,7 +1879,7 @@ not a Larimar `String`. Without `=`, the C name is the same.
   the call, so its result lives where the caller says ([§14.7](#147-results-of-functions)). In C it is an
   `LarMemory*`, and `lar_memory_alloc(m, bytes, 0)` reserves zeroed bytes in it. The C may use the memory only
   during the call. A memory in another position is passed explicitly.
-- When the module has no `cinclude` and no `ccode`, neither it nor its parts (the modules in the folder
+- When the module has no native interface with headers or C files, neither it nor its parts (the modules in the folder
   of its name, `net/posix.lar` for `net.lar`), the compiler writes the C prototype of each native
   function whose C is a plain name.
 - A native function names its C function, or has a body of C (§D.8). In the standard library,
@@ -1928,7 +1924,7 @@ native let NAME : Type [ = NAME ] ;
 ```
 
 A native struct is a C struct, by value. It declares only the fields the program uses; the C definition
-(from a header or `ccode`) gives the layout. Its fields are numbers, `bool`, native types, pointers, C
+(from a header or a C file) gives the layout. Its fields are numbers, `bool`, native types, pointers, C
 structs and `String`; after `=` comes a field's C name when it is another. A `String` field is a C text,
 read-only, and a view of the C storage. A native struct is used like a Larimar struct (literals, field
 access, copies, lists, methods written in Larimar); fields not given in a literal are zero.
@@ -1965,42 +1961,29 @@ points to nothing a program reads: it is the "this" of a callback (§D.10), or a
 ### D.8 Functions with a body of C
 
 ```
-native function NAME parameters [ : Type ] { C text }
+function NAME parameters [ : Type ] [ released by NAME ] { C text }        (in a native interface)
+native function NAME parameters [ : Type ] { C text }                    (a method, or in std at the top)
 ```
 
-A native function, method or static function can have C text as its body: after the header of a
-`native function`, the braces hold C, not Larimar. The compiler writes a C function
-with that body: its parameters have the names of the Larimar ones and the C types of §D.3 (a slice
-`T[]` NAME is two parameters, `NAME` and `NAME_length`), and its result is the declared type, converted as
-the result of a native function. `self` is not visible; `lar"NAME"` is (§D.2). Such a method cannot say
-`wait until`.
+A function of a native interface, a native method or (in the standard library) a native function at the
+top of a module can have C text as its body: the braces hold C, not Larimar. The compiler writes a C
+function with that body: its parameters have the names of the Larimar ones and the C types of §D.3 (a
+slice `T[]` NAME is two parameters, `NAME` and `NAME_length`), and its result is the declared type,
+converted as the result of a native function. `self` is not visible; `lar"NAME"` is (§D.2). Such a
+method cannot say `wait until`.
 
-### D.9 Classes for one system
+### D.9 Code for one system
 
-A class body can also contain `cinclude "TEXT" ;`, `ccode { C TEXT }` and native interfaces: they are
-those of §D.1, §D.2 and §D.0. `std.platform` declares the platforms as interfaces:
-
-```
-public interface Platform {}
-public interface UnixPlatform extends Platform {}
-public interface LinuxPlatform extends UnixPlatform {}
-public interface MacOSPlatform extends UnixPlatform {}
-public interface WindowsPlatform extends Platform {}
-```
-
-A class that implements one of them (itself, or a class it extends) is **for that platform** (`unix`,
-`linux`, `macos`, `windows`; `unix` is every one but Windows; the narrowest one when there are several, as `LinuxPlatform`
-under a superclass for `UnixPlatform`): its `cinclude`s, its `ccode`s and the C bodies of its methods
-are compiled only for that system (inside the matching `#if`). On another system, calling one of its
-methods or static functions with a C body panics. Platforms that do not contain one another (`UnixPlatform` and
-`WindowsPlatform`) in one class are an error. Its other methods, its fields and its type exist
-everywhere: the program is checked for every system at once.
-
-`Platform.current()`, a static function of that interface, gives the system as
-`enum OS { Linux, MacOS, Windows, Unix }`, from the C compiler's macros (`Platform.name()`, as text); a
-`switch` on it chooses the class, often its static functions:
+What differs between systems goes in a module for each, whose name says the system (§D.0): its native
+interfaces bring that system's C, and the others' C never reaches its build. `std.platform` gives the
+system the program was compiled for, `Platform.current()`, as `enum OS { Linux, MacOS, Windows, Unix }`,
+from the C compiler's macros (`Platform.name()`, as text); a `switch` on it chooses which module's
+function runs:
 
 ```
+import std.time.posix { PosixClock };          // native interface PosixClock "<time.h>", "posix.c" { ... }
+import std.time.windows { WindowsClock };
+
 public function now(): int64 {
     return switch (Platform.current()) {
         case Linux, MacOS, Unix -> PosixClock.now();
@@ -2009,8 +1992,7 @@ public function now(): int64 {
 }
 ```
 
-An interface type is shared by threads like a value (§18) when every class that implements it is: it
-has no fields, or it is synchronized.
+The program is checked for every system at once; with `--target` only the chosen system's C is written.
 
 ### D.10 Callbacks
 

@@ -147,14 +147,10 @@ std's own, imported only from std (the rule `std-own-import`).
   - `function post(url: String, body: String, contentType: String): Response throws HttpError`: A POST with a Client {}
   - `function send(req: Request): Response throws HttpError`: A request with a Client {}
 - **`std.net.openssl`**: the TLS servers on Unix, over OpenSSL loaded at run time (std.net.tls's client on Linux uses it too).
-  - `class LinuxOpenSslNames implements LinuxPlatform`: Where OpenSSL is on Linux, and what to say when it is not there
-  - `class MacOSOpenSslNames implements MacOSPlatform`: Where OpenSSL is on macOS (Homebrew), and what to say when it is not there
-  - `class OpenSslServers implements UnixPlatform`: The TLS servers on Unix: OpenSSL, loaded at run time (std.net.tls's client on Linux uses it too)
 - **`std.net.tls`**: encrypted connections, for https:// (and whatever else needs TLS)
   - `interface TlsProvider`: What gives encrypted connections
   - `class SystemTls implements TlsProvider`: The TLS of the system: Network.framework (macOS), SChannel (Windows), OpenSSL (Linux and others)
 - **`std.net.tls.openssl`**: the TLS client on Linux, over the OpenSSL of std.net's servers.
-  - `class OpenSslTls implements LinuxPlatform`: Linux: OpenSSL, loaded at run time (std.net's, shared with its TLS servers)
 - **`std.os`**: the environment the program runs in
   - `function processId(): int64`: The number the system gives this running program (its process id)
   - `function env(name: String): String?`: The value of an environment variable, or null if it is not set
@@ -182,13 +178,9 @@ std's own, imported only from std (the rule `std-own-import`).
   - `function uniqueName(prefix: String): String`: A name for a new stream that no other program uses: the prefix (at most 8 bytes), this program's id, a count
   - `class SharedMemoryOutputStream implements OutputStream, Closeable`: The writing side of a stream between two programs
   - `class SharedMemoryInputStream implements InputStream, Closeable`: The reading side of a stream between two programs
-- **`std.platform`**: the system the program is built for, and the marks of the classes that are for one
+- **`std.platform`**: the system the program is built for
   - `enum OS`: The systems Larimar runs on (Unix: another Unix, a BSD)
-  - `interface Platform`: What a class is for: a class that implements one of these is for that platform
-  - `interface UnixPlatform extends Platform`
-  - `interface LinuxPlatform extends UnixPlatform`
-  - `interface MacOSPlatform extends UnixPlatform`
-  - `interface WindowsPlatform extends Platform`
+  - `interface Platform`: The system: Platform.current() and Platform.name()
 - **`std.task`**: work that runs apart, in a thread or in another process, and talks through channels
   - `interface SharedTask`: Work that runs in a thread: it may keep objects of synchronized classes, shared with other threads
   - `interface Task extends SharedTask`: Work that takes its data with it: it runs in a thread or in another process (std.os.process)

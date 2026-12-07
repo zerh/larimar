@@ -24,7 +24,7 @@ function requireAscii(name: String, line: int32, what: String): void {
     if (!isAscii(name)) { error(line, "${what} '${name}' is the name of a C function: it uses ASCII letters."); }
 }
 
-// ---- the system of a class: implements UnixPlatform, LinuxPlatform, MacOSPlatform or WindowsPlatform ----
+// ---- the interfaces and classes of the program, and the system of the C of a module ----
 
 /** The interfaces of the program, to follow `extends`. */
 let interfaceDecls: InterfaceDecl[*] = [] in default;
@@ -59,43 +59,11 @@ function withAncestors(names: String[] in default, line: int32): String[*] {
     return all;
 }
 
-/** "linux", "macos", "windows", "unix" or "" (every system), from the interfaces of the class and its superclasses. */
-function platformOfClass(name: String, line: int32): String {
-    let found: String = "";
-    let at: ClassDecl? = classDecl(name);
-    let depth: int32 = 0;
-    while (at != null && depth < 64) {
-        for (i in withAncestors(at!.interfaces, line)) {
-            let p: String = switch (i) {
-                case "std__platform__LinuxPlatform", "std__os__LinuxPlatform" -> "linux";
-                case "std__platform__MacOSPlatform", "std__os__MacOSPlatform" -> "macos";
-                case "std__platform__WindowsPlatform", "std__os__WindowsPlatform" -> "windows";
-                case "std__platform__UnixPlatform", "std__os__UnixPlatform" -> "unix";
-                default -> "";
-            };
-            found = narrower(found, p, name, line);
-        }
-        at = at!.superName != "" ? classDecl(at!.superName) : null;
-        depth += 1;
-    }
-    return found;
-}
-
-/** Of two systems, the narrower one (linux within unix); two that do not overlap are an error. */
-function narrower(a: String, b: String, owner: String, line: int32): String {
-    if (b == "" || a == b) { return a; }
-    if (a == "") { return b; }
-    if (a == "unix" && (b == "linux" || b == "macos")) { return b; }
-    if (b == "unix" && (a == "linux" || a == "macos")) { return a; }
-    error(line, "A class is for one system: '${owner}' is for ${a} and for ${b}.");
-    return a;
-}
-
 /**
- * The C of a class for one platform goes only there: its cinclude, its ccode and the C functions of its
- * methods get that platform, and each method with a C body calls its function only there (elsewhere it
- * panics). With --target nothing is left to the C compiler: the C of the target's classes is plain C,
- * and that of the others is not generated.
+ * The C of a module for one platform (std.time.posix: its headers, its .c files and its bodies of C) goes
+ * only there: the linker gives each its module's platform, and each function with a body of C calls its
+ * C only there (elsewhere it panics). With --target nothing is left to the C compiler: the C of the
+ * target is plain C, and that of the others is not generated.
  */
 function assignPlatforms(program: Program in default): void {
     for (d in program.decls) {
@@ -107,26 +75,26 @@ function assignPlatforms(program: Program in default): void {
     }
     let kept: Node[*] = [] in default;
     for (d in program.decls) {
-        let owner: String = switch (d) {        // the class whose C this is
-            case CIncludeDecl c -> c.owner;
-            case CCodeDecl c -> c.owner;
-            case ExternFunctionDecl f -> f.owner;
+        let system: String = switch (d) {        // the platform of its module
+            case CIncludeDecl c -> c.platform;
+            case CCodeDecl c -> c.platform;
+            case ExternFunctionDecl f -> f.platform;
             default -> "";
         };
-        let system: String = owner != "" ? platformOfClass(owner, d.line) : "";
         if (linking.target != "" && !inTarget(system)) { continue; }           // another platform's C: not generated
-        let written: String = linking.target != "" ? "" : system;              // the target's C: no #if around it
+        if (linking.target != "") {                                             // the target's C: no #if around it
+            switch (d) {
+                case CIncludeDecl c -> { c.platform = ""; }
+                case CCodeDecl c -> { c.platform = ""; }
+                case ExternFunctionDecl f -> { f.platform = ""; }
+                default -> {}
+            }
+        }
         switch (d) {
-            case CIncludeDecl c when owner != "" -> { c.platform = written; }
-            case CCodeDecl c when owner != "" -> { c.platform = written; }
-            case ExternFunctionDecl f when owner != "" -> { f.platform = written; }
             case ExternFunctionDecl f when linking.target != "" && f.name.endsWith("__platformNumber") && f.name.startsWith("std__") -> {
                 f.cBody = "return ${platformNumber(linking.target)};" in default;          // what Platform.current() reads
             }
-            case ClassDecl c -> onlyOn(c, platformOfClass(c.name, c.line));
-            case FunctionDecl f when f.cBodied && f.typeName != "" && classDecl(f.typeName) != null -> {
-                onlyOnFunction(f, f.typeName, platformOfClass(f.typeName, f.line));      // a static function of such a class
-            }
+            case FunctionDecl f when f.cBodied && f.platform != "" -> onlyOnFunction(f, f.platform);
             default -> {}
         }
         kept.push(d);
@@ -145,18 +113,12 @@ function platformNumber(platform: String): int32 {
 }
 
 /** The methods with a C body of a class for one platform: they call their C only there; elsewhere they panic. */
-function onlyOn(c: ClassDecl in default, system: String in default): void {
-    for (m in c.methods) {
-        if (m.cBodied) { onlyOnFunction(m, c.name, system); }
-    }
-}
-
-/** A method or static function with a C body, of a class (`owner`) for one platform: its C only there. */
-function onlyOnFunction(m: FunctionDecl in default, owner: String, system: String in default): void {
+/** A function with a C body of a module for one platform: its C only there. */
+function onlyOnFunction(m: FunctionDecl in default, system: String in default): void {
     if (system == "" || linking.target != "" && inTarget(system)) { return; }
     let line: int32 = m.line;
     let panic: Call = Call { line, callee: Ident { line, name: "panic" } in default } in default;
-    panic.args.push(StringLit { line, texts: ["'${owner.replace("__", ".")}.${m.name}' is for ${system}, not for this system" in default] } in default);
+    panic.args.push(StringLit { line, texts: ["'${m.name.replace("__", ".")}' is for ${system}, not for this system" in default] } in default);
     let stop: Stmt = ExprStmt { line, expr: panic } in default;
     if (linking.target != "") {
         m.body = [stop] in default;

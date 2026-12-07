@@ -1,0 +1,9 @@
+// A program writes C in its native interface: the header it needs, and a function with a body of C.
+native interface Doubler "<stdint.h>" {
+    function twice(x: int32): int32 { return x * 2; }
+}
+
+function main(): int32 {
+    println("${Doubler.twice(2)}");
+    return 0;
+}

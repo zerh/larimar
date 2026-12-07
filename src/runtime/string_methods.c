@@ -1,6 +1,8 @@
-// runtime.string_methods: the methods of String written in C.
-// Part of the runtime: the compiler takes from here what a program uses (it is not imported).
-ccode {
+/*
+ * runtime.string_methods: the methods of String written in C.
+ * Part of the runtime: the compiler copies into a program the C of here that it uses.
+ */
+
 /* ---- runtime: String methods ------------------------------------------ */
 
 /* Cuts (substring, trim, split) are views: they share the bytes of the original text.
@@ -46,6 +48,4 @@ static inline LarString lar_string_join(const LarString* items, int32_t n, LarSt
         lar_text_builder_str(&sb, items[i]);
     }
     return lar_text_builder_finish(&sb);
-}
-
 }

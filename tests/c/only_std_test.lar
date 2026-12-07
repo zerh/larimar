@@ -1,46 +1,43 @@
-// C is written only in the standard library: a program, and a library written in Larimar, use what std
-// gives. The other tests of tests/c try std's C, with --unsafe-c; these check it as a program does.
+// C comes in through a native interface: its headers, its .c files and the functions it writes in C.
+// The declarations of C at the top of a module are std's. The other tests of tests/c try std's C, with
+// --unsafe-c; these check it as a program does.
 import tests.support.compiler { failsInAProgram, runs };
 
-test function ccodeIsForStd(): void {
+test function ccodeAndCincludeAreGone(): void {
     failsInAProgram(raw"""
         ccode { static int one(void) { return 1; } }
         function main(): int32 { return 0; }
-        """, "ccode is only for the standard library");
+        """, "C comes in through a native interface");
     failsInAProgram(raw"""
         cinclude "<math.h>";
         function main(): int32 { return 0; }
-        """, "cinclude is only for the standard library");
+        """, "C comes in through a native interface");
 }
 
 test function nativeIsForStd(): void {
     failsInAProgram(raw"""
         native function abs(x: int32): int32;
         function main(): int32 { return abs(-1); }
-        """, "native function is only for the standard library");
+        """, "native function at the top of a module is only for the standard library");
     failsInAProgram(raw"""
         native type File released by fclose;
         function main(): int32 { return 0; }
-        """, "native type is only for the standard library");
+        """, "native type at the top of a module is only for the standard library");
     failsInAProgram(raw"""
         native let errno: int32;
         function main(): int32 { return 0; }
-        """, "native let is only for the standard library");
+        """, "native let at the top of a module is only for the standard library");
     failsInAProgram(raw"""
         native function twice(x: int32): int32 { return x * 2; }
         function main(): int32 { return twice(2); }
-        """, "a function with a body of C is only for the standard library");
+        """, "a function with a body of C at the top of a module is only for the standard library");
 }
 
-test function aClassForASystemHasNoCOfItsOwn(): void {
-    failsInAProgram(raw"""
-        import std.platform { UnixPlatform };
-        class Clock implements UnixPlatform {
-            cinclude "<time.h>";
-            native function now(): int64 { return (int64_t)time(NULL); }
-        }
-        function main(): int32 { return 0; }
-        """, "only for the standard library");
+// A program writes C in its native interface: a function with a body of C.
+test function aProgramWritesCInItsNativeInterface(): void {
+    runs("tests/cases/c/c_in_a_native_interface.lar", [
+        "4"
+    ]);
 }
 
 // What std gives is used as always: its C stays its own.

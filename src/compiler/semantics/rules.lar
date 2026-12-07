@@ -110,10 +110,9 @@ class InternalImport implements Rule {
 // ---- where C may be ------------------------------------------------------------------------------
 
 /**
- * C is the standard library's, and a program's through native interfaces: a program and a library written
- * in Larimar reach a C library only through a native interface at the top of a module (its header, and
- * `from` the library it is loaded from, or linked with the program). ccode, cinclude and native functions
- * of their own are for std.
+ * C comes in through a native interface at the top of a module: its headers and .c files, the C functions
+ * it names and the functions it writes in C. The declarations of C outside one (native function, native
+ * type, native const at the top of a module) are the standard library's.
  */
 class NoCOutsideStd implements Rule {
     override function id(): String { return "no-c-outside-std"; }
@@ -123,7 +122,10 @@ class NoCOutsideStd implements Rule {
         let parts: Table = {};                     // what native interfaces declare: said once, at the interface
         for (d in declarationsOf(module)) {
             if (d is NativeInterfaceDecl nativeInterface) {
-                for (n in nativeInterface.members) { parts["${nativeInterface.name}__${n}"] = 1; }
+                for (n in nativeInterface.members) {
+                    parts["${nativeInterface.name}__${n}"] = 1;
+                    parts["${nativeInterface.name}__c_${n}"] = 1;       // a function it writes in C: its C function
+                }
                 for (n in nativeInterface.types) { parts[n] = 1; }
             }
         }
@@ -134,11 +136,10 @@ class NoCOutsideStd implements Rule {
                 }
                 continue;
             }
-            if (d is CCodeDecl cc && cc.ofInterface) { continue; }
             if (!(d is NativeInterfaceDecl) && parts[declName(d)] != null) { continue; }
             let what: String = cKind(d);
             if (what != "") {
-                ruleError(d.line, self.id(), "${what} is only for the standard library: a program reaches C through a native interface (native interface X \"x.h\" from \"x\" { ... }).");
+                ruleError(d.line, self.id(), "${what} at the top of a module is only for the standard library: a program reaches C through a native interface (native interface X \"x.h\", \"x.c\" from \"x\" { ... }).");
             }
         }
     }
@@ -148,9 +149,8 @@ class NoCOutsideStd implements Rule {
 function cKind(d: Node): String {
     return switch (d) {
         case NativeInterfaceDecl n -> "native interface";
-        case CIncludeDecl c when c.gives != "" -> "";       // a header of a native interface: said there
-        case CIncludeDecl c -> "cinclude";
-        case CCodeDecl c -> "ccode";
+        case CIncludeDecl c -> "";              // a header of a native interface: said there
+        case CCodeDecl c -> "";                 // a .c file of a native interface
         case ExternTypeDecl t -> "native type";
         case ExternFunctionDecl f -> f.cBody != "" ? "a function with a body of C" : "native function";
         case ExternValueDecl v -> v.isConst ? "native const" : "native let";

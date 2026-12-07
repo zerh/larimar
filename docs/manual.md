@@ -3247,8 +3247,7 @@ another. It uses what the system already has:
 
 `TlsProvider` is an interface: a class that implements it, given to the client (`Client { tls: ... }`),
 replaces the system's TLS. A provider that needs a C library (mbedTLS, to carry the TLS inside the
-executable, say) would be part of the standard library, or another program that runs apart, since a program
-has no C of its own ([chapter 23](#23-tasks-channels-and-c)).
+executable, say) reaches it through a native interface ([chapter 23](#23-tasks-channels-and-c)).
 
 ### `std.encoding.json`: JSON
 
@@ -3435,8 +3434,8 @@ textkit = "../textkit"
 Paths are relative to the project folder. An unknown key or section is an error, so that a typo does
 not go unnoticed.
 
-`[c]` has no C files, folders of headers or libraries to link: a program has no C of its own, and what is
-not in Larimar runs in another process ([chapter 23](#23-tasks-channels-and-c)).
+`[c]` sets how the C is compiled; the C of a program comes through its native interfaces (their headers
+and `.c` files), and `[static]` adds what is linked with it ([chapter 23](#23-tasks-channels-and-c)).
 What the C of the standard library needs (the math library, threads, OpenSSL) the compiler finds in the
 C it generates, and links.
 
@@ -3895,7 +3894,10 @@ public function names(db: sqlite3): String[*] {
   the same pair: a lambda and itself (`row, row`, as above; a method goes in a lambda that calls it), or
   a function without state (a lambda that captures nothing, `::compare`) and `null`. The "this" comes
   back in the first `void*` of the callback (spec §D.10).
-- `ccode`, `cinclude` and functions with a body of C are the standard library's.
+- **C of your own**: a native interface can name a `.c` file next to its module (`native interface Fast
+  "fast.c" { function sum(a: int32[]): int64; }`), and write a function in C: `function twice(x: int32):
+  int32 { return x * 2; }`. A module whose name ends in `posix`, `linux`, `macos` or `windows` has C
+  only for that system.
 
 ### Clarifications
 
@@ -3928,8 +3930,8 @@ carries what the program uses**. It is decided in two steps, following the names
    that any of that names, and so on. A `String` method the program does not call, the `Opt_i64` that
    only appeared in its signature or the `std` function nobody uses do not reach the C.
 2. **The runtime.** The pieces of the runtime that define some name of what was kept (and the ones
-   those use) are added, with their `#include`s. The runtime is the C of `runtime/` (`src/runtime/` in the repository: `memory.lar`,
-   `string.lar`, `any.lar`..., one `ccode` each), read from the installed `std/` like the rest of the library. A program that uses no memories does not carry the
+   those use) are added, with their `#include`s. The runtime is the C of `runtime/` (`src/runtime/` in the repository: `memory.c`,
+   `string.c`, `any.c`...), read from the installed `std/` like the rest of the library. A program that uses no memories does not carry the
    memory code; one that does not divide does not carry the division checks; a `println` of numbers
    and texts is written with `printf`.
 
@@ -4089,7 +4091,7 @@ runtime beside it, in `runtime/`. In the repository, `LARIMAR_HOME=src` works to
 always std, since the compiler's own modules are in `src/compiler`.
 
 **The runtime is C, not Larimar.** Memories, strings, `Table`, classes and threads are the ground the
-generated C stands on, so they are written in C: the `ccode` of `src/runtime/*.lar` (one file per part, in the order
+generated C stands on, so they are written in C: `src/runtime/*.c` (one file per part, in the order
 `codegen/prune.lar` lists them). The compiler reads them when it generates a program and keeps
 only the paragraphs it uses. Changing the runtime does not change the compiler: `bootstrap/larimarc.c`
 does not need to be regenerated, only the tests run again.

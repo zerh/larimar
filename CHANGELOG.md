@@ -38,7 +38,14 @@ open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
     `void*`;
   - removed: the temporary buffer `in byte[N]` and `Memory.compact`;
   - no errors on harmless code (`'in' has no effect`, `can never be a`);
-  - any name can use any letter (`class Año`); the C writes it `A_u00f1o`.
+  - any name can use any letter (`class Año`); the C writes it `A_u00f1o`;
+  - **C comes in through native interfaces only**: `ccode` and `cinclude` are gone. A native interface
+    names its headers and its `.c` files (next to the module, copied into the program) and can write a
+    function in C (`function twice(x: int32): int32 { return 2 * x; }`), in a program too;
+  - **code for one system is a module for it**: the C of a module whose name ends in `posix`, `linux`,
+    `macos` or `windows` reaches only that build; the classes for a platform (`implements UnixPlatform`)
+    and the marks of `std.platform` are gone;
+  - the runtime is plain C: `src/runtime/*.c`.
 
 ## Unreleased (1.13)
 

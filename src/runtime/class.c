@@ -1,6 +1,8 @@
-// runtime.class: classes: virtual tables, clone, casts.
-// Part of the runtime: the compiler takes from here what a program uses (it is not imported).
-ccode {
+/*
+ * runtime.class: classes: virtual tables, clone, casts.
+ * Part of the runtime: the compiler copies into a program the C of here that it uses.
+ */
+
 /* ---- runtime: classes ------------------------------------------------- */
 
 typedef struct LarClass { const char* name; const struct LarClass* parent; } LarClass;
@@ -87,5 +89,4 @@ static inline void* lar_as_class(void* obj, const LarClass* c) {
 static inline void* lar_unwrap(void* p, int line) {
     if (!p) lar_panic("'!' used on a null value", line);
     return p;
-}
 }

@@ -3,19 +3,18 @@
 Larimar becomes C, and the standard library talks to the operating system through it: files, sockets,
 threads, TLS, the clock. That C is written in std, with the declarations of this chapter.
 
-**A program and a library written in Larimar have no C of their own.** `cinclude`, `ccode`, the
-`native` declarations and the functions with a body of C are only for the standard library; anywhere else
-they are an error (a program reaches a C library through a
-[native interface](#what-a-header-gives-native-interface), in its own process):
+**C comes in through native interfaces**, for std and for programs alike: a
+[native interface](#what-a-header-gives-native-interface) says its headers, its `.c` files and the C
+functions it uses, and writes in C the functions whose body is C. The other `native` declarations at the
+top of a module (`native function`, `native type`, `native const`) are only for the standard library;
+anywhere else they are an error that points to a native interface:
 
 ```
-Module Error [src/main.lar:1]: ccode is only for the standard library: C is written there, and a program uses what std gives.
+Module Error [src/main.lar:1]: error[no-c-outside-std] native function at the top of a module is only for the standard library: a program reaches C through a native interface (native interface X "x.h", "x.c" from "x" { ... }).
 ```
 
-So all the C a program runs is part of Larimar, written and tested with it, and a library someone else
-wrote cannot bring C that the compiler does not check, other than through native interfaces, which say
-their header and where the library comes from (`from "sqlite3"`, loaded before `main`, or linked with
-`[static]`): [chapter 23 of the manual](manual.md#23-tasks-channels-and-c).
+A native interface says where its library comes from (`from "sqlite3"`, loaded before `main`, or
+linked with `[static]`): [chapter 23 of the manual](manual.md#23-tasks-channels-and-c).
 
 This document is for whoever writes or reads the standard library; the [manual](manual.md) of the
 language does not have it, because a program cannot use any of it. `larimarc --unsafe-c` lets a file
@@ -64,16 +63,17 @@ function main(): int32 {
   can extend others: `native interface Posix "<unistd.h>" extends LibC { ... }` has their members too.
 - **The header reaches the C only when something of it is used**: an interface of fifty functions costs
   nothing for the ones a program does not call.
-- **Inside a class for one system** ([below](#c-for-each-system-classes-with-c-in-their-methods)) the
-  interface is the class's: its C is only for that system.
+- **In a module for one system** ([below](#c-for-each-system-a-module-for-each)) its C is only for that
+  system.
 - This is how `std.math`, `std.os`, `std.io.console` and `std.io.files` reach libc. Outside std, a program declares them at the
   top of a module ([chapter 27 of the manual](manual.md#a-librarys-c-native-interface)).
 
-The rest of this document is the older, finer tool: one declaration at a time, with `cinclude`.
+The rest of this document is the finer tool of the standard library: one declaration at a time, at the top
+of a module, with the headers of a native interface of the module (it may have no members:
+`native interface Example1 "<stdio.h>", "<math.h>" { }`).
 
 ```ts
-cinclude "<stdio.h>";
-cinclude "<math.h>";
+native interface Example1 "<stdio.h>", "<math.h>" { }
 
 native function printf(format: String, ...): int32;
 native function sqrt(x: float64): float64;
@@ -86,7 +86,7 @@ function main(): int32 {
 
 Output: `square root of 2 = 1.414214`
 
-`cinclude` brings in the C file that declares those functions (a **header**), and `native function`
+The native interface brings in the C file that declares those functions (a **header**), and `native function`
 says to Larimar how each one is called. What the C of std needs linked (the math library, threads,
 OpenSSL) the compiler finds in the C it generates, and links.
 
@@ -104,15 +104,15 @@ Everything that comes from C is declared with **`native`**, and every declaratio
 A library of your own is declared the same way. For example, for one of windows:
 
 ```ts
-cinclude "windows_lib.h";
+native interface Example2 "windows_lib.h" { }
 
 native type Window;                                      // an opaque C pointer
 native function create_window(title: String): Window;
 native function close_window(w: Window): void;
 ```
 
-- `cinclude` adds an `#include` to the generated C (inside a class for a platform, only on that
-  system: see [C for each system](#c-for-each-system-classes-with-c-in-their-methods)).
+- A header becomes an `#include` in the generated C (in a module for one system, only on that system:
+  see [C for each system](#c-for-each-system-a-module-for-each)).
 - The parameters of a `native function` can only be numbers, `bool`, `String` (it arrives as
   `const char*`), `String?` (`null` arrives as `NULL`), `native` types (optional ones too, `T?`, which in C
   are a pointer that can be `NULL`), C structs and C pointers (`T*`, see [C pointers](#c-pointers-t-and-)).
@@ -127,15 +127,19 @@ native function close_window(w: Window): void;
   it is the way for C to fill a Larimar buffer (reading from a file or a socket) without copying anything:
 
   ```ts
-  ccode {
-      static int32_t fill(uint8_t* items, int32_t length) { /* writes to items[0..length) */ return length; }
-  }
+  native interface Example3 "example3.c" { }
+
   native function fill(buffer: byte[]): int32;      // in C: fill(uint8_t* items, int32_t length)
 
   let buf: byte[*] = buffer(4096);
   let n: int32 = fill(buf);                          // a list, a T[N] or a T[] work
   ```
-- If the module has no `cinclude` and no `ccode` (neither it nor the modules of its folder: `net/posix.lar`
+
+  ```c
+  /* example3.c, next to the module */
+  static int32_t fill(uint8_t* items, int32_t length) { /* writes to items[0..length) */ return length; }
+  ```
+- If the module has no native interface with headers or C files (neither it nor the modules of its folder: `net/posix.lar`
   for `net.lar`), the transpiler writes the C prototype of each
   `native function` itself. If the function comes from a header, include the header.
 - A C function that returns `String` must return a zero-terminated text that keeps existing: a static
@@ -151,12 +155,7 @@ struct (`fio_start(.threads = 1, .workers = 2)` in facil.io). The macro hides a 
 same name, which takes the struct; in parentheses, C calls the function and not the macro:
 
 ```ts
-ccode {
-    #include <stdio.h>
-    struct sum_args { int a; int b; };
-    static int sum(struct sum_args s) { return s.a + s.b; }
-    #define sum(...) sum((struct sum_args){__VA_ARGS__})     /* sum(.a = 1, .b = 2) in C */
-}
+native interface Example4 "example4.c" { }
 
 native struct SumArgs = struct sum_args { let a: int32; let b: int32; }
 native function sum(args: SumArgs): int32 = c"(sum)";       // the function, not the macro
@@ -167,61 +166,83 @@ function main(): int32 {
 }
 ```
 
+```c
+/* example4.c, next to the module */
+#include <stdio.h>
+struct sum_args { int a; int b; };
+static int sum(struct sum_args s) { return s.a + s.b; }
+#define sum(...) sum((struct sum_args){__VA_ARGS__})     /* sum(.a = 1, .b = 2) in C */
+```
+
 Output: `7`
 
-## C in the same file: `ccode`
+## C in a file of its own: `.c` next to the module
 
 Almost everything from C is used directly, with declarations: functions, types, structs, constants,
 variables, pointers and resources (next sections). For what is still better written in C (an algorithm,
-an Apple block, code between `fork` and `exec`), you write it in C inside the file itself and declare it
-with `native function`:
+an Apple block, code between `fork` and `exec`), you write it in a `.c` file next to the module, and the
+native interface names it among its headers. The compiler copies it into the program:
 
 ```ts
-ccode {
-    #include <ctype.h>
+// digits.lar
+native interface Digits "<stdint.h>", "digits.c" {
+    function sum_digits(v: int64): int32;
+}
 
-    static int32_t sum_digits(int64_t v) {
+function main(): int32 {
+    println("${Digits.sum_digits(98765)}");
+    return 0;
+}
+```
+
+```c
+/* digits.c */
+static int32_t sum_digits(int64_t v) {
+    int32_t s = 0;
+    if (v < 0) v = -v;
+    while (v > 0) { s += (int32_t)(v % 10); v /= 10; }
+    return s;
+}
+```
+
+Output: `35`
+
+When the C is only for one function, it goes in the function itself, as its body:
+
+```ts
+native interface Digits "<stdint.h>" {
+    function sum_digits(v: int64): int32 {
         int32_t s = 0;
         if (v < 0) v = -v;
         while (v > 0) { s += (int32_t)(v % 10); v /= 10; }
         return s;
     }
 }
-
-native function sum_digits(v: int64): int32;
-
-function main(): int32 {
-    println("${sum_digits(98765)}");
-    return 0;
-}
 ```
 
-Output: `35`
-
-Inside a `ccode`, **`lar"name"`** is the C name of a Larimar function, type or global variable
-(`lar"module.name"` for one of another module). That way the C does not depend on how the compiler
-names things:
+Inside a `.c` file or a body of C, **`lar"name"`** is the C name of a Larimar function, type or global
+variable (`lar"module.name"` for one of another module). That way the C does not depend on how the
+compiler names things:
 
 ```ts
-ccode {
-    static int32_t both(int32_t a) { return lar"twice"(a) + lar"area"(a, 3); }
+native interface Both {
+    function both(a: int32): int32 { return lar"twice"(a) + lar"area"(a, 3); }
 }
 
 function twice(x: int32): int32 { return x * 2; }
 function area(w: int32, h: int32): int32 { return w * h; }
-native function both(a: int32): int32;
 
 function main(): int32 {
-    println("${both(5)}");
+    println("${Both.both(5)}");
     return 0;
 }
 ```
 
 Output: `25`
 
-- A name that does not exist is a compile error: *lar"nope" in ccode: 'nope' is not a function, type or
+- A name that does not exist is a compile error: *lar"nope" in C: 'nope' is not a function, type or
   global of Larimar seen here*.
-- The prototypes of the functions named this way are written before the `ccode` when their types are
+- The prototypes of the functions named this way are written before the C when their types are
   numbers, `bool`, `String` or `void`. A function that returns data also receives the memory of the call
   (as [chapter 28 of the manual](manual.md#28-what-the-transpiler-generates) shows).
 
@@ -247,54 +268,40 @@ public class StringBuilder {
 }
 ```
 
-Of the `ccode` blocks of the standard library only what is used reaches the C: each C function, type
-or variable stays if something the program uses names it. The `ccode` of the program itself, instead,
-is copied whole.
+Of the `.c` files of the standard library only what is used reaches the C: each C function, type or
+variable stays if something the program uses names it. The `.c` files of a program, instead, are copied
+whole.
 
 That is how `String` is written: the compiler only knows its core (`length`, `[]`, `substring`, `bytes`,
 `split` and `lines`, which are views of the text), and everything else (`indexOf`, `replace`,
 `toUpperCase`, `padStart`, `toInt`, `codePoints`...) is written in Larimar in `src/std/lang.lar`, with a
-small `ccode` only for what needs C (`strtod`, for `toFloat`).
+small `lang.c` only for what needs C (`strtod`, for `toFloat`).
 
-- The content is copied as it is into the generated C, after the headers and before the program.
-- **The doors between the two languages are `native` (from C to Larimar) and `lar"..."` (inside a
-  `ccode`, from C to Larimar's functions)**, with their types checked. The C must not use the
-  variables and types that Larimar generates in any other way, because their names may change.
-- Inside `ccode` there are no guarantees: the C can do anything. It is better to keep it small and simple.
+- **The doors between the two languages are the native declarations (from C to Larimar) and
+  `lar"..."` (inside C, from C to Larimar's functions)**, with their types checked. The C must not use
+  the variables and types that Larimar generates in any other way, because their names may change.
+- Inside C there are no guarantees: the C can do anything. It is better to keep it small and simple.
 
-## C for each system: classes with C in their methods
+## C for each system: a module for each
 
-What changes between systems is written as **a class for each system**, whose static functions are
-**native functions with a body of C**, written after the class (`native function Clock.f(): T { C }`). Each class says the
-platform it is for by implementing it (`UnixPlatform`, `WindowsPlatform`...), and which one runs is
-chosen with a `switch` on `Platform.current()`. It is how the standard library does it (`std.time`,
-`std.os`, `std.net`...): its modules are only `.lar` files, and no `#if` is written by hand.
+What changes between systems is written as **a module for each system**, whose name says it: its last
+part is `posix` (every Unix), `linux`, `macos` or `windows`. Its native interface has that system's
+headers, `.c` and functions with a body of C, and all of it reaches only that system's build. Which one
+runs is chosen with a `switch` on `Platform.current()`. It is how the standard library does it
+(`std.time`, `std.os`, `std.net`...), and no `#if` is written by hand.
 
 ```ts
 // src/std/time/posix.lar
-import std.platform { UnixPlatform };
+public native interface PosixClock "<time.h>", "posix.c" {
+    function monotonic(): int64 { return ms_of(CLOCK_MONOTONIC); }
 
-public class PosixClock implements UnixPlatform {
-    cinclude "<time.h>";
-
-    ccode {                                   // C its functions share
-        static int64_t ms_of(clockid_t which) {
-            struct timespec t;
-            clock_gettime(which, &t);
-            return (int64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000;
-        }
+    function sleep(ms: int64): void {
+        struct timespec t = { (time_t)(ms / 1000), (long)(ms % 1000) * 1000000L };
+        nanosleep(&t, NULL);
     }
-
 }
 
-native function PosixClock.monotonic(): int64 { return ms_of(CLOCK_MONOTONIC); }
-
-native function PosixClock.sleep(ms: int64): void {
-    struct timespec t = { (time_t)(ms / 1000), (long)(ms % 1000) * 1000000L };
-    nanosleep(&t, NULL);
-}
-
-// src/std/time/windows.lar: the same, with GetTickCount64 and Sleep, implements WindowsPlatform
+// src/std/time/windows.lar: the same, with GetTickCount64 and Sleep
 
 // src/std/time.lar
 import std.platform { Platform, OS };
@@ -309,51 +316,47 @@ public function monotonic(): int64 {
 }
 ```
 
+```c
+/* src/std/time/posix.c: the C its functions share */
+static int64_t ms_of(clockid_t which) {
+    struct timespec t;
+    clock_gettime(which, &t);
+    return (int64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000;
+}
+```
+
 - **A body of C** sees the parameters by their names, with their C types: an `int64` is an `int64_t`, a
   `String` a `const char*` (to read), a `byte[]` is `items` and `items_length`, a native type its C
-  type. It returns what the signature says (a `String` is copied by Larimar). What is outside the method
-  (another function, a global of Larimar) is named with `lar"name"`. `self` is not there: what the C needs
-  goes as parameters. A function outside a class can have a C body too.
-- **`cinclude` and `ccode` inside a class** are its headers and the C its methods share.
-- **The platforms** are interfaces of `std.platform` (a module that imports nothing), one inside the other:
-
-  ```ts
-  public interface Platform {}
-  public interface UnixPlatform extends Platform {}       // Linux, macOS and the other Unix
-  public interface LinuxPlatform extends UnixPlatform {}
-  public interface MacOSPlatform extends UnixPlatform {}
-  public interface WindowsPlatform extends Platform {}
-  ```
-
-  A class for a platform puts all its C (headers, `ccode`, bodies) into the C inside the `#if` of that
-  system, which the compiler writes. The same C file builds everywhere, and a build for Linux never sees
-  `<windows.h>`. Called on another system, a function of that class with a C body panics:
-  *'WindowsClock.sleep' is for windows, not for this system*. A class can be for a narrower platform:
-  `class MacOSSystem implements MacOSPlatform` has only what changes on macOS, and `std.os` calls it there.
-- **`Platform.current()`** (a static function of the interface `Platform`) gives `OS.Linux`, `MacOS`,
-  `Windows` or `Unix` (another Unix); `Platform.name()`, the same as text (`"linux"`...). A `switch` on it
-  without `default` has to name every system: a system added later shows every place to port. It is a
-  constant of the C compiler, so the branch of the other systems disappears from the executable.
-- **Where they go:** the module (`time.lar`) keeps its API and chooses; each platform's class goes in a
-  module of its folder (`time/posix.lar`, `time/windows.lar`), which the module imports. **A part never
-  imports the module that uses it**: std has no cycles of imports (`tests/std/cycles_test.lar` checks
-  it). What several parts share goes in a part of its own that they import (`process/common.lar`,
+  type. It returns what the signature says (a `String` is copied by Larimar). What is outside it
+  (another function, a global of Larimar) is named with `lar"name"`.
+- **The module of a system** puts all its C (headers, `.c`, bodies) inside the `#if` of that system,
+  which the compiler writes. The same C file builds everywhere, and a build for Linux never sees
+  `<windows.h>`. Called on another system, one of its functions with a C body panics:
+  *'std.time.windows.WindowsClock.sleep' is for windows, not for this system*. A `.c` for a narrower
+  system than its module (the OpenSSL names of Linux and of macOS, in `net/openssl.c`) says so itself,
+  with `#if defined(__linux__)`.
+- **`Platform.current()`** gives `OS.Linux`, `MacOS`, `Windows` or `Unix` (another Unix);
+  `Platform.name()`, the same as text (`"linux"`...). A `switch` on it without `default` has to name every
+  system: a system added later shows every place to port. It is a constant of the C compiler, so the
+  branch of the other systems disappears from the executable.
+- **Where they go:** the module (`time.lar`) keeps its API and chooses; each system's module goes in its
+  folder (`time/posix.lar`, `time/windows.lar`), which the module imports. **A part never imports the
+  module that uses it**: std has no cycles of imports (`tests/std/cycles_test.lar` checks it). What
+  several parts share goes in a part of its own that they import (`process/common.lar`,
   `net/internal.lar`: the `Socket` type).
 - **The parts are std's own**: a module whose path has `posix`, `windows`, `macos`, `common` or
   `internal` is imported only from std; a program gets an error that names what to use instead.
-- An interface is for a real choice (`TlsProvider`: the system's TLS or OpenSSL), not to reach a
-  platform: the static functions of each class are enough for that.
 
 Which to use, from less C to more:
 
 1. **A native interface**, when a header already has the function, type or constant: almost always.
-2. **`ccode { ... }`**, a few lines that C writes better: a cast, a macro, a loop on `EINTR`.
-3. **`native function f(...): T { C }`**, a function whose body is C: when the C is only for it.
-4. **A class for each platform, with native functions of its own**, when the systems do it differently.
+2. **A function with a body of C** in the interface: when the C is only for it.
+3. **A `.c` file** next to the module: C that several functions share.
+4. **A module for each system**, when the systems do it differently.
 
 ## The C of one platform only: `--target`
 
-By default the generated C is **one file for every system**: each platform's classes go inside the `#if`
+By default the generated C is **one file for every system**: each system's C goes inside the `#if`
 the compiler writes, and the C compiler of each system takes its own. It is what lets the same C be
 built anywhere (Larimar's own bootstrap is that).
 
@@ -365,10 +368,10 @@ larimar main.lar -o main.c --target windows      # the C of Windows, from any sy
 larimar build --target linux
 ```
 
-- `switch (Platform.current())` becomes its arm: the other platforms' classes are not even created.
-- The C of the target's classes is written plain, with no `#if`; that of the other platforms is not
+- `switch (Platform.current())` becomes its arm.
+- The C of the target's modules is written plain, with no `#if`; that of the other systems is not
   written at all.
-- Everything is still checked: a class for Windows with an error is an error with `--target linux` too.
+- Everything is still checked: a module for Windows with an error is an error with `--target linux` too.
 
 The result is shorter C, of that system only: to read it, to debug it, or to take it to a machine
 where it will be compiled (a program for Windows generated on a Mac). The program does the same either
@@ -383,17 +386,7 @@ block, the list it is added to, or the memory written with `in`). It is the righ
 text:
 
 ```ts
-ccode {
-    #include <ctype.h>
-
-    static const char* shout(LarMemory* m, const char* text) {
-        size_t n = strlen(text);
-        char* out = (char*)lar_memory_alloc(m, n + 2, 0);     /* zeroed memory: the text ends by itself */
-        for (size_t i = 0; i < n; i++) out[i] = (char)toupper((unsigned char)text[i]);
-        out[n] = '!';
-        return out;
-    }
-}
+native interface Example5 "example5.c" { }
 
 native function shout(m: byte[*], text: String): String;
 
@@ -403,6 +396,19 @@ function main(): int32 {
     let kept: String = shout("kept") in memory;           // in a memory of its own
     println(kept);
     return 0;
+}
+```
+
+```c
+/* example5.c, next to the module */
+#include <ctype.h>
+
+static const char* shout(LarMemory* m, const char* text) {
+    size_t n = strlen(text);
+    char* out = (char*)lar_memory_alloc(m, n + 2, 0);     /* zeroed memory: the text ends by itself */
+    for (size_t i = 0; i < n; i++) out[i] = (char)toupper((unsigned char)text[i]);
+    out[n] = '!';
+    return out;
 }
 ```
 
@@ -420,17 +426,20 @@ another parameter (not the first) is passed written, like any argument.
 This is the Windows example that used to need a separate `.c` file:
 
 ```ts
-ccode {
-    #include <windows.h>
-
-    static const char* computer_name(LarMemory* m) {
-        DWORD size = MAX_COMPUTERNAME_LENGTH + 1;
-        char* name = (char*)lar_memory_alloc(m, size, 0);
-        return GetComputerNameA(name, &size) ? name : "";
-    }
-}
+native interface Example6 "example6.c" { }
 
 native function computer_name(m: byte[*]): String;
+```
+
+```c
+/* example6.c, next to the module */
+#include <windows.h>
+
+static const char* computer_name(LarMemory* m) {
+    DWORD size = MAX_COMPUTERNAME_LENGTH + 1;
+    char* name = (char*)lar_memory_alloc(m, size, 0);
+    return GetComputerNameA(name, &size) ? name : "";
+}
 ```
 
 ## C types: `native type`
@@ -445,18 +454,7 @@ A type that comes from C is declared with `native type`. After `=` goes its type
 | `native type Count = c"unsigned long";` | any other C type, as C text `c"..."` | `unsigned long` |
 
 ```ts
-ccode {
-    #include <stdio.h>
-
-    typedef struct Point { float x, y; } Point;
-
-    static Point point_mid(Point a, Point b) {
-        Point m = { (a.x + b.x) / 2, (a.y + b.y) / 2 };
-        return m;
-    }
-    static FILE* log_file(void) { return stderr; }
-    static void log_line(FILE* f, const char* text) { fprintf(f, "%s\n", text); }
-}
+native interface Example7 "example7.c" { }
 
 native type File = FILE*;                                    // a concrete C type
 native struct Point { let x: float32; let y: float32; }      // a C struct, by value
@@ -475,6 +473,20 @@ function main(): int32 {
 }
 ```
 
+```c
+/* example7.c, next to the module */
+#include <stdio.h>
+
+typedef struct Point { float x, y; } Point;
+
+static Point point_mid(Point a, Point b) {
+    Point m = { (a.x + b.x) / 2, (a.y + b.y) / 2 };
+    return m;
+}
+static FILE* log_file(void) { return stderr; }
+static void log_line(FILE* f, const char* text) { fprintf(f, "%s\n", text); }
+```
+
 Output: `(2.0, 1.0)`, and `done` on the error output.
 
 - **Each `native type` is a distinct type in Larimar**, even when they are the same in C: a `File`
@@ -488,13 +500,7 @@ A C library usually turns around a pointer (`sqlite3*`, `SDL_Window*`, `http_s*`
 take it first. A `native type` can declare all that between braces, and then it is used like an object:
 
 ```ts
-ccode {
-    typedef struct Counter { int value; const char* name; } Counter;
-    static Counter* counter_new(const char* name) { Counter* c = (Counter*)calloc(1, sizeof(Counter)); c->name = name; return c; }
-    static void counter_free(Counter* c) { free(c); }
-    static void counter_add(Counter* c, int n) { c->value += n; }
-    static int counter_get(Counter* c) { return c->value; }
-}
+native interface Example8 "example8.c" { }
 
 native type Counter = Counter* {
     let value: int32;                                  // a field of the struct it points to
@@ -520,6 +526,15 @@ function main(): int32 {
 }
 ```
 
+```c
+/* example8.c, next to the module */
+typedef struct Counter { int value; const char* name; } Counter;
+static Counter* counter_new(const char* name) { Counter* c = (Counter*)calloc(1, sizeof(Counter)); c->name = name; return c; }
+static void counter_free(Counter* c) { free(c); }
+static void counter_add(Counter* c, int n) { c->value += n; }
+static int counter_get(Counter* c) { return c->value; }
+```
+
 Output: `clicks: 17 17`
 
 - **`let`** is a field of the C struct the type points to, read and written with `x.field` (in C,
@@ -543,10 +558,7 @@ Output: `clicks: 17 17`
 A C struct passed **by value** is declared with `native struct`, with the fields that are used:
 
 ```ts
-ccode {
-    typedef struct span_t { int from_; int to_; } span_t;
-    static span_t widen(span_t s) { s.from_ -= 1; s.to_ += 1; return s; }
-}
+native interface Example9 "example9.c" { }
 
 native struct Span = span_t {
     let from: int32 = from_;                  // the C name, when it is another
@@ -562,11 +574,17 @@ function main(): int32 {
 }
 ```
 
+```c
+/* example9.c, next to the module */
+typedef struct span_t { int from_; int to_; } span_t;
+static span_t widen(span_t s) { s.from_ -= 1; s.to_ += 1; return s; }
+```
+
 Output: `2 11 9`
 
 - It is used like any Larimar struct: literals (`{ x: 1, y: 2 }` or `Point { x: 1 }`), field access,
   copies by value, lists (`Point[*]`) and methods written in Larimar.
-- C gives the definition (the `.h` or the `ccode`); Larimar does not write it. So the order and the
+- C gives the definition (the `.h` or the `.c`); Larimar does not write it. So the order and the
   alignment of the fields are always C's.
 - It is enough to declare the fields that are used: if the C struct has ten and you care about three,
   you declare three.
@@ -630,8 +648,7 @@ arguments. In functions it is rarely needed: that C is written in the body
 The constants, macros and global variables of C are used by their name, declaring them with their type:
 
 ```ts
-cinclude "<errno.h>";
-cinclude "<limits.h>";
+native interface Example10 "<errno.h>", "<limits.h>" { }
 
 native const INT_MAX: int32;                                       // a C macro
 native const ENOENT: int32;
@@ -658,13 +675,7 @@ variable (`accept(fd, &addr, &len)`), a buffer. **`T*`** is a C pointer to a num
 struct, a `native` type or another pointer:
 
 ```ts
-ccode {
-    typedef struct Node { int value; struct Node* next; const char* name; } Node;
-    static Node nodes[3] = { { 10, &nodes[1], "one" }, { 20, &nodes[2], "two" }, { 30, NULL, "three" } };
-    static Node* first_node(void) { return &nodes[0]; }
-    static void two_results(int* a, int* b) { *a = 7; *b = 42; }
-    static int sum_bytes(const unsigned char* p, int n) { int s = 0; for (int i = 0; i < n; i++) s += p[i]; return s; }
-}
+native interface Example11 "example11.c" { }
 
 native struct Node {
     let value: int32;
@@ -691,6 +702,15 @@ function main(): int32 {
 }
 ```
 
+```c
+/* example11.c, next to the module */
+typedef struct Node { int value; struct Node* next; const char* name; } Node;
+static Node nodes[3] = { { 10, &nodes[1], "one" }, { 20, &nodes[2], "two" }, { 30, NULL, "three" } };
+static Node* first_node(void) { return &nodes[0]; }
+static void two_results(int* a, int* b) { *a = 7; *b = 42; }
+static int sum_bytes(const unsigned char* p, int n) { int s = 0; for (int i = 0; i < n; i++) s += p[i]; return s; }
+```
+
 Output: `60 7 42 10`
 
 - **`p.field`** reads or writes the field of the struct it points to (`p->field` in C). If `p` is
@@ -711,7 +731,7 @@ Some things from C have to be released: a file (`fclose`), a socket (`close`), a
 function that releases it:
 
 ```ts
-cinclude "<stdio.h>";
+native interface Example12 "<stdio.h>" { }
 
 native type CFile = FILE* released by fclose;
 native function fopen(path: String, mode: String): CFile?;
@@ -754,8 +774,7 @@ allocator): `strdup`, `realpath(path, NULL)`, `sqlite3_expanded_sql`. After the 
 there is one) comes **`released by`** with the function that frees it:
 
 ```ts
-cinclude "<string.h>";
-cinclude "<stdlib.h>";
+native interface Example13 "<string.h>", "<stdlib.h>" { }
 
 native function strdup(text: String): String released by free;
 native function free(text: String): void;

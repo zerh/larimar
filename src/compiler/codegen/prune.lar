@@ -3,12 +3,12 @@
 // The C is cut into pieces: the generated program into declarations (a function, a type, a helper, a
 // prototype, a global), the runtime into paragraphs (blank lines outside braces and #if blocks; each
 // #include is one). A piece is kept when it defines a name that a kept piece uses. For the program, the
-// roots are main, the export functions, and what the program wrote in C itself (cinclude, ccode), which
-// stays whole; the ccode of the standard library ("ccode (std)") is cut like the rest. For the runtime,
+// roots are main, the export functions, and the C of the program's native interfaces (their .c files),
+// which stays whole; the C of the standard library ("ccode (std)") is cut like the rest. For the runtime,
 // the roots are the names the pruned program uses; #ifdef LAR_THREADS and #ifdef LAR_FILES are decided here.
 //
-// The runtime itself is C, in the ccode of runtime/*.lar, beside std/ (read in the order of runtimeFiles):
-// editing it does not change the compiler, nor the bootstrap.
+// The runtime itself is C, in runtime/*.c, beside std/ (read in the order of runtimeFiles): editing it
+// does not change the compiler, nor the bootstrap.
 
 import std.text { isIdentifierPart, isDigit };
 import std.io.path as Paths;
@@ -123,22 +123,15 @@ function flushHeader(pieces: Piece[*], lines: String[*]): void {
 /** The runtime's files, in runtime/ (beside std/), in the order their C is written. */
 let runtimeFiles: String[*] = ["base", "threads", "panic", "memory", "thread", "string", "string_methods", "integer", "class", "any"];
 
-/** The C of a runtime file: between "ccode {" and the last "}" (each file is that one ccode). */
-function runtimeC(file: String): String {
-    let marker: int32 = file.indexOf("ccode {") ?? -1;
-    let close: int32 = file.lastIndexOf("}") ?? -1;
-    return marker >= 0 && close > marker + 7 ? file.substring(marker + 7, close) : "";
-}
-
 /** The runtime's C, read once from runtime/ (an #error line for C if a file is missing). */
 let runtimeRead: String? = null;
 function runtimeSource(): String {
     if (runtimeRead != null) { return runtimeRead!; }
     let text: String = "";
     for (name in runtimeFiles) {
-        let path: String = Paths.join(Paths.join(Paths.parent(Paths.normalize(Paths.absolute(linking.stdDir))), "runtime"), "${name}.lar");
+        let path: String = Paths.join(Paths.join(Paths.parent(Paths.normalize(Paths.absolute(linking.stdDir))), "runtime"), "${name}.c");
         try {
-            text = "${text}${runtimeC(Files.readString(path))}";
+            text = "${text}${Files.readString(path)}";
         } catch (IoError e) {
             text = "${text}#error \"Larimar's runtime was not found: ${path} (set LARIMAR_HOME to the folder that has std/ and runtime/)\"\n";
         }

@@ -1,6 +1,8 @@
-// runtime.string: String: texts and their memory.
-// Part of the runtime: the compiler takes from here what a program uses (it is not imported).
-ccode {
+/*
+ * runtime.string: String: texts and their memory.
+ * Part of the runtime: the compiler copies into a program the C of here that it uses.
+ */
+
 /* ---- runtime: strings (immutable, always NUL-terminated) -------------- */
 
 typedef struct LarString { const char* ptr; int32_t len; } LarString;
@@ -123,5 +125,3 @@ static inline void lar_text_builder_f32(LarTextBuilder* b, float v) {
 static inline void lar_text_builder_bool(LarTextBuilder* b, bool v) { lar_text_builder_add_c(b, v ? "true" : "false"); }
 
 static inline LarString lar_text_builder_finish(LarTextBuilder* b) { return lar_string(b->buf, b->len); }
-
-}

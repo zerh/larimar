@@ -1,8 +1,7 @@
-// Structs de C por valor en listas.
-ccode {
-    typedef struct Rect { float w, h; } Rect;
-    static float area(Rect r) { return r.w * r.h; }
+/** The C of this program. */
+native interface CStructsAndPointersC "c_structs_and_pointers.c" {
 }
+
 native struct Rect { let w: float32; let h: float32; };
 native function area(r: Rect): float32;
 function main(): int32 {
