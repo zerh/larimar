@@ -184,8 +184,28 @@ Lo que salió de revisar la rama `v2` funcionando. Lo implementado está en «Re
     tareas y los callbacks por tipo de los canales (unas 560 líneas); std perdió `std.task`, los streams
     de memoria compartida y el servidor de tareas. Medido aquí: arrancar y esperar un hilo vacío, unos
     55 µs; una tarea en un `ThreadPool` ya arrancado, alrededor de 1 µs.
-  - **Siguen en el plan:** que una lambda con capturas grandes no haga a todas las de su tipo igual de
-    grandes, y una cola sincronizada en std (`Queue`).
+- **C a Larimar, con una interfaz `Unsafe` mínima (decidido):**
+  - **`Unsafe`** es una interfaz nativa de std, solo importable desde std: reservar y liberar
+    (`malloc`, `free`), copiar y llenar bytes, leer y escribir números en un puntero, desplazarlo. Lo
+    que depende de opciones de compilación (AddressSanitizer, el candado con hilos) queda como cuerpos
+    de C de una línea dentro de ella. Cada uso lleva un comentario de por qué es seguro.
+  - **El compilador comprueba "no reserva memoria"** en las funciones que lo declaran, recorriendo su
+    cuerpo y lo que llaman (como con las globales que alcanza un hilo): lo necesitan el allocator y el
+    tramo después de `fork`.
+  - **Se mueve C a Larimar, de menos a más riesgo:** el mapa de `clone()`; `panic` y los métodos de
+    texto; el pegamento de std (tiempo, sockets, TLS, procesos); el allocator de las memorias al final,
+    en una rama, medido antes y después, y se vuelve atrás si pierde velocidad. Lo que lee la forma de
+    los objetos (`class.c`) lo escribe el compilador.
+  - No achica el compilador (medido: lo que existe solo para el C de std son unas 240 líneas); lo que
+    gana es tener el núcleo en Larimar, con tipos, y el C de verdad en pocas funciones de una línea.
+- **Bytes crudos en `std.memory` (decidido):** `Memory.sizeof(T)`, `Memory.read(bloque, at)` (el tipo
+  sale del esperado, como `[]`) y `Memory.write(bloque, at, valor)`, solo para tipos planos (números,
+  `bool`, structs y `T[N]` de ellos) y con los límites comprobados. Para los datos de un programa ya
+  basta una lista de structs, que guarda los structs contiguos y se modifica en su lugar.
+  **`Memory.copy` no se hace** mientras no haga falta: no es `clone()` (que copia valores a otra memoria),
+  sino copiar bytes tal cual entre bloques, y con `read`/`write` se puede hacer valor por valor.
+- **Descartado:** sacar de la lambda las capturas grandes (una lambda vive poco, y su memoria se libera
+  con su región).
 
 - **Rendimiento:** la versión 2 es más lenta que la 1 con procesos (medido en la misma máquina: arrancar un
   proceso 6,8 ms → 25,8 ms; una tarea pequeña en el pool 65–97 µs → 462–483 µs). La meta no es volver a
