@@ -16,7 +16,7 @@ class Pool {
             let ts: byte[*] = [] in heap;
             for (i in 0..self.threads) {
                 let id: int32 = i;
-                let t: Thread = { task: (padre) -> { w(id); } } in ts;
+                let t: Thread = { task: () -> { w(id); } } in ts;
                 t.start();
             }
         }

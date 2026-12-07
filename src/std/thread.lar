@@ -75,7 +75,7 @@ public class ThreadPool {
             self.bounded = true;
         }
         if (q.put(task, self.threads > 0 ? self.threads : 1)) {
-            self.workers.push(Thread { task: (padre) -> {
+            self.workers.push(Thread { task: () -> {
                 while (true) {
                     let next: (() -> void thread safe)? = q.take();
                     if (next == null) { return; }

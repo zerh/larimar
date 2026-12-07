@@ -158,7 +158,7 @@ Sin hacer, o hecho a medias:
 
 ## 6. Revisión de la versión 2
 
-Lo que salió de revisar la rama `v2` funcionando. Nada de esto está implementado todavía.
+Lo que salió de revisar la rama `v2` funcionando. Lo implementado está en «Revisado al implementar».
 
 ### Aprobado en la revisión
 
@@ -213,6 +213,21 @@ Lo que salió de revisar la rama `v2` funcionando. Nada de esto está implementa
   de un módulo (`native function`, `native type`, `native const`) siguen siendo solo de la biblioteca
   estándar; un programa usa una interfaz nativa.
 
+- **Esperar sin sondeo (fase 1):** `join()` y `wait()` ya no duermen 1 ms por vuelta: giran un poco y
+  luego duermen cada vez más (`pause`). Medido aquí: arrancar y esperar un proceso vacío 26 ms → 6,7 ms
+  (v1: 6,8 ms).
+- **`Task` sin `padre` y canal que cambia de extremo (fase 2):** `run()` sin parámetros; la tarea va y
+  vuelve; un `Channel` en un campo cruza como el otro extremo; `Channel.pair()`, `ChannelPair` y
+  `channel()` se fueron. Al implementarlo:
+  - **en un hilo, una `Task` también va como copia** (no el mismo objeto): si el hilo cambiara los campos
+    del objeto de quien lo lanzó, crearía valores en una memoria que ese otro hilo está usando (las
+    memorias, salvo la por defecto, son de un hilo). La copia vive en la memoria del hilo y vuelve en
+    `join()`, igual que de un proceso. Una lambda o una `SharedTask` corre tal cual;
+  - **vuelven solo los campos que cambiaron** (se compara con lo que llegó): sumar 2 millones de números
+    en 80 partes con procesos 498 ms → 360 ms;
+  - medido aquí con procesos: 2.000 tareas pequeñas en un pool de 4, 1.044 ms (v2 antes) → 45 ms
+    (v1: 141–161 ms); cada tarea con el pool ya arrancado, 487 µs → 21 µs (v1: 65–97 µs).
+
 ### Propuesto, sin confirmar
 
 - **Una sola regla para lo que cruza a otra tarea:** se copia, salvo los canales y los objetos
@@ -221,16 +236,11 @@ Lo que salió de revisar la rama `v2` funcionando. Nada de esto está implementa
   copia a cada hilo. Lo que viaja no puede modificar lo que capturó (sería su copia): eso es un error.
 - **Lo que entra y sale de un método sincronizado se copia**, en lugar de las reglas actuales sobre sus
   parámetros, lo que devuelve y sus campos.
-- **El canal cambia de extremo al cruzar:** `let avisos: Channel = {};` se le da a la tarea, y lo que viaja
-  es el otro extremo. Se irían `Channel.pair()`, `ChannelPair`, `mine` y `theirs`. Un canal conecta
-  exactamente dos tareas; darlo a una segunda es un error.
 - **En memoria compartida solo se crean objetos de clases sincronizadas** (lo que guardan en sus campos
   nace ahí solo); nada de funciones en sus campos (sus direcciones cambian entre procesos). Si un proceso
   muere a mitad de un método, el objeto queda marcado como dañado y la próxima llamada es un `panic`.
 - **Sin memoria compartida por defecto** (`in shared` sin nombre): cada estado compartido se declara con
   su nombre y su candado. Si hiciera falta, por simetría sería `in shared default`.
-- **Esperar sin sondeo:** cada tarea duerme en un solo punto y despierta cuando llega algo; nada de
-  `sleep(1)` ni de esperar un canal y luego otro.
 
 ### Meta: el compilador, al menos 5.000 líneas menos
 

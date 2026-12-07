@@ -7,7 +7,7 @@ test function threadGlobal(): void {
         import std.task { Thread };
         let count: int32 = 0;
         function main(): int32 {
-            let t: Thread = { task: (padre) -> { count += 1; } };
+            let t: Thread = { task: () -> { count += 1; } };
             t.start();
             t.join();
             return 0;

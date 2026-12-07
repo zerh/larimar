@@ -93,7 +93,7 @@ function main(): int32 throws NetError {
     let base: String = "http://127.0.0.1:${port}";
     {
         let threads: byte[*] = [] in heap;
-        let t: Thread = { task: (padre) -> { client(base, port); } } in threads;
+        let t: Thread = { task: () -> { client(base, port); } } in threads;
         t.start();
         for (i in 0..ANSWERS) {
             let conn: TcpSocket = server.accept();     // closed at the end of each turn

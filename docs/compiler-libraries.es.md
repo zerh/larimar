@@ -55,7 +55,7 @@ flowchart TB
 | `src/compiler/semantics/expressions/calls.lar` | `messageCallback`: `canal.on(Tipo, cb)` pasa a `onKey("Tipo", (m_) -> { if (m_ is Tipo v) { ... } })` |
 | `src/compiler/semantics/analyzer/threads.lar` | `checkThreadRun` (`Thread { task: ... }`), `checkTaskFields` (campos de `Task` y `SharedTask`), `isChannel` |
 | `src/compiler/codegen/gen.lar` | `Thread__entry` llama a `Thread.body`; `launch` y `join` los escribe el compilador |
-| `src/std/task.lar` | `SharedTask`, `Task`, `Channel`, `ChannelPair`, `Thread`, `listen`, `encodeValue`/`decodeValue` |
+| `src/std/task.lar` | `SharedTask`, `Task`, `Channel`, `Thread`, `listen`, `encodeValue`/`decodeValue`, `taskLeft`/`taskBack` |
 | `src/std/os/process.lar` | `Process { task }`, `ProcessPool`, `serveTasks`, `TaskWire` (control: task, done, fail) |
 | `src/std/os/process/shared.lar` | los streams de memoria compartida, transporte de los canales |
 | `src/std/os/library.lar` | `Library.open`, `bind`, `load` (lo que corre antes de `main`) |
@@ -81,31 +81,39 @@ una biblioteca (`visit`). Sin `larimar.toml`, el nombre es el de la carpeta y el
    de canal (`Channel`, solo como campo simple), otro tipo que viaja, o un opcional o una lista de ellos
    (`travels`). Se resuelve por nombre (`dataTypeNamed`: del módulo, importado por nombre o `alias.Nombre`).
 3. Escribe en cada módulo `larimarDataEncode(v: Table): Table` (`{ "@t": clave, f: campos, d: profundidad }`)
-   y `larimarDataDecode(name, fields): Table`, y para sus clases `Task`, `larimarTaskValue` y
-   `larimarTaskOf`. La clave es el nombre del tipo en el programa (`mangledIn`), el mismo que usa
+   y `larimarDataDecode(name, fields): Table`, y para sus clases `Task`, `larimarTaskValue`,
+   `larimarTaskOf`, `larimarTaskInto` (los campos que volvieron, uno por uno: `backField`; los canales no)
+   y `larimarTaskChannels` (los extremos que la tarea tiene en sus campos). La clave es el nombre del tipo en el programa (`mangledIn`), el mismo que usa
    `messageCallback`.
 4. Escribe el módulo `std.task.data`, que pregunta a todos (el más profundo gana: una subclase antes que su
-   padre), y cambia `encodeObject`, `decodeObject`, `taskData` y `taskFrom` de `std.task` para que le
-   pregunten. std no importa `std.task.data` por sí mismo: así no tiene ciclos.
+   padre), y cambia `encodeObject`, `decodeObject`, `taskData`, `taskFrom`, `taskInto` y `taskChannels`
+   de `std.task` para que le pregunten. std no importa `std.task.data` por sí mismo: así no tiene ciclos.
 
-Un extremo de canal viaja como los nombres de sus dos streams (`{ "@ch": [envío, recibo] }`).
+Un extremo de canal viaja como los nombres de sus dos streams, cruzados (`{ "@ch": [recibo, envío] }`):
+del otro lado es el otro extremo. Al codificarlo se marca `given`; darlo a una segunda tarea es un panic.
 
 ---
 
 ## 4. Tareas, hilos y procesos
 
-- **`Thread`** es de `std.task`; `classInfo.thread` es la clase `std__task__Thread`. `start()` está en
-  Larimar (abre el canal con la tarea) y llama a `launch()`, que escribe el compilador; el hilo nuevo corre
-  `body()`, que llama a `task.run(theirs)` y cierra el canal.
+- **`Thread`** es de `std.task`; `classInfo.thread` es la clase `std__task__Thread`. `start()` y `join()`
+  están en Larimar; `launch()` y `joinThread()` los escribe el compilador. Con un objeto de una clase
+  `Task`, `start()` lo codifica como texto (los canales cruzan) y el hilo (`body()` → `runCopy`) hace su
+  propia copia en su memoria, la corre, cierra sus canales y devuelve con `taskLeft` lo que cambió por un
+  canal interno; `join()` atiende los canales, espera el hilo y copia de vuelta (`taskBack`). Así nada se
+  comparte entre hilos fuera de la memoria por defecto. Una lambda o una `SharedTask` corre tal cual.
 - **`checkThreadRun`**: una lambda en `task:` se revisa como antes (§18.5: lo que captura, y las globales);
   un objeto de una clase, con `checkTaskFields`: una `Task` lleva datos y extremos de canal; una
   `SharedTask`, valores, extremos y objetos `synchronized`.
 - **`Process { task }`**: `start()` codifica la tarea (`taskValue`), arranca una copia (`startCopy`) y le
-  manda `{ kind: "task", value, send, receive }` por el `TaskWire`. La copia (`serveTasks`, porque
-  `mainWrapper` ve `LARIMAR_PROCESS`) hace la tarea de nuevo (`taskOfValue`), arma su extremo del canal y
-  corre `run(padre)`. `join()` atiende el canal mientras espera `done` o `fail`, y al final `drain()`.
-- **`ProcessPool`**: `submit` codifica y encola; `dispatch` reparte entre copias; `wait` atiende los
-  canales y los avisos de cada copia.
+  manda `{ kind: "task", value }` por el `TaskWire`. La copia (`serveTasks`, porque `mainWrapper` ve
+  `LARIMAR_PROCESS`) hace la tarea de nuevo (`taskOfValue`), corre `run()`, cierra sus canales y responde
+  `{ kind: "done", value }` con solo los campos que cambiaron (`taskLeft`, comparando con lo que llegó).
+  `join()` atiende los canales de la tarea (`channelsOf`) mientras espera `done` o `fail`, copia de vuelta
+  (`taskBack`) y al final `drain()`. Esperar no sondea a ritmo fijo: `pause(paso)` gira y luego duerme cada
+  vez más.
+- **`ProcessPool`**: `submit` codifica, guarda la tarea y encola; `dispatch` reparte entre copias; `wait`
+  atiende los canales y los avisos de cada copia, y copia de vuelta cada tarea al terminar.
 
 ---
 

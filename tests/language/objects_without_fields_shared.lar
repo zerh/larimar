@@ -32,7 +32,7 @@ function main(): int32 {
     let r: Router = {};
     pages.routes(r);
     let h: (int32) -> int32 thread safe = r.handlers[1];
-    let t: Thread = { task: (padre) -> { h(5); pages.index(1); } };
+    let t: Thread = { task: () -> { h(5); pages.index(1); } };
     t.start();
     t.join();
     println("${total.value()}");

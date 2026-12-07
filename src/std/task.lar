@@ -1,27 +1,40 @@
-// std.task: work that runs apart, in a thread or in another process, and talks through channels.
+// std.task: work that runs apart, in a thread or in another process.
 //
 //   import std.task { Thread, Task, Channel };
 //
-//   class Progreso { let hechas: int32; }
-//
-//   class Contar implements Task {
-//       let archivos: String[*];
-//       override function run(padre: Channel in self) {
-//           for (i, a in self.archivos) { padre.send(Progreso { hechas: i + 1 }); }
+//   class Sumar implements Task {
+//       let valores: int64[*];
+//       let total: int64 = 0;
+//       override function run(): void {
+//           for (v in self.valores) { self.total += v; }
 //       }
 //   }
 //
-//   let t: Thread = { task: Contar { archivos: ["a", "b"] } };
-//   t.channel().on(Progreso, (p) -> println("${p.hechas}"));
-//   t.start();
-//   t.channel().listen();                 // the callbacks, one at a time, until the task ends
-//   t.join();
+//   let t: Sumar = { valores: [1, 2, 3] };
+//   let h: Thread = { task: t };              // or, the same, Process { task: t } (std.os.process)
+//   h.start();
+//   h.join();
+//   println("${t.total}");                    // what the task left: it went, and it came back
 //
-// A Task takes its data with it: when it starts, its fields are copied (data and channel ends), so it
-// shares nothing with whoever made it; it runs in a Thread or, the same, in a Process (std.os.process). A
-// SharedTask runs only in a Thread and may also keep objects of synchronized classes, shared with other
-// threads. Every task gets a channel to whoever started it (run's parameter); more channels go in its
-// fields: Channel.pair() gives the two ends of one.
+// A Task takes its data with it, to a thread or to another process, and comes back with it: join() copies
+// back into the object the fields that changed. Nothing is shared: the thread or the process works on a copy
+// of its own. A task that talks while it runs has a Channel in a field: the channel made here is this
+// side's end, and the task gets the other one.
+//
+//   class Descargar implements Task {
+//       let url: String;
+//       let avisos: Channel;
+//       override function run(): void { self.avisos.send(Progreso { porciento: 50 }); }
+//   }
+//
+//   let avisos: Channel = {};
+//   avisos.on(Progreso, (p) -> println("${p.porciento}%"));
+//   let p: Process = { task: Descargar { url, avisos } };
+//   p.start();
+//   p.join();                                 // runs the callbacks of the task's channels while it waits
+//
+// A channel joins two tasks: given to a second one, it panics. A SharedTask runs only in a Thread and may
+// also keep objects of synchronized classes, shared with other threads.
 //
 // What travels is data: numbers, bool, String, tables, and the classes and structs whose fields are data
 // (and optionals and lists of them). Nothing is marked: the compiler deduces it.
@@ -35,18 +48,12 @@ import std.time as Time;
 
 /** Work that runs in a thread: it may keep objects of synchronized classes, shared with other threads. */
 public interface SharedTask {
-    /** Its work; `padre` lives as long as the task, so callbacks the task keeps may use it. */
-    function run(padre: Channel in self): void;
+    /** Its work. */
+    function run(): void;
 }
 
 /** Work that takes its data with it: it runs in a thread or in another process (std.os.process). */
 public interface Task extends SharedTask {}
-
-/** The two ends of a channel: what one sends, the other receives. */
-public class ChannelPair {
-    let first: Channel;
-    let second: Channel;
-}
 
 /** How many bytes each direction of a channel holds before send waits. */
 const CHANNEL_SIZE: int32 = 1048576;
@@ -57,8 +64,10 @@ const CHANNEL_SIZE: int32 = 1048576;
  * until the channel closes. An end is used by one task: given to another one, it is that one's.
  */
 public class Channel {
-    let sendName: String;
-    let receiveName: String;
+    let sendName: String = uniqueName("ch");
+    let receiveName: String = uniqueName("ch");
+    /** Its other end went with a task (it can go with one only). */
+    let given: bool = false;
     let output: SharedMemoryOutputStream? = null;
     let input: SharedMemoryInputStream? = null;
     let frames: Frames = {};
@@ -167,6 +176,7 @@ public class Channel {
     /** Closes this end: the other one sees it gone (its onClose runs). */
     function close(): void {
         if (self.closed) { return; }
+        self.connect();                       // made, if it never was: the other end sees it end
         self.closed = true;
         try {
             if (self.output != null) { self.output!.close(); }
@@ -237,13 +247,6 @@ function streamIn(name: String): SharedMemoryInputStream throws IoError {
     }
 }
 
-/** The two ends of a new channel. */
-function Channel.pair(): ChannelPair {
-    let a: String = uniqueName("ch");
-    let b: String = uniqueName("ch");
-    return ChannelPair { first: Channel { sendName: a, receiveName: b }, second: Channel { sendName: b, receiveName: a } };
-}
-
 /** Runs the callbacks of several channels, one message at a time, until every one of them is gone. */
 public function listen(ends: Channel[]): void {
     let open: bool = true;
@@ -257,8 +260,10 @@ public function listen(ends: Channel[]): void {
 
 /** A value as data that travels: tables of numbers, bool, String and tables (objects become tables too). */
 public function encodeValue(v: Table): Table {
-    if (v is Channel c_) {                    // an end of a channel travels as the names of its streams
-        let names: Table = { c_.sendName, c_.receiveName };
+    if (v is Channel c_) {                    // the other end goes: the names of its streams, swapped
+        if (c_.given) { panic("this channel already joins this task with another one: make one channel for each task"); }
+        c_.given = true;
+        let names: Table = { c_.receiveName, c_.sendName };
         let out: Table = {};
         out["@ch"] = names;
         return out;
@@ -308,55 +313,149 @@ function encodeObject(v: Table): Table { return null; }
 function decodeObject(name: String, fields: Table): Table { return null; }
 
 /** A task of a class of the program that implements Task, as data; null for any other (a lambda...). */
-function taskData(task: Task): Table { return null; }
+function taskData(task: SharedTask): Table { return null; }
 
 /** The task made again from its data; null when it is not one. */
-function taskFrom(v: Table): Task? { return null; }
+function taskFrom(v: Table): SharedTask? { return null; }
 
-/** A task as data that travels to another process; null when it cannot (a lambda, a SharedTask). */
-public function taskValue(task: Task): Table { return taskData(task); }
+/** Copies into the task the fields of the data it came back with (its channels stay); false when it is not one. */
+function taskInto(task: SharedTask, v: Table): bool { return false; }
 
-/** The task again, in the process that runs it. */
-public function taskOfValue(v: Table): Task? { return taskFrom(decodeValue(v)); }
+/** The channels in the fields of a task (this side's ends), added to `out`. */
+function taskChannels(task: SharedTask in out, out: Channel[*]): void {}
+
+/** Whether two values as data are the same (numbers, bool and String by value; tables entry by entry). */
+function sameValue(a: Table, b: Table): bool {
+    if (a == null || b == null) { return a == null && b == null; }
+    if (a is String x_) { return b is String y_ && x_ == y_; }
+    if (a is int64 i_) { return b is int64 j_ && i_ == j_; }
+    if (a is float64 f_) { return b is float64 g_ && f_ == g_; }
+    if (a is bool p_) { return b is bool q_ && p_ == q_; }
+    if (a is uint64 u_) { return b is uint64 w_ && u_ == w_; }
+    if (a is float32 h_) { return b is float32 k_ && h_ == k_; }
+    if (plain(b) || a.length != b.length) { return false; }
+    for (i, x in a) {
+        if (!sameValue(x, b[i])) { return false; }
+    }
+    let count: int32 = 0;
+    for (k, x in a.fields) {
+        if (!b.containsKey(k) || !sameValue(x, b[k])) { return false; }
+        count += 1;
+    }
+    for (k, x in b.fields) { count -= 1; }
+    return count == 0;
+}
 
 /**
- * A thread of the operating system that runs a task: Thread { task: ... }, then start() and join(). Its
- * channel() is the other end of the task's run(padre).
+ * What a task left, as data: only the fields that are not as they went (`sent`, what taskValue gave
+ * before it ran), so that what did not change does not come back.
+ */
+public function taskLeft(task: SharedTask, sent: Table): Table {
+    let now: Table = taskData(task);
+    if (now == null || sent == null) { return now; }
+    let before: Table = sent["f"];
+    let fields: Table = now["f"];
+    if (before == null || fields == null) { return now; }
+    let same: String[*] = [];
+    for (k, x in fields.fields) {
+        if (before.containsKey(k) && sameValue(x, before[k])) { same.push(k); }
+    }
+    for (k in same) { fields.remove(k); }
+    return now;
+}
+
+/** A task as data that travels to another process; null when it cannot (a lambda, a SharedTask). */
+public function taskValue(task: SharedTask): Table { return taskData(task); }
+
+/** The task again, in the process that runs it. */
+public function taskOfValue(v: Table): SharedTask? { return taskFrom(decodeValue(v)); }
+
+/** What a task left, copied back into it (its fields, but not its channels). */
+public function taskBack(task: SharedTask, v: Table): bool { return taskInto(task, v); }
+
+/** The ends of the channels a task keeps in its fields: this side's, to listen to while it runs. */
+public function channelsOf(task: SharedTask in out, out: Channel[*]): void { taskChannels(task, out); }
+
+/**
+ * A thread of the operating system that runs a task: Thread { task: ... }, then start() and join(). An
+ * object of a class that implements Task goes to the thread as data and comes back at join(), the same as
+ * to another process: the thread works on a copy of its own (with the other ends of its channels), and
+ * nothing is shared. A lambda or a SharedTask runs as it is.
  */
 public class Thread {
     let task: SharedTask;
     let name: String = "";
-    let mine: Channel? = null;
-    let theirs: Channel? = null;
+    /** The task as data, when it goes as data; the ends of its channels; and where it comes back from. */
+    let text: String = "";
+    let ends: Channel[*] = [];
+    let backIn: String = "";
+    let backOut: String = "";
 
     /** Starts the task in a new thread. */
     function start(): void {
-        if (self.mine == null) { self.open(); }
+        let value: Table = taskValue(self.task);
+        if (value != null) {
+            channelsOf(self.task, self.ends);
+            self.text = Json.stringify(value);
+            self.backIn = uniqueName("ch");
+            self.backOut = uniqueName("ch");
+        }
         self.launch();
     }
 
-    /** Waits for the task to end (the compiler writes it). */
-    function join(): void {}
-
-    /** The end of the channel with the task (its run(padre) has the other one). */
-    function channel(): Channel {
-        if (self.mine == null) { self.open(); }
-        return self.mine!;
-    }
-
-    function open(): void {
-        let a: String = uniqueName("ch");
-        let b: String = uniqueName("ch");
-        self.mine = Channel { sendName: a.clone(), receiveName: b.clone() };
-        self.theirs = Channel { sendName: b.clone(), receiveName: a.clone() };
+    /** Waits for the task to end, running the callbacks of its channels meanwhile; then it is back. */
+    function join(): void {
+        if (self.text == "") {
+            self.joinThread();
+            return;
+        }
+        let came: String[*] = [];
+        let back: Channel = { sendName: self.backOut.clone(), receiveName: self.backIn.clone() };
+        back.onKey("Table", (m) -> { came.push((m.left is String s_ ? s_ : "").clone()); });
+        let all: Channel[*] = [];
+        for (c in self.ends) { all.push(c); }
+        all.push(back);
+        listen(all);
+        self.joinThread();
+        if (came.length == 0) { panic("the task of a thread did not come back"); }
+        try {
+            taskBack(self.task, Json.parse(came[0]));
+        } catch (JsonError e) {
+            panic("the task of a thread came back broken");
+        }
     }
 
     /** Runs the task on a new thread of the system (the compiler writes it). */
     function launch(): void {}
 
-    /** What the new thread runs: the task, with its end of the channel; then the channel closes. */
+    /** Waits for the thread of the system to end (the compiler writes it). */
+    function joinThread(): void {}
+
+    /** What the new thread runs. */
     function body(): void {
-        self.task.run(self.theirs!);
-        self.theirs!.close();
+        if (self.text != "") {
+            runCopy(self.text, self.backIn, self.backOut);
+            return;
+        }
+        self.task.run();
     }
+}
+
+/** In the thread: the task made again from its data, run, and what changed sent back (its own memory). */
+function runCopy(text: String, sendName: String, receiveName: String): void {
+    let sent: Table = null;
+    try {
+        sent = Json.parse(text);
+    } catch (JsonError e) {
+        panic("the task of a thread came broken");
+    }
+    let task: SharedTask? = taskOfValue(sent);
+    if (task == null) { panic("this program cannot make the task of this thread"); }
+    task!.run();
+    let opened: Channel[*] = [];
+    channelsOf(task!, opened);
+    for (c in opened) { c.close(); }
+    let back: Channel = { sendName: sendName.clone(), receiveName: receiveName.clone() };
+    back.send({ left: Json.stringify(taskLeft(task!, sent)) });
+    back.close();
 }

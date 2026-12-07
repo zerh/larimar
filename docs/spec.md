@@ -1337,9 +1337,10 @@ object or a struct as `<TypeName>`.
 ### 18.1 `Thread`
 
 `Thread` is a class of `std.task` with the fields `task` (a `SharedTask`, [§19.2](#192-tasks)) and
-`name`, and the methods `start()` (once), `join()` and `channel()` (the other end of the channel the
-task's `run(padre)` receives). `Thread { task: (padre) -> { ... } }` runs a lambda; an object of a class
-that implements `Task` or `SharedTask` runs its `run`.
+`name`, and the methods `start()` (once) and `join()`. `Thread { task: () -> { ... } }` runs a lambda,
+and an object of a class that implements `SharedTask` runs its `run()`, both as they are. An object of a
+class that implements `Task` goes to the thread as data and comes back at `join()`, as to another process
+(§19.2): the thread runs a copy of its own, and nothing is shared.
 
 A thread lives in a memory like any object. **When its memory is freed, the thread is joined first**:
 a thread never outlives its memory, and everything it uses exists while it runs. Threads in the default
@@ -1421,7 +1422,7 @@ same program: every rule of this document applies across them.
 
 ### 19.2 Tasks
 
-`std.task` has two interfaces of one method, `run(padre: Channel in self): void`:
+`std.task` has two interfaces of one method, `run(): void`:
 
 - **`SharedTask`**: work that runs in a `Thread`. Its fields are values, channel ends and objects of
   synchronized classes, which it shares with other threads.
@@ -1429,7 +1430,9 @@ same program: every rule of this document applies across them.
   (numbers, `bool`, `String`, structs, tables, classes whose fields are data, and optionals and lists of
   them) and channel ends. It runs in a `Thread` or, the same, in another process: a `Process`
   (`Process { task }`, of `std.os.process`, then `start()` and `join()`) or a `ProcessPool`
-  (`submit(task)`, then `wait()`).
+  (`submit(task)`, then `wait()`). **It goes and comes back**: it goes as data, and when its `run()`
+  ends, the fields that changed are copied back into the object (`join()`, `wait()`); a field that did
+  not change does not travel back. Its channel ends stay as they were on this side.
 
 A class that names `Task` (imported from `std.task`) in its `implements` is checked: a field that is not
 data is a compile error. A task in another process arrives there as an object of its own class with the
@@ -1444,10 +1447,10 @@ how a message goes through a channel.
 
 ### 19.3 Channels
 
-A `Channel` is one end of a channel: what one end sends, the other receives, in order. `Channel.pair()`
-gives the two ends of a new one; the `run(padre)` of every task receives the end of a channel with
-whoever started it (`Thread.channel()`, `Process.channel()` and what `ProcessPool.submit` returns are the
-other end). An end can be a field of a task, and goes with it.
+A `Channel` is one end of a channel: what one end sends, the other receives, in order. `Channel {}`
+makes a new one, whose end is here; given to a task in a field, **the task gets the other end** (it
+changes ends when it crosses). A channel joins two tasks: given to a second task, it is a panic. A task
+that starts another one makes a channel of its own for it.
 
 - `send(value)` sends data; when the other end is behind, it waits (a channel holds a fixed amount). It
   gives `false` when the other end is gone.

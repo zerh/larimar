@@ -172,25 +172,28 @@ std's own, imported only from std (the rule `std-own-import`).
   - `function message(e: ProcessError): String`: A message for the error, in English
   - `class Process extends Child`: A process: another program (`program`, with `args`), or a task of this program (`task`) in a copy of it; one or the other
   - `function findProgram(name: String): String?`: Where a program is found in the PATH (with .exe on Windows), or null
-  - `class ProcessPool`: Runs tasks in up to `processes` copies of this program, each one a task at a time: let pool: ProcessPool = { processes: 8 }; pool.submit(task).on(...); 
+  - `class ProcessPool`: Runs tasks in up to `processes` copies of this program, each one a task at a time: let pool: ProcessPool = { processes: 8 }; pool.submit(task); 
   - `function serveTasks(): int32`: What a copy of this program started for tasks does instead of its main (the compiler calls it when LARIMAR_PROCESS is set): it runs the tasks it is sent, one after another, until it is closed
 - **`std.os.process.shared`**: the transport of a Channel between processes (internal to std.os.process)
+  - `function pause(step: int32): void`: Waits a little, for one who checks several things in a loop and found nothing: the first steps spin, the next ones sleep longer and longer (up to 1 ms)
   - `function uniqueName(prefix: String): String`: A name for a new stream that no other program uses: the prefix (at most 8 bytes), this program's id, a count
   - `class SharedMemoryOutputStream implements OutputStream, Closeable`: The writing side of a stream between two programs
   - `class SharedMemoryInputStream implements InputStream, Closeable`: The reading side of a stream between two programs
 - **`std.platform`**: the system the program is built for
   - `enum OS`: The systems Larimar runs on (Unix: another Unix, a BSD)
   - `interface Platform`: The system: Platform.current() and Platform.name()
-- **`std.task`**: work that runs apart, in a thread or in another process, and talks through channels
+- **`std.task`**: work that runs apart, in a thread or in another process
   - `interface SharedTask`: Work that runs in a thread: it may keep objects of synchronized classes, shared with other threads
   - `interface Task extends SharedTask`: Work that takes its data with it: it runs in a thread or in another process (std.os.process)
-  - `class ChannelPair`: The two ends of a channel: what one sends, the other receives
   - `class Channel`: One end of a channel
   - `function listen(ends: Channel[]): void`: Runs the callbacks of several channels, one message at a time, until every one of them is gone
   - `function encodeValue(v: Table): Table`: A value as data that travels: tables of numbers, bool, String and tables (objects become tables too)
   - `function decodeValue(v: Table): Table`: The value again from its data: objects and structs come back as themselves
-  - `function taskValue(task: Task): Table`: A task as data that travels to another process; null when it cannot (a lambda, a SharedTask)
-  - `function taskOfValue(v: Table): Task?`: The task again, in the process that runs it
+  - `function taskLeft(task: SharedTask, sent: Table): Table`: What a task left, as data: only the fields that are not as they went (`sent`, what taskValue gave before it ran), so that what did not change does not come back
+  - `function taskValue(task: SharedTask): Table`: A task as data that travels to another process; null when it cannot (a lambda, a SharedTask)
+  - `function taskOfValue(v: Table): SharedTask?`: The task again, in the process that runs it
+  - `function taskBack(task: SharedTask, v: Table): bool`: What a task left, copied back into it (its fields, but not its channels)
+  - `function channelsOf(task: SharedTask in out, out: Channel[*]): void`: The ends of the channels a task keeps in its fields: this side's, to listen to while it runs
   - `class Thread`: A thread of the operating system that runs a task: Thread { task: 
 - **`std.task.data`**: what travels of a program's own types (deduced serialization)
   - `function encodeObject(v: Table): Table`: An object or struct as a table; null when it is not one of the program's data types

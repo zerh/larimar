@@ -85,7 +85,7 @@ function processClass(classInfo: ClassInfo in default, done: Table): void {
     let seen: MethodInfo[*] = [] in default;
     for (m in classInfo.methods) {
         let line: int32 = m.decl.line;
-        if (!m.decl.hasBody && !(classInfo.thread && (m.name == "launch" || m.name == "join"))) {
+        if (!m.decl.hasBody && !(classInfo.thread && (m.name == "launch" || m.name == "joinThread"))) {
             error(line, "Method '${classInfo.name}.${m.name}' needs its body: function ${m.name}(...) { ... }");
         }
         let dup: bool = false;

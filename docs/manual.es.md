@@ -2066,7 +2066,7 @@ objeto que vive en una memoria, y lo que ejecuta (su `run`) es una lambda escrit
 ```ts
 import std.task { Thread };
 
-let worker: Thread = { task: (padre) -> { println("working"); } };
+let worker: Thread = { task: () -> { println("working"); } };
 worker.start();       // empieza a correr
 worker.join();        // espera a que termine
 ```
@@ -2117,7 +2117,7 @@ function main(): int32 {
                                                // se esperaría a cada uno al terminar su vuelta)
         for (w in 0..4) {
             let t: Thread = {
-                task: (padre) -> {
+                task: () -> {
                     for (k in 0..1000) { counter.add(k as int64); }
                 }
             } in workers;
@@ -2198,7 +2198,7 @@ function main(): int32 {
     let queue: Queue = {};
     let total: Total = {};
     let consumer: Thread = {
-        task: (padre) -> {
+        task: () -> {
             while (true) {
                 let v: int32 = queue.take();             // espera hasta que haya algo
                 if (v < 0) { break; }
@@ -2233,12 +2233,12 @@ Salida: `sum 55`
 
 ### Un objeto como trabajo: `SharedTask`
 
-En lugar de una lambda, `task` puede ser un objeto de una clase que implemente `SharedTask` (o `Task`):
-`run(padre)` recibe el canal con quien lo lanzó ([capítulo 23](#23-tareas-canales-y-c)). Una
-`SharedTask` puede llevar objetos `synchronized`, compartidos con el hilo:
+En lugar de una lambda, `task` puede ser un objeto de una clase que implemente `SharedTask` (o `Task`,
+[capítulo 23](#23-tareas-canales-y-c)): el hilo corre su `run()`. Una `SharedTask` puede llevar objetos
+`synchronized`, compartidos con el hilo:
 
 ```ts
-import std.task { Channel, SharedTask, Thread };
+import std.task { SharedTask, Thread };
 
 synchronized class Download {
     let done: bool = false;
@@ -2248,7 +2248,7 @@ synchronized class Download {
 
 class Job implements SharedTask {
     let download: Download;
-    override function run(padre: Channel in self): void { self.download.finish(); }
+    override function run(): void { self.download.finish(); }
 }
 
 function main(): int32 {
@@ -2348,7 +2348,7 @@ class Box { let n: int32 = 0; }
 
 function main(): int32 {
     let box: Box = {};
-    let t: Thread = { task: (padre) -> { box.n = 1; hits += 1; } };
+    let t: Thread = { task: () -> { box.n = 1; hits += 1; } };
     t.start();
     return 0;
 }
@@ -2382,8 +2382,9 @@ Windows en Windows. `larimar build` añade lo necesario para compilar.
 
 ### Una tarea: `Task`
 
-Una tarea es trabajo que corre aparte. Se lleva sus datos: al arrancar, sus campos se copian, y no
-comparte nada con quien la lanzó. La misma tarea corre en un hilo o en otro proceso.
+Una tarea es trabajo que corre aparte. **Va y vuelve**: al arrancar, sus campos se copian, y no comparte
+nada con quien la lanzó; cuando su `run()` termina, los campos que cambiaron se copian de vuelta al
+objeto. La misma tarea corre en un hilo o en otro proceso.
 
 ```ts
 import std.task { Task, Channel, Thread };
@@ -2394,24 +2395,30 @@ class Progreso { let hechas: int32; }
 class Redimensionar implements Task {
     let archivos: String[*];
     let ancho: int32;
+    let avisos: Channel;
+    let listas: int32 = 0;
 
-    override function run(padre: Channel in self): void {
+    override function run(): void {
         for (i, a in self.archivos) {
             Imagenes.redimensionar(a, self.ancho);
-            padre.send(Progreso { hechas: i + 1 });
+            self.listas += 1;
+            self.avisos.send(Progreso { hechas: i + 1 });
         }
     }
 }
 
 function main(): int32 {
-    let p: Process = { task: Redimensionar { archivos: ["1.jpg", "2.jpg"], ancho: 800 } };
-    p.channel().on(Progreso, (m) -> println("${m.hechas}"));
+    let avisos: Channel = {};
+    avisos.on(Progreso, (m) -> println("${m.hechas}"));
+    let r: Redimensionar = { archivos: ["1.jpg", "2.jpg"], ancho: 800, avisos };
+    let p: Process = { task: r };
     try {
         p.start();
         p.join();               // espera a que termine, y mientras tanto atiende los mensajes
     } catch (ProcessError e) {
         println("falló: ${message(e)}");
     }
+    println("${r.listas} listas");   // volvió
     return 0;
 }
 ```
@@ -2419,8 +2426,8 @@ function main(): int32 {
 - **`Process { task }`** la corre en una copia del programa: si allá hay un `panic` o se cae, aquí es un
   `ProcessError.Failed`, no una caída. Para correrla en un hilo, se cambia `Process` por `Thread`: lo
   demás queda igual.
-- **`ProcessPool { processes: 4 }`** corre muchas tareas en pocos procesos: `submit(tarea)` devuelve el
-  extremo del canal de esa tarea, y `wait()` espera a todas atendiendo sus mensajes.
+- **`ProcessPool { processes: 4 }`** corre muchas tareas en pocos procesos: `submit(tarea)` la envía, y
+  `wait()` espera a todas (y vuelven), atendiendo los mensajes de sus canales.
 - Los campos de una `Task` son **datos**: números, `bool`, `String`, structs, tablas, clases cuyos
   campos son datos, y opcionales y listas de ellos; y extremos de canal. El compilador lo revisa.
 - **Lo que viaja no se marca**: el compilador deduce qué clases y structs son datos, y escribe cómo se
@@ -2434,14 +2441,22 @@ de las dos, y un `Process` solo una `Task`.
 
 ### Canales
 
-Un `Channel` es un extremo de un canal. `run(padre)` recibe el extremo del canal con quien la lanzó
-(`Thread.channel()`, `Process.channel()`); para que dos tareas hablen entre sí, `Channel.pair()` da los
-dos extremos de uno nuevo, y cada tarea lleva uno en un campo:
+Un `Channel` es un extremo de un canal. `Channel {}` crea uno nuevo, cuyo extremo queda aquí; una tarea
+lo lleva en un campo y **recibe el otro extremo** (cambia de extremo al cruzar). Un canal une dos
+tareas: dado a una segunda tarea, es un `panic`. Una tarea que lanza otra crea un canal propio para ella:
 
 ```ts
-let tuberia: ChannelPair = Channel.pair();
-let d: Process = { task: Descargador { urls, hacia: tuberia.first } };
-let r: Process = { task: Redimensionador { desde: tuberia.second } };
+class Relevo implements Task {
+    let salida: Channel;
+    override function run(): void {
+        let salida: Channel = self.salida;
+        let entrada: Channel = {};
+        entrada.on(Numero, (m) -> { salida.send(Numero { n: m.n * 10 }); });
+        let t: Thread = { task: Emisor { salida: entrada } };
+        t.start();
+        t.join();
+    }
+}
 ```
 
 - `send(valor)` envía datos; si el otro lado va atrasado, espera.
@@ -3197,7 +3212,7 @@ function main(): int32 {
         for (path in paths) {
             let url: String = "http://127.0.0.1:8080${path}" in threads;   // vive tanto como los hilos
             let t: Thread = {
-                task: (padre) -> {
+                task: () -> {
                     try { results.add("${url}: ${get(url).text().length} bytes"); }
                     catch (HttpError e) { results.add("${url}: ${message(e)}"); }
                 }
@@ -4309,7 +4324,7 @@ for (k, v in t.fields) { }
 synchronized class Box { let n: int32 = 0; function inc(): void { self.n += 1; } }
 function take(): int32 wait until (self.n > 0) { ... }           // en una clase synchronized: espera a que se cumpla
 let onConnect: (TcpSocket) -> void thread safe;                 // la llaman otros hilos: su lambda se comprueba
-let th: Thread = { task: (padre) -> { box.inc(); } };   // al liberarse su memoria, se espera a que termine
+let th: Thread = { task: () -> { box.inc(); } };   // al liberarse su memoria, se espera a que termine
 th.start();
 th.join();
 
@@ -4317,18 +4332,19 @@ th.join();
 panic("no debería pasar: ${x}");                     // se detiene con el mensaje (código 101)
 
 // Tareas, canales y C (capítulo 23)
-class Doble { let n: int64; }
-class Job implements Task {                           // std.task: se lleva sus datos
+class Job implements Task {                           // std.task: va con sus datos, y vuelve
     let n: int64;
-    override function run(padre: Channel in self): void { padre.send(Doble { n: self.n * 2 }); }
+    let doble: int64 = 0;
+    override function run(): void { self.doble = self.n * 2; }
 }
-let job: Process = { task: Job { n: 21 } };           // o un Thread: la misma tarea
-job.channel().on(Doble, (d) -> println("${d.n}"));    // 42
+let j: Job = { n: 21 };
+let job: Process = { task: j };                       // o un Thread: la misma tarea
 job.start();
-job.join();                                           // atiende los mensajes mientras espera
+job.join();                                           // atiende sus canales mientras espera
+println("${j.doble}");                                // 42: volvió
 let pool: ProcessPool = { processes: 4 };
-pool.submit(Job { n: 1 }).on(Doble, (d) -> println("${d.n}"));
-pool.wait();                                          // todas terminaron
+pool.submit(j);
+pool.wait();                                          // todas terminaron, y volvieron
 native interface Z "<zlib.h>" from "z" { function zlibVersion(): String; }   // C en el proceso
 
 // Bibliotecas: [dependencies] textkit = "../textkit" (capítulo 27); una biblioteca no tiene main

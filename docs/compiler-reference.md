@@ -6,7 +6,7 @@ Cada módulo de `src/`, con su descripción y **todas** sus funciones, clases y 
 
 Para la visión de conjunto (fases, datos que pasan de una a otra, recetas), ver la guía de mantenimiento. Aquí está el detalle.
 
-**54 módulos, 1161 funciones y métodos** (603 con comentario, 558 sin él).
+**54 módulos, 1164 funciones y métodos** (605 con comentario, 559 sin él).
 
 ## Módulos
 
@@ -37,7 +37,7 @@ Para la visión de conjunto (fases, datos que pasan de una a otra, recetas), ver
 - [`src/compiler/semantics/expressions/literals.lar`](#semantics-expressions-literals) — 15 funciones
 - [`src/compiler/semantics/expressions/operators.lar`](#semantics-expressions-operators) — 16 funciones
 - [`src/compiler/semantics/expressions/switches.lar`](#semantics-expressions-switches) — 9 funciones
-- [`src/compiler/semantics/linker.lar`](#semantics-linker) — 82 funciones
+- [`src/compiler/semantics/linker.lar`](#semantics-linker) — 85 funciones
 - [`src/compiler/semantics/rules.lar`](#semantics-rules) — 25 funciones
 - [`src/compiler/semantics/types.lar`](#semantics-types) — 90 funciones
 - [`src/compiler/codegen/cprogram.lar`](#codegen-cprogram) — 6 funciones
@@ -2286,7 +2286,7 @@ case int64 n, case String s, case Table t (a table), case null.
 
 ## semantics.linker
 
-`src/compiler/semantics/linker.lar` · 1627 líneas · 82 funciones
+`src/compiler/semantics/linker.lar` · 1705 líneas · 85 funciones
 semantics.linker: modules (Linker.java). Each file is a module; `import a.b` loads a/b.lar.
 
 Every module is parsed, its top-level declarations are renamed with its path
@@ -2406,206 +2406,217 @@ The text of a type as written.
 The default of a scalar read from a table that does not have it.  
 <sub>línea 444</sub>
 
-`function writeData(mainPath: String): void`  
-Every class and struct of the program whose fields are data (numbers, bool, String, tables, other such types, and optionals and lists of them) can travel: to a task's copy (in a thread or another process) and through a Channel. Nothing is marked: it is deduced. Each module with such types gets two functions (one gives a value as a table, the other makes it again), and std.task.data asks them all.  
-<sub>línea 456</sub>
+`function isChannelRef(ref: TypeRef): bool`  
+Whether a written type is a channel end (std.task's Channel).  
+<sub>línea 457</sub>
+
+`function backField(n: String, ref: TypeRef in default, read: String): String`  
+One field of a task back from what came (only when it came: a field that did not change stays).  
+<sub>línea 462</sub>
+
+`function endsOf(fields: FieldDecl[*] in default): String`  
+The channel ends in the fields of a task: pushed to out.  
+<sub>línea 490</sub>
+
+`function writeData(mainPath: String): void`
+<sub>línea 506</sub>
 
 `function writeLibraries(): void`  
 Each native interface of a program that says `from` its library gets a global, written first in its module: let Name__loaded: bool = std.os.library.load(Name, "library", isFile, optional). Globals are made before main, so the library is loaded then; Name.loaded reads it.  
-<sub>línea 677</sub>
+<sub>línea 755</sub>
 
 `function linkFirst(path: String in default): void`  
 Links a std module that the compiler's own code needs, first in the order (std needs nothing of the program).  
-<sub>línea 710</sub>
+<sub>línea 788</sub>
 
 `public function inLanguageFile(line: int32): bool`  
 Whether a line is of std.lang (its file is std/lang.lar).  
-<sub>línea 729</sub>
+<sub>línea 807</sub>
 
 `function addWords(text: String in default): void`  
 Adds the words of a text (not those of its comments) to `words`.  
-<sub>línea 735</sub>
+<sub>línea 813</sub>
 
 `function cWords(code: String in default, names: Table in default): void`  
 Every name in a piece of C, into names.  
-<sub>línea 751</sub>
+<sub>línea 829</sub>
 
 `function cCodeUses(code: String in default, cSymbols: Table in default): bool`
-<sub>línea 764</sub>
+<sub>línea 842</sub>
 
 `function parse(module: Module in default, source: String in default): void`
-<sub>línea 783</sub>
+<sub>línea 861</sub>
 
 `public function readSource(path: String): String?`  
 The text of a file, or null if it cannot be read.  
-<sub>línea 818</sub>
+<sub>línea 896</sub>
 
 `public function isStd(path: String): bool`
-<sub>línea 828</sub>
+<sub>línea 906</sub>
 
 `public function trusted(module: Module in default, mainPath: String): bool`  
 Whether a module may have C: the standard library's (the installed one, or the copy being edited), and the language's.  
-<sub>línea 836</sub>
+<sub>línea 914</sub>
 
 `function moduleFile(path: String): String`  
 Where a module's file is: std/, else a library of [dependencies] (its name, or <name>.<part>), else the project's folder (the main file's).  
-<sub>línea 846</sub>
+<sub>línea 924</sub>
 
 `public function libraryOf(path: String): int32`  
 The library a module belongs to (its name, or <name>.<part>): its index, or -1.  
-<sub>línea 869</sub>
+<sub>línea 947</sub>
 
 `function shownName(path: String): String`  
 How a module's file is shown in messages.  
-<sub>línea 877</sub>
+<sub>línea 955</sub>
 
 `function visit(module: Module in default): void`  
 Loads the imports first, so each module comes after the ones it uses (and globals start in that order).  
-<sub>línea 884</sub>
+<sub>línea 962</sub>
 
 `function tables(module: Module in default): void`
-<sub>línea 915</sub>
+<sub>línea 993</sub>
 
 `function bring(module: Module, into: Table, n: String, from: Module, mangled: String, line: int32): void`
-<sub>línea 978</sub>
+<sub>línea 1056</sub>
 
 `function push(): void`
-<sub>línea 996</sub>
+<sub>línea 1074</sub>
 
 `function pop(): void`
-<sub>línea 1001</sub>
+<sub>línea 1079</sub>
 
 `function declare(n: String in default): void`
-<sub>línea 1003</sub>
+<sub>línea 1081</sub>
 
 `function local(n: String): bool`
-<sub>línea 1007</sub>
+<sub>línea 1085</sub>
 
 `public function stdFileOpened(module: Module in default): bool`  
 A file of std opened alone (the editor, larimar check std/x.lar): it is std, whatever its module path.  
-<sub>línea 1018</sub>
+<sub>línea 1096</sub>
 
 `public function isLanguage(module: Module in default): bool`  
 std.lang (or std/lang.lar opened alone): what has no body there the compiler writes.  
-<sub>línea 1025</sub>
+<sub>línea 1103</sub>
 
 `function nativeKnown(module: Module in default, name: String): bool`
-<sub>línea 1030</sub>
+<sub>línea 1108</sub>
 
 `function larNames(module: Module in default, code: String, line: int32): String`  
 lar"name" in C (a .c file or a body of C): a function, type or global of Larimar, by its Larimar name (module.name for another module); it becomes lar"its linked name", and the generator writes its C name there.  
-<sub>línea 1039</sub>
+<sub>línea 1117</sub>
 
 `function larName(module: Module in default, name: String): String`  
 The linked name of a Larimar name seen from module m ("a.b.name": the module a.b), or "".  
-<sub>línea 1064</sub>
+<sub>línea 1142</sub>
 
 `function rewriteDecl(module: Module in default, d: Node in default): void`
-<sub>línea 1078</sub>
+<sub>línea 1156</sub>
 
 `public function modulePlatform(path: String): String`  
 The system a module is for, by the last part of its name: posix and unix (every Unix), linux, macos, windows; "" for every one. Its C (headers, .c files, bodies of C) goes only there.  
-<sub>línea 1176</sub>
+<sub>línea 1254</sub>
 
 `function readCFiles(p: Program in default, moduleFile: String): void`  
 The .c files of a module's native interfaces (native interface X "x.c" { }), read next to the module.  
-<sub>línea 1189</sub>
+<sub>línea 1267</sub>
 
 `function hasHeaders(module: Module in default): bool`  
 Whether a module brings its own C headers (cinclude or ccode), itself or in its parts (the modules of its folder, net/posix.lar for net.lar): then its natives are declared by them, not by us.  
-<sub>línea 1206</sub>
+<sub>línea 1284</sub>
 
 `function function_(f: FunctionDecl in default, name: String in default): void`
-<sub>línea 1218</sub>
+<sub>línea 1296</sub>
 
 `function fields(fs: FieldDecl[*] in default): void`
-<sub>línea 1229</sub>
+<sub>línea 1307</sub>
 
 `function params(ps: Param[*] in default): void`
-<sub>línea 1236</sub>
+<sub>línea 1314</sub>
 
 `function typeRef(t: TypeRef? in default): void`
-<sub>línea 1240</sub>
+<sub>línea 1318</sub>
 
 `function typeName(name: String in default, line: int32): String`  
 Shape, geo.Shape, Shape.Circle (enum variant), geo.Shape.Circle.  
-<sub>línea 1253</sub>
+<sub>línea 1331</sub>
 
 `function exported(from: Module, n: String, values: bool, line: int32): String`  
 A public name of another module: values first, then types ("" after an error).  
-<sub>línea 1270</sub>
+<sub>línea 1348</sub>
 
 `function hidden(n: String, line: int32): void`  
 Modules do not see the main file's declarations (nobody imports the main file).  
-<sub>línea 1284</sub>
+<sub>línea 1362</sub>
 
 `function block(body: Stmt[*] in default, newScope: bool): void`
-<sub>línea 1292</sub>
+<sub>línea 1370</sub>
 
 `function stmt(s: Stmt in default): void`
-<sub>línea 1298</sub>
+<sub>línea 1376</sub>
 
 `function exprOpt(e: Expr? in default): Expr?`
-<sub>línea 1348</sub>
+<sub>línea 1426</sub>
 
 `function expr(e: Expr in default): Expr`  
 The expression renamed; module.name comes back as the name itself.  
-<sub>línea 1351</sub>
+<sub>línea 1429</sub>
 
 `function asksPlatform(e: Expr in default): bool`  
 Platform.current(), as the linker leaves it.  
-<sub>línea 1437</sub>
+<sub>línea 1515</sub>
 
 `function chosen(switchExpr: SwitchExpr in default): bool`  
 A switch on the platform that --target reduced to its arm.  
-<sub>línea 1443</sub>
+<sub>línea 1521</sub>
 
 `function choosePlatform(switchExpr: SwitchExpr in default): void`  
 With --target, a switch on Platform.current() keeps only the arm of that platform, as its default.  
-<sub>línea 1448</sub>
+<sub>línea 1526</sub>
 
 `function switchExpr(sw: SwitchExpr in default): void`
-<sub>línea 1467</sub>
+<sub>línea 1545</sub>
 
 `function isAlias(n: String): bool`
-<sub>línea 1481</sub>
+<sub>línea 1559</sub>
 
 `function identName(id: Ident in default): void`
-<sub>línea 1485</sub>
+<sub>línea 1563</sub>
 
 `function pattern(p: Pattern in default): void`  
 A variant keeps its name; a type or a constant is renamed (variant lookup ignores a module prefix).  
-<sub>línea 1505</sub>
+<sub>línea 1583</sub>
 
 `public function decode(msg: String): String`  
 "[Line 2000005]" -> "[src/geo.lar:5]", "line 7" -> "main.lar:7", and geo__Shape -> geo.Shape.  
-<sub>línea 1527</sub>
+<sub>línea 1605</sub>
 
 `function replaceLines(msg: String, key: String, bracket: bool): String`
-<sub>línea 1533</sub>
+<sub>línea 1611</sub>
 
 `function moduleOfFile(index: int32): Module?`
-<sub>línea 1573</sub>
+<sub>línea 1651</sub>
 
 `public function namesOfFile(index: int32): Table`  
 What a file can name: name -> its name after linking (its own, imported and the language's).  
-<sub>línea 1582</sub>
+<sub>línea 1660</sub>
 
 `public function isLangHelper(name: String): bool`  
 A name std.lang keeps to itself (its helpers): every file sees it, but the editor does not offer it.  
-<sub>línea 1592</sub>
+<sub>línea 1670</sub>
 
 `public function aliasesOfFile(index: int32): Table`  
 The modules a file imports with a name: alias -> module path ("geo.shapes").  
-<sub>línea 1599</sub>
+<sub>línea 1677</sub>
 
 `public function publicsOfModule(path: String): Table`  
 The public names of a module, each with its name after linking.  
-<sub>línea 1611</sub>
+<sub>línea 1689</sub>
 
 `public function fileOfModule(path: String): String`  
 The file of a module, from its path ("geo.shapes"), or "".  
-<sub>línea 1621</sub>
+<sub>línea 1699</sub>
 
 ---
 
@@ -3444,7 +3455,7 @@ String or String?: a char* in C.
 
 ## codegen.expressions.calls
 
-`src/compiler/codegen/expressions/calls.lar` · 456 líneas · 20 funciones
+`src/compiler/codegen/expressions/calls.lar` · 457 líneas · 20 funciones
 codegen.expressions.calls: calls.
 
 `public function receiver(call: Call): Expr`  
@@ -3514,10 +3525,10 @@ Keeps the entries for which the lambda says false; returns how many were removed
 
 `function sortList(call: Call in default, at: Type in default): String`  
 list.sort(...): a merge sort, bottom up, in place (stable: of two equal elements the first stays first), with a buffer for one copy of the elements while it runs.  
-<sub>línea 389</sub>
+<sub>línea 390</sub>
 
 `function mapFilter(call: Call in default, b: CallInfo): String`
-<sub>línea 428</sub>
+<sub>línea 429</sub>
 
 ---
 
@@ -3908,7 +3919,7 @@ For each class that declares `implements I`: thunks plus a table.
 
 ## codegen.gen.statements
 
-`src/compiler/codegen/gen/statements.lar` · 639 líneas · 31 funciones
+`src/compiler/codegen/gen/statements.lar` · 643 líneas · 31 funciones
 codegen.gen.statements: bodies and statements, switch included.
 
 `function usesErrors(body: Stmt[*] in default): bool`
@@ -4004,17 +4015,17 @@ Opens the block of a loop body.
 <sub>línea 428</sub>
 
 `public function throwStmt(t: ThrowStmt in default): void`
-<sub>línea 505</sub>
+<sub>línea 509</sub>
 
 `public function propagate(): void`  
 Sends the current error to the innermost try, or to the caller.  
-<sub>línea 514</sub>
+<sub>línea 518</sub>
 
 `function tryStmt(t: TryStmt in default): void`
-<sub>línea 530</sub>
+<sub>línea 534</sub>
 
 `public function switchCode(switchExpr: SwitchExpr in default, isExpr: bool): String`
-<sub>línea 570</sub>
+<sub>línea 574</sub>
 
 ---
 

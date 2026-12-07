@@ -60,7 +60,7 @@ function main(): int32 {
     let queue: Queue = {};
     let total: Total = {};
     let consumer: Thread = {
-        task: (padre) -> {
+        task: () -> {
             while (true) {
                 let v: int32 = queue.take();
                 if (v < 0) { break; }
@@ -79,18 +79,18 @@ function main(): int32 {
     {
         let workers: byte[*] = [] in heap;
         for (p in 0..2) {
-            let producer: Thread = { task: (padre) -> { for (k in 1..101) { box.put(k); } } } in workers;
+            let producer: Thread = { task: () -> { for (k in 1..101) { box.put(k); } } } in workers;
             producer.start();
         }
         for (c in 0..2) {
-            let taker: Thread = { task: (padre) -> { for (k in 0..100) { got.add(box.take() as int64); } } } in workers;
+            let taker: Thread = { task: () -> { for (k in 0..100) { got.add(box.take() as int64); } } } in workers;
             taker.start();
         }
     }
     println("bounded: ${got.get()} in ${box.taken()} items, never above ${box.highest()}");
 
     let counter: Counter = {};
-    let waiter: Thread = { task: (padre) -> { println("ticket ${counter.serve(3)} served"); } };
+    let waiter: Thread = { task: () -> { println("ticket ${counter.serve(3)} served"); } };
     waiter.start();
     for (i in 0..3) { counter.next(); }
     waiter.join();

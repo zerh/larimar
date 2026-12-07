@@ -14,11 +14,13 @@ open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
 - **Lambdas of one expression**: `(x) -> x * 2`; with a `void` result, a statement.
 - **Static functions are written outside their type**: `function Type.f()`, and in std
   `native function Type.f() { C }`. `static` inside a type is an error that says how.
-- **`std.task`**: `Task` (takes its data; runs in a `Thread` or a `Process`) and `SharedTask` (only
-  threads; may share synchronized objects), `run(padre: Channel in self)`. `Channel`: `pair()`,
-  `send`, `on(Type, cb)`, `onClose`, `listen`, `poll`, `drain`. `Thread` moved from std.lang to std.task
-  (`Thread { task: ... }`). `Process { task }`, `ProcessPool.submit(task)` give the channel's end;
-  `join` and `wait` run its callbacks.
+- **`std.task`**: `Task` (goes with its data and comes back; runs in a `Thread` or a `Process`) and
+  `SharedTask` (only threads; may share synchronized objects), `run(): void`. A task goes as a copy, and
+  at `join()` (or the pool's `wait()`) the fields that changed are copied back into the object. A
+  `Channel {}` given to a task in a field crosses as its other end; a channel joins two tasks (a second
+  one is a panic). `Channel`: `send`, `on(Type, cb)`, `onClose`, `listen`, `poll`, `drain`. `Thread`
+  moved from std.lang to std.task (`Thread { task: ... }`). `join` and `wait` run the callbacks of the
+  task's channels, and wait without polling at a fixed rate.
 - **Deduced serialization**: every class and struct whose fields are data travels (to a task's copy,
   through a channel); the compiler writes `std.task.data`.
 - **C in the program's process**: `native interface X "h" from "lib"` / `from file "path"` is loaded

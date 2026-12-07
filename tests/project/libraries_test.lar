@@ -344,7 +344,7 @@ test function aLibraryAndItsProgramShareOneRuntime(): void throws IoError {
             seen.push(label.clone() in default);
             let total: Total = { } in default;
             let count: int32 = seen.length;
-            let t: Thread = { task: (padre) -> { total.add(count); } } in default;
+            let t: Thread = { task: () -> { total.add(count); } } in default;
             t.start();
             t.join();
             return total.get();
@@ -356,7 +356,7 @@ test function aLibraryAndItsProgramShareOneRuntime(): void throws IoError {
         let seen: String[*] = [] in default;
         function main(): int32 {
             seen.push("a");
-            let t: Thread = { task: (padre) -> { println("in a thread"); } } in default;
+            let t: Thread = { task: () -> { println("in a thread"); } } in default;
             t.start();
             t.join();
             println("${bgkit.work("x")} ${bgkit.work("y")} ${seen.length}");

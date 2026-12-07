@@ -453,6 +453,56 @@ function scalarDefault(name: String): String {
  * and through a Channel. Nothing is marked: it is deduced. Each module with such types gets two functions
  * (one gives a value as a table, the other makes it again), and std.task.data asks them all.
  */
+/** Whether a written type is a channel end (std.task's Channel). */
+function isChannelRef(ref: TypeRef): bool {
+    return ref.kind == TypeRefKind.Named && (ref.name == "Channel" || ref.name.endsWith(".Channel"));
+}
+
+/** One field of a task back from what came (only when it came: a field that did not change stays). */
+function backField(n: String, ref: TypeRef in default, read: String): String {
+    if (isChannelRef(ref) || (ref.inner != null && isChannelRef(ref.inner!))) { return ""; }    // this side keeps its ends
+    let set: String = "";
+    if (ref.kind == TypeRefKind.Named && taskScalar(ref)) {
+        let value: String = "(${read} is ${ref.name} x_ ? x_ : ${scalarDefault(ref.name)})";
+        set = "t.${n} = ${ref.name == "String" ? "${value}.clone()" : value};";
+    } else if (ref.kind == TypeRefKind.Named && (ref.name == "Any" || ref.name == "Table")) {
+        set = "t.${n} = LarimarTask.decodeValue(${read}).clone();";
+    } else if (ref.kind == TypeRefKind.Named) {
+        set = "if (LarimarTask.decodeValue(${read}) is ${ref.name} x_) { t.${n} = x_.clone(); }";
+    } else if (ref.kind == TypeRefKind.Opt) {
+        let inner: TypeRef = ref.inner!;
+        if (inner.name == "Any" || inner.name == "Table") {
+            set = "t.${n} = LarimarTask.decodeValue(${read}).clone();";
+        } else if (taskScalar(inner) && inner.name != "String") {
+            set = "t.${n} = (${read} is ${inner.name} x_ ? x_ : null);";
+        } else {
+            set = "t.${n} = null; if (LarimarTask.decodeValue(${read}) is ${inner.name} x_) { t.${n} = x_.clone(); }";
+        }
+    } else {
+        let inner: TypeRef = ref.inner!;
+        let take: String = taskScalar(inner) && inner.name != "String" ? "x_" : "x_.clone()";
+        set = "t.${n}.clear(); for (i, x in ${read}) { if (LarimarTask.decodeValue(x) is ${inner.name} x_) { t.${n}.push(${take}); } }";
+    }
+    return "        if (fields.containsKey(\"${n}\")) { ${set} }\n";
+}
+
+/** The channel ends in the fields of a task: pushed to out. */
+function endsOf(fields: FieldDecl[*] in default): String {
+    let out: StringBuilder = {};
+    for (fd in fields) {
+        let n: String = fd.name;
+        let ref: TypeRef = fd.type;
+        if (isChannelRef(ref)) {
+            out.add("        out.push(t.${n});\n");
+        } else if (ref.kind == TypeRefKind.Opt && isChannelRef(ref.inner!)) {
+            out.add("        if (t.${n} != null) { out.push(t.${n}!); }\n");
+        } else if (ref.inner != null && isChannelRef(ref.inner!)) {
+            out.add("        for (c in t.${n}) { out.push(c); }\n");
+        }
+    }
+    return out.toString();
+}
+
 function writeData(mainPath: String): void {
     let taskAt: int32 = (linking.modIndex[TASK_MODULE] is int32 v_ ? v_ : -1);
     if (taskAt < 0) { return; }
@@ -496,6 +546,7 @@ function writeData(mainPath: String): void {
         let any: bool = false;
         let line: int32 = 0;
         let deepest: int32 = 0;
+        let backs: Table = {};
         for (t in types) {
             if (t.module == m && t.ok && t.depth > deepest) { deepest = t.depth; }
         }
@@ -509,10 +560,12 @@ function writeData(mainPath: String): void {
                 decode.add("    if (name == \"${t.key}\") {\n");
                 let literal: String[*] = [] in default;
                 let fill: StringBuilder = {} in default;
+                let back: StringBuilder = {} in default;      // what came back into a task: the fields that changed
                 for (fd in t.fields) {
                     let n: String = fd.name;
                     let ref: TypeRef = fd.type;
                     let read: String = "fields[\"${n}\"]";
+                    back.add(backField(n, ref, read));
                     if (ref.kind == TypeRefKind.Named && taskScalar(ref)) {
                         encode.add("        f[\"${n}\"] = t.${n};\n");
                         let value: String = "(${read} is ${ref.name} x_ ? x_ : ${scalarDefault(ref.name)})";
@@ -550,18 +603,23 @@ function writeData(mainPath: String): void {
                 decode.add("        let t: ${t.name} = { ${literal.join(", ")} };\n");
                 decode.add(fill.toString());
                 decode.add("        return t;\n    }\n");
+                backs[t.key] = back.toString();
             }
             depth -= 1;
         }
         if (!any) { continue; }
         let tasks: StringBuilder = {} in default;          // the Task classes: a task as data, and back
         let taskOf: StringBuilder = {} in default;
+        let taskInto: StringBuilder = {} in default;
+        let taskEnds: StringBuilder = {} in default;
         depth = deepest;
         while (depth > 0) {
             for (t in types) {
                 if (t.module != m || !t.ok || t.isStruct || t.depth != depth || !isTaskClass(t, m)) { continue; }
                 tasks.add("    if (task is ${t.name} t) { return LarimarTask.encodeValue(t); }\n");
                 taskOf.add("    if (v is ${t.name} t) { return t; }\n");
+                taskInto.add("    if (task is ${t.name} t) {\n        let fields: Table = v[\"f\"];\n${backs[t.key] is String b_ ? b_ : ""}        return true;\n    }\n");
+                taskEnds.add("    if (task is ${t.name} t) {\n${endsOf(t.fields)}        return;\n    }\n");
                 linking.taskClasses = true;
             }
             depth -= 1;
@@ -576,13 +634,20 @@ function writeData(mainPath: String): void {
             ${decode.toString()}    return null;
             }
 
-            public function larimarTaskValue(task: LarimarTask.Task): Table {
+            public function larimarTaskValue(task: LarimarTask.SharedTask): Table {
             ${tasks.toString()}    return null;
             }
 
-            public function larimarTaskOf(v: Table): LarimarTask.Task? {
+            public function larimarTaskOf(v: Table): LarimarTask.SharedTask? {
             ${taskOf.toString()}    return null;
             }
+
+            public function larimarTaskInto(task: LarimarTask.SharedTask, v: Table): bool {
+            ${taskInto.toString()}    return false;
+            }
+
+            public function larimarTaskChannels(task: LarimarTask.SharedTask in out, out: LarimarTask.Channel[*]): void {
+            ${taskEnds.toString()}}
             """ in default;
         let p: Program = parseProgram(source, m.index * FILE_LINES + line);
         if (p.error != "") {
@@ -604,15 +669,19 @@ function writeData(mainPath: String): void {
     let decodes: StringBuilder = {} in default;
     let taskValues: StringBuilder = {} in default;
     let taskOfs: StringBuilder = {} in default;
+    let taskIntos: StringBuilder = {} in default;
+    let taskEndss: StringBuilder = {} in default;
     for (i, o in owners) {
+        taskIntos.add("    if (Data${i}.larimarTaskInto(task, v)) { return true; }\n");
+        taskEndss.add("    Data${i}.larimarTaskChannels(task, out);\n");
         taskValues.add("    let t${i}: Table = Data${i}.larimarTaskValue(task);\n    if (t${i} != null) { return t${i}; }\n");
-        taskOfs.add("    let k${i}: Task? = Data${i}.larimarTaskOf(v);\n    if (k${i} != null) { return k${i}; }\n");
+        taskOfs.add("    let k${i}: SharedTask? = Data${i}.larimarTaskOf(v);\n    if (k${i} != null) { return k${i}; }\n");
         imports.add("import ${o} as Data${i};\n");
         encodes.add("    let e${i}: Table = Data${i}.larimarDataEncode(v);\n    if (e${i} != null && (found == null || (e${i}.d is int32 a_ ? a_ : 0) > (found.d is int32 b_ ? b_ : 0))) { found = e${i}; }\n");
         decodes.add("    let v${i}: Table = Data${i}.larimarDataDecode(name, fields);\n    if (v${i} != null) { return v${i}; }\n");
     }
     let registry: String = """
-        import std.task { SharedTask, Task };
+        import std.task { Channel, SharedTask, Task };
         ${imports.toString()}
         public function encodeObject(v: Table): Table {
             let found: Table = null;          // the type of the value itself: the deepest that matches
@@ -623,13 +692,20 @@ function writeData(mainPath: String): void {
         ${decodes.toString()}    return null;
         }
 
-        public function taskValue(task: Task): Table {
+        public function taskValue(task: SharedTask): Table {
         ${taskValues.toString()}    return null;
         }
 
-        public function taskOf(v: Table): Task? {
+        public function taskOf(v: Table): SharedTask? {
         ${taskOfs.toString()}    return null;
         }
+
+        public function taskInto(task: SharedTask, v: Table): bool {
+        ${taskIntos.toString()}    return false;
+        }
+
+        public function taskChannels(task: SharedTask in out, out: Channel[*]): void {
+        ${taskEndss.toString()}}
         """ in default;
     // std.task.data, written here; std.task's encodeObject and decodeObject then ask it
     let data: Module = newModule(DATA_MODULE, linking.fileNames.length);
@@ -646,8 +722,10 @@ function writeData(mainPath: String): void {
     let calls: Program = parseProgram("""
         function encodeObject(v: Table): Table { return TaskData.encodeObject(v); }
         function decodeObject(name: String, fields: Table): Table { return TaskData.decodeObject(name, fields); }
-        function taskData(task: Task): Table { return TaskData.taskValue(task); }
-        function taskFrom(v: Table): Task? { return TaskData.taskOf(v); }
+        function taskData(task: SharedTask): Table { return TaskData.taskValue(task); }
+        function taskFrom(v: Table): SharedTask? { return TaskData.taskOf(v); }
+        function taskInto(task: SharedTask, v: Table): bool { return TaskData.taskInto(task, v); }
+        function taskChannels(task: SharedTask in out, out: Channel[*]): void { TaskData.taskChannels(task, out); }
         """, task.index * FILE_LINES + 1);
     for (i, d in task.program!.decls) {
         if (!(d is FunctionDecl f)) { continue; }

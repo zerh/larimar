@@ -24,7 +24,7 @@ synchronized class LimitedQueue extends Queue {
 
 function main(): int32 {
     let q: LimitedQueue = {};
-    let producer: Thread = { task: (padre) -> { for (i in 0..5) { q.put(i); } } };
+    let producer: Thread = { task: () -> { for (i in 0..5) { q.put(i); } } };
     producer.start();
     producer.join();
     let a: int32 = q.take();

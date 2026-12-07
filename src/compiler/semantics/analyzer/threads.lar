@@ -170,7 +170,7 @@ public function checkThreadRun(literal: ObjectLit in default): void {
             return;
         }
         if (!isError(type) && !(type.kind == TypeKind.Named && type.namedKind == NamedKind.Interface)) {
-            error(fi.line, "A thread runs a task: a lambda written here, task: (padre) -> { ... }, or an object of a class that implements Task or SharedTask.");
+            error(fi.line, "A thread runs a task: a lambda written here, task: () -> { ... }, or an object of a class that implements Task or SharedTask.");
         }
     }
 }

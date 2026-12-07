@@ -158,13 +158,13 @@ function againstTheServers(name: String, replace: String, with: String): Output 
     let result: Output = {};
     let quit: StopSignal = {};
     let redirect: Thread = {
-        task: (padre) -> {
+        task: () -> {
             let plain: TcpServer = { port: HTTP_PORT, threads: 2, stop: quit, onConnect: (c: Connection) -> { serveRedirect(c); } };
             try { plain.run(); } catch (NetError e) { result.set("", "the HTTP server: ${net.message(e)}"); }
         }
     };
     let client: Thread = {
-        task: (padre) -> {
+        task: () -> {
             buildAndRun(name, replace, with, result);
             quit.stop();
         }

@@ -63,7 +63,7 @@ function main(): int32 {
     let quitTcp: StopSignal = {};
     let quitUdp: StopSignal = {};
     let t: Thread = {
-        task: (padre) -> {
+        task: () -> {
             try { clients(result, quitTcp, quitUdp); } catch (NetError e) { result.add("client: ${message(e)}"); }
         }
     };

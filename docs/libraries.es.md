@@ -532,8 +532,8 @@ synchronized class Total {
 /** Suma los saldos en dos hilos de la biblioteca. */
 public function audit(a: int64, b: int64): int64 {
     let total: Total = { } in default;
-    let t1: Thread = { task: (padre) -> { total.add(a); } } in default;
-    let t2: Thread = { task: (padre) -> { total.add(b); } } in default;
+    let t1: Thread = { task: () -> { total.add(a); } } in default;
+    let t2: Thread = { task: () -> { total.add(b); } } in default;
     t1.start();
     t2.start();
     t1.join();
@@ -613,7 +613,7 @@ import bank { Account };
 
 function main(): int32 {
     let a: Account = bank.open("Ana");
-    let t: Thread = { task: (padre) -> { a.deposit(1, "hilo"); } };
+    let t: Thread = { task: () -> { a.deposit(1, "hilo"); } };
     t.start();
     t.join();
     return 0;
@@ -735,25 +735,22 @@ programa; lo que no deba compartir su memoria va en una `Task` en otro proceso (
 
 Lo que no debe compartir la memoria del programa (código que conviene poder reiniciar, o que puede
 caerse) corre en **otro proceso**: una `Task` (`std.task`) en un `Process`. Es la misma tarea que corre en
-un hilo; se lleva sus datos y habla por su canal:
+un hilo; va con sus datos y vuelve con ellos (y, si lo necesita, habla por un `Channel` en un campo):
 
 ```ts
-import std.task { Channel, Task };
+import std.task { Task };
 import std.os.process { Process, ProcessError, message };
-
-class Resultado { let valor: int64; }
 
 class Calcular implements Task {
     let a: int64;
     let b: int64;
-    override function run(padre: Channel in self): void {
-        padre.send(Resultado { valor: self.a + self.b });
-    }
+    let valor: int64 = 0;
+    override function run(): void { self.valor = self.a + self.b; }
 }
 
 function main(): int32 {
-    let p: Process = { task: Calcular { a: 2, b: 40 } };
-    p.channel().on(Resultado, (r) -> println("${r.valor}"));
+    let c: Calcular = { a: 2, b: 40 };
+    let p: Process = { task: c };
     try {
         p.start();
         p.join();
@@ -761,6 +758,7 @@ function main(): int32 {
         println(message(e));
         return 1;
     }
+    println("${c.valor}");
     return 0;
 }
 ```
