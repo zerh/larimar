@@ -11,7 +11,8 @@ open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
   value of a table is read with `is`, now also an expression: `t.port is int32 p ? p : 80`. An integer
   that fits counts as a smaller integer type; a float pattern takes only floats.
 - **`Any` is called `Table`.** `Any` outside std.lang is an error that says so.
-- **Lambdas of one expression**: `(x) -> x * 2`; with a `void` result, a statement.
+- **Lambdas of one expression**: `(x) -> x * 2`; with a `void` result, a statement. One parameter
+  without a type needs no parentheses: `x -> x * 2`.
 - **Static functions are written outside their type**: `function Type.f()`, and in std
   `native function Type.f() { C }`. `static` inside a type is an error that says how.
 - **Threads as in version 1**: `Thread { run: ... }` and the interface `Task` (`Runnable` before),

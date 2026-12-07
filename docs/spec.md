@@ -737,11 +737,12 @@ Coverage: [§13.3](#133-coverage).
 ### 10.13 Lambdas
 
 ```
-( [ parameter ( , parameter )* ] ) -> ( block | expression )
+( ( [ parameter ( , parameter )* ] ) | NAME ) -> ( block | expression )
 ```
 
 A lambda is an anonymous function value. Its body is a block, or one expression, as after `->` in a
-`switch`: `(x) -> x * 2`. With a `void` result, the expression is a statement: `(x) -> println(x)`. A
+`switch`: `(x) -> x * 2`. One parameter without a type can go without parentheses: `x -> x * 2`; no
+parameters, several, or a type need them: `() -> ...`, `(a, b) -> ...`, `(x: int32) -> ...`. With a `void` result, the expression is a statement: `(x) -> println(x)`. A
 `{` after `->` always opens a block. Parameter types can be left out when the expected type gives
 them. Its type is a function type, or an interface with one method.
 
@@ -1676,7 +1677,7 @@ primary              = NUMBER | CHAR | STRING | TEXTBLOCK | true | false | null 
                      | NAME [ objectLiteral ] | lambda | ( expression )
 objectLiteral        = { [ entry ( , entry )* [ , ] ] }
 entry                = NAME : expression | NAME | expression
-lambda               = ( [ NAME [ : Type ] ( , NAME [ : Type ] )* ] ) -> block
+lambda               = ( ( [ NAME [ : Type ] ( , NAME [ : Type ] )* ] ) | NAME ) -> block
 
 case                 = ( case pattern ( , pattern )* | default ) [ when expression ]
                            -> ( block | throw expression ; | expression ; )      (a block: statements only)

@@ -824,7 +824,7 @@ let NAME : Type [ = expression ] ;
 
 ## syntax.parser.expressions
 
-`src/compiler/syntax/parser/expressions.lar` · 446 líneas · 22 funciones
+`src/compiler/syntax/parser/expressions.lar` · 452 líneas · 22 funciones
 syntax.parser.expressions: expressions, from the lowest precedence to the highest.
 Each function reads one construction; the comment above it shows its form (the notation is in syntax.parser).
 
@@ -874,46 +874,46 @@ NUMBER | "TEXT" | true | false | null | self | super . NAME | { fields } | [ exp
 
 `function objectLiteral(parser: Parser in default, typeName: String in default, line: int32): ObjectLit`  
 { [ field ( , field )* [ , ] ] } field: NAME : expression | NAME | expression  
-<sub>línea 207</sub>
+<sub>línea 208</sub>
 
 `function lambdaAhead(parser: Parser in default): bool`  
 Is a lambda next: ( ... ) followed by -> ?  
-<sub>línea 228</sub>
+<sub>línea 229</sub>
 
 `function lambda(parser: Parser in default): Lambda`  
-( [ parameter ( , parameter )* ] ) -> ( block | expression )  
-<sub>línea 247</sub>
+( ( [ parameter ( , parameter )* ] ) | NAME ) -> ( block | expression ): one parameter without a type needs no parentheses  
+<sub>línea 248</sub>
 
 `public function switchExpression(parser: Parser in default, line: int32): SwitchExpr`  
 (after `switch`) ( expression ) { case* } case: ( case pattern ( , pattern )* | default ) [ when expression ] -> ( block | throw expression ; | expression ; )  
-<sub>línea 266</sub>
+<sub>línea 272</sub>
 
 `function pattern(parser: Parser in default): Pattern`  
 null | constant | qualified NAME [ NAME ] | qualified NAME { [ NAME [ : NAME ] ( , ... )* ] } [ NAME ] (a value, a type with its binding, or an enum variant with its fields)  
-<sub>línea 309</sub>
+<sub>línea 315</sub>
 
 `function string(parser: Parser in default, token: Token in default): StringLit`  
 "Hello ${name}": the texts, and the parsed expressions between them.  
-<sub>línea 337</sub>
+<sub>línea 343</sub>
 
 `function interpolation(parser: Parser in default, inner: String in default, line: int32): Expr`  
 The expression inside ${...}: its own tokens, read with this parser, then back to the string's.  
-<sub>línea 373</sub>
+<sub>línea 379</sub>
 
 `function binary(operatorText: String in default, left: Expr in default, right: Expr in default, line: int32): Expr`
-<sub>línea 386</sub>
+<sub>línea 392</sub>
 
 `public function waitFirst(line: int32, condition: Expr in default, body: Stmt[*] in default): Stmt[*]`  
 wait until (cond): the body starts with `while (!(cond)) { self.__wait(); }`. The lock is held when the body starts; __wait (a name no program can write) lets it go while waiting, and every method of the object that ends wakes the waiters to look at their condition again.  
-<sub>línea 395</sub>
+<sub>línea 401</sub>
 
 `public function optionalFollows(next: TokenType): bool`  
 After `as T`, a '?' makes T optional only when what follows can come after a type (x as int64? ?? 0, (x as T?), x as T?;). Followed by the start of an expression it is a ternary: x as int64 ? a : b.  
-<sub>línea 407</sub>
+<sub>línea 413</sub>
 
 `function dottedPath(value: Expr): String`  
 a, a.b, a.b.c (only names), or "".  
-<sub>línea 415</sub>
+<sub>línea 421</sub>
 
 ---
 

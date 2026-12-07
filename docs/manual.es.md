@@ -1663,7 +1663,8 @@ let warn: () -> void = () -> println("warning");
 
 El cuerpo es una expresión (`(x) -> x * 2`) o un bloque, como después de `->` en un `switch`. Si el
 resultado es `void`, la expresión es una instrucción (`() -> println("warning")`). Un `{` después de `->`
-siempre abre un bloque. El tipo de los parámetros se puede omitir cuando se deduce del contexto.
+siempre abre un bloque. El tipo de los parámetros se puede omitir cuando se deduce del contexto. Un solo
+parámetro sin tipo va también sin paréntesis: `x -> x * 2`, `xs.map(x -> x + 1)`.
 
 ### Capturas
 

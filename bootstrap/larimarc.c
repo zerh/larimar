@@ -12076,13 +12076,16 @@ syntax__ast__Expr* syntax__parser__expressions__primary(LarMemory* lar_result_me
     if (syntax__parser__Parser_optional__dispatch((syntax__parser__Parser*)parser, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_Switch }))) {
         return ((syntax__ast__Expr*)(syntax__parser__expressions__switchExpression(NULL, parser, line)));
     }
+    if (syntax__parser__Parser_at__dispatch((syntax__parser__Parser*)parser, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_Ident })) && (((syntax__parser__Parser_next__dispatch((syntax__parser__Parser*)parser, NULL))->kind).tag == (((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_Arrow })).tag)) {
+        return ((syntax__ast__Expr*)(syntax__parser__expressions__lambda(NULL, parser)));
+    }
     if (syntax__parser__Parser_optional__dispatch((syntax__parser__Parser*)parser, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_Ident }))) {
         syntax__ast__Expr* value_2;
         if (syntax__parser__Parser_at__dispatch((syntax__parser__Parser*)parser, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_LBrace }))) {
             value_2 = ((syntax__ast__Expr*)(syntax__parser__expressions__objectLiteral(NULL, parser, (start)->text, line)));
         } else {
             LarMemory* place_11 = &lar_default_memory;
-            syntax__ast__Ident* new_syntax__ast__Ident_2 = (syntax__ast__Ident*)lar_memory_alloc(place_11, sizeof(syntax__ast__Ident), LINE(21000194));
+            syntax__ast__Ident* new_syntax__ast__Ident_2 = (syntax__ast__Ident*)lar_memory_alloc(place_11, sizeof(syntax__ast__Ident), LINE(21000195));
             List_semantics__types__PatternInfo* list_11 = List_semantics__types__PatternInfo_new(place_11, LINE(16000048));
             *new_syntax__ast__Ident_2 = (syntax__ast__Ident){ ._super = { ._super = { .header = { (const void*)&methods_syntax__ast__Ident, place_11 }, .line = line, .builtin = false, .rewritten = false, .ty = NULL, .region = NULL, .conversionOf = NULL, .symbol = NULL, .narrowed = false, .call = NULL, .member = NULL, .place = NULL, .lambda = NULL, .sw = NULL, .forInfo = NULL, .catchInfo = NULL, .opMethod = NULL, .memArg = NULL, .callback = NULL, .throwing = false, .method = NULL, .tested = NULL, .anyTested = NULL, .variant = NULL, .boxPlace = NULL, .anyFields = false, .patternInfos = list_11, .computed = lar_string("", 0) } }, .name = (start)->text };
             value_2 = ((syntax__ast__Expr*)(new_syntax__ast__Ident_2));
@@ -12098,15 +12101,15 @@ syntax__ast__Expr* syntax__parser__expressions__primary(LarMemory* lar_result_me
         syntax__parser__Parser_expect__dispatch((syntax__parser__Parser*)parser, NULL, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_RParen }), lar_string("Expected ')'", 12));
         return inner;
     }
-    LarMemory line21000202_temps = lar_memory_growable();
-    LarTextBuilder text_3 = lar_text_builder_mem(&line21000202_temps, LINE(21000202));
+    LarMemory line21000203_temps = lar_memory_growable();
+    LarTextBuilder text_3 = lar_text_builder_mem(&line21000203_temps, LINE(21000203));
     lar_text_builder_add(&text_3, "Unexpected '", 12);
     lar_text_builder_str(&text_3, (start)->text);
     lar_text_builder_add(&text_3, "' in expression", 15);
     syntax__parser__Parser_error__dispatch((syntax__parser__Parser*)parser, line, lar_text_builder_finish(&text_3));
-    lar_memory_free(&line21000202_temps);
+    lar_memory_free(&line21000203_temps);
     LarMemory* place_12 = &lar_default_memory;
-    syntax__ast__NullLit* new_syntax__ast__NullLit_3 = (syntax__ast__NullLit*)lar_memory_alloc(place_12, sizeof(syntax__ast__NullLit), LINE(21000203));
+    syntax__ast__NullLit* new_syntax__ast__NullLit_3 = (syntax__ast__NullLit*)lar_memory_alloc(place_12, sizeof(syntax__ast__NullLit), LINE(21000204));
     List_semantics__types__PatternInfo* list_12 = List_semantics__types__PatternInfo_new(place_12, LINE(16000048));
     *new_syntax__ast__NullLit_3 = (syntax__ast__NullLit){ ._super = { ._super = { .header = { (const void*)&methods_syntax__ast__NullLit, place_12 }, .line = line, .builtin = false, .rewritten = false, .ty = NULL, .region = NULL, .conversionOf = NULL, .symbol = NULL, .narrowed = false, .call = NULL, .member = NULL, .place = NULL, .lambda = NULL, .sw = NULL, .forInfo = NULL, .catchInfo = NULL, .opMethod = NULL, .memArg = NULL, .callback = NULL, .throwing = false, .method = NULL, .tested = NULL, .anyTested = NULL, .variant = NULL, .boxPlace = NULL, .anyFields = false, .patternInfos = list_12, .computed = lar_string("", 0) } } };
     return ((syntax__ast__Expr*)(new_syntax__ast__NullLit_3));
@@ -12115,7 +12118,7 @@ syntax__ast__Expr* syntax__parser__expressions__primary(LarMemory* lar_result_me
 syntax__ast__ObjectLit* syntax__parser__expressions__objectLiteral(LarMemory* lar_result_memory, syntax__parser__Parser* parser, LarString typeName, int32_t line) {
     (void)lar_result_memory;
     LarMemory* place_2 = &lar_default_memory;
-    syntax__ast__ObjectLit* new_syntax__ast__ObjectLit = (syntax__ast__ObjectLit*)lar_memory_alloc(place_2, sizeof(syntax__ast__ObjectLit), LINE(21000208));
+    syntax__ast__ObjectLit* new_syntax__ast__ObjectLit = (syntax__ast__ObjectLit*)lar_memory_alloc(place_2, sizeof(syntax__ast__ObjectLit), LINE(21000209));
     List_semantics__types__PatternInfo* list = List_semantics__types__PatternInfo_new(place_2, LINE(16000048));
     List_syntax__ast__FieldInit* list_2 = List_syntax__ast__FieldInit_new(place_2, LINE(16000417));
     *new_syntax__ast__ObjectLit = (syntax__ast__ObjectLit){ ._super = { ._super = { .header = { (const void*)&methods_syntax__ast__ObjectLit, place_2 }, .line = line, .builtin = false, .rewritten = false, .ty = NULL, .region = NULL, .conversionOf = NULL, .symbol = NULL, .narrowed = false, .call = NULL, .member = NULL, .place = NULL, .lambda = NULL, .sw = NULL, .forInfo = NULL, .catchInfo = NULL, .opMethod = NULL, .memArg = NULL, .callback = NULL, .throwing = false, .method = NULL, .tested = NULL, .anyTested = NULL, .variant = NULL, .boxPlace = NULL, .anyFields = false, .patternInfos = list, .computed = lar_string("", 0) } }, .typeName = typeName, .fields = list_2 };
@@ -12130,14 +12133,14 @@ bool syntax__parser__expressions__lambdaAhead(syntax__parser__Parser* parser) {
     int32_t depth = 0;
     int32_t i = (parser)->position;
     while (i < ((parser)->tokens)->length) {
-        syntax__lexer__TokenType kind = (((parser)->tokens)->items[lar_index((int64_t)(i), ((parser)->tokens)->length, LINE(21000232))])->kind;
+        syntax__lexer__TokenType kind = (((parser)->tokens)->items[lar_index((int64_t)(i), ((parser)->tokens)->length, LINE(21000233))])->kind;
         if ((kind).tag == (((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_LParen })).tag) {
             depth = ((int32_t)((uint32_t)(depth) + (uint32_t)(1)));
         } else {
             if ((kind).tag == (((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_RParen })).tag) {
                 depth = ((int32_t)((uint32_t)(depth) - (uint32_t)(1)));
                 if (depth == 0) {
-                    return ((((int32_t)((uint32_t)(i) + (uint32_t)(1))) < ((parser)->tokens)->length) && (((((parser)->tokens)->items[lar_index((int64_t)(((int32_t)((uint32_t)(i) + (uint32_t)(1)))), ((parser)->tokens)->length, LINE(21000237))])->kind).tag == (((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_Arrow })).tag));
+                    return ((((int32_t)((uint32_t)(i) + (uint32_t)(1))) < ((parser)->tokens)->length) && (((((parser)->tokens)->items[lar_index((int64_t)(((int32_t)((uint32_t)(i) + (uint32_t)(1)))), ((parser)->tokens)->length, LINE(21000238))])->kind).tag == (((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_Arrow })).tag));
                 }
             } else {
                 if ((kind).tag == (((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_Eof })).tag) {
@@ -12153,25 +12156,30 @@ bool syntax__parser__expressions__lambdaAhead(syntax__parser__Parser* parser) {
 syntax__ast__Lambda* syntax__parser__expressions__lambda(LarMemory* lar_result_memory, syntax__parser__Parser* parser) {
     (void)lar_result_memory;
     LarMemory* place_2 = &lar_default_memory;
-    syntax__ast__Lambda* new_syntax__ast__Lambda = (syntax__ast__Lambda*)lar_memory_alloc(place_2, sizeof(syntax__ast__Lambda), LINE(21000248));
+    syntax__ast__Lambda* new_syntax__ast__Lambda = (syntax__ast__Lambda*)lar_memory_alloc(place_2, sizeof(syntax__ast__Lambda), LINE(21000249));
     List_semantics__types__PatternInfo* list = List_semantics__types__PatternInfo_new(place_2, LINE(16000048));
     List_syntax__ast__Param* list_2 = List_syntax__ast__Param_new(place_2, LINE(16000400));
     List_syntax__ast__Stmt* list_3 = List_syntax__ast__Stmt_new(place_2, LINE(16000401));
-    *new_syntax__ast__Lambda = (syntax__ast__Lambda){ ._super = { ._super = { .header = { (const void*)&methods_syntax__ast__Lambda, place_2 }, .line = (syntax__parser__Parser_expect__dispatch((syntax__parser__Parser*)parser, NULL, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_LParen }), lar_string("Expected '('", 12)))->line, .builtin = false, .rewritten = false, .ty = NULL, .region = NULL, .conversionOf = NULL, .symbol = NULL, .narrowed = false, .call = NULL, .member = NULL, .place = NULL, .lambda = NULL, .sw = NULL, .forInfo = NULL, .catchInfo = NULL, .opMethod = NULL, .memArg = NULL, .callback = NULL, .throwing = false, .method = NULL, .tested = NULL, .anyTested = NULL, .variant = NULL, .boxPlace = NULL, .anyFields = false, .patternInfos = list, .computed = lar_string("", 0) } }, .params = list_2, .body = list_3, .ref = NULL, .expression = false };
+    *new_syntax__ast__Lambda = (syntax__ast__Lambda){ ._super = { ._super = { .header = { (const void*)&methods_syntax__ast__Lambda, place_2 }, .line = (syntax__parser__Parser_current__dispatch((syntax__parser__Parser*)parser, NULL))->line, .builtin = false, .rewritten = false, .ty = NULL, .region = NULL, .conversionOf = NULL, .symbol = NULL, .narrowed = false, .call = NULL, .member = NULL, .place = NULL, .lambda = NULL, .sw = NULL, .forInfo = NULL, .catchInfo = NULL, .opMethod = NULL, .memArg = NULL, .callback = NULL, .throwing = false, .method = NULL, .tested = NULL, .anyTested = NULL, .variant = NULL, .boxPlace = NULL, .anyFields = false, .patternInfos = list, .computed = lar_string("", 0) } }, .params = list_2, .body = list_3, .ref = NULL, .expression = false };
     syntax__ast__Lambda* lambda = new_syntax__ast__Lambda;
-    syntax__parser__strictList(parser, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_RParen }), ((Closure_1){ .fn = lambda_3, .env = { .l_3 = { .lambda_2128 = lambda, .parser_2127 = parser } } }));
-    syntax__parser__Parser_expect__dispatch((syntax__parser__Parser*)parser, NULL, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_RParen }), lar_string("Expected ')' after lambda parameters", 36));
+    if (syntax__parser__Parser_at__dispatch((syntax__parser__Parser*)parser, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_Ident }))) {
+        List_syntax__ast__Param_push((lambda)->params, syntax__parser__declarations__parameter(NULL, parser, false));
+    } else {
+        syntax__parser__Parser_expect__dispatch((syntax__parser__Parser*)parser, NULL, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_LParen }), lar_string("Expected '('", 12));
+        syntax__parser__strictList(parser, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_RParen }), ((Closure_1){ .fn = lambda_3, .env = { .l_3 = { .lambda_2128 = lambda, .parser_2127 = parser } } }));
+        syntax__parser__Parser_expect__dispatch((syntax__parser__Parser*)parser, NULL, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_RParen }), lar_string("Expected ')' after lambda parameters", 36));
+    }
     syntax__parser__Parser_expect__dispatch((syntax__parser__Parser*)parser, NULL, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_Arrow }), lar_string("Expected '->' after lambda parameters", 37));
     if (syntax__parser__Parser_at__dispatch((syntax__parser__Parser*)parser, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_LBrace }))) {
         (lambda)->body = syntax__parser__statements__block(NULL, parser, lar_string("lambda body", 11));
     } else {
         syntax__ast__Expr* value = syntax__parser__expressions__expression(NULL, parser);
-        List_syntax__ast__Stmt* list_4 = List_syntax__ast__Stmt_new(&lar_default_memory, LINE(21000256));
+        List_syntax__ast__Stmt* list_4 = List_syntax__ast__Stmt_new(&lar_default_memory, LINE(21000262));
         LarMemory* place_3 = &lar_default_memory;
-        syntax__ast__ReturnStmt* new_syntax__ast__ReturnStmt = (syntax__ast__ReturnStmt*)lar_memory_alloc(place_3, sizeof(syntax__ast__ReturnStmt), LINE(21000256));
+        syntax__ast__ReturnStmt* new_syntax__ast__ReturnStmt = (syntax__ast__ReturnStmt*)lar_memory_alloc(place_3, sizeof(syntax__ast__ReturnStmt), LINE(21000262));
         List_semantics__types__PatternInfo* list_5 = List_semantics__types__PatternInfo_new(place_3, LINE(16000048));
         *new_syntax__ast__ReturnStmt = (syntax__ast__ReturnStmt){ ._super = { ._super = { .header = { (const void*)&methods_syntax__ast__ReturnStmt, place_3 }, .line = (value)->_super.line, .builtin = false, .rewritten = false, .ty = NULL, .region = NULL, .conversionOf = NULL, .symbol = NULL, .narrowed = false, .call = NULL, .member = NULL, .place = NULL, .lambda = NULL, .sw = NULL, .forInfo = NULL, .catchInfo = NULL, .opMethod = NULL, .memArg = NULL, .callback = NULL, .throwing = false, .method = NULL, .tested = NULL, .anyTested = NULL, .variant = NULL, .boxPlace = NULL, .anyFields = false, .patternInfos = list_5, .computed = lar_string("", 0) }, .blockMemory = lar_string("", 0) }, .value = value };
-        List_syntax__ast__Stmt_add(list_4, ((syntax__ast__Stmt*)(new_syntax__ast__ReturnStmt)), LINE(21000256));
+        List_syntax__ast__Stmt_add(list_4, ((syntax__ast__Stmt*)(new_syntax__ast__ReturnStmt)), LINE(21000262));
         (lambda)->body = list_4;
         (lambda)->expression = true;
     }
@@ -12182,7 +12190,7 @@ syntax__ast__SwitchExpr* syntax__parser__expressions__switchExpression(LarMemory
     (void)lar_result_memory;
     syntax__parser__Parser_expect__dispatch((syntax__parser__Parser*)parser, NULL, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_LParen }), lar_string("Expected '(' after 'switch'", 27));
     LarMemory* place_2 = &lar_default_memory;
-    syntax__ast__SwitchExpr* new_syntax__ast__SwitchExpr = (syntax__ast__SwitchExpr*)lar_memory_alloc(place_2, sizeof(syntax__ast__SwitchExpr), LINE(21000268));
+    syntax__ast__SwitchExpr* new_syntax__ast__SwitchExpr = (syntax__ast__SwitchExpr*)lar_memory_alloc(place_2, sizeof(syntax__ast__SwitchExpr), LINE(21000274));
     List_semantics__types__PatternInfo* list = List_semantics__types__PatternInfo_new(place_2, LINE(16000048));
     List_syntax__ast__SwitchCase* list_2 = List_syntax__ast__SwitchCase_new(place_2, LINE(16000452));
     *new_syntax__ast__SwitchExpr = (syntax__ast__SwitchExpr){ ._super = { ._super = { .header = { (const void*)&methods_syntax__ast__SwitchExpr, place_2 }, .line = line, .builtin = false, .rewritten = false, .ty = NULL, .region = NULL, .conversionOf = NULL, .symbol = NULL, .narrowed = false, .call = NULL, .member = NULL, .place = NULL, .lambda = NULL, .sw = NULL, .forInfo = NULL, .catchInfo = NULL, .opMethod = NULL, .memArg = NULL, .callback = NULL, .throwing = false, .method = NULL, .tested = NULL, .anyTested = NULL, .variant = NULL, .boxPlace = NULL, .anyFields = false, .patternInfos = list, .computed = lar_string("", 0) } }, .subject = syntax__parser__expressions__expression(NULL, parser), .cases = list_2 };
@@ -12192,7 +12200,7 @@ syntax__ast__SwitchExpr* syntax__parser__expressions__switchExpression(LarMemory
     while ((!(syntax__parser__Parser_at__dispatch((syntax__parser__Parser*)parser, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_RBrace })))) && (!(syntax__parser__Parser_atEnd__dispatch((syntax__parser__Parser*)parser)))) {
         syntax__lexer__Token* caseToken = syntax__parser__Parser_current__dispatch((syntax__parser__Parser*)parser, NULL);
         LarMemory* place_3 = &lar_default_memory;
-        syntax__ast__SwitchCase* new_syntax__ast__SwitchCase = (syntax__ast__SwitchCase*)lar_memory_alloc(place_3, sizeof(syntax__ast__SwitchCase), LINE(21000273));
+        syntax__ast__SwitchCase* new_syntax__ast__SwitchCase = (syntax__ast__SwitchCase*)lar_memory_alloc(place_3, sizeof(syntax__ast__SwitchCase), LINE(21000279));
         List_semantics__types__PatternInfo* list_3 = List_semantics__types__PatternInfo_new(place_3, LINE(16000048));
         List_syntax__ast__Pattern* list_4 = List_syntax__ast__Pattern_new(place_3, LINE(16000441));
         List_syntax__ast__Stmt* list_5 = List_syntax__ast__Stmt_new(place_3, LINE(16000445));
@@ -12223,7 +12231,7 @@ syntax__ast__SwitchExpr* syntax__parser__expressions__switchExpression(LarMemory
             if (syntax__parser__Parser_at__dispatch((syntax__parser__Parser*)parser, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_Throw }))) {
                 syntax__lexer__Token* throwToken = syntax__parser__Parser_advance__dispatch((syntax__parser__Parser*)parser, NULL);
                 LarMemory* place_4 = &lar_default_memory;
-                syntax__ast__ThrowStmt* new_syntax__ast__ThrowStmt = (syntax__ast__ThrowStmt*)lar_memory_alloc(place_4, sizeof(syntax__ast__ThrowStmt), LINE(21000293));
+                syntax__ast__ThrowStmt* new_syntax__ast__ThrowStmt = (syntax__ast__ThrowStmt*)lar_memory_alloc(place_4, sizeof(syntax__ast__ThrowStmt), LINE(21000299));
                 int32_t value_2 = (throwToken)->line;
                 List_semantics__types__PatternInfo* list_6 = List_semantics__types__PatternInfo_new(place_4, LINE(16000048));
                 *new_syntax__ast__ThrowStmt = (syntax__ast__ThrowStmt){ ._super = { ._super = { .header = { (const void*)&methods_syntax__ast__ThrowStmt, place_4 }, .line = value_2, .builtin = false, .rewritten = false, .ty = NULL, .region = NULL, .conversionOf = NULL, .symbol = NULL, .narrowed = false, .call = NULL, .member = NULL, .place = NULL, .lambda = NULL, .sw = NULL, .forInfo = NULL, .catchInfo = NULL, .opMethod = NULL, .memArg = NULL, .callback = NULL, .throwing = false, .method = NULL, .tested = NULL, .anyTested = NULL, .variant = NULL, .boxPlace = NULL, .anyFields = false, .patternInfos = list_6, .computed = lar_string("", 0) }, .blockMemory = lar_string("", 0) }, .value = syntax__parser__expressions__expression(NULL, parser) };
@@ -12245,7 +12253,7 @@ syntax__ast__Pattern* syntax__parser__expressions__pattern(LarMemory* lar_result
     syntax__lexer__Token* start = syntax__parser__Parser_current__dispatch((syntax__parser__Parser*)parser, NULL);
     if (syntax__parser__Parser_optional__dispatch((syntax__parser__Parser*)parser, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_Null }))) {
         LarMemory* place_2 = &lar_default_memory;
-        syntax__ast__Pattern* new_syntax__ast__Pattern = (syntax__ast__Pattern*)lar_memory_alloc(place_2, sizeof(syntax__ast__Pattern), LINE(21000311));
+        syntax__ast__Pattern* new_syntax__ast__Pattern = (syntax__ast__Pattern*)lar_memory_alloc(place_2, sizeof(syntax__ast__Pattern), LINE(21000317));
         List_semantics__types__PatternInfo* list = List_semantics__types__PatternInfo_new(place_2, LINE(16000048));
         List_s* list_2 = List_s_new(place_2, LINE(16000434));
         List_s* list_3 = List_s_new(place_2, LINE(16000435));
@@ -12254,7 +12262,7 @@ syntax__ast__Pattern* syntax__parser__expressions__pattern(LarMemory* lar_result
     }
     if (((((syntax__parser__Parser_at__dispatch((syntax__parser__Parser*)parser, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_Int })) || syntax__parser__Parser_at__dispatch((syntax__parser__Parser*)parser, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_Float }))) || syntax__parser__Parser_at__dispatch((syntax__parser__Parser*)parser, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_Str }))) || syntax__parser__Parser_at__dispatch((syntax__parser__Parser*)parser, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_True }))) || syntax__parser__Parser_at__dispatch((syntax__parser__Parser*)parser, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_False }))) || syntax__parser__Parser_at__dispatch((syntax__parser__Parser*)parser, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_Minus }))) {
         LarMemory* place_3 = &lar_default_memory;
-        syntax__ast__Pattern* new_syntax__ast__Pattern_2 = (syntax__ast__Pattern*)lar_memory_alloc(place_3, sizeof(syntax__ast__Pattern), LINE(21000313));
+        syntax__ast__Pattern* new_syntax__ast__Pattern_2 = (syntax__ast__Pattern*)lar_memory_alloc(place_3, sizeof(syntax__ast__Pattern), LINE(21000319));
         int32_t value_2 = (start)->line;
         List_semantics__types__PatternInfo* list_4 = List_semantics__types__PatternInfo_new(place_3, LINE(16000048));
         List_s* list_5 = List_s_new(place_3, LINE(16000434));
@@ -12263,7 +12271,7 @@ syntax__ast__Pattern* syntax__parser__expressions__pattern(LarMemory* lar_result
         return new_syntax__ast__Pattern_2;
     }
     LarMemory* place_4 = &lar_default_memory;
-    syntax__ast__Pattern* new_syntax__ast__Pattern_3 = (syntax__ast__Pattern*)lar_memory_alloc(place_4, sizeof(syntax__ast__Pattern), LINE(21000315));
+    syntax__ast__Pattern* new_syntax__ast__Pattern_3 = (syntax__ast__Pattern*)lar_memory_alloc(place_4, sizeof(syntax__ast__Pattern), LINE(21000321));
     int32_t value_3 = (start)->line;
     List_semantics__types__PatternInfo* list_7 = List_semantics__types__PatternInfo_new(place_4, LINE(16000048));
     List_s* list_8 = List_s_new(place_4, LINE(16000434));
@@ -12271,15 +12279,15 @@ syntax__ast__Pattern* syntax__parser__expressions__pattern(LarMemory* lar_result
     *new_syntax__ast__Pattern_3 = (syntax__ast__Pattern){ ._super = { .header = { (const void*)&methods_syntax__ast__Pattern, place_4 }, .line = value_3, .builtin = false, .rewritten = false, .ty = NULL, .region = NULL, .conversionOf = NULL, .symbol = NULL, .narrowed = false, .call = NULL, .member = NULL, .place = NULL, .lambda = NULL, .sw = NULL, .forInfo = NULL, .catchInfo = NULL, .opMethod = NULL, .memArg = NULL, .callback = NULL, .throwing = false, .method = NULL, .tested = NULL, .anyTested = NULL, .variant = NULL, .boxPlace = NULL, .anyFields = false, .patternInfos = list_7, .computed = lar_string("", 0) }, .kind = 0, .name = syntax__parser__qualifiedName(NULL, parser, lar_string("Expected a pattern (a value, an enum variant or a type)", 55)), .binding = lar_string("", 0), .fields = list_8, .bindings = list_9, .constant = NULL };
     syntax__ast__Pattern* pattern = new_syntax__ast__Pattern_3;
     if (syntax__parser__Parser_at__dispatch((syntax__parser__Parser*)parser, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_LParen }))) {
-        LarMemory line21000317_temps = lar_memory_growable();
-        LarTextBuilder text_2 = lar_text_builder_mem(&line21000317_temps, LINE(21000317));
+        LarMemory line21000323_temps = lar_memory_growable();
+        LarTextBuilder text_2 = lar_text_builder_mem(&line21000323_temps, LINE(21000323));
         lar_text_builder_add(&text_2, "Patterns take their fields by name with braces: case ", 53);
         lar_text_builder_str(&text_2, (pattern)->name);
         lar_text_builder_add(&text_2, " { campo } or case ", 19);
         lar_text_builder_str(&text_2, (pattern)->name);
         lar_text_builder_add(&text_2, " { campo: nombre }", 18);
         syntax__parser__Parser_error__dispatch((syntax__parser__Parser*)parser, (pattern)->_super.line, lar_text_builder_finish(&text_2));
-        lar_memory_free(&line21000317_temps);
+        lar_memory_free(&line21000323_temps);
         return pattern;
     }
     if (syntax__parser__Parser_optional__dispatch((syntax__parser__Parser*)parser, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_LBrace }))) {
@@ -12301,7 +12309,7 @@ syntax__ast__Pattern* syntax__parser__expressions__pattern(LarMemory* lar_result
 syntax__ast__StringLit* syntax__parser__expressions__string(LarMemory* lar_result_memory, syntax__parser__Parser* parser, syntax__lexer__Token* token) {
     (void)lar_result_memory;
     LarMemory* place_2 = &lar_default_memory;
-    syntax__ast__StringLit* new_syntax__ast__StringLit = (syntax__ast__StringLit*)lar_memory_alloc(place_2, sizeof(syntax__ast__StringLit), LINE(21000338));
+    syntax__ast__StringLit* new_syntax__ast__StringLit = (syntax__ast__StringLit*)lar_memory_alloc(place_2, sizeof(syntax__ast__StringLit), LINE(21000344));
     List_semantics__types__PatternInfo* list = List_semantics__types__PatternInfo_new(place_2, LINE(16000048));
     List_s* list_2 = List_s_new(place_2, LINE(16000341));
     List_syntax__ast__Expr* list_3 = List_syntax__ast__Expr_new(place_2, LINE(16000342));
@@ -12312,24 +12320,24 @@ syntax__ast__StringLit* syntax__parser__expressions__string(LarMemory* lar_resul
     int32_t line = (token)->line;
     int32_t i = 0;
     while ((i < (raw).len) && (!(syntax__parser__Parser_hasFailed__dispatch((syntax__parser__Parser*)parser)))) {
-        uint8_t character = lar_string_byte(raw, (int64_t)(i), LINE(21000344));
+        uint8_t character = lar_string_byte(raw, (int64_t)(i), LINE(21000350));
         if ((character == (uint8_t)92) && (((int32_t)((uint32_t)(i) + (uint32_t)(1))) < (raw).len)) {
             i = ((int32_t)((uint32_t)(i) + (uint32_t)(2)));
         } else {
-            if (((character == (uint8_t)36) && (((int32_t)((uint32_t)(i) + (uint32_t)(1))) < (raw).len)) && (lar_string_byte(raw, (int64_t)(((int32_t)((uint32_t)(i) + (uint32_t)(1)))), LINE(21000347)) == (uint8_t)123)) {
+            if (((character == (uint8_t)36) && (((int32_t)((uint32_t)(i) + (uint32_t)(1))) < (raw).len)) && (lar_string_byte(raw, (int64_t)(((int32_t)((uint32_t)(i) + (uint32_t)(1)))), LINE(21000353)) == (uint8_t)123)) {
                 int32_t closing = syntax__parser__expressions__interpolationEnd(raw, ((int32_t)((uint32_t)(i) + (uint32_t)(1))));
                 LarString value = raw;
-                LarString inner = lar_string_sub(value, (int64_t)(((int32_t)((uint32_t)(i) + (uint32_t)(2)))), (int64_t)(closing), 21000349);
+                LarString inner = lar_string_sub(value, (int64_t)(((int32_t)((uint32_t)(i) + (uint32_t)(2)))), (int64_t)(closing), 21000355);
                 if (String_isBlank(inner)) {
                     syntax__parser__Parser_error__dispatch((syntax__parser__Parser*)parser, line, lar_string("Empty '${}' in string", 21));
                     return literal;
                 }
                 LarString value_2 = raw;
-                List_s_push((literal)->texts, lar_string_sub(value_2, (int64_t)(textStart), (int64_t)(i), 21000354));
+                List_s_push((literal)->texts, lar_string_sub(value_2, (int64_t)(textStart), (int64_t)(i), 21000360));
                 List_syntax__ast__Expr_push((literal)->exprs, syntax__parser__expressions__interpolation(NULL, parser, inner, line));
                 int32_t k = i;
                 while ((k <= closing) && (k < (raw).len)) {
-                    if (lar_string_byte(raw, (int64_t)(k), LINE(21000358)) == (uint8_t)10) {
+                    if (lar_string_byte(raw, (int64_t)(k), LINE(21000364)) == (uint8_t)10) {
                         line = ((int32_t)((uint32_t)(line) + (uint32_t)(1)));
                     }
                     k = ((int32_t)((uint32_t)(k) + (uint32_t)(1)));
@@ -12351,32 +12359,32 @@ syntax__ast__StringLit* syntax__parser__expressions__string(LarMemory* lar_resul
 syntax__ast__Expr* syntax__parser__expressions__interpolation(LarMemory* lar_result_memory, syntax__parser__Parser* parser, LarString inner, int32_t line) {
     (void)lar_result_memory;
     LarMemory* place_2 = &lar_default_memory;
-    syntax__lexer__Lexer* new_syntax__lexer__Lexer = (syntax__lexer__Lexer*)lar_memory_alloc(place_2, sizeof(syntax__lexer__Lexer), LINE(21000374));
+    syntax__lexer__Lexer* new_syntax__lexer__Lexer = (syntax__lexer__Lexer*)lar_memory_alloc(place_2, sizeof(syntax__lexer__Lexer), LINE(21000380));
     List_syntax__lexer__Token* list = List_syntax__lexer__Token_new(place_2, LINE(19000037));
     *new_syntax__lexer__Lexer = (syntax__lexer__Lexer){ .header = { (const void*)&methods_syntax__lexer__Lexer, place_2 }, .src = inner, .line = line, .pos = 0, .toks = list, .error = lar_string("", 0) };
     syntax__lexer__Lexer* lexer = new_syntax__lexer__Lexer;
     syntax__lexer__Lexer_run__dispatch((syntax__lexer__Lexer*)lexer);
     LarMemory* place_3 = &lar_default_memory;
-    syntax__parser__Parser* new_syntax__parser__Parser = (syntax__parser__Parser*)lar_memory_alloc(place_3, sizeof(syntax__parser__Parser), LINE(21000376));
+    syntax__parser__Parser* new_syntax__parser__Parser = (syntax__parser__Parser*)lar_memory_alloc(place_3, sizeof(syntax__parser__Parser), LINE(21000382));
     List_syntax__ast__FunctionDecl* list_2 = List_syntax__ast__FunctionDecl_new(place_3, LINE(18000046));
     List_syntax__ast__Node* list_3 = List_syntax__ast__Node_new(place_3, LINE(18000047));
     *new_syntax__parser__Parser = (syntax__parser__Parser){ .header = { (const void*)&methods_syntax__parser__Parser, place_3 }, .tokens = (lexer)->toks, .position = 0, .failed = (lexer)->error, .waitUntilAllowed = false, .readingCastType = false, .cOwner = lar_string("", 0), .staticFunctions = list_2, .nativeParts = list_3, .openInterfaces = false };
     syntax__parser__Parser* within = new_syntax__parser__Parser;
     LarMemory* place_4 = &lar_default_memory;
-    syntax__ast__NullLit* new_syntax__ast__NullLit = (syntax__ast__NullLit*)lar_memory_alloc(place_4, sizeof(syntax__ast__NullLit), LINE(21000377));
+    syntax__ast__NullLit* new_syntax__ast__NullLit = (syntax__ast__NullLit*)lar_memory_alloc(place_4, sizeof(syntax__ast__NullLit), LINE(21000383));
     List_semantics__types__PatternInfo* list_4 = List_semantics__types__PatternInfo_new(place_4, LINE(16000048));
     *new_syntax__ast__NullLit = (syntax__ast__NullLit){ ._super = { ._super = { .header = { (const void*)&methods_syntax__ast__NullLit, place_4 }, .line = line, .builtin = false, .rewritten = false, .ty = NULL, .region = NULL, .conversionOf = NULL, .symbol = NULL, .narrowed = false, .call = NULL, .member = NULL, .place = NULL, .lambda = NULL, .sw = NULL, .forInfo = NULL, .catchInfo = NULL, .opMethod = NULL, .memArg = NULL, .callback = NULL, .throwing = false, .method = NULL, .tested = NULL, .anyTested = NULL, .variant = NULL, .boxPlace = NULL, .anyFields = false, .patternInfos = list_4, .computed = lar_string("", 0) } } };
     syntax__ast__Expr* value = ((syntax__ast__Expr*)(new_syntax__ast__NullLit));
     if (lar_string_eq((within)->failed, lar_string("", 0))) {
         value = syntax__parser__expressions__expression(NULL, within);
         if (!(syntax__parser__Parser_atEnd__dispatch((syntax__parser__Parser*)within))) {
-            LarMemory line21000380_temps = lar_memory_growable();
-            LarTextBuilder text_2 = lar_text_builder_mem(&line21000380_temps, LINE(21000380));
+            LarMemory line21000386_temps = lar_memory_growable();
+            LarTextBuilder text_2 = lar_text_builder_mem(&line21000386_temps, LINE(21000386));
             lar_text_builder_add(&text_2, "Unexpected '", 12);
             lar_text_builder_str(&text_2, (syntax__parser__Parser_current__dispatch((syntax__parser__Parser*)within, NULL))->text);
             lar_text_builder_add(&text_2, "' inside '${...}'", 17);
             syntax__parser__Parser_error__dispatch((syntax__parser__Parser*)within, line, lar_text_builder_finish(&text_2));
-            lar_memory_free(&line21000380_temps);
+            lar_memory_free(&line21000386_temps);
         }
     }
     if (lar_string_eq((parser)->failed, lar_string("", 0))) {
@@ -12388,7 +12396,7 @@ syntax__ast__Expr* syntax__parser__expressions__interpolation(LarMemory* lar_res
 syntax__ast__Expr* syntax__parser__expressions__binary(LarMemory* lar_result_memory, LarString operatorText, syntax__ast__Expr* left, syntax__ast__Expr* right, int32_t line) {
     (void)lar_result_memory;
     LarMemory* place_2 = &lar_default_memory;
-    syntax__ast__Binary* new_syntax__ast__Binary = (syntax__ast__Binary*)lar_memory_alloc(place_2, sizeof(syntax__ast__Binary), LINE(21000387));
+    syntax__ast__Binary* new_syntax__ast__Binary = (syntax__ast__Binary*)lar_memory_alloc(place_2, sizeof(syntax__ast__Binary), LINE(21000393));
     List_semantics__types__PatternInfo* list = List_semantics__types__PatternInfo_new(place_2, LINE(16000048));
     *new_syntax__ast__Binary = (syntax__ast__Binary){ ._super = { ._super = { .header = { (const void*)&methods_syntax__ast__Binary, place_2 }, .line = line, .builtin = false, .rewritten = false, .ty = NULL, .region = NULL, .conversionOf = NULL, .symbol = NULL, .narrowed = false, .call = NULL, .member = NULL, .place = NULL, .lambda = NULL, .sw = NULL, .forInfo = NULL, .catchInfo = NULL, .opMethod = NULL, .memArg = NULL, .callback = NULL, .throwing = false, .method = NULL, .tested = NULL, .anyTested = NULL, .variant = NULL, .boxPlace = NULL, .anyFields = false, .patternInfos = list, .computed = lar_string("", 0) } }, .op = operatorText, .left = left, .right = right };
     return ((syntax__ast__Expr*)(new_syntax__ast__Binary));
@@ -12397,13 +12405,13 @@ syntax__ast__Expr* syntax__parser__expressions__binary(LarMemory* lar_result_mem
 List_syntax__ast__Stmt* syntax__parser__expressions__waitFirst(LarMemory* lar_result_memory, int32_t line, syntax__ast__Expr* condition, List_syntax__ast__Stmt* body) {
     (void)lar_result_memory;
     LarMemory* place_2 = &lar_default_memory;
-    syntax__ast__Call* new_syntax__ast__Call = (syntax__ast__Call*)lar_memory_alloc(place_2, sizeof(syntax__ast__Call), LINE(21000396));
+    syntax__ast__Call* new_syntax__ast__Call = (syntax__ast__Call*)lar_memory_alloc(place_2, sizeof(syntax__ast__Call), LINE(21000402));
     List_semantics__types__PatternInfo* list = List_semantics__types__PatternInfo_new(place_2, LINE(16000048));
     LarMemory* place_3 = &lar_default_memory;
-    syntax__ast__Member* new_syntax__ast__Member = (syntax__ast__Member*)lar_memory_alloc(place_3, sizeof(syntax__ast__Member), LINE(21000396));
+    syntax__ast__Member* new_syntax__ast__Member = (syntax__ast__Member*)lar_memory_alloc(place_3, sizeof(syntax__ast__Member), LINE(21000402));
     List_semantics__types__PatternInfo* list_2 = List_semantics__types__PatternInfo_new(place_3, LINE(16000048));
     LarMemory* place_4 = &lar_default_memory;
-    syntax__ast__SelfExpr* new_syntax__ast__SelfExpr = (syntax__ast__SelfExpr*)lar_memory_alloc(place_4, sizeof(syntax__ast__SelfExpr), LINE(21000396));
+    syntax__ast__SelfExpr* new_syntax__ast__SelfExpr = (syntax__ast__SelfExpr*)lar_memory_alloc(place_4, sizeof(syntax__ast__SelfExpr), LINE(21000402));
     List_semantics__types__PatternInfo* list_3 = List_semantics__types__PatternInfo_new(place_4, LINE(16000048));
     *new_syntax__ast__SelfExpr = (syntax__ast__SelfExpr){ ._super = { ._super = { .header = { (const void*)&methods_syntax__ast__SelfExpr, place_4 }, .line = line, .builtin = false, .rewritten = false, .ty = NULL, .region = NULL, .conversionOf = NULL, .symbol = NULL, .narrowed = false, .call = NULL, .member = NULL, .place = NULL, .lambda = NULL, .sw = NULL, .forInfo = NULL, .catchInfo = NULL, .opMethod = NULL, .memArg = NULL, .callback = NULL, .throwing = false, .method = NULL, .tested = NULL, .anyTested = NULL, .variant = NULL, .boxPlace = NULL, .anyFields = false, .patternInfos = list_3, .computed = lar_string("", 0) } } };
     *new_syntax__ast__Member = (syntax__ast__Member){ ._super = { ._super = { .header = { (const void*)&methods_syntax__ast__Member, place_3 }, .line = line, .builtin = false, .rewritten = false, .ty = NULL, .region = NULL, .conversionOf = NULL, .symbol = NULL, .narrowed = false, .call = NULL, .member = NULL, .place = NULL, .lambda = NULL, .sw = NULL, .forInfo = NULL, .catchInfo = NULL, .opMethod = NULL, .memArg = NULL, .callback = NULL, .throwing = false, .method = NULL, .tested = NULL, .anyTested = NULL, .variant = NULL, .boxPlace = NULL, .anyFields = false, .patternInfos = list_2, .computed = lar_string("", 0) } }, .object = ((syntax__ast__Expr*)(new_syntax__ast__SelfExpr)), .name = lar_string("__wait", 6), .replaced = NULL };
@@ -12411,23 +12419,23 @@ List_syntax__ast__Stmt* syntax__parser__expressions__waitFirst(LarMemory* lar_re
     *new_syntax__ast__Call = (syntax__ast__Call){ ._super = { ._super = { .header = { (const void*)&methods_syntax__ast__Call, place_2 }, .line = line, .builtin = false, .rewritten = false, .ty = NULL, .region = NULL, .conversionOf = NULL, .symbol = NULL, .narrowed = false, .call = NULL, .member = NULL, .place = NULL, .lambda = NULL, .sw = NULL, .forInfo = NULL, .catchInfo = NULL, .opMethod = NULL, .memArg = NULL, .callback = NULL, .throwing = false, .method = NULL, .tested = NULL, .anyTested = NULL, .variant = NULL, .boxPlace = NULL, .anyFields = false, .patternInfos = list, .computed = lar_string("", 0) } }, .callee = ((syntax__ast__Expr*)(new_syntax__ast__Member)), .args = list_4 };
     syntax__ast__Expr* wait_ = ((syntax__ast__Expr*)(new_syntax__ast__Call));
     LarMemory* place_5 = &lar_default_memory;
-    syntax__ast__WhileStmt* new_syntax__ast__WhileStmt = (syntax__ast__WhileStmt*)lar_memory_alloc(place_5, sizeof(syntax__ast__WhileStmt), LINE(21000397));
+    syntax__ast__WhileStmt* new_syntax__ast__WhileStmt = (syntax__ast__WhileStmt*)lar_memory_alloc(place_5, sizeof(syntax__ast__WhileStmt), LINE(21000403));
     LarMemory* place_6 = &lar_default_memory;
-    syntax__ast__Unary* new_syntax__ast__Unary = (syntax__ast__Unary*)lar_memory_alloc(place_6, sizeof(syntax__ast__Unary), LINE(21000397));
+    syntax__ast__Unary* new_syntax__ast__Unary = (syntax__ast__Unary*)lar_memory_alloc(place_6, sizeof(syntax__ast__Unary), LINE(21000403));
     List_semantics__types__PatternInfo* list_5 = List_semantics__types__PatternInfo_new(place_6, LINE(16000048));
     *new_syntax__ast__Unary = (syntax__ast__Unary){ ._super = { ._super = { .header = { (const void*)&methods_syntax__ast__Unary, place_6 }, .line = line, .builtin = false, .rewritten = false, .ty = NULL, .region = NULL, .conversionOf = NULL, .symbol = NULL, .narrowed = false, .call = NULL, .member = NULL, .place = NULL, .lambda = NULL, .sw = NULL, .forInfo = NULL, .catchInfo = NULL, .opMethod = NULL, .memArg = NULL, .callback = NULL, .throwing = false, .method = NULL, .tested = NULL, .anyTested = NULL, .variant = NULL, .boxPlace = NULL, .anyFields = false, .patternInfos = list_5, .computed = lar_string("", 0) } }, .op = lar_string("!", 1), .operand = condition, .waitUntil = true };
     syntax__ast__Unary* value = new_syntax__ast__Unary;
     List_semantics__types__PatternInfo* list_6 = List_semantics__types__PatternInfo_new(place_5, LINE(16000048));
-    List_syntax__ast__Stmt* list_7 = List_syntax__ast__Stmt_new(&lar_default_memory, LINE(21000397));
+    List_syntax__ast__Stmt* list_7 = List_syntax__ast__Stmt_new(&lar_default_memory, LINE(21000403));
     LarMemory* place_7 = &lar_default_memory;
-    syntax__ast__ExprStmt* new_syntax__ast__ExprStmt = (syntax__ast__ExprStmt*)lar_memory_alloc(place_7, sizeof(syntax__ast__ExprStmt), LINE(21000397));
+    syntax__ast__ExprStmt* new_syntax__ast__ExprStmt = (syntax__ast__ExprStmt*)lar_memory_alloc(place_7, sizeof(syntax__ast__ExprStmt), LINE(21000403));
     List_semantics__types__PatternInfo* list_8 = List_semantics__types__PatternInfo_new(place_7, LINE(16000048));
     *new_syntax__ast__ExprStmt = (syntax__ast__ExprStmt){ ._super = { ._super = { .header = { (const void*)&methods_syntax__ast__ExprStmt, place_7 }, .line = line, .builtin = false, .rewritten = false, .ty = NULL, .region = NULL, .conversionOf = NULL, .symbol = NULL, .narrowed = false, .call = NULL, .member = NULL, .place = NULL, .lambda = NULL, .sw = NULL, .forInfo = NULL, .catchInfo = NULL, .opMethod = NULL, .memArg = NULL, .callback = NULL, .throwing = false, .method = NULL, .tested = NULL, .anyTested = NULL, .variant = NULL, .boxPlace = NULL, .anyFields = false, .patternInfos = list_8, .computed = lar_string("", 0) }, .blockMemory = lar_string("", 0) }, .expr = wait_ };
-    List_syntax__ast__Stmt_add(list_7, ((syntax__ast__Stmt*)(new_syntax__ast__ExprStmt)), LINE(21000397));
+    List_syntax__ast__Stmt_add(list_7, ((syntax__ast__Stmt*)(new_syntax__ast__ExprStmt)), LINE(21000403));
     *new_syntax__ast__WhileStmt = (syntax__ast__WhileStmt){ ._super = { ._super = { .header = { (const void*)&methods_syntax__ast__WhileStmt, place_5 }, .line = line, .builtin = false, .rewritten = false, .ty = NULL, .region = NULL, .conversionOf = NULL, .symbol = NULL, .narrowed = false, .call = NULL, .member = NULL, .place = NULL, .lambda = NULL, .sw = NULL, .forInfo = NULL, .catchInfo = NULL, .opMethod = NULL, .memArg = NULL, .callback = NULL, .throwing = false, .method = NULL, .tested = NULL, .anyTested = NULL, .variant = NULL, .boxPlace = NULL, .anyFields = false, .patternInfos = list_6, .computed = lar_string("", 0) }, .blockMemory = lar_string("", 0) }, .cond = ((syntax__ast__Expr*)(value)), .body = list_7 };
     syntax__ast__Stmt* loop = ((syntax__ast__Stmt*)(new_syntax__ast__WhileStmt));
-    List_syntax__ast__Stmt* list_9 = List_syntax__ast__Stmt_new(&lar_default_memory, LINE(21000398));
-    List_syntax__ast__Stmt_add(list_9, loop, LINE(21000398));
+    List_syntax__ast__Stmt* list_9 = List_syntax__ast__Stmt_new(&lar_default_memory, LINE(21000404));
+    List_syntax__ast__Stmt_add(list_9, loop, LINE(21000404));
     List_syntax__ast__Stmt* statements = list_9;
     {
         List_syntax__ast__Stmt* list_10 = body;
@@ -12471,7 +12479,7 @@ LarString syntax__parser__expressions__dottedPath(LarMemory* lar_result_memory, 
         LarMemory memory = lar_memory_growable();
         LarString path = syntax__parser__expressions__dottedPath(&memory, (member_2171)->object);
         if (!lar_string_eq(path, lar_string("", 0))) {
-            LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(21000419));
+            LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(21000425));
             lar_text_builder_str(&text, path);
             lar_text_builder_add(&text, ".", 1);
             lar_text_builder_str(&text, (member_2171)->name);
@@ -12488,11 +12496,11 @@ int32_t syntax__parser__expressions__interpolationEnd(LarString raw, int32_t ope
     int32_t depth = 0;
     int32_t j = open_;
     while (j < (raw).len) {
-        uint8_t character = lar_string_byte(raw, (int64_t)(j), LINE(21000429));
+        uint8_t character = lar_string_byte(raw, (int64_t)(j), LINE(21000435));
         if (character == (uint8_t)34) {
             j = ((int32_t)((uint32_t)(j) + (uint32_t)(1)));
-            while ((j < (raw).len) && (!(lar_string_byte(raw, (int64_t)(j), LINE(21000432)) == (uint8_t)34))) {
-                if (lar_string_byte(raw, (int64_t)(j), LINE(21000433)) == (uint8_t)92) {
+            while ((j < (raw).len) && (!(lar_string_byte(raw, (int64_t)(j), LINE(21000438)) == (uint8_t)34))) {
+                if (lar_string_byte(raw, (int64_t)(j), LINE(21000439)) == (uint8_t)92) {
                     j = ((int32_t)((uint32_t)(j) + (uint32_t)(1)));
                 }
                 j = ((int32_t)((uint32_t)(j) + (uint32_t)(1)));
@@ -62990,7 +62998,7 @@ static void lambda_2(void* env_) {
         syntax__parser__Parser_advance__dispatch((syntax__parser__Parser*)env->parser_2118, NULL);
         syntax__parser__Parser_advance__dispatch((syntax__parser__Parser*)env->parser_2118, NULL);
         LarMemory* place_2 = &lar_default_memory;
-        syntax__ast__FieldInit* new_syntax__ast__FieldInit = (syntax__ast__FieldInit*)lar_memory_alloc(place_2, sizeof(syntax__ast__FieldInit), LINE(21000215));
+        syntax__ast__FieldInit* new_syntax__ast__FieldInit = (syntax__ast__FieldInit*)lar_memory_alloc(place_2, sizeof(syntax__ast__FieldInit), LINE(21000216));
         int32_t value_2 = (start)->line;
         LarString value_3 = (start)->text;
         List_semantics__types__PatternInfo* list = List_semantics__types__PatternInfo_new(place_2, LINE(16000048));
@@ -63000,19 +63008,19 @@ static void lambda_2(void* env_) {
         if (syntax__parser__Parser_at__dispatch((syntax__parser__Parser*)env->parser_2118, ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_Ident })) && ((((syntax__parser__Parser_next__dispatch((syntax__parser__Parser*)env->parser_2118, NULL))->kind).tag == (((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_Comma })).tag) || (((syntax__parser__Parser_next__dispatch((syntax__parser__Parser*)env->parser_2118, NULL))->kind).tag == (((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_RBrace })).tag))) {
             syntax__parser__Parser_advance__dispatch((syntax__parser__Parser*)env->parser_2118, NULL);
             LarMemory* place_3 = &lar_default_memory;
-            syntax__ast__FieldInit* new_syntax__ast__FieldInit_2 = (syntax__ast__FieldInit*)lar_memory_alloc(place_3, sizeof(syntax__ast__FieldInit), LINE(21000218));
+            syntax__ast__FieldInit* new_syntax__ast__FieldInit_2 = (syntax__ast__FieldInit*)lar_memory_alloc(place_3, sizeof(syntax__ast__FieldInit), LINE(21000219));
             int32_t value_4 = (start)->line;
             LarString value_5 = (start)->text;
             List_semantics__types__PatternInfo* list_2 = List_semantics__types__PatternInfo_new(place_3, LINE(16000048));
             LarMemory* place_4 = &lar_default_memory;
-            syntax__ast__Ident* new_syntax__ast__Ident = (syntax__ast__Ident*)lar_memory_alloc(place_4, sizeof(syntax__ast__Ident), LINE(21000218));
+            syntax__ast__Ident* new_syntax__ast__Ident = (syntax__ast__Ident*)lar_memory_alloc(place_4, sizeof(syntax__ast__Ident), LINE(21000219));
             List_semantics__types__PatternInfo* list_3 = List_semantics__types__PatternInfo_new(place_4, LINE(16000048));
             *new_syntax__ast__Ident = (syntax__ast__Ident){ ._super = { ._super = { .header = { (const void*)&methods_syntax__ast__Ident, place_4 }, .line = (start)->line, .builtin = false, .rewritten = false, .ty = NULL, .region = NULL, .conversionOf = NULL, .symbol = NULL, .narrowed = false, .call = NULL, .member = NULL, .place = NULL, .lambda = NULL, .sw = NULL, .forInfo = NULL, .catchInfo = NULL, .opMethod = NULL, .memArg = NULL, .callback = NULL, .throwing = false, .method = NULL, .tested = NULL, .anyTested = NULL, .variant = NULL, .boxPlace = NULL, .anyFields = false, .patternInfos = list_3, .computed = lar_string("", 0) } }, .name = (start)->text };
             *new_syntax__ast__FieldInit_2 = (syntax__ast__FieldInit){ ._super = { .header = { (const void*)&methods_syntax__ast__FieldInit, place_3 }, .line = value_4, .builtin = false, .rewritten = false, .ty = NULL, .region = NULL, .conversionOf = NULL, .symbol = NULL, .narrowed = false, .call = NULL, .member = NULL, .place = NULL, .lambda = NULL, .sw = NULL, .forInfo = NULL, .catchInfo = NULL, .opMethod = NULL, .memArg = NULL, .callback = NULL, .throwing = false, .method = NULL, .tested = NULL, .anyTested = NULL, .variant = NULL, .boxPlace = NULL, .anyFields = false, .patternInfos = list_2, .computed = lar_string("", 0) }, .name = value_5, .value = ((syntax__ast__Expr*)(new_syntax__ast__Ident)), .shorthand = true };
             List_syntax__ast__FieldInit_push((env->literal_2121)->fields, new_syntax__ast__FieldInit_2);
         } else {
             LarMemory* place_5 = &lar_default_memory;
-            syntax__ast__FieldInit* new_syntax__ast__FieldInit_3 = (syntax__ast__FieldInit*)lar_memory_alloc(place_5, sizeof(syntax__ast__FieldInit), LINE(21000220));
+            syntax__ast__FieldInit* new_syntax__ast__FieldInit_3 = (syntax__ast__FieldInit*)lar_memory_alloc(place_5, sizeof(syntax__ast__FieldInit), LINE(21000221));
             int32_t value_6 = (start)->line;
             List_semantics__types__PatternInfo* list_4 = List_semantics__types__PatternInfo_new(place_5, LINE(16000048));
             *new_syntax__ast__FieldInit_3 = (syntax__ast__FieldInit){ ._super = { .header = { (const void*)&methods_syntax__ast__FieldInit, place_5 }, .line = value_6, .builtin = false, .rewritten = false, .ty = NULL, .region = NULL, .conversionOf = NULL, .symbol = NULL, .narrowed = false, .call = NULL, .member = NULL, .place = NULL, .lambda = NULL, .sw = NULL, .forInfo = NULL, .catchInfo = NULL, .opMethod = NULL, .memArg = NULL, .callback = NULL, .throwing = false, .method = NULL, .tested = NULL, .anyTested = NULL, .variant = NULL, .boxPlace = NULL, .anyFields = false, .patternInfos = list_4, .computed = lar_string("", 0) }, .name = lar_string("", 0), .value = syntax__parser__expressions__expression(NULL, env->parser_2118), .shorthand = false };

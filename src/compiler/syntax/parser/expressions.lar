@@ -191,6 +191,7 @@ function primary(parser: Parser in default): Expr {
         return array;
     }
     if (parser.optional(TokenType.Switch)) { return switchExpression(parser, line); }
+    if (parser.at(TokenType.Ident) && parser.next().kind == TokenType.Arrow) { return lambda(parser); }      // x -> ...
     if (parser.optional(TokenType.Ident)) { return parser.at(TokenType.LBrace) ? objectLiteral(parser, start.text, line) : (Ident { line, name: start.text } in default); }
     if (parser.at(TokenType.LParen)) {
         if (lambdaAhead(parser)) { return lambda(parser); }
@@ -243,11 +244,16 @@ function lambdaAhead(parser: Parser in default): bool {
     return false;
 }
 
-/** ( [ parameter ( , parameter )* ] ) -> ( block | expression ) */
+/** ( ( [ parameter ( , parameter )* ] ) | NAME ) -> ( block | expression ): one parameter without a type needs no parentheses */
 function lambda(parser: Parser in default): Lambda {
-    let lambda: Lambda = Lambda { line: parser.expect(TokenType.LParen, "Expected '('").line } in default;
-    strictList(parser, TokenType.RParen, () -> { lambda.params.push(parameter(parser, false)); });
-    parser.expect(TokenType.RParen, "Expected ')' after lambda parameters");
+    let lambda: Lambda = Lambda { line: parser.current().line } in default;
+    if (parser.at(TokenType.Ident)) {
+        lambda.params.push(parameter(parser, false));
+    } else {
+        parser.expect(TokenType.LParen, "Expected '('");
+        strictList(parser, TokenType.RParen, () -> { lambda.params.push(parameter(parser, false)); });
+        parser.expect(TokenType.RParen, "Expected ')' after lambda parameters");
+    }
     parser.expect(TokenType.Arrow, "Expected '->' after lambda parameters");
     if (parser.at(TokenType.LBrace)) {
         lambda.body = block(parser, "lambda body");

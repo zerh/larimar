@@ -1665,7 +1665,8 @@ let warn: () -> void = () -> println("warning");
 
 The body is an expression (`(x) -> x * 2`) or a block, as after `->` in a `switch`. With a `void` result,
 the expression is a statement (`() -> println("warning")`). A `{` after `->` always opens a block. The
-types of the parameters can be left out when the context gives them.
+types of the parameters can be left out when the context gives them. One parameter without a type
+goes without parentheses too: `x -> x * 2`, `xs.map(x -> x + 1)`.
 
 ### Captures
 

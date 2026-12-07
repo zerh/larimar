@@ -285,6 +285,27 @@ test function lambdaOfOneExpression(): void {
         """), ["2 8", "v2", "v4"]);
 }
 
+/** v2: one parameter without a type needs no parentheses: x -> ...; several, or with types, do. */
+test function lambdaOfOneParameter(): void {
+    runs(caseFile("lambda_one.lar", raw"""
+        function main(): int32 {
+            let xs: int32[*] = [1, 2, 3, 4];
+            let dobles: int32[*] = xs.map(x -> x * 2);
+            let grandes: int32[*] = xs.filter(x -> {
+                let limite: int32 = 2;
+                return x > limite;
+            });
+            let suma: (int32, int32) -> int32 = (a, b) -> a + b;
+            let k: int32 = switch (dobles[0]) {
+                case 2 -> suma(grandes[0], grandes[1]);
+                default -> 0;
+            };
+            println("${dobles[3]} ${grandes.length} ${k}");
+            return 0;
+        }
+        """), ["8 2 7"]);
+}
+
 /** v2: Any is called Table. */
 test function anyIsCalledTable(): void {
     failsWith(raw"""
