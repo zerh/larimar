@@ -13,6 +13,8 @@ open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
 - **`Any` is called `Table`.** `Any` outside std.lang is an error that says so.
 - **`remove(i)` on arrays and lists**: takes out the element at a position and gives it; the ones after
   it move back, so the order stays. Only by position (by value: `filter`).
+- **`last`, `swapRemove(i)` and `swap(i, j)`** on arrays and lists: the last element (a panic when
+  empty); taking one out with the last one in its place; two elements changing places.
 - **Lambdas of one expression**: `(x) -> x * 2`; with a `void` result, a statement. One parameter
   without a type needs no parentheses: `x -> x * 2`.
 - **Static functions are written outside their type**: `function Type.f()`, and in std

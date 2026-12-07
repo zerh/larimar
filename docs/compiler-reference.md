@@ -6,7 +6,7 @@ Cada módulo de `src/`, con su descripción y **todas** sus funciones, clases y 
 
 Para la visión de conjunto (fases, datos que pasan de una a otra, recetas), ver la guía de mantenimiento. Aquí está el detalle.
 
-**54 módulos, 1146 funciones y métodos** (590 con comentario, 556 sin él).
+**54 módulos, 1148 funciones y métodos** (592 con comentario, 556 sin él).
 
 ## Módulos
 
@@ -44,7 +44,7 @@ Para la visión de conjunto (fases, datos que pasan de una a otra, recetas), ver
 - [`src/compiler/codegen/debugmap.lar`](#codegen-debugmap) — 10 funciones
 - [`src/compiler/codegen/expressions.lar`](#codegen-expressions) — 52 funciones
 - [`src/compiler/codegen/expressions/callbacks.lar`](#codegen-expressions-callbacks) — 6 funciones
-- [`src/compiler/codegen/expressions/calls.lar`](#codegen-expressions-calls) — 21 funciones
+- [`src/compiler/codegen/expressions/calls.lar`](#codegen-expressions-calls) — 23 funciones
 - [`src/compiler/codegen/expressions/clone.lar`](#codegen-expressions-clone) — 9 funciones
 - [`src/compiler/codegen/expressions/lambdas.lar`](#codegen-expressions-lambdas) — 9 funciones
 - [`src/compiler/codegen/expressions/operators.lar`](#codegen-expressions-operators) — 13 funciones
@@ -1752,7 +1752,7 @@ Thread { run: ... }: a lambda written here, or an object of a synchronized class
 
 ## semantics.expressions
 
-`src/compiler/semantics/expressions.lar` · 554 líneas · 33 funciones
+`src/compiler/semantics/expressions.lar` · 560 líneas · 33 funciones
 semantics.expressions: semantic analysis (Analyzer.java), part 2: types as written, constants,
 expressions, conversions, calls, switch and patterns.
 
@@ -1835,35 +1835,35 @@ The memory a name refers to, if it is one.
 
 `public function isProperty(type: Type in default, name: String): bool`  
 A value read without parentheses: the length of a String, an array, a list or a Table, or a native let.  
-<sub>línea 436</sub>
+<sub>línea 441</sub>
 
 `public function fieldOf(type: Type in default, name: String): FieldInfo?`
-<sub>línea 442</sub>
+<sub>línea 448</sub>
 
 `public function methodOf(type: Type in default, name: String): MethodInfo?`  
 A method of a struct, class or interface (not an operator).  
-<sub>línea 448</sub>
+<sub>línea 454</sub>
 
 `function nativeMethodOf(owner: String, name: String): MethodInfo?`  
 A method that a native type declares for a C type.  
-<sub>línea 459</sub>
+<sub>línea 465</sub>
 
 `public function describeExpr(e: Expr): String`
-<sub>línea 466</sub>
+<sub>línea 472</sub>
 
 `function checkIndex(indexExpr: Index in default): Type`
-<sub>línea 475</sub>
+<sub>línea 481</sub>
 
 `public function resolvePlacement(p: Placed in default): Place?`  
 The Place written after `in`, or null after reporting an error.  
-<sub>línea 496</sub>
+<sub>línea 502</sub>
 
 `function checkPlaced(p: Placed in default, expected: Type? in default): Type`
-<sub>línea 506</sub>
+<sub>línea 512</sub>
 
 `public function resolveMemory(e: Expr in default): Symbol?`  
 `in m`: m must be a memory (a heap memory, or an empty byte[N] that becomes one).  
-<sub>línea 522</sub>
+<sub>línea 528</sub>
 
 ---
 
@@ -1900,7 +1900,7 @@ When C takes one void* and a callback in the same call, the void* is the callbac
 
 ## semantics.expressions.calls
 
-`src/compiler/semantics/expressions/calls.lar` · 804 líneas · 32 funciones
+`src/compiler/semantics/expressions/calls.lar` · 812 líneas · 32 funciones
 semantics.expressions.calls: calls: functions, methods, constructors and what the language has built in.
 
 `public function checkAllArgs(call: Call in default): Type`
@@ -1982,39 +1982,39 @@ push, pop and clear change a fixed array in place: it must be a variable or a fi
 
 `function checkSort(call: Call in default, obj: Expr in default, at: Type in default): Type`  
 list.sort(): numbers and Strings in their natural order. list.sort(compare): any elements, in the order that compare(a, b) says (negative: a goes first; zero: equal; positive: b goes first). Stable, in place.  
-<sub>línea 589</sub>
+<sub>línea 597</sub>
 
 `function checkMapFilter(call: Call in default, obj: Expr in default, isMap: bool, at: Type in default, expected: Type? in default, place: Place in default): Type`
-<sub>línea 606</sub>
+<sub>línea 614</sub>
 
 `function stringForms(name: String): String`  
 The String methods the compiler writes itself (the rest are written in Larimar in std/lang.lar).  
-<sub>línea 640</sub>
+<sub>línea 648</sub>
 
 `function checkStringMethod(call: Call in default, member: Member in default, place: Place in default): Type`  
 The core methods of String: its length, views of it (substring, bytes) and lists of views (split, lines).  
-<sub>línea 650</sub>
+<sub>línea 658</sub>
 
 `function checkAnyMethod(call: Call in default, member: Member in default): Type`  
 remove(name), removeAt(i), clear(), removeIf((value) -> ...) or removeIf((name, value) -> ...).  
-<sub>línea 702</sub>
+<sub>línea 710</sub>
 
 `function comparableInAny(type: Type): bool`  
 Values contains() can find in a Table: compared by value (numbers, bool, String) or identity (objects).  
-<sub>línea 774</sub>
+<sub>línea 782</sub>
 
 `function comparable(type: Type): bool`  
 Elements contains() can compare with ==.  
-<sub>línea 780</sub>
+<sub>línea 788</sub>
 
 `function markGlobalMutation(obj: Expr in default): void`
-<sub>línea 784</sub>
+<sub>línea 792</sub>
 
 `function recordValueMutation(obj: Expr in default, line: int32): void`
-<sub>línea 789</sub>
+<sub>línea 797</sub>
 
 `function throughRef(target: Expr): bool`
-<sub>línea 796</sub>
+<sub>línea 804</sub>
 
 ---
 
@@ -3151,7 +3151,7 @@ Adds a named type to "types" (once).
 
 ## codegen.expressions
 
-`src/compiler/codegen/expressions.lar` · 676 líneas · 52 funciones
+`src/compiler/codegen/expressions.lar` · 683 líneas · 52 funciones
 codegen.expressions: C99 code generation (Gen.java), part 2: expressions.
 An expression becomes a C expression; what needs statements first writes them with line().
 
@@ -3296,42 +3296,42 @@ An integer literal of type t (value v, as uint64 when big).
 <sub>línea 544</sub>
 
 `function fieldAccess(obj: Expr in default, f: MemberInfo): String`
-<sub>línea 585</sub>
+<sub>línea 592</sub>
 
 `public function fieldC(field: FieldInfo): String`  
 A field's name in C: the exact one in a C struct, otherwise escaped.  
-<sub>línea 596</sub>
+<sub>línea 603</sub>
 
 `public function classFieldPath(cls: String, field: FieldInfo): String`
-<sub>línea 602</sub>
+<sub>línea 609</sub>
 
 `function index(indexExpr: Index in default): String`
-<sub>línea 613</sub>
+<sub>línea 620</sub>
 
 `function isLvalueExpr(e: Expr): bool`
-<sub>línea 631</sub>
+<sub>línea 638</sub>
 
 `public function lvalue(target: Expr in default): String`  
 The C lvalue of an assignment target (no narrowing).  
-<sub>línea 642</sub>
+<sub>línea 649</sub>
 
 `public function addrOf(e: Expr in default): String`  
 A pointer to the value of `e` (a temporary if `e` is not a variable or field).  
-<sub>línea 647</sub>
+<sub>línea 654</sub>
 
 `public function memoryRef(mem: Symbol): String`
-<sub>línea 652</sub>
+<sub>línea 659</sub>
 
 `public function placeMem(e: Expr in default): String`  
 C expression of type LarMemory* for an allocation.  
-<sub>línea 657</sub>
+<sub>línea 664</sub>
 
 `public function callMem(c: Expr in default): String`  
 The memory a call gives for its result: none (NULL) when the callee only returns data that already exists.  
-<sub>línea 660</sub>
+<sub>línea 667</sub>
 
 `public function placeMemOf(p: Place? in default): String`
-<sub>línea 662</sub>
+<sub>línea 669</sub>
 
 ---
 
@@ -3376,7 +3376,7 @@ String or String?: a char* in C.
 
 ## codegen.expressions.calls
 
-`src/compiler/codegen/expressions/calls.lar` · 468 líneas · 21 funciones
+`src/compiler/codegen/expressions/calls.lar` · 492 líneas · 23 funciones
 codegen.expressions.calls: calls.
 
 `public function receiver(call: Call): Expr`  
@@ -3420,40 +3420,48 @@ The last element; the length goes down by one.
 The element at a position; the ones after it move back one place (the order stays).  
 <sub>línea 227</sub>
 
+`function swapRemoveCall(call: Call in default, obj: Expr in default, at: Type in default): String`  
+The element at a position; the last one takes its place (the order changes).  
+<sub>línea 237</sub>
+
+`function swapCall(call: Call in default, obj: Expr in default, at: Type in default): String`  
+Two elements change places.  
+<sub>línea 247</sub>
+
 `function joinCall(call: Call in default, obj: Expr in default, at: Type in default): String`
-<sub>línea 236</sub>
+<sub>línea 258</sub>
 
 `function containsCall(call: Call in default, obj: Expr in default, at: Type in default): String`  
 A loop that stops at the first element equal to the value.  
-<sub>línea 242</sub>
+<sub>línea 264</sub>
 
 `function builtin(call: Call in default, b: CallInfo in default): String`
-<sub>línea 254</sub>
+<sub>línea 276</sub>
 
 `function printCall(call: Call in default, newline: bool): String`
-<sub>línea 288</sub>
+<sub>línea 312</sub>
 
 `function stringMethod(call: Call in default): String`
-<sub>línea 302</sub>
+<sub>línea 326</sub>
 
 `function splitText(call: Call in default, s: String, sep: String, isLines: bool): String`  
 split, lines: views of the text in a new list.  
-<sub>línea 317</sub>
+<sub>línea 341</sub>
 
 `public function lines(text: String in default): void`  
 Several lines of C, each written like line() does (a final newline adds no empty line).  
-<sub>línea 348</sub>
+<sub>línea 372</sub>
 
 `function anyRemoveIf(call: Call in default): String`  
 Keeps the entries for which the lambda says false; returns how many were removed.  
-<sub>línea 356</sub>
+<sub>línea 380</sub>
 
 `function sortList(call: Call in default, at: Type in default): String`  
 list.sort(...): a merge sort, bottom up, in place (stable: of two equal elements the first stays first), with a buffer for one copy of the elements while it runs.  
-<sub>línea 401</sub>
+<sub>línea 425</sub>
 
 `function mapFilter(call: Call in default, b: CallInfo): String`
-<sub>línea 440</sub>
+<sub>línea 464</sub>
 
 ---
 
@@ -4607,7 +4615,7 @@ lldb-dap: the one given, $LARIMAR_LLDB_DAP, on the PATH, or Xcode's (xcrun).
 
 ## editor.ide
 
-`src/compiler/editor/ide.lar` · 1504 líneas · 74 funciones
+`src/compiler/editor/ide.lar` · 1506 líneas · 74 funciones
 editor.ide: answers the editor's questions (larimar lsp) from an analyzed program: errors, hover, go to
 definition, references, the symbols of a file, completion and the signature being written.
 
@@ -4863,32 +4871,32 @@ A method, or a native let (read without parentheses).
 <sub>línea 1250</sub>
 
 `function docOf(encoded: int32): String`
-<sub>línea 1311</sub>
+<sub>línea 1313</sub>
 
 `function nameItem(items: Items, name: String, linked: String): void`  
 A name a file can see, by its name after linking.  
-<sub>línea 1317</sub>
+<sub>línea 1319</sub>
 
 `function nameItems(items: Items, index: int32): void`
-<sub>línea 1341</sub>
+<sub>línea 1343</sub>
 
 `function enclosingStart(index: int32, line: int32): int32`  
 The line where the function or method around a line starts, or 0.  
-<sub>línea 1365</sub>
+<sub>línea 1367</sub>
 
 `function closer(best: int32, index: int32, start: int32, line: int32): int32`
-<sub>línea 1380</sub>
+<sub>línea 1382</sub>
 
 `public function signatureJson(path: String): String`  
 The signature of the call being written, after prepareCompletion(..., true) and the analysis.  
-<sub>línea 1388</sub>
+<sub>línea 1390</sub>
 
 `function methodOf(firstType: Type, name: String): MethodInfo?`
-<sub>línea 1443</sub>
+<sub>línea 1445</sub>
 
 `public function diagnosticsJson(requested: String): String`  
 The errors of the analysis, per file: one { uri, diagnostics } per line, for every file of the program that is not part of std (so a file whose errors are fixed gets an empty list), and for any file with errors.  
-<sub>línea 1475</sub>
+<sub>línea 1477</sub>
 
 ---
 

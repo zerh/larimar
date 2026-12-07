@@ -212,11 +212,11 @@ Lo que salió de revisar la rama `v2` funcionando. Lo implementado está en «Re
   tener la ambigüedad de Java con `remove(3)` en una lista de números; por valor ya está `filter`. No se
   usan marcas de borrado como en `Table`: en una lista se busca por posición, y con marcas `xs[i]` dejaría
   de ser inmediato.
-- **`xs.last` en arreglos y listas (decidido, sin implementar):** el último elemento, como propiedad (igual
+- **`xs.last` en arreglos y listas (implementado):** el último elemento, como propiedad (igual
   que `length`), de solo lectura; en una lista vacía, un panic, como `xs[i]` fuera de rango y `pop()`. Con
   `pop()` (sacar el último) y `remove(i)` (sacar por posición) son las formas de leer y quitar.
-- **Sin decidir:** una forma de quitar sin mantener el orden (`swap_remove` de Rust). Hoy son dos líneas
-  (`let x = xs.pop(); if (i < xs.length) { xs[i] = x; }`); si hiciera falta, un `swap(i, j)` general.
+- **`xs.swapRemove(i)` y `xs.swap(i, j)` (implementados):** sacar por posición con el último en su
+  lugar (el `swap_remove` de Rust: más rápido, cambia el orden), e intercambiar dos elementos.
 - **Descartado:** una `Queue` en std. Sin genéricos no puede servir para cualquier tipo; el patrón
   (clase sincronizada con `wait until`) es corto y va como ejemplo en el manual.
 

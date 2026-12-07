@@ -382,6 +382,11 @@ function checkMember(m: Member in default, place: Place in default): Type {
         setRegion(m, R_STATIC);
         return T_INT32;
     }
+    if (m.name == "last" && ot.kind == TypeKind.Array) {          // the last element (a panic when there is none)
+        m.member = MemberInfo { kind: MemberKind.Last, objectType: ot } in default;
+        setRegion(m, regionOf(m.object));
+        return ot.elem!;
+    }
     if (isPtr(ot)) {                        // p.field: the field of the C struct p points to (C's p->field)
         let pf: FieldInfo? = isExternStruct(ot.elem!) ? fieldOf(ot.elem!, m.name) : null;
         if (pf == null) {
@@ -434,7 +439,8 @@ function checkMember(m: Member in default, place: Place in default): Type {
 
 /** A value read without parentheses: the length of a String, an array, a list or a Table, or a native let. */
 public function isProperty(type: Type in default, name: String): bool {
-    if (type == T_STRING || type == T_ANY || type.kind == TypeKind.Array) { return name == "length"; }
+    if (type.kind == TypeKind.Array) { return name == "length" || name == "last"; }
+    if (type == T_STRING || type == T_ANY) { return name == "length"; }
     let mi: MethodInfo? = type.kind == TypeKind.Named ? methodOf(type, name) : null;
     return mi != null && mi.decl.isProperty;
 }

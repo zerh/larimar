@@ -568,6 +568,13 @@ function member(m: Member in default): String {
             if (ot == T_STRING) { return "${paren(o)}.len"; }
             return ot.arrayKind == ArrayKind.Growable ? "${paren(o)}->length" : "${paren(o)}.length";
         }
+        case Last -> {
+            let ot: Type = mi.objectType!;
+            let l: String = ot.arrayKind == ArrayKind.Growable ? hoistIfNeeded(cType(ot), expr(m.object), m.object)
+                : ot.arrayKind == ArrayKind.Fixed ? "(*${hoist("${cType(ot)}*", addrOf(m.object))})" : hoist(cType(ot), expr(m.object));
+            let dot: String = ot.arrayKind == ArrayKind.Growable ? "->" : ".";
+            return "${l}${dot}items[lar_last(${l}${dot}length, LINE(${m.line}))]";
+        }
         default -> {
             let paramType: Type = mi.objectType!;
             let ot: Type = m.object.ty!;

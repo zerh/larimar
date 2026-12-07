@@ -1254,6 +1254,8 @@ function typeMembers(items: Items, t: Type): void {
             add(items, "push", CK_METHOD, "push(x: ${typeText(t.elem)}): void", "");
             add(items, "pop", CK_METHOD, "pop(): ${typeText(t.elem)}", "");
             add(items, "remove", CK_METHOD, "remove(i: int64): ${typeText(t.elem)}", "");
+            add(items, "swapRemove", CK_METHOD, "swapRemove(i: int64): ${typeText(t.elem)}", "");
+            add(items, "swap", CK_METHOD, "swap(i: int64, j: int64): void", "");
             add(items, "clear", CK_METHOD, "clear(): void", "");
         }
         add(items, "map", CK_METHOD, "map(f: (${typeText(t.elem)}) -> R): R[*]", "");

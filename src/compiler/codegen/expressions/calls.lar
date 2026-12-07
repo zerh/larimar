@@ -233,6 +233,28 @@ function removeCall(call: Call in default, obj: Expr in default, at: Type in def
     return e;
 }
 
+/** The element at a position; the last one takes its place (the order changes). */
+function swapRemoveCall(call: Call in default, obj: Expr in default, at: Type in default): String {
+    let l: String = at.arrayKind == ArrayKind.Growable ? hoistIfNeeded(cType(at), expr(obj), obj) : hoist("${cType(at)}*", addrOf(obj));
+    let k: String = hoist("int32_t", "lar_index(${value(call.args[0])}, ${l}->length, LINE(${call.line}))");
+    let e: String = hoist(cType(at.elem!), "${l}->items[${k}]");
+    line("${l}->items[${k}] = ${l}->items[${l}->length - 1];");
+    line("${l}->length--;");
+    return e;
+}
+
+/** Two elements change places. */
+function swapCall(call: Call in default, obj: Expr in default, at: Type in default): String {
+    let l: String = at.arrayKind == ArrayKind.Fixed ? hoist("${cType(at)}*", addrOf(obj)) : hoistIfNeeded(cType(at), expr(obj), obj);
+    let dot: String = at.arrayKind == ArrayKind.Slice ? "." : "->";
+    let a: String = hoist("int32_t", "lar_index(${value(call.args[0])}, ${l}${dot}length, LINE(${call.line}))");
+    let b: String = hoist("int32_t", "lar_index(${value(call.args[1])}, ${l}${dot}length, LINE(${call.line}))");
+    let t: String = hoist(cType(at.elem!), "${l}${dot}items[${a}]");
+    line("${l}${dot}items[${a}] = ${l}${dot}items[${b}];");
+    line("${l}${dot}items[${b}] = ${t};");
+    return "((void)0)";
+}
+
 function joinCall(call: Call in default, obj: Expr in default, at: Type in default): String {
     let il: String[*] = itemsOf(at, obj);
     return "lar_string_join(${il[0]}, ${il[1]}, ${value(call.args[0])}, ${placeMem(call)}, LINE(${call.line}))";
@@ -266,6 +288,8 @@ function builtin(call: Call in default, b: CallInfo in default): String {
         case Push -> "${structName(at)}_push(${at.arrayKind == ArrayKind.Growable ? expr(obj) : addrOf(obj)}, ${value(call.args[0])})";
         case Pop -> popCall(call, obj, at);
         case Remove -> removeCall(call, obj, at);
+        case SwapRemove -> swapRemoveCall(call, obj, at);
+        case Swap -> swapCall(call, obj, at);
         case Clear -> "((void)(${paren(at.arrayKind == ArrayKind.Growable ? expr(obj) : addrOf(obj))}->length = 0))";
         case Map, Filter -> mapFilter(call, b);
         case Sort -> sortList(call, at);

@@ -538,14 +538,22 @@ function checkArrayMethod(call: Call in default, member: Member in default, at: 
             setRegion(call, regionOf(obj));
             return at.elem!;
         }
-        case "remove" -> {
+        case "remove", "swapRemove" -> {
             if (at.arrayKind == ArrayKind.Slice) { return wrong(call.line, "A borrowed array (T[]) cannot shrink."); }
-            if (call.args.length != 1) { return wrong(call.line, "remove() takes the position of the element: xs.remove(i) (to drop elements by value: filter)."); }
-            if (at.arrayKind == ArrayKind.Fixed && !isLValue(obj)) { error(call.line, "remove() needs a variable or a field, not a temporary array."); }
-            coerce(call.args[0], T_INT64, P_TEMP, "Position of remove()");
-            changesArray(call, obj, at, BuiltinKind.Remove);
+            if (call.args.length != 1) { return wrong(call.line, "${name}() takes the position of the element: xs.${name}(i) (to drop elements by value: filter)."); }
+            if (at.arrayKind == ArrayKind.Fixed && !isLValue(obj)) { error(call.line, "${name}() needs a variable or a field, not a temporary array."); }
+            coerce(call.args[0], T_INT64, P_TEMP, "Position of ${name}()");
+            changesArray(call, obj, at, name == "remove" ? BuiltinKind.Remove : BuiltinKind.SwapRemove);
             setRegion(call, regionOf(obj));
             return at.elem!;
+        }
+        case "swap" -> {
+            if (call.args.length != 2) { return wrong(call.line, "swap() takes two positions: xs.swap(i, j)."); }
+            if (at.arrayKind == ArrayKind.Fixed && !isLValue(obj)) { error(call.line, "swap() needs a variable or a field, not a temporary array."); }
+            coerce(call.args[0], T_INT64, P_TEMP, "Position of swap()");
+            coerce(call.args[1], T_INT64, P_TEMP, "Position of swap()");
+            changesArray(call, obj, at, BuiltinKind.Swap);
+            return T_VOID;
         }
         case "contains" -> {
             if (call.args.length != 1) { return wrong(call.line, "contains() takes one element."); }
@@ -578,7 +586,7 @@ function checkArrayMethod(call: Call in default, member: Member in default, at: 
         case "sort" -> { return checkSort(call, obj, at); }
         default -> {}
     }
-    error(member.line, "Arrays have length, push, pop, remove, clear, contains, sort, map, filter, join and clone (got '${name}').");
+    error(member.line, "Arrays have length, last, push, pop, remove, swapRemove, swap, clear, contains, sort, map, filter, join and clone (got '${name}').");
     return checkAllArgs(call);
 }
 

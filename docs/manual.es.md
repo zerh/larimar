@@ -1285,13 +1285,15 @@ Crece dentro de su memoria. Si la memoria es de tamaño fijo y se llena, `push` 
 | `.push(v)` → `bool`, `.clear()` | sí | no | sí |
 | `.pop()` → el último (y lo quita) | sí | no | sí |
 | `.remove(i)` → el de la posición `i` (y lo quita; los demás mantienen su orden) | sí | no | sí |
+| `.swapRemove(i)` → el de la posición `i` (y lo quita; el último ocupa su lugar) | sí | no | sí |
+| `.last` → el último; `.swap(i, j)` → dos cambian de lugar | sí | sí | sí |
 | `.contains(v)` → `bool` (compara con `==`) | sí | sí | sí |
 | `.filter(f)`, `.map(f)` | dan `T[N]` | dan `T[*]` | dan `T[*]` |
 | `.sort()`, `.sort(compare)` (en su lugar) | sí | sí | sí |
 | `.join(sep)` (listas de `String`) | sí | sí | sí |
 | `.clone()` | sí | no | sí |
 
-Un índice fuera de rango (también en `remove(i)`), o `pop()` en una lista vacía, detiene el programa con un mensaje
+Un índice fuera de rango (también en `remove(i)`), o `pop()` o `last` en una lista vacía, detiene el programa con un mensaje
 ([sección 20](#20-fallos-en-tiempo-de-ejecución)).
 
 `map` necesita saber el tipo del resultado, así que se usa donde haya un tipo declarado:

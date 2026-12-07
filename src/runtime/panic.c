@@ -26,6 +26,11 @@ static inline int32_t lar_index(int64_t i, int32_t len, int line) {
     return (int32_t)i;
 }
 
+static inline int32_t lar_last(int32_t length, int line) {
+    if (length <= 0) lar_panic("last of an empty list", line);
+    return length - 1;
+}
+
 static inline int32_t lar_pop(int32_t* length, int line) {
     if (*length <= 0) lar_panic("pop() on an empty list", line);
     return --*length;

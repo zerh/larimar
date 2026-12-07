@@ -1545,8 +1545,8 @@ when more is added or after `clear()`) and `clear()`. Created with `{}`; it grow
 
 | Operation | `T[N]` | `T[]` | `T[*]` |
 |---|---|---|---|
-| `length`, `x[i]`, `x[i] = v`, `for` | yes | yes | yes |
-| `push(v): bool` (`false` if it does not fit), `clear()`, `pop(): T`, `remove(i): T` | yes | no | yes |
+| `length`, `last`, `x[i]`, `x[i] = v`, `for`, `swap(i, j)` | yes | yes | yes |
+| `push(v): bool` (`false` if it does not fit), `clear()`, `pop(): T`, `remove(i): T`, `swapRemove(i): T` | yes | no | yes |
 | `contains(v): bool` (with `==`) | yes | yes | yes |
 | `filter(f)`, `map(f)` | give `T[N]` | give `T[*]` | give `T[*]` |
 | `sort()`, `sort(compare)` | yes | yes | yes |
@@ -1554,7 +1554,9 @@ when more is added or after `clear()`) and `clear()`. Created with `{}`; it grow
 | `clone()` | yes | no | yes |
 
 - `remove(i)` takes out the element at position `i` and gives it; the ones after it move back one place,
-  so the order stays. It is only by position: to drop elements by value, `filter`. Out of range, a panic.
+  so the order stays. `swapRemove(i)` takes it out too, and the last one takes its place: faster, but
+  the order changes. Both only by position: to drop elements by value, `filter`. Out of range, a panic.
+- `last` is the last element (a panic when there is none); `swap(i, j)` makes two elements change places.
 - `map` needs the result type from the context. The results of `filter` and `map` on a list are created
   in the list's memory, unless `in` says otherwise.
 - `sort()` sorts numbers and strings in their natural order (strings byte by byte). `sort(compare)`
