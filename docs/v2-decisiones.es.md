@@ -206,6 +206,7 @@ Lo que salió de revisar la rama `v2` funcionando. Lo implementado está en «Re
   sino copiar bytes tal cual entre bloques, y con `read`/`write` se puede hacer valor por valor.
 - **Descartado:** sacar de la lambda las capturas grandes (una lambda vive poco, y su memoria se libera
   con su región).
+- **Descartado:** la memoria congelada (`freeze m`).
 
 - **Rendimiento:** la versión 2 es más lenta que la 1 con procesos (medido en la misma máquina: arrancar un
   proceso 6,8 ms → 25,8 ms; una tarea pequeña en el pool 65–97 µs → 462–483 µs). La meta no es volver a
