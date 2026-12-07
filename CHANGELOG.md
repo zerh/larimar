@@ -45,7 +45,9 @@ open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
   - **code for one system is a module for it**: the C of a module whose name ends in `posix`, `linux`,
     `macos` or `windows` reaches only that build; the classes for a platform (`implements UnixPlatform`)
     and the marks of `std.platform` are gone;
-  - the runtime is plain C: `src/runtime/*.c`.
+  - the runtime is plain C: `src/runtime/*.c`;
+  - removing a named entry of a `Table` only marks it, and the marked ones are dropped together (removing
+    half of 20,000 entries: from ~600 ms to ~1 ms).
 
 ## Unreleased (1.13)
 

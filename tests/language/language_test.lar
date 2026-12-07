@@ -1,5 +1,5 @@
 // The compiler's tests of language: language (the programs that run are in tests/cases/language/).
-import tests.support.compiler { caseFile, failsWith, runs };
+import tests.support.compiler { caseFile, failsWith, panics, runs };
 
 // After `as T`, a '?' followed by '??' (or ')', ';', ',', ...) is still part of the type: T?.
 test function castOptionalType(): void {
@@ -34,6 +34,43 @@ test function isReadsIntegersThatFit(): void {
             return 0;
         }
         """), ["si no si", "no si no"]);
+}
+
+/** Removing a named entry only marks it; the marked ones are dropped together. The others keep their order. */
+test function removedEntriesKeepTheOrder(): void {
+    runs(caseFile("table_removed.lar", raw"""
+        function main(): int32 {
+            let t: Table = {};
+            for (i in 0..10) { t["k${i}"] = i; }
+            for (i in 0..10) {
+                if (i % 3 != 0) { t.remove("k${i}"); }
+            }
+            t["k1"] = 100;                                  // back, at the end
+            let names: String[*] = [];
+            for (name, v in t.fields) { names.push(name.clone()); }
+            println(names.join(" "));
+            println("${t.k2 == null ? "gone" : "there"} ${t.k9 is int64 n ? n : -1} ${t.k1 is int64 m ? m : -1}");
+            println("${t}");
+            println("${t.clone()}");
+            return 0;
+        }
+        """), [
+        "k0 k3 k6 k9 k1",
+        "gone 9 100",
+        "{k0: 0, k3: 3, k6: 6, k9: 9, k1: 100}",
+        "{k0: 0, k3: 3, k6: 6, k9: 9, k1: 100}"
+    ]);
+}
+
+/** Removing while the entries are gone over still stops the program. */
+test function removingWhileGoingOverStops(): void {
+    panics(caseFile("table_remove_walking.lar", raw"""
+        function main(): int32 {
+            let t: Table = { a: 1, b: 2, c: 3 };
+            for (name, v in t.fields) { t.remove("b"); }
+            return 0;
+        }
+        """), "a table cannot gain or lose entries while it is being iterated");
 }
 
 test function castTernary(): void {

@@ -2055,7 +2055,8 @@ Output: `2 {3, port: 80}`
 
 Removing entries while going over the same table stops the program, just like adding them: the walk
 would skip entries. To remove several, `removeIf` does it at once. Removing does not free memory:
-what lives in a memory is freed together, when the memory is freed.
+what lives in a memory is freed together, when the memory is freed. Removing by name is fast: the
+entry is only marked, and the marked ones are dropped together; who kept a value it held still has it.
 
 ---
 

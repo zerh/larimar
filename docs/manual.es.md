@@ -2053,7 +2053,8 @@ Salida: `2 {3, port: 80}`
 
 Quitar entradas mientras se recorre la misma tabla detiene el programa, igual que añadirlas: el recorrido
 se saltaría entradas. Para quitar varias, `removeIf` lo hace de una vez. Quitar no libera memoria: lo que
-vive en una memoria se libera junto, cuando se libera la memoria.
+vive en una memoria se libera junto, cuando se libera la memoria. Quitar por nombre es rápido: la entrada
+solo se marca, y las marcadas se descartan juntas; quien guardó un valor que tenía lo sigue teniendo.
 
 ---
 

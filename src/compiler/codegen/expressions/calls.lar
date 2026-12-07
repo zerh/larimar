@@ -370,6 +370,7 @@ function anyRemoveIf(call: Call in default): String {
     }
     let keyArg: String = isNamed ? "${table}->keys[${k}], " : "";
     lines("""
+        lar_table_tidy(${table});
         for (int32_t ${k} = 0; ${k} < ${table}->count; ${k}++) {
             if (${callText}${keyArg}${table}->values[${k}])) ${removed}++;
             else { ${table}->keys[${w}] = ${table}->keys[${k}]; ${table}->values[${w}] = ${table}->values[${k}]; ${w}++; }

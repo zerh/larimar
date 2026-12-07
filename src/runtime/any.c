@@ -23,11 +23,13 @@
         union { int64_t i; uint64_t u; double f; bool b; LarString s; LarTable* t; struct { void* ptr; const void* type; } box; } as;
     } LarAny;
 
-    /* Positions (items) and named entries (keys/values, in insertion order, with a hash index). */
+    /* Positions (items) and named entries (keys/values, in insertion order, with a hash index). A removed
+       entry is only marked (its key's len is -1) and counted in dead; they are dropped all at once, in
+       place, when they are many, before the table grows, and before the entries are gone over. */
     struct LarTable {
         LarMemory* mem;
         LarAny* items; int32_t length, capacity;
-        LarString* keys; LarAny* values; int32_t count, cap;
+        LarString* keys; LarAny* values; int32_t count, cap, dead;
         int32_t* slots; int32_t nslots;          /* slot -> entry + 1; 0 is empty */
     };
 
@@ -107,6 +109,7 @@
         int32_t* slots = (int32_t*)lar_memory_alloc(t->mem, sizeof(int32_t) * (size_t)nslots, line);
         uint32_t mask = (uint32_t)nslots - 1;
         for (int32_t e = 0; e < t->count; e++) {
+            if (t->keys[e].len < 0) continue;
             uint32_t i = lar_string_hash(t->keys[e]) & mask;
             while (slots[i] != 0) i = (i + 1) & mask;
             slots[i] = e + 1;
@@ -115,10 +118,28 @@
         t->nslots = nslots;
     }
 
+    static inline void lar_table_rehash(LarTable* t);
+
+    /* Drops the removed entries, moving the others forward in the same arrays (in their order). */
+    static inline void lar_table_tidy(LarTable* t) {
+        if (t->dead == 0) return;
+        int32_t w = 0;
+        for (int32_t e = 0; e < t->count; e++) {
+            if (t->keys[e].len < 0) continue;
+            t->keys[w] = t->keys[e];
+            t->values[w] = t->values[e];
+            w++;
+        }
+        t->count = w;
+        t->dead = 0;
+        lar_table_rehash(t);
+    }
+
     /* The key is copied into the table's memory, so it lives as long as the table. */
     static inline void lar_table_set(LarTable* t, LarString key, LarAny v, int line) {
         int32_t e = lar_table_find(t, key);
         if (e >= 0) { t->values[e] = v; return; }
+        if (t->count == t->cap) lar_table_tidy(t);      /* room from removed entries, before growing */
         if (t->count == t->cap) {
             int32_t nc = t->cap ? t->cap * 2 : 8;
             LarString* nk = (LarString*)lar_memory_try_realloc(t->mem, t->keys, sizeof(LarString) * (size_t)t->cap, sizeof(LarString) * (size_t)nc);
@@ -168,20 +189,25 @@
         memset(t->slots, 0, sizeof(int32_t) * (size_t)t->nslots);
         uint32_t mask = (uint32_t)t->nslots - 1;
         for (int32_t e = 0; e < t->count; e++) {
+            if (t->keys[e].len < 0) continue;
             uint32_t i = lar_string_hash(t->keys[e]) & mask;
             while (t->slots[i] != 0) i = (i + 1) & mask;
             t->slots[i] = e + 1;
         }
     }
 
-    /* Removes a named entry, keeping the order of the others. */
+    /* Removes a named entry: it is marked (its slot in the index stays, so the search goes on past it), and
+       the removed ones are dropped together when they are half of the entries. Who still has its value
+       keeps it: it lives in the memory as long as before; only the table no longer gives it. */
     static inline bool lar_any_remove(LarAny a, LarString key, int line) {
         LarTable* t = lar_any_table(a, line);
         int32_t e = lar_table_find(t, key);
         if (e < 0) return false;
-        for (int32_t k = e + 1; k < t->count; k++) { t->keys[k - 1] = t->keys[k]; t->values[k - 1] = t->values[k]; }
-        t->count--;
-        lar_table_rehash(t);
+        t->keys[e].ptr = NULL;
+        t->keys[e].len = -1;
+        t->values[e] = lar_any_null();
+        t->dead++;
+        if (t->dead * 2 > t->count) lar_table_tidy(t);
         return true;
     }
 
@@ -197,10 +223,11 @@
         LarTable* t = lar_any_table(a, line);
         t->length = 0;
         t->count = 0;
+        t->dead = 0;
         lar_table_rehash(t);
     }
     static inline int32_t lar_any_length(LarAny a) { return a.kind == LAR_ANY_TABLE ? a.as.t->length : 0; }
-    static inline int32_t lar_any_count(LarAny a) { return a.kind == LAR_ANY_TABLE ? a.as.t->count : 0; }
+    static inline int32_t lar_any_count(LarAny a) { return a.kind == LAR_ANY_TABLE ? a.as.t->count - a.as.t->dead : 0; }
     static inline bool lar_any_is_null(LarAny a) { return a.kind == LAR_ANY_NULL; }
 
     /* `a as int32`: any integer that fits (as raw bits in *out). */
@@ -289,8 +316,11 @@
                     if (i > 0) lar_text_builder_add_c(b, ", ");
                     lar_text_builder_any_at(b, t->items[i], depth + 1, true);
                 }
+                bool first = t->length == 0;
                 for (int32_t e = 0; e < t->count; e++) {
-                    if (e > 0 || t->length > 0) lar_text_builder_add_c(b, ", ");
+                    if (t->keys[e].len < 0) continue;
+                    if (!first) lar_text_builder_add_c(b, ", ");
+                    first = false;
                     lar_text_builder_str(b, t->keys[e]);
                     lar_text_builder_add_c(b, ": ");
                     lar_text_builder_any_at(b, t->values[e], depth + 1, true);
@@ -314,6 +344,8 @@
         LarTable* t = lar_table_new(mem, 0);
         lar_clone_put(cm, a.as.t, t);
         for (int32_t i = 0; i < src->length; i++) lar_table_push(t, lar_any_clone(src->items[i], mem, cm), 0);
-        for (int32_t e = 0; e < src->count; e++) lar_table_set(t, src->keys[e], lar_any_clone(src->values[e], mem, cm), 0);
+        for (int32_t e = 0; e < src->count; e++) {
+            if (src->keys[e].len >= 0) lar_table_set(t, src->keys[e], lar_any_clone(src->values[e], mem, cm), 0);
+        }
         return lar_any_t(t);
     }
