@@ -129,8 +129,7 @@ and its symbol; or the errors that say why not.
   - `function stateFields(name: String in default): String`: The fields that make objects of class `name` changeable, as text ('a', 'b'), or "" when they have none: an object with no fields, in its class or in any class that extends it, has no state that two threads could change, so it is shared like a value (a set of routes, a strategy)
   - `function checkSynchronizedClasses(): void`
   - `function checkThreadSafeLambda(lambdaInfo: LambdaInfo in default, line: int32): void`: A lambda given where a `thread safe` function is expected: checked like the run of a Thread
-  - `function checkThreadRun(literal: ObjectLit in default): void`: Thread { task: 
-  - `function isChannel(type: Type in default): bool`: Whether a type is std.task's Channel (an end of one), which a task may take with it
+  - `function checkThreadRun(literal: ObjectLit in default): void`: Thread { run: 
   - `function checkThreads(): void`
 - **`semantics.expressions`**: semantic analysis (Analyzer.java), part 2: types as written, constants, expressions, conversions, calls, switch and patterns.
   - `function resolveTop(typeRef: TypeRef in default, ctx: int32, what: String): Type`

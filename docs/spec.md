@@ -4,8 +4,8 @@
 
 > **Larimar 2.** This version changes the language: `as` only converts and `is` asks (§10.10, §17.3);
 > `Any` is called `Table` (§17); lambdas can be one expression (§10.13); static functions are written
-> outside their type (§8.2); threads and processes run the same `Task` and talk through a `Channel`
-> (§18, §19); a program reaches C through native interfaces that run in its own process (Appendix D).
+> outside their type (§8.2); threads are those of version 1, and a `Task` runs only in a `Thread` (§18);
+> a program reaches C through native interfaces that run in its own process (Appendix D).
 > The decisions behind it, and what is still open, are in [v2-decisiones.es.md](v2-decisiones.es.md).
 
 This document defines the Larimar programming language. It is normative: a program means what this
@@ -36,7 +36,7 @@ without changing the language; a change to anything in this document is a new la
 16. [Errors and panics](#16-errors-and-panics)
 17. [Table](#17-table)
 18. [Threads](#18-threads)
-19. [Libraries and tasks](#19-libraries-and-tasks)
+19. [Libraries](#19-libraries)
 20. [Platforms](#20-platforms)
 21. [Modules](#21-modules)
 22. [Tests](#22-tests)
@@ -58,8 +58,8 @@ might not foresee:
 - **Nothing is hidden.** No garbage collector, no hidden threads, no hidden control flow, no implicit
   conversions, no constructors, no overloading. What a program does can be read in its text.
 - **No undefined behavior.** Every operation of the language either has a defined result or stops the
-  program with a message ([§16.3](#163-panics)). A program has no C of its own: what Larimar does not
-  have runs in another process ([§19](#19-libraries-and-tasks)). Only the C of the standard
+  program with a message ([§16.3](#163-panics)). A program reaches C only through native interfaces
+  ([§19](#19-libraries)). Only the C of the standard
   library ([Appendix D](#appendix-d-the-c-of-the-standard-library)) is outside this guarantee.
 - **Memory without a collector and without dangling references.** Every value that needs storage lives
   in a *memory* that is freed whole at a point that can be seen in the code ([§14](#14-memory)), and the
@@ -1336,11 +1336,11 @@ object or a struct as `<TypeName>`.
 
 ### 18.1 `Thread`
 
-`Thread` is a class of `std.task` with the fields `task` (a `SharedTask`, [§19.2](#192-tasks)) and
-`name`, and the methods `start()` (once) and `join()`. `Thread { task: () -> { ... } }` runs a lambda,
-and an object of a class that implements `SharedTask` runs its `run()`, both as they are. An object of a
-class that implements `Task` goes to the thread as data and comes back at `join()`, as to another process
-(§19.2): the thread runs a copy of its own, and nothing is shared.
+`Thread` is a class of `std.lang` (every program sees it, without an import) with the fields `run` (a
+`Task`, the interface `{ function run(): void; }` of `std.lang`) and `name`, and the methods `start()`
+(once) and `join()`. `Thread { run: () -> { ... } }` runs a lambda written there; `run` can also be an
+object of a synchronized class that implements `Task`. What the thread uses is checked
+([§18.5](#185-what-a-thread-can-use)).
 
 A thread lives in a memory like any object. **When its memory is freed, the thread is joined first**:
 a thread never outlives its memory, and everything it uses exists while it runs. Threads in the default
@@ -1383,8 +1383,7 @@ A value of type `F thread safe` can be called by several threads at once.
 
 ### 18.5 What a thread can use
 
-The task lambda of a thread, and a `thread safe` lambda, can use from outside only (an end of a
-`Channel` too):
+The `run` lambda of a thread, and a `thread safe` lambda, can use from outside only:
 
 1. values, which they receive copied: numbers, `bool`, `String`, and structs, enums and `T[N]` made of
    them;
@@ -1400,12 +1399,11 @@ between synchronized objects.
 
 ---
 
-## 19. Libraries and tasks
+## 19. Libraries
 
-Code written in Larimar is shared as source (libraries, §19.1). Work that runs apart, in a thread or in
-another process of the same program, is a task (§19.2); it talks through channels (§19.3). A program
-reaches C through native interfaces, in its own process
-([Appendix D](#appendix-d-the-c-of-the-standard-library)).
+Code written in Larimar is shared as source. A program reaches C through native interfaces, in its own
+process ([Appendix D](#appendix-d-the-c-of-the-standard-library)); other programs run with `Process`
+(of `std.os.process`).
 
 ### 19.1 Libraries
 
@@ -1419,48 +1417,6 @@ and `import NAME.PART` find them there. A module of the program with one of thos
 `[dependencies]` of a library are read too, relative to its folder; two libraries with the same name in
 different folders are an error. The library's modules are compiled with the program's, as modules of the
 same program: every rule of this document applies across them.
-
-### 19.2 Tasks
-
-`std.task` has two interfaces of one method, `run(): void`:
-
-- **`SharedTask`**: work that runs in a `Thread`. Its fields are values, channel ends and objects of
-  synchronized classes, which it shares with other threads.
-- **`Task`** (it extends `SharedTask`): work that takes its data with it. Its fields are **data**
-  (numbers, `bool`, `String`, structs, tables, classes whose fields are data, and optionals and lists of
-  them) and channel ends. It runs in a `Thread` or, the same, in another process: a `Process`
-  (`Process { task }`, of `std.os.process`, then `start()` and `join()`) or a `ProcessPool`
-  (`submit(task)`, then `wait()`). **It goes and comes back**: it goes as data, and when its `run()`
-  ends, the fields that changed are copied back into the object (`join()`, `wait()`); a field that did
-  not change does not travel back. Its channel ends stay as they were on this side.
-
-A class that names `Task` (imported from `std.task`) in its `implements` is checked: a field that is not
-data is a compile error. A task in another process arrives there as an object of its own class with the
-values of its fields; that process runs the initialization of the globals
-([§24](#24-program-execution)) and then the tasks it is sent, not `main`. A panic there ends that process
-only: `join()` and `wait()` throw `ProcessError.Failed`. A lambda is a task for a `Thread`; it does not
-go to another process.
-
-**What travels.** A class or struct whose fields are data is data: nothing marks it, the compiler
-deduces it, and writes how it becomes a table and back. That is how a task goes to another process and
-how a message goes through a channel.
-
-### 19.3 Channels
-
-A `Channel` is one end of a channel: what one end sends, the other receives, in order. `Channel {}`
-makes a new one, whose end is here; given to a task in a field, **the task gets the other end** (it
-changes ends when it crosses). A channel joins two tasks: given to a second task, it is a panic. A task
-that starts another one makes a channel of its own for it.
-
-- `send(value)` sends data; when the other end is behind, it waits (a channel holds a fixed amount). It
-  gives `false` when the other end is gone.
-- `on(Type, (value) -> ...)` calls the lambda with each message of that class or struct. `Type` is a
-  type, not a value: the call is written that way only.
-- `onClose(() -> ...)` runs once the other end is gone (it ended, closed it, or its process ended).
-- `listen()` runs the callbacks of the messages that come, one at a time, until the other end is gone;
-  `poll(ms)` waits up to `ms`, and `listen(ends)` (of `std.task`) serves several ends. `join()` and
-  `wait()` run them while they wait.
-- A message that comes with no callback of its type is a panic that names it.
 
 ## 20. Platforms
 
@@ -1561,8 +1517,7 @@ the compiler); their meaning is part of the language.
 
 ### 23.2 Types
 
-`String`, `StringBuilder` and `Table`. (`Thread`, `Task`, `SharedTask` and `Channel` are of `std.task`,
-§19.2.)
+`String`, `StringBuilder`, `Table`, `Task` and `Thread` (§18.1).
 
 ### 23.3 Methods of `String`
 
@@ -1748,8 +1703,7 @@ These belong to the tools and the library, which have their own versions and doc
 [Manual](manual.md)):
 
 - the modules of the standard library other than `std.lang` (`std.io`, `std.io.files`, `std.os`,
-  `std.os.process`, `std.time`, `std.crypto`, `std.encoding.json`, `std.net`, `std.test`, ...), except
-  what §19 says of `std.task`;
+  `std.os.process`, `std.time`, `std.crypto`, `std.encoding.json`, `std.net`, `std.test`, ...);
 - the commands `larimar build`, `run`, `check`, `test`, `lsp`, `dap`, the plugins, and the file
   `larimar.toml` (with `[dependencies]`);
 - the names and the shape of the generated C, other than what [Appendix D](#appendix-d-the-c-of-the-standard-library) defines
@@ -2058,4 +2012,4 @@ class Users {
 
 The compiler writes one C function, a trampoline, for each pair of a C signature and a method, a function
 type or a function without state: it turns the `void*` back into the object or the function and calls it,
-converting the arguments. The trampoline is in the task's process (§19.2), with its C.
+converting the arguments. The trampoline is in the program, with its C.

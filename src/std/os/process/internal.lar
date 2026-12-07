@@ -168,9 +168,6 @@ public class Child {
 
     /** Whether it was started (and not given up when it could not start). */
     function started(): bool { return self.handle != null; }
-
-    /** True when what it runs is a task of this program, not a program (a Process with `run`). */
-    function hasTask(): bool { return false; }
 }
 
 /** Where a program is found in the PATH (with .exe on Windows), or null. A path with a folder is checked as it is. */

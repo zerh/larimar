@@ -1,5 +1,4 @@
 // Hilos que comparten un objeto synchronized; la memoria de los hilos espera a que terminen.
-import std.task { Thread };
 synchronized class Counter {
     let total: int64 = 0;
     function add(n: int64): void { self.total += n; }
@@ -11,7 +10,7 @@ function main(): int32 {
     {
         let workers: byte[*] = [] in heap;
         for (w in 0..4) {
-            let t: Thread = { task: () -> { for (k in 0..1000) { counter.add(1); } } } in workers;
+            let t: Thread = { run: () -> { for (k in 0..1000) { counter.add(1); } } } in workers;
             t.start();
         }
     }

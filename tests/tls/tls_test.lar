@@ -11,7 +11,6 @@ import std.io { IoError };
 import std.io.path as Paths;
 import std.os;
 import std.platform { Platform };
-import std.task { Thread };
 
 const HTTPS_PORT: int32 = 47841;
 const HTTP_PORT: int32 = 47842;
@@ -158,13 +157,13 @@ function againstTheServers(name: String, replace: String, with: String): Output 
     let result: Output = {};
     let quit: StopSignal = {};
     let redirect: Thread = {
-        task: () -> {
+        run: () -> {
             let plain: TcpServer = { port: HTTP_PORT, threads: 2, stop: quit, onConnect: (c: Connection) -> { serveRedirect(c); } };
             try { plain.run(); } catch (NetError e) { result.set("", "the HTTP server: ${net.message(e)}"); }
         }
     };
     let client: Thread = {
-        task: () -> {
+        run: () -> {
             buildAndRun(name, replace, with, result);
             quit.stop();
         }

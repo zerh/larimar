@@ -98,6 +98,8 @@ std's own, imported only from std (the rule `std-own-import`).
   - `function normalize(path: String): String`: Without "." and "folder/.." parts, with / between folders; "." when nothing is left
   - `function relative(base: String, file: String): String`: `file` relative to the folder `base` when it is inside it; absolute otherwise
 - **`std.lang`**: the part of the language written in Larimar
+  - `interface Task`: Work that runs apart, in a Thread: a lambda () -> { 
+  - `class Thread`: A thread of the operating system: Thread { run: 
   - `class StringBuilder`
   - `function stringOf(bytes: byte[]): String`: A String with a copy of these bytes (UTF-8 expected, not checked)
   - `function stringOfRange(bytes: byte[], from: int32, to: int32): String`: A String with a copy of bytes[from..to) (UTF-8 expected, not checked): one allocation of the exact size, where the caller's result goes (`reader.readLine() in scratch` puts it in scratch)
@@ -167,39 +169,14 @@ std's own, imported only from std (the rule `std-own-import`).
   - `class Library`: A C library opened while the program runs: its functions are bound to native interfaces with bind
   - `function load(functions: int64, library: String, isFile: bool, optional: bool): bool`: What a program does before main for each native interface that comes `from` a library: opens it and binds the interface
   - `function fileNames(library: String): String[*]`: The files a library is looked for in, in order
-- **`std.os.process`**: processes
+- **`std.os.process`**: other programs
   - `enum ProcessError`: Why a process could not be used
   - `function message(e: ProcessError): String`: A message for the error, in English
-  - `class Process extends Child`: A process: another program (`program`, with `args`), or a task of this program (`task`) in a copy of it; one or the other
+  - `class Process extends Child`: Another program (`program`, with `args`): the literal says what to run; start() runs it, and join() waits for it
   - `function findProgram(name: String): String?`: Where a program is found in the PATH (with .exe on Windows), or null
-  - `class ProcessPool`: Runs tasks in up to `processes` copies of this program, each one a task at a time: let pool: ProcessPool = { processes: 8 }; pool.submit(task); 
-  - `function serveTasks(): int32`: What a copy of this program started for tasks does instead of its main (the compiler calls it when LARIMAR_PROCESS is set): it runs the tasks it is sent, one after another, until it is closed
-- **`std.os.process.shared`**: the transport of a Channel between processes (internal to std.os.process)
-  - `function pause(step: int32): void`: Waits a little, for one who checks several things in a loop and found nothing: the first steps spin, the next ones sleep longer and longer (up to 1 ms)
-  - `function uniqueName(prefix: String): String`: A name for a new stream that no other program uses: the prefix (at most 8 bytes), this program's id, a count
-  - `class SharedMemoryOutputStream implements OutputStream, Closeable`: The writing side of a stream between two programs
-  - `class SharedMemoryInputStream implements InputStream, Closeable`: The reading side of a stream between two programs
 - **`std.platform`**: the system the program is built for
   - `enum OS`: The systems Larimar runs on (Unix: another Unix, a BSD)
   - `interface Platform`: The system: Platform.current() and Platform.name()
-- **`std.task`**: work that runs apart, in a thread or in another process
-  - `interface SharedTask`: Work that runs in a thread: it may keep objects of synchronized classes, shared with other threads
-  - `interface Task extends SharedTask`: Work that takes its data with it: it runs in a thread or in another process (std.os.process)
-  - `class Channel`: One end of a channel
-  - `function listen(ends: Channel[]): void`: Runs the callbacks of several channels, one message at a time, until every one of them is gone
-  - `function encodeValue(v: Table): Table`: A value as data that travels: tables of numbers, bool, String and tables (objects become tables too)
-  - `function decodeValue(v: Table): Table`: The value again from its data: objects and structs come back as themselves
-  - `function taskLeft(task: SharedTask, sent: Table): Table`: What a task left, as data: only the fields that are not as they went (`sent`, what taskValue gave before it ran), so that what did not change does not come back
-  - `function taskValue(task: SharedTask): Table`: A task as data that travels to another process; null when it cannot (a lambda, a SharedTask)
-  - `function taskOfValue(v: Table): SharedTask?`: The task again, in the process that runs it
-  - `function taskBack(task: SharedTask, v: Table): bool`: What a task left, copied back into it (its fields, but not its channels)
-  - `function channelsOf(task: SharedTask in out, out: Channel[*]): void`: The ends of the channels a task keeps in its fields: this side's, to listen to while it runs
-  - `class Thread`: A thread of the operating system that runs a task: Thread { task: 
-- **`std.task.data`**: what travels of a program's own types (deduced serialization)
-  - `function encodeObject(v: Table): Table`: An object or struct as a table; null when it is not one of the program's data types
-  - `function decodeObject(name: String, fields: Table): Table`: The object or struct of type `name` made from its fields; null when the program has no such type
-  - `function taskValue(task: Task): Table`: A task of a class that implements Task, as data; null for any other
-  - `function taskOf(v: Table): Task?`: The task made again from its data; null when it is not one
 - **`std.test`**: the checks that test functions use (larimar test runs them)
   - `function check(condition: bool, message: String): void`: Fails when the condition is false, with this message
   - `function checkText(expected: String, actual: String): void`: Fails when the two texts differ

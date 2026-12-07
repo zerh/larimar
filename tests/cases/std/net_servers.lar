@@ -2,7 +2,6 @@
 import std.net { TcpServer, TcpSocket, UdpServer, UdpSocket, Address, Datagram, StopSignal, NetError, message, Connection };
 import std.io { Reader, buffer };
 import std.io { IoError };
-import std.task { Thread };
 
 synchronized class Counter {
     let n: int32 = 0;
@@ -63,7 +62,7 @@ function main(): int32 {
     let quitTcp: StopSignal = {};
     let quitUdp: StopSignal = {};
     let t: Thread = {
-        task: () -> {
+        run: () -> {
             try { clients(result, quitTcp, quitUdp); } catch (NetError e) { result.add("client: ${message(e)}"); }
         }
     };

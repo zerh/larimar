@@ -3,7 +3,7 @@
 import std.os.process.common;
 
 /** Processes on Unix: fork and exec, pipes, poll and waitpid. */
-public native interface PosixProcesses "<unistd.h>", "<signal.h>", "<poll.h>", "<fcntl.h>", "<sys/wait.h>", "posix.c" {
+public native interface PosixProcesses "<unistd.h>", "<signal.h>", "<poll.h>", "<fcntl.h>", "<sys/wait.h>", "<time.h>", "<errno.h>", "<string.h>", "<stdlib.h>", "posix.c" {
 }
 
 public native interface PosixExecutables {

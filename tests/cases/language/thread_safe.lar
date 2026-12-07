@@ -1,6 +1,5 @@
 // 'thread safe' function types: a lambda checked like the run of a Thread, shared between threads,
 // given where a plain function is expected, in parameters, optionals and with T[] parameters.
-import std.task { Thread };
 synchronized class Total {
     let n: int64 = 0;
     function add(k: int64): void { self.n += k; }
@@ -16,7 +15,7 @@ class Pool {
             let ts: byte[*] = [] in heap;
             for (i in 0..self.threads) {
                 let id: int32 = i;
-                let t: Thread = { task: () -> { w(id); } } in ts;
+                let t: Thread = { run: () -> { w(id); } } in ts;
                 t.start();
             }
         }

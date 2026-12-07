@@ -179,7 +179,7 @@ public function collect(program: Program in default): void {
                 if (!typeNameTaken(c.name, c.line)) {
                     let classInfo: ClassInfo = ClassInfo { name: c.name, superName: c.superName, interfaces: withAncestors(c.interfaces, c.line), line: c.line, decl: c } in default;
                     classInfo.sync = c.isSynchronized;
-                    classInfo.thread = c.name == "std__task__Thread";      // std.task.Thread: the compiler starts and joins it
+                    classInfo.thread = c.builtin && c.name == "Thread";     // std.lang's Thread: the compiler starts and joins it
                     classInfo.builder = false;
                     if (classInfo.sync || classInfo.thread) { declared.usesThreads = true; }
                     declared.classes.push(classInfo);

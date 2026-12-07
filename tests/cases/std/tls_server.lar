@@ -4,7 +4,6 @@ import std.net { TcpServer, TlsSocket, TcpSocket, OpenSslProvider, StopSignal, C
 import std.net.tls { SystemTls };
 import std.io { Reader, buffer };
 import std.io { IoError };
-import std.task { Thread };
 
 synchronized class Counter {
     let n: int32 = 0;
@@ -66,7 +65,7 @@ function main(): int32 {
     let served: Counter = {};
     let quit: StopSignal = {};
     let t: Thread = {
-        task: () -> {
+        run: () -> {
             try { clients(result, quit); } catch (NetError e) { result.add("client: ${message(e)}"); quit.stop(); }
         }
     };

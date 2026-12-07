@@ -2,7 +2,6 @@
 import std.net { TcpSocket, TcpListener, NetError, message };
 import std.io { Reader, BytesInputStream, copy };
 import std.io { IoError };
-import std.task { Thread };
 
 synchronized class Result {
     let text: String = "";
@@ -36,7 +35,7 @@ function main(): int32 throws NetError {
     {
         let threads: byte[*] = [] in heap;
         let t: Thread = {
-            task: () -> {
+            run: () -> {
                 try {
                     client(port, result);
                 } catch (NetError e) {

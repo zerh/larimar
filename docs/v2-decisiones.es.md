@@ -180,6 +180,12 @@ Lo que salió de revisar la rama `v2` funcionando. Lo implementado está en «Re
   - **`Runnable` se llama `Task`:** `public interface Task { function run(): void; }`. El campo de
     `Thread` sigue siendo `run`. Un programa con una clase propia `Task` la tapa (compila igual).
   - Lo implementado en las fases 1 y 2 para procesos se descarta.
+  - **Implementado.** El compilador perdió la serialización deducida, la revisión de campos de las
+    tareas y los callbacks por tipo de los canales (unas 560 líneas); std perdió `std.task`, los streams
+    de memoria compartida y el servidor de tareas. Medido aquí: arrancar y esperar un hilo vacío, unos
+    55 µs; una tarea en un `ThreadPool` ya arrancado, alrededor de 1 µs.
+  - **Siguen en el plan:** que una lambda con capturas grandes no haga a todas las de su tipo igual de
+    grandes, y una cola sincronizada en std (`Queue`).
 
 - **Rendimiento:** la versión 2 es más lenta que la 1 con procesos (medido en la misma máquina: arrancar un
   proceso 6,8 ms → 25,8 ms; una tarea pequeña en el pool 65–97 µs → 462–483 µs). La meta no es volver a

@@ -1,6 +1,28 @@
 // std.lang: the part of the language written in Larimar. Every program sees its public names
 // without an import, and only what a program mentions (and what that needs) reaches the C.
 
+/** Work that runs apart, in a Thread: a lambda () -> { ... }, or an object whose class implements it. */
+public interface Task { function run(): void; }
+
+/**
+ * A thread of the operating system: Thread { run: ... } in a memory, then start() and join(). When its
+ * memory is freed, it is joined first. What it may use is checked: values, synchronized objects and
+ * `thread safe` functions.
+ */
+public class Thread {
+    let run: Task;
+    let name: String = "";
+
+    /** Starts it (the compiler writes it). */
+    function start(): void;
+
+    /** Waits for it to end (the compiler writes it). */
+    function join(): void;
+
+    /** What the new thread runs. */
+    function body(): void { self.run.run(); }
+}
+
 public type Any {
     let length: int32;
     function push(x: Any in self): void;

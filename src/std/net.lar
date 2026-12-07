@@ -33,7 +33,6 @@
 import std.io { IoError };
 import std.io { InputStream, OutputStream, Closeable, buffer };
 import std.time as Time;
-import std.task { Thread };
 import std.os;
 import std.platform { Platform, OS };
 import std.net.internal { Socket };
@@ -560,7 +559,7 @@ public class TcpServer {
         {
             let workers: byte[*] = [] in heap;            // freed at the '}': it waits for the threads
             for (i in 0..(self.threads > 1 ? self.threads : 1)) {
-                let t: Thread = { task: () -> { serveConnections(queue, returns, limits, provider, handler); } } in workers;
+                let t: Thread = { run: () -> { serveConnections(queue, returns, limits, provider, handler); } } in workers;
                 t.start();
             }
             acceptInto(listener, signal, queue, returns, limits);
@@ -865,7 +864,7 @@ public class UdpServer {
         let workers: byte[*] = [] in heap;                // freed when run returns: it waits for the threads
         for (i in 0..(self.threads > 1 ? self.threads : 1)) {
             let n: int64 = lar_net_dup(socket.socket!);
-            let t: Thread = { task: () -> { serveDatagrams(n, family, maxSize, signal, handler); } } in workers;
+            let t: Thread = { run: () -> { serveDatagrams(n, family, maxSize, signal, handler); } } in workers;
             t.start();
         }
     }

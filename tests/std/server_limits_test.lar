@@ -7,7 +7,6 @@ import std.io { Reader, IoError };
 import std.io as Io;
 import std.time as Time;
 import std.os;
-import std.task { Thread };
 
 synchronized class Log {
     let text: String = "";
@@ -49,7 +48,7 @@ test function keptConnectionsServeSeveralRequestsWithOneThread(): void throws Ne
     };
     let answers: Log = {};
     let client: Thread = {
-        task: () -> {
+        run: () -> {
             try {
                 // two clients at once, each sending twice: with one worker, they can only interleave if the
                 // kept connections wait in the server's thread
@@ -101,7 +100,7 @@ test function aSlowClientIsCutOffByTheDeadline(): void throws NetError {
         }
     };
     let client: Thread = {
-        task: () -> {
+        run: () -> {
             try {
                 let s: TcpSocket = connectRetry(47852);
                 for (i in 0..15) {                       // 1.5 s, one byte at a time: never 300 ms without one

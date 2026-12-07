@@ -26,17 +26,15 @@ de memoria (`-fsanitize=address`, con detección de fugas). Ninguno dio avisos.
 9. [Errores de `[dependencies]`](#9-errores-de-dependencies)
 10. [El C, por interfaces nativas](#10-el-c-por-interfaces-nativas)
 
-**Parte III. Código en su propio proceso**
+**Parte III. Otros programas**
 
-11. [Una tarea en otro proceso](#11-una-tarea-en-otro-proceso)
-12. [Qué viaja, y qué pasa si falla](#12-qué-viaja-y-qué-pasa-si-falla)
-13. [Otros programas](#13-otros-programas)
+11. [Otros programas](#11-otros-programas)
 
 **Parte IV. Seguridad y límites**
 
-14. [Qué se comprobó](#14-qué-se-comprobó)
-15. [Lo que el compilador no puede impedir](#15-lo-que-el-compilador-no-puede-impedir)
-16. [Límites conocidos](#16-límites-conocidos)
+12. [Qué se comprobó](#12-qué-se-comprobó)
+13. [Lo que el compilador no puede impedir](#13-lo-que-el-compilador-no-puede-impedir)
+14. [Límites conocidos](#14-límites-conocidos)
 
 **Apéndices**
 
@@ -56,16 +54,15 @@ lo que debe ir aparte es otro programa, que el programa arranca y al que llama:
 flowchart LR
     lib["textkit/<br/>src/textkit.lar (sin main)"]
     prog["Un programa<br/>[dependencies] textkit<br/>import textkit"]
-    exe["una Task<br/>en otro proceso"]
+    exe["otro programa"]
     lib -- "su código, compilado con el programa" --> prog
-    prog -- "Process { task }:<br/>mensajes por un Channel" --> exe
+    prog -- "Process { program }:<br/>entrada y salida" --> exe
 ```
 
 - **Una biblioteca** (una carpeta cuyo archivo principal no tiene `main`; `larimar.toml` es opcional): el programa compila su código junto con el suyo. No hay nada que
   construir antes, ni archivos intermedios: la biblioteca es código Larimar como el del programa.
-- **Otro proceso**: una `Task` corre en una copia del programa (`Process { task }`) y habla por su canal.
-  Lo que falle allí se queda allí: aquí es un `ProcessError`
-  ([Parte III](#parte-iii-código-en-su-propio-proceso)).
+- **Otro programa**: se lanza con `Process { program, args }` y se le habla por su entrada y salida. Lo que
+  falle allí se queda allí ([Parte III](#parte-iii-otros-programas)).
 
 ### 1.1 Una biblioteca: un solo programa
 
@@ -506,7 +503,6 @@ Project Error [larimar.toml]: two libraries are called 'tiny': tiny and tiny2
 ### 7.1 Una biblioteca con estado y clases
 
 ```ts
-import std.task { Thread };
 /** Una cuenta: sus movimientos viven con ella. */
 public class Account {
     let owner: String;
@@ -607,7 +603,6 @@ Semantic Error [src/main.lar:8]: 'a' lives in the memory of this block, but the 
 Compartir con un hilo un objeto que no es `synchronized`:
 
 ```ts
-import std.task { Thread };
 import bank;
 import bank { Account };
 
@@ -724,63 +719,14 @@ b221d9dbb083a7f3
 
 **Para lo que `std` no tiene** (una base de datos, imágenes), una biblioteca llega al C con una native
 interface (`native interface Sqlite "<sqlite3.h>" from "sqlite3" { ... }`), que corre en el proceso del
-programa; lo que no deba compartir su memoria va en una `Task` en otro proceso (Parte III). Lo cuenta el
-[capítulo 23 del manual](manual.es.md#23-tareas-canales-y-c).
+programa; lo que no deba compartir su memoria va en otro programa (Parte III). Lo cuenta el
+[capítulo 23 del manual](manual.es.md#23-otros-programas-y-c).
 
 ---
 
-# Parte III. Código en su propio proceso
+# Parte III. Otros programas
 
-## 11. Una tarea en otro proceso
-
-Lo que no debe compartir la memoria del programa (código que conviene poder reiniciar, o que puede
-caerse) corre en **otro proceso**: una `Task` (`std.task`) en un `Process`. Es la misma tarea que corre en
-un hilo; va con sus datos y vuelve con ellos (y, si lo necesita, habla por un `Channel` en un campo):
-
-```ts
-import std.task { Task };
-import std.os.process { Process, ProcessError, message };
-
-class Calcular implements Task {
-    let a: int64;
-    let b: int64;
-    let valor: int64 = 0;
-    override function run(): void { self.valor = self.a + self.b; }
-}
-
-function main(): int32 {
-    let c: Calcular = { a: 2, b: 40 };
-    let p: Process = { task: c };
-    try {
-        p.start();
-        p.join();
-    } catch (ProcessError e) {
-        println(message(e));
-        return 1;
-    }
-    println("${c.valor}");
-    return 0;
-}
-```
-
-```
-42
-```
-
-- **Una biblioteca puede dar tareas**: sus clases que implementan `Task` corren en un proceso del
-  programa que la usa, igual que las del programa.
-- **Muchas tareas**: `ProcessPool { processes: 4 }`, `submit(tarea)` (devuelve su canal) y `wait()`.
-
-## 12. Qué viaja, y qué pasa si falla
-
-**Lo que viaja** son datos: números, `bool`, `String`, tablas, y las clases y structs cuyos campos son
-datos, sin marcar nada (el compilador lo deduce). Un objeto `synchronized` no viaja: es para compartir
-entre hilos, y otro proceso no comparte memoria.
-
-**Si la tarea falla** (un `panic`, o el proceso se cae), `join()` y `wait()` lanzan
-`ProcessError.Failed`. El programa sigue: su memoria no se tocó.
-
-## 13. Otros programas
+## 11. Otros programas
 
 Un programa que no es de Larimar se lanza con `Process { program, args }` y se le habla por su entrada y
 salida (`write`, `readLine`) o por un socket, en el formato que entienda; si es JSON, con
@@ -790,30 +736,27 @@ salida (`write`, `readLine`) o por un socket, en el formato que entienda; si es 
 
 # Parte IV. Seguridad y límites
 
-## 14. Qué se comprobó
+## 12. Qué se comprobó
 
 - Los programas de este manual corrieron con el detector de memoria y de fugas: sin avisos.
 - La suite del compilador tiene las mismas situaciones como pruebas (apéndice A), con los detectores de
   memoria y de comportamiento indefinido.
 - Todo se ejecutó en Linux. Para Windows el C se compila (mingw); en macOS no se ha comprobado.
 
-## 15. Lo que el compilador no puede impedir
+## 13. Lo que el compilador no puede impedir
 
 **Entre un programa y su biblioteca**, nada queda fuera: es el mismo análisis que dentro de un programa.
 
-**Entre un programa y una tarea en otro proceso**, el compilador revisa los dos lados, pero no puede saber
-si el otro proceso se caerá: por eso `join()` y `wait()` pueden lanzar `ProcessError`, y el programa decide
-qué hacer; un proceso que falla no deja a este en un estado roto.
+**Entre un programa y otro programa** que lanza, el compilador no ve el otro lado: lo que este lee de su
+salida es texto, que el programa revisa.
 
-## 16. Límites conocidos
+## 14. Límites conocidos
 
 - **El código de una biblioteca se compila con cada programa.** Larimar compila rápido, pero una biblioteca
   grande alarga cada build.
 - **No hay gestor de paquetes ni versiones.** `[dependencies]` nombra carpetas; cómo llegan ahí (una copia, un
   submódulo de git) lo decide el proyecto. Si dos bibliotecas necesitan versiones distintas de una tercera,
   hay que elegir una.
-- **Otro proceso recibe datos**: una tarea se lleva copias, y los mensajes también se copian. Todo pasa
-  por JSON, también sobre memoria compartida: para muchos datos aún no hay una forma binaria.
 
 ---
 
@@ -833,7 +776,6 @@ qué hacer; un proceso que falla no deja a este en un estado roto.
 | Las pruebas de una biblioteca | `theTestsOfALibraryUseItsRules` |
 | `larimar build` de una biblioteca la revisa | `aLibraryIsChecked` |
 | `[c]` solo elige el compilador | `cIsOnlyTheCompiler` |
-| Tareas en otro proceso y en un hilo, canales, un panic allí | `tests/std/pool_test.lar` |
 | Proyecto sin `larimar.toml`, C estático | `aProjectWithoutToml`, `staticCIsLinkedIntoTheProgram` |
 | C solo en `std` | `tests/c/only_std_test.lar` |
 

@@ -46,7 +46,7 @@ The names of the language, the tool and the examples are in English, like the ex
 20. [Failures at run time](#20-failures-at-run-time)
 21. [`Table`: free-form data](#21-table-free-form-data)
 22. [Threads](#22-threads)
-23. [Tasks, channels and C](#23-tasks-channels-and-c)
+23. [Other programs and C](#23-other-programs-and-c)
 24. [Modules](#24-modules)
 25. [Standard library](#25-standard-library)
 26. [Projects: `larimar.toml` and `larimar build`](#26-projects-larimartoml-and-larimar-build)
@@ -2066,9 +2066,8 @@ A thread runs code at the same time as the rest of the program. In Larimar, a **
 object that lives in a memory, and what it runs (its `run`) is a lambda written right there:
 
 ```ts
-import std.task { Thread };
 
-let worker: Thread = { task: () -> { println("working"); } };
+let worker: Thread = { run: () -> { println("working"); } };
 worker.start();       // it starts running
 worker.join();        // it waits for it to end
 ```
@@ -2103,7 +2102,6 @@ A `synchronized` class protects its data with a lock. Each method takes it when 
 go when it leaves, by any path, so two threads are never inside the same object at the same time:
 
 ```ts
-import std.task { Thread };
 
 synchronized class Counter {
     let total: int64 = 0;
@@ -2119,7 +2117,7 @@ function main(): int32 {
                                                // each one would be waited for at the end of its turn)
         for (w in 0..4) {
             let t: Thread = {
-                task: () -> {
+                run: () -> {
                     for (k in 0..1000) { counter.add(k as int64); }
                 }
             } in workers;
@@ -2171,7 +2169,6 @@ signature. Whoever calls it **waits there** (without using the processor and let
 in the meantime) until the condition holds, and then the method runs with the lock taken:
 
 ```ts
-import std.task { Thread };
 
 synchronized class Queue {
     let items: int32[64] = [];
@@ -2200,7 +2197,7 @@ function main(): int32 {
     let queue: Queue = {};
     let total: Total = {};
     let consumer: Thread = {
-        task: () -> {
+        run: () -> {
             while (true) {
                 let v: int32 = queue.take();             // it waits until there is something
                 if (v < 0) { break; }
@@ -2233,32 +2230,24 @@ Output: `sum 55`
 - **Several conditions at once:** a queue with a limited capacity puts `wait until (self.items.length < 4)`
   on `put` and `wait until (self.items.length > 0)` on `take`, and each side waits for its own.
 
-### An object as the work: `SharedTask`
+### An object as the work: `Task`
 
-Instead of a lambda, `task` can be an object of a class that implements `SharedTask` (or `Task`,
-[chapter 23](#23-tasks-channels-and-c)): the thread runs its `run()`. A `SharedTask` may keep
-`synchronized` objects, shared with the thread:
+Instead of a lambda, `run` can be a `synchronized` object that implements `Task`
+(`interface Task { function run(): void; }`, of `std.lang`):
 
 ```ts
-import std.task { SharedTask, Thread };
-
-synchronized class Download {
+synchronized class Download implements Task {
     let done: bool = false;
-    function finish(): void { self.done = true; }
+    override function run(): void { self.done = true; }
     function finished(): bool { return self.done; }
 }
 
-class Job implements SharedTask {
-    let download: Download;
-    override function run(): void { self.download.finish(); }
-}
-
 function main(): int32 {
-    let d: Download = {};
-    let t: Thread = { task: Job { download: d }, name: "download" };
+    let job: Download = {};
+    let t: Thread = { run: job, name: "download" };
     t.start();
     t.join();
-    println("${d.finished()}");
+    println("${job.finished()}");
     return 0;
 }
 ```
@@ -2344,14 +2333,13 @@ function main(): int32 {
 ### What the compiler rejects
 
 ```ts
-import std.task { Thread };
 
 let hits: int32 = 0;
 class Box { let n: int32 = 0; }
 
 function main(): int32 {
     let box: Box = {};
-    let t: Thread = { task: () -> { box.n = 1; hits += 1; } };
+    let t: Thread = { run: () -> { box.n = 1; hits += 1; } };
     t.start();
     return 0;
 }
@@ -2377,97 +2365,11 @@ API on Windows. `larimar build` adds what is needed to compile.
 
 ---
 
-## 23. Tasks, channels and C
+## 23. Other programs and C
 
 > Larimar 2. What this chapter tells changed in version 2: there is no `std.os.rpc`, `UnsafeTask` or
-> shared memory boards any more. There is one way to work apart (a task) and one way to talk (a channel),
-> the same in a thread and in another process; and a program's C runs in its own process.
-
-### A task: `Task`
-
-A task is work that runs apart. **It goes and comes back**: when it starts, its fields are copied, and it
-shares nothing with whoever started it; when its `run()` ends, the fields that changed are copied back
-into the object. The same task runs in a thread or in another process.
-
-```ts
-import std.task { Task, Channel, Thread };
-import std.os.process { Process, ProcessPool, ProcessError };
-
-class Progress { let done: int32; }
-
-class Resize implements Task {
-    let files: String[*];
-    let width: int32;
-    let progress: Channel;
-    let resized: int32 = 0;
-
-    override function run(): void {
-        for (i, f in self.files) {
-            Images.resize(f, self.width);
-            self.resized += 1;
-            self.progress.send(Progress { done: i + 1 });
-        }
-    }
-}
-
-function main(): int32 {
-    let progress: Channel = {};
-    progress.on(Progress, (m) -> println("${m.done}"));
-    let r: Resize = { files: ["1.jpg", "2.jpg"], width: 800, progress };
-    let p: Process = { task: r };
-    try {
-        p.start();
-        p.join();               // waits for it to end, running the messages' callbacks meanwhile
-    } catch (ProcessError e) {
-        println("failed: ${message(e)}");
-    }
-    println("${r.resized} resized");   // it came back
-    return 0;
-}
-```
-
-- **`Process { task }`** runs it in a copy of the program: a `panic` or a crash there is a
-  `ProcessError.Failed` here, not a crash. To run it in a thread, write `Thread` instead of `Process`:
-  the rest stays the same.
-- **`ProcessPool { processes: 4 }`** runs many tasks in a few processes: `submit(task)` sends it, and
-  `wait()` waits for them all (and they come back), running their channels' callbacks.
-- The fields of a `Task` are **data**: numbers, `bool`, `String`, structs, tables, classes whose fields
-  are data, and optionals and lists of them; and channel ends. The compiler checks it.
-- **What travels is not marked**: the compiler deduces which classes and structs are data, and writes how
-  they become a table and back.
-
-### A task that shares: `SharedTask`
-
-A `SharedTask` runs only in threads, and besides data it may keep objects of `synchronized` classes,
-shared with other threads (§22). A `Task` is a `SharedTask` too: a `Thread` takes either, a `Process`
-only a `Task`.
-
-### Channels
-
-A `Channel` is one end of a channel. `Channel {}` makes a new one, whose end is here; a task takes it in
-a field and **gets the other end** (it changes ends when it crosses). A channel joins two tasks: given to
-a second task, it is a `panic`. A task that starts another one makes a channel of its own for it:
-
-```ts
-class Relay implements Task {
-    let out: Channel;
-    override function run(): void {
-        let out: Channel = self.out;
-        let input: Channel = {};
-        input.on(Number, (m) -> { out.send(Number { n: m.n * 10 }); });
-        let t: Thread = { task: Sender { out: input } };
-        t.start();
-        t.join();
-    }
-}
-```
-
-- `send(value)` sends data; when the other side is behind, it waits.
-- `on(Type, (value) -> ...)` registers a callback for the messages of that type; `onClose(() -> ...)`,
-  for when the other side ends.
-- `listen()` runs the messages one at a time until the other side ends; `join()` and `wait()` run them
-  while they wait.
-- A message with no callback of its type is a `panic` that names it.
+> shared memory boards any more. Work of the program that runs apart runs in a `Thread` (chapter 22);
+> other programs run with `Process`; and a program's C runs in its own process.
 
 ### A program's C: `native interface`
 
@@ -2620,7 +2522,7 @@ imported goes into the program, and the executable does not need the `std` folde
 | `std.io.console` | the input, the output and the error output |
 | `std.platform` | the system the program is built for: `Platform.current()`, `OS` |
 | `std.os` | the environment: variables, current folder, running commands, ending on Ctrl+C or SIGTERM |
-| `std.os.process` | processes: `Process` (another program, or a `Task` of this one), `ProcessPool` |
+| `std.os.process` | other programs: `Process` |
 | `std.time` | the clock (`now`, `monotonic`), `sleep`, dates as text (HTTP, ISO 8601) |
 | `std.thread` | `ThreadPool`: a batch of tasks on a few threads |
 | `std.math` | C's math by its names (`sqrt`, `pow`, `floor`, `sin`...), `PI`, `E`, and `Random` with a seed |
@@ -2850,21 +2752,12 @@ function main(): int32 {
 | `read(count, ms): String?` | exactly `count` bytes of its output (`null` if they did not all come in `ms`) |
 | `readAll(ms): String` | all of its output until it ends (what came, if it did not end in `ms`) |
 | `wait(ms): int32?` | waits up to `ms` (`-1`: as long as it takes) for it to end: its exit code, or `null` |
-| `join(): Table` | waits for it to end: its exit code (of a task, what its `run()` gave) |
+| `join(): Table` | waits for it to end: its exit code |
 | `kill()` | ends it now |
 
 `findProgram(name): String?` says where a program is in the PATH. A `Process` that is still running when
 its memory is freed is killed. The tests that talk to `larimar lsp`, `larimar dap` and the debuggers are
 written with `std.os.process`.
-
-`std.os.process` also runs tasks (`std.task`) in copies of the program (`Process { task }`, `ProcessPool`):
-[chapter 23](#23-tasks-channels-and-c). A task that fails is `ProcessError.Failed(why)`.
-
-### `std.task`: tasks and channels
-
-`Task` (takes its data; runs in a thread or another process), `SharedTask` (only threads; may share
-`synchronized` objects), `Thread`, `Channel` (`pair`, `send`, `on`, `onClose`, `listen`, `poll`) and
-`listen(ends)`. See [chapter 23](#23-tasks-channels-and-c).
 
 ### `std.io.bytes`: binary messages
 
@@ -3196,7 +3089,6 @@ If several are needed at the same time, each one goes in a `Thread` (there is no
 you see where each one runs, where its response lives and when it is waited for):
 
 ```ts
-import std.task { Thread };
 
 import std.net.http { get, HttpError, message };
 
@@ -3215,7 +3107,7 @@ function main(): int32 {
         for (path in paths) {
             let url: String = "http://127.0.0.1:8080${path}" in threads;   // it lives as long as the threads
             let t: Thread = {
-                task: () -> {
+                run: () -> {
                     try { results.add("${url}: ${get(url).text().length} bytes"); }
                     catch (HttpError e) { results.add("${url}: ${message(e)}"); }
                 }
@@ -3263,7 +3155,7 @@ another. It uses what the system already has:
 
 `TlsProvider` is an interface: a class that implements it, given to the client (`Client { tls: ... }`),
 replaces the system's TLS. A provider that needs a C library (mbedTLS, to carry the TLS inside the
-executable, say) reaches it through a native interface ([chapter 23](#23-tasks-channels-and-c)).
+executable, say) reaches it through a native interface ([chapter 23](#23-other-programs-and-c)).
 
 ### `std.encoding.json`: JSON
 
@@ -3451,7 +3343,7 @@ Paths are relative to the project folder. An unknown key or section is an error,
 not go unnoticed.
 
 `[c]` sets how the C is compiled; the C of a program comes through its native interfaces (their headers
-and `.c` files), and `[static]` adds what is linked with it ([chapter 23](#23-tasks-channels-and-c)).
+and `.c` files), and `[static]` adds what is linked with it ([chapter 23](#23-other-programs-and-c)).
 What the C of the standard library needs (the math library, threads, OpenSSL) the compiler finds in the
 C it generates, and links.
 
@@ -3804,7 +3696,7 @@ language on both sides (classes, interfaces the program implements, lists, enums
 nothing to build first.
 
 What should not share the program's memory runs in another process: a `Task` in a `Process`
-([chapter 23](#23-tasks-channels-and-c)). A project whose main file has no `main` is a library;
+([chapter 23](#23-other-programs-and-c)). A project whose main file has no `main` is a library;
 `larimar.toml` is optional (the name is the folder's, and the main file `src/<name>.lar`).
 
 ```toml
@@ -3881,7 +3773,7 @@ function main(): int32 {
 ### A library's C: `native interface`
 
 A library written in Larimar reaches C as a program does: with a **native interface** at the top of a
-module ([chapter 23](#23-tasks-channels-and-c)). Its C runs in the program's process: linked with it (no
+module ([chapter 23](#23-other-programs-and-c)). Its C runs in the program's process: linked with it (no
 `from`), or loaded before `main` (`from "sqlite3"`).
 
 ```ts
@@ -3918,7 +3810,7 @@ public function names(db: sqlite3): String[*] {
 ### Clarifications
 
 - **C through native interfaces.** A library, like a program, reaches C through native interfaces, and
-  that C runs in the program's process ([chapter 23](#23-tasks-channels-and-c)).
+  that C runs in the program's process ([chapter 23](#23-other-programs-and-c)).
 - **No package manager.** `[dependencies]` names folders; how they get there is up to the project.
 - **A library or another program.** A library is faster (a call is a call) and shares everything with
   the program; another program is apart (a call goes to another process and back, a few microseconds)
@@ -4129,13 +4021,15 @@ and says what must happen:
 ```ts
 import tests.support.compiler { failsWith, runs };
 
-test function aFieldOfATaskCrosses(): void {
+test function aThreadDoesNotShareAnObject(): void {
     failsWith(raw"""
-        import std.os.process { Task };
         class Box { let n: int32 = 0; }
-        class Bad implements Task { let box: Box; override function run(channel: Channel): void throws ProcessError {} }
-        function main(): int32 { return 0; }
-        """, "Field 'box' of Task 'Bad' goes to another process");
+        function main(): int32 {
+            let box: Box = {};
+            let t: Thread = { run: () -> { box.n = 1; } };
+            return 0;
+        }
+        """, "This thread uses 'box'");
 }
 
 test function castInATernary(): void {
@@ -4202,7 +4096,7 @@ What Larimar does not have, and will not have, with what is used instead:
 - **No surprise `null`.** Only what carries `?` can be `null` ([section 14](#14-optionals-and-null)).
 - **No implicit conversions.** Numeric types are converted with `as`, in plain sight: `int32 + int64` does not compile.
 - **No undefined behavior.** Integers wrap around, indexes are checked, and a failure stops with its file and line ([section 20](#20-failures-at-run-time)).
-- **One door to C.** A program and its libraries reach C through native interfaces, which say their header and where the library comes from ([chapter 23](#23-tasks-channels-and-c)).
+- **One door to C.** A program and its libraries reach C through native interfaces, which say their header and where the library comes from ([chapter 23](#23-other-programs-and-c)).
 
 ### Not yet
 
@@ -4233,7 +4127,6 @@ What Larimar does not have, and will not have, with what is used instead:
 ## 31. Quick reference
 
 ```ts
-import std.task { Thread };
 
 // Modules
 import geo.shapes;                      // shapes.area(s)
@@ -4323,27 +4216,17 @@ for (k, v in t.fields) { }
 synchronized class Box { let n: int32 = 0; function inc(): void { self.n += 1; } }
 function take(): int32 wait until (self.n > 0) { ... }           // in a synchronized class: it waits until it holds
 let onConnect: (TcpSocket) -> void thread safe;                 // other threads call it: its lambda is checked
-let th: Thread = { task: () -> { box.inc(); } };   // when its memory is freed, it waits for it to end
+let th: Thread = { run: () -> { box.inc(); } };   // when its memory is freed, it waits for it to end
 th.start();
 th.join();
 
 // Failures of the program
 panic("should not happen: ${x}");                    // it stops with the message (code 101)
 
-// Tasks, channels and C (chapter 23)
-class Job implements Task {                           // std.task: it goes with its data, and comes back
-    let n: int64;
-    let doubled: int64 = 0;
-    override function run(): void { self.doubled = self.n * 2; }
-}
-let j: Job = { n: 21 };
-let job: Process = { task: j };                       // or a Thread: the same task
-job.start();
-job.join();                                           // runs its channels' callbacks while it waits
-println("${j.doubled}");                              // 42: it came back
-let pool: ProcessPool = { processes: 4 };
-pool.submit(j);
-pool.wait();                                          // every task ended, and came back
+// Other programs and C (chapter 23)
+let ls: Process = { program: "ls", args: ["-l"] };    // std.os.process: another program
+ls.start();
+ls.join();                                            // its exit code
 native interface Z "<zlib.h>" from "z" { function zlibVersion(): String; }   // C in the process
 
 // Libraries: [dependencies] textkit = "../textkit" (chapter 27); a library has no main

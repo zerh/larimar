@@ -14,24 +14,18 @@ open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
 - **Lambdas of one expression**: `(x) -> x * 2`; with a `void` result, a statement.
 - **Static functions are written outside their type**: `function Type.f()`, and in std
   `native function Type.f() { C }`. `static` inside a type is an error that says how.
-- **`std.task`**: `Task` (goes with its data and comes back; runs in a `Thread` or a `Process`) and
-  `SharedTask` (only threads; may share synchronized objects), `run(): void`. A task goes as a copy, and
-  at `join()` (or the pool's `wait()`) the fields that changed are copied back into the object. A
-  `Channel {}` given to a task in a field crosses as its other end; a channel joins two tasks (a second
-  one is a panic). `Channel`: `send`, `on(Type, cb)`, `onClose`, `listen`, `poll`, `drain`. `Thread`
-  moved from std.lang to std.task (`Thread { task: ... }`). `join` and `wait` run the callbacks of the
-  task's channels, and wait without polling at a fixed rate.
-- **Deduced serialization**: every class and struct whose fields are data travels (to a task's copy,
-  through a channel); the compiler writes `std.task.data`.
+- **Threads as in version 1**: `Thread { run: ... }` and the interface `Task` (`Runnable` before),
+  both in `std.lang`; `synchronized class`, `wait until`, `thread safe` and `ThreadPool` stay. Tasks do
+  not go to other processes: `Process` runs other programs.
 - **C in the program's process**: `native interface X "h" from "lib"` / `from file "path"` is loaded
   before main; `optional native interface` lets the program start without it (`X.loaded`); without
   `from` it is linked (`[static]`). `std.os.library`: `Library.open` and `bind`. Pointer types with
   fields: `type T = c_t* { ... } released by f;`.
 - **`larimar.toml` is optional**: the folder's name, `src/<name>.lar`, program or library deduced from
   `main`. `version` is gone; `[static]` has `sources`, `include` and `libraries`.
-- **Removed**: `std.os.rpc`, the shared memory board (`SharedMemorySegment`), `UnsafeTask` and its setup,
-  `LibraryLoader`, `Runnable`, `Received` and `Process.onMessage`. Shared memory streams moved to
-  `std.os.process.shared` (the transport of channels).
+- **Removed**: `std.os.rpc`, shared memory (`SharedMemorySegment` and its streams), `UnsafeTask` and its
+  setup, `LibraryLoader`, tasks in other processes (`Process { run: task }`, `ProcessPool`, `Received`,
+  `Process.onMessage`).
 - Lifetime errors say what to write: make the value where it goes, or keep a copy.
 - **One way for each thing, fewer rules**:
   - an interface is implemented by a class, or by a lambda when it has one method (no interface literal);

@@ -1,6 +1,5 @@
 // An object of a class without fields has no state that two threads could change: it is shared like a
 // value. Its methods can go where a 'thread safe' function is expected (self::m), and a thread can use it.
-import std.task { Thread };
 interface Routes {
     function routes(r: Router in self): void;
 }
@@ -32,7 +31,7 @@ function main(): int32 {
     let r: Router = {};
     pages.routes(r);
     let h: (int32) -> int32 thread safe = r.handlers[1];
-    let t: Thread = { task: () -> { h(5); pages.index(1); } };
+    let t: Thread = { run: () -> { h(5); pages.index(1); } };
     t.start();
     t.join();
     println("${total.value()}");

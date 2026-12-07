@@ -4,7 +4,6 @@ import std.net.http { get, post, send, Client, Request, Response, Header, HttpEr
 import std.net { TcpSocket, TcpListener, NetError };
 import std.io { Reader, BytesOutputStream, copy, buffer };
 import std.io { IoError };
-import std.task { Thread };
 
 const ANSWERS: int32 = 9;              // connections the server answers (the redirection is two)
 
@@ -93,7 +92,7 @@ function main(): int32 throws NetError {
     let base: String = "http://127.0.0.1:${port}";
     {
         let threads: byte[*] = [] in heap;
-        let t: Thread = { task: () -> { client(base, port); } } in threads;
+        let t: Thread = { run: () -> { client(base, port); } } in threads;
         t.start();
         for (i in 0..ANSWERS) {
             let conn: TcpSocket = server.accept();     // closed at the end of each turn

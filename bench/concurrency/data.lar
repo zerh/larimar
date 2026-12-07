@@ -1,28 +1,17 @@
-// Threads and processes, measured: summing numbers that the main program has.
+// Threads, measured: summing numbers that the main program has.
 //
 // A thread cannot take a list out of a synchronized object (other threads could change it): it gets its
-// part as a value, int64[25000] (200 KB), copied under the lock, and sums it. A process gets its part as a
-// field of the Task (copied and sent to it as JSON through shared memory).
+// part as a value, int64[25000] (200 KB), copied under the lock, and sums it.
 //
 // Note: a lambda keeps what it captures inside it, and every lambda of the same type is as big as the
 // biggest of them in the program (a union). Here every () -> void is 200 KB: that is why this case is a
 // program of its own.
 
-import std.os.process { ProcessPool, ProcessError, message };
-import std.task { Task };
 import std.thread { ThreadPool };
 import std.time as Time;
 
 const WORKERS: int32 = 4;
 const PART: int32 = 25000;
-
-class SumPart implements Task {
-    let values: int64[*];
-    let sum: int64 = 0;
-    override function run(): void {
-        for (v in self.values) { self.sum += v; }
-    }
-}
 
 synchronized class Total {
     let sum: int64 = 0;
@@ -42,17 +31,10 @@ synchronized class Store {
     }
 }
 
-function row(what: String, threads: String, processes: String): void {
-    println("| ${what} | ${threads} | ${processes} |");
-}
-
-function ms(t: int64): String { return "${t} ms"; }
-
-function summing(count: int32): void throws ProcessError {
+function summing(count: int32): void {
     let store: Store = {};
     store.fill(count);
     let parts: int32 = count / PART;
-
     let total: Total = {};
     let t1: int64 = Time.monotonic();
     let pool: ThreadPool = { threads: WORKERS };
@@ -66,35 +48,16 @@ function summing(count: int32): void throws ProcessError {
     }
     pool.wait();
     let threads: int64 = Time.monotonic() - t1;
-
-    let t2: int64 = Time.monotonic();
-    let ppool: ProcessPool = { processes: WORKERS };
-    let tasks: SumPart[*] = [];
-    for (w in 0..parts) {
-        let mine: int64[PART] = store.part(w * PART);       // the same copy out of main's data
-        tasks.push(SumPart { values: [] });
-        let part: SumPart = tasks[tasks.length - 1];
-        for (v in mine) { part.values.push(v); }
-    }
-    for (t in tasks) { ppool.submit(t); }
-    ppool.wait();
-    let processes: int64 = Time.monotonic() - t2;
-    let sum: int64 = 0;
-    for (t in tasks) { sum += t.sum; }
-    if (sum != total.get()) { println("the sums differ: ${sum} ${total.get()}"); }
-    row("sum ${count / 1000}K numbers of main, in ${parts} parts of ${PART / 1000}K", ms(threads), ms(processes));
+    let expected: int64 = 0;
+    for (i in 0..count) { expected += (i % 1000) as int64; }
+    if (expected != total.get()) { println("the sums differ: ${expected} ${total.get()}"); }
+    println("| sum ${count / 1000}K numbers of main, in ${parts} parts of ${PART / 1000}K | ${threads} ms |");
 }
 
-
 function main(): int32 {
-    println("| case | threads | processes |");
-    println("|---|---|---|");
-    try {
-        summing(100000);
-        summing(2000000);
-    } catch (ProcessError e) {
-        println(message(e));
-        return 1;
-    }
+    println("| case | threads |");
+    println("|---|---|");
+    summing(100000);
+    summing(2000000);
     return 0;
 }

@@ -17,7 +17,6 @@
 // requests of a test), made where the batch is. For a server that runs forever, std.net.TcpServer has its
 // own workers, which take values and keep nothing.
 
-import std.task { Thread };
 
 /** The tasks of a pool and how many threads it has (the lock of the pool). */
 synchronized class TaskQueue {
@@ -75,7 +74,7 @@ public class ThreadPool {
             self.bounded = true;
         }
         if (q.put(task, self.threads > 0 ? self.threads : 1)) {
-            self.workers.push(Thread { task: () -> {
+            self.workers.push(Thread { run: () -> {
                 while (true) {
                     let next: (() -> void thread safe)? = q.take();
                     if (next == null) { return; }

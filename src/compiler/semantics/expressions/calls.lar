@@ -46,40 +46,7 @@ function throwing(call: Call in default, tt: Type?, what: String): void {
     call.throwing = true;
 }
 
-/**
- * channel.on(Foto, (f) -> ...): a callback for the messages of one type. A type is not a value, so the
- * call becomes channel.onKey("Foto", (m) -> { if (m is Foto f) { ... } }): the key is the type's name in the
- * program, which travels with each message.
- */
-function messageCallback(call: Call in default, m: Member in default): void {
-    if (call.args.length != 2 || !(call.args[0] is Ident id) || lookup(id.name) != null) { return; }
-    let type: Type? = namedTypeByName(id.name);
-    if (type == null || !(isClass(type!) || isStruct(type!))) { return; }
-    let line: int32 = call.line;
-    let cb: Expr = call.args[1];
-    let binding: String = "v_";
-    let body: Stmt[*] = [] in default;
-    if (cb is Lambda l && l.params.length == 1 && l.ref == null) {
-        binding = l.params[0].name;
-        for (st in l.body) {
-            if (l.expression && st is ReturnStmt rs && rs.value != null) {
-                body.push(ExprStmt { line: rs.line, expr: rs.value! } in default);
-            } else {
-                body.push(st);
-            }
-        }
-    } else {
-        body.push(ExprStmt { line, expr: Call { line, callee: cb, args: [Ident { line, name: "v_" } in default] in default } in default } in default);
-    }
-    let test: IsExpr = IsExpr { line, expr: Ident { line, name: "m_" } in default, typeName: id.name, binding } in default;
-    let handler: Lambda = Lambda { line, params: [Param { line, name: "m_" } in default] in default } in default;
-    handler.body.push(IfStmt { line, cond: test, thenBody: body } in default);
-    m.name = "onKey";
-    call.args = [StringLit { line, texts: [id.name] in default } in default, handler] in default;
-}
-
 public function checkCall(call: Call in default, expected: Type? in default, place: Place in default): Type {
-    if (call.callee is Member om && om.name == "on") { messageCallback(call, om); }
     return switch (call.callee) {
         case Ident id -> checkIdentCall(call, id, place);
         case SuperMember sm -> checkSuperCall(call, sm, place);

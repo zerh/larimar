@@ -332,7 +332,6 @@ test function aLibraryHasNoCOfItsOwn(): void throws IoError {
 test function aLibraryAndItsProgramShareOneRuntime(): void throws IoError {
     if (!onlyLinuxOrMac()) { return; }
     let lib: String = writeNamedLibrary("lib-runtime", "bgkit", raw"""
-        import std.task { Thread };
         synchronized class Total {
             let sum: int32 = 0;
             function add(n: int32): void { self.sum += n; }
@@ -344,19 +343,18 @@ test function aLibraryAndItsProgramShareOneRuntime(): void throws IoError {
             seen.push(label.clone() in default);
             let total: Total = { } in default;
             let count: int32 = seen.length;
-            let t: Thread = { task: () -> { total.add(count); } } in default;
+            let t: Thread = { run: () -> { total.add(count); } } in default;
             t.start();
             t.join();
             return total.get();
         }
         """, "");
     let app: String = writeProgram("lib-runtime-app", "[dependencies]\nbgkit = \"${lib}\"\n", raw"""
-        import std.task { Thread };
         import bgkit;
         let seen: String[*] = [] in default;
         function main(): int32 {
             seen.push("a");
-            let t: Thread = { task: () -> { println("in a thread"); } } in default;
+            let t: Thread = { run: () -> { println("in a thread"); } } in default;
             t.start();
             t.join();
             println("${bgkit.work("x")} ${bgkit.work("y")} ${seen.length}");

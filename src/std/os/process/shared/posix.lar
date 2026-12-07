@@ -1,7 +1,0 @@
-// std.os.process.shared.posix: the shared memory of Unix (shm_open, mmap), and its clock.
-
-import std.os.process.shared.common;
-
-/** Shared memory on Unix: a name of shm_open, mapped with mmap. */
-public native interface PosixSharedMemory "<sys/mman.h>", "<sys/stat.h>", "<fcntl.h>", "<unistd.h>", "<signal.h>", "<sys/wait.h>", "<errno.h>", "<time.h>", "posix.c" {
-}

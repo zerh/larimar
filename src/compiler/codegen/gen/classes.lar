@@ -288,11 +288,6 @@ public function mainWrapper(): String {
     let builder: StringBuilder = {} in default;
     if (withArgs) { builder.add("int main(int argc, char** argv) {\n"); } else { builder.add("int main(void) {\n"); }
     if (generation.hasInit) { builder.add("    init_globals();\n"); }
-    if (linking.taskClasses) {      // a copy started for tasks runs them, not main
-        for (f in declared.functions) {
-            if (f.name == "std__os__process__serveTasks") { builder.add("    if (getenv(\"LARIMAR_PROCESS\")) return (int)${f.cName}();\n"); }
-        }
-    }
     if (withArgs) {     // the program's arguments, without its own name, as a String[]
         builder.add("    LarString* args = (LarString*)lar_memory_alloc(&lar_default_memory, sizeof(LarString) * (size_t)(argc > 1 ? argc - 1 : 1), 0);\n");
         builder.add("    for (int i = 1; i < argc; i++) args[i - 1] = lar_string_of_c(argv[i]);\n");

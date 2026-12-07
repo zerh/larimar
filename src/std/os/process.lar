@@ -1,6 +1,5 @@
-// std.os.process: processes. A Process runs another program, or a task of this one in a copy of it; a
-// ProcessPool runs many tasks in a few copies. They are used as threads are: start() and join(), submit()
-// and wait().
+// std.os.process: other programs. A Process runs one: start(), then talk to it through its input and
+// output, and join() (or kill()). Work of this program that runs apart runs in a Thread.
 //
 //   import std.os.process { Process, ProcessError };
 //
@@ -16,48 +15,16 @@
 // with the rest) with `mergeErrors: true`. A Process that is still running when its memory is freed is
 // killed.
 //
-// Work of the program itself runs in other processes too: a Task (std.task) goes to a copy of this program
-// with its data, the same one that runs in a Thread, and comes back with it: join() copies its fields back.
-// A panic or a crash there ends only that process, and join() says so (ProcessError.Failed).
-//
-//   class Resize implements Task {
-//       let file: String;
-//       let width: int32;
-//       let done: bool = false;
-//       override function run(): void {
-//           Images.resize(self.file, self.width);
-//           self.done = true;
-//       }
-//   }
-//
-//   let r: Resize = { file: "casa.jpg", width: 800 };
-//   let p: Process = { task: r };
-//   p.start();
-//   p.join();                                 // r.done is true; the callbacks of r's channels ran meanwhile
-//
-//   let pool: ProcessPool = { processes: 4 };
-//   pool.submit(r);
-//   pool.wait();                              // every task ended, and came back
 
-import std.os;
 import std.os.process.internal { Child };
 import std.os.process.internal as Internal;
-import std.io { IoError };
-import std.encoding.json as Json;
-import std.encoding.json { JsonError };
-import std.time as Time;
-import std.os.internal.frames { Frames, framed };
-import std.os.process.shared { pause, SharedMemoryInputStream, SharedMemoryOutputStream, uniqueName };
-import std.task { Channel, channelsOf, SharedTask, taskBack, taskLeft, taskOfValue, taskValue };
 
 /** Why a process could not be used. */
 public enum ProcessError {
     /** It could not start: not found, not allowed to run... */
     CannotStart(program: String, why: String),
     /** It is not running: never started, or it ended (or closed its input). */
-    NotRunning,
-    /** A task did not finish: its process ended, or it could not be sent there. */
-    Failed(why: String)
+    NotRunning
 }
 
 /** A message for the error, in English. */
@@ -65,208 +32,20 @@ public function message(e: ProcessError): String {
     return switch (e) {
         case CannotStart { program, why } -> "cannot start ${program}: ${why}";
         case NotRunning -> "the process is not running";
-        case Failed { why } -> "the task failed: ${why}";
     };
 }
 
-/** The variable that makes a copy of this program run tasks instead of its main: the names of its streams. */
-const TASKS_ENV: String = "LARIMAR_PROCESS";
-
-/** How many bytes each shared stream holds. */
-const SHARED_SIZE: int32 = 1048576;
-
-/** The messages of a task, as tables (JSON), through two streams of shared memory. */
-class TaskWire {
-    let input: SharedMemoryInputStream;
-    let output: SharedMemoryOutputStream;
-    /** The copy, on the side that started it. */
-    let process: Child? = null;
-    let frames: Frames = {};
-    let ended: bool = false;
-
-    /** The next message, waiting up to `ms` (negative: as long as it takes); null when none came or it ended. */
-    function read(ms: int32): Table {
-        let until: int64 = Time.monotonic() + (ms as int64);
-        while (!self.ended) {
-            let text: String? = self.frames.next();
-            if (text != null) {
-                try {
-                    return Json.parse(text!);
-                } catch (JsonError e) {
-                    self.ended = true;
-                    return null;
-                }
-            }
-            if (ms == 0 && self.input.available() == 0) {       // only what already came: no waiting
-                if (self.process != null && self.process!.wait(0) != null) { self.ended = true; }
-                return null;
-            }
-            self.input.timeout = ms > 0 && ms < 200 ? ms : 200;
-            try {
-                if (!self.frames.fill(self.input)) { self.ended = true; }
-            } catch (IoError e) {
-                let timedOut: bool = switch (e) {
-                    case TimedOut -> true;
-                    default -> false;
-                };
-                if (!timedOut || (self.process != null && self.process!.wait(0) != null)) {
-                    self.ended = true;
-                } else if (ms >= 0 && Time.monotonic() >= until) {
-                    return null;
-                }
-            }
-        }
-        return null;
-    }
-
-    /** Sends a message: false when the other side is not there. */
-    function write(message: Table): bool {
-        if (self.ended) { return false; }
-        try {
-            self.output.write(framed(Json.stringify(message)).bytes());
-        } catch (IoError e) {
-            self.ended = true;
-        }
-        return !self.ended;
-    }
-
-    /** Why the other side is not there. */
-    function why(): String {
-        if (self.process != null) {
-            let code: int32? = self.process!.wait(1000);
-            if (code != null) { return "the program ended (exit ${code!})"; }
-        }
-        return "the other side closed";
-    }
-
-    /** Closes the streams: the copy sees the end and ends; this one waits for it a while. */
-    function close(): void {
-        try {
-            self.output.close();
-            self.input.close();
-        } catch (IoError e) {}
-        if (self.process != null && self.process!.wait(5000) == null) { self.process!.kill(); }
-    }
-
-    /** Ends the copy now. */
-    function stop(): void {
-        if (self.process != null) { self.process!.kill(); }
-        try {
-            self.output.close();
-            self.input.close();
-        } catch (IoError e) {}
-    }
-}
-
-/** A copy of this program that runs tasks: started, and waiting for them. */
-function startCopy(): TaskWire throws ProcessError {
-    let requests: String = uniqueName("tq");
-    let answers: String = uniqueName("ts");
-    let wire: TaskWire? = null;
-    let copy: Child = { program: os.programPath(), shareConsole: true };
-    copy.env.push("${TASKS_ENV}=${requests},${answers}");
-    try {
-        wire = TaskWire {
-            output: SharedMemoryOutputStream.create(requests, SHARED_SIZE),
-            input: SharedMemoryInputStream.create(answers, SHARED_SIZE),
-            process: copy
-        };
-    } catch (IoError e) {
-        throw ProcessError.CannotStart { program: os.programPath().clone(), why: "cannot make the shared streams".clone() };
-    }
-    let why: String? = copy.launch();
-    if (why != null) { throw ProcessError.CannotStart { program: os.programPath().clone(), why: why!.clone() }; }
-    return wire!;
-}
-
-/** What goes to the copy for a task: its data (the ends of its channels go as the names of their streams). */
-function encoded(task: SharedTask): Table throws ProcessError {
-    let value: Table = taskValue(task);
-    if (value == null) { throw ProcessError.Failed("a task that goes to another process is an object of a class that implements Task (a lambda stays in this one: run it in a Thread)".clone()); }
-    let out: Table = { kind: "task" };
-    out["value"] = value;
-    return out;
-}
-
-/** Whether a message of a copy says its task ended: then what the task left goes back into it. */
-function ended(m: Table, task: SharedTask): bool {
-    if ((m.kind is String k_ ? k_ : "") != "done") { return false; }
-    taskBack(task, m["value"]);
-    return true;
-}
-
-/** Runs the callbacks of what came through the channels of a task, without waiting. */
-function listened(ends: Channel[*]): void {
-    for (c in ends) { c.poll(0); }
-}
-
-/**
- * A process: another program (`program`, with `args`), or a task of this program (`task`) in a copy of it;
- * one or the other. The literal says what to run; start() runs it, and join() waits for it to end.
- */
+/** Another program (`program`, with `args`): the literal says what to run; start() runs it, and join() waits for it. */
 public class Process extends Child {
-    /** The task to run in a copy of this program (instead of a program). */
-    let task: SharedTask? = null;
-
-    let ends: Channel[*] = [];
-    let wire: TaskWire? = null;
-    let joined: bool = false;
-
-    override function hasTask(): bool { return self.task != null; }
-
-    /** Starts it. Throws ProcessError.CannotStart when it cannot (not found, not allowed, nothing to run). */
+    /** Starts it. Throws ProcessError.CannotStart when it cannot (not found, not allowed, no program). */
     function start(): void throws ProcessError {
-        if (self.task != null) {
-            if (self.program != "") { throw ProcessError.CannotStart { program: self.program.clone(), why: "a Process runs a program or a task, not both".clone() }; }
-            let params: Table = encoded(self.task!);
-            channelsOf(self.task!, self.ends);
-            self.wire = startCopy();
-            if (!self.wire!.write(params)) {
-                self.wire!.stop();
-                throw ProcessError.Failed(self.wire!.why().clone());
-            }
-            return;
-        }
-        if (self.program == "") { throw ProcessError.CannotStart { program: "".clone(), why: "it has no program and no task to run".clone() }; }
+        if (self.program == "") { throw ProcessError.CannotStart { program: "".clone(), why: "it has no program to run".clone() }; }
         let why: String? = self.launch();
         if (why != null) { throw ProcessError.CannotStart { program: self.program.clone(), why: why!.clone() }; }
     }
 
-    /**
-     * Waits for it to end: the exit code of the program, or 0 when its task's run() ended (and its fields
-     * came back). While it waits it runs the callbacks of the task's channels. Throws ProcessError.NotRunning
-     * when it was not started (or was joined already), Failed when the task did not finish (a panic or a
-     * crash there).
-     */
+    /** Waits for it to end: its exit code. Throws ProcessError.NotRunning when it was not started. */
     function join(): int32 throws ProcessError {
-        if (self.task != null) {
-            if (self.wire == null || self.joined) { throw ProcessError.NotRunning; }
-            self.joined = true;
-            let w: TaskWire = self.wire!;
-            let failure: String? = null;
-            let done: bool = false;
-            let step: int32 = 0;
-            while (!done && failure == null) {                     // the channels and the end, without waiting on either
-                listened(self.ends);
-                let m: Table = w.read(0);
-                if (m == null) {
-                    if (w.ended) { failure = w.why().clone(); }
-                    pause(step);
-                    step += 1;
-                    continue;
-                }
-                step = 0;
-                if (ended(m, self.task!)) { done = true; }
-                if ((m.kind is String k_ ? k_ : "") == "fail") { failure = (m.why is String why_ ? why_ : "").clone(); }
-            }
-            for (c in self.ends) { c.drain(); }                     // what it sent before it ended
-            if (failure != null) {
-                w.stop();
-                throw ProcessError.Failed(failure!.clone());
-            }
-            w.close();
-            return 0;
-        }
         if (!self.started()) { throw ProcessError.NotRunning; }
         let code: int32? = self.wait(-1);
         return code ?? -1;
@@ -276,183 +55,7 @@ public class Process extends Child {
     function write(text: String): void throws ProcessError {
         if (!self.send(text)) { throw ProcessError.NotRunning; }
     }
-
-    /** Ends it now (if it still runs). */
-    override function kill(): void {
-        super.kill();
-        if (self.wire != null) { self.wire!.stop(); }
-    }
 }
 
 /** Where a program is found in the PATH (with .exe on Windows), or null. A path with a folder is checked as it is. */
 public function findProgram(name: String): String? { return Internal.findProgram(name); }
-
-// ---- many tasks ---------------------------------------------------------------------------------------
-
-/**
- * Runs tasks in up to `processes` copies of this program, each one a task at a time:
- * let pool: ProcessPool = { processes: 8 }; pool.submit(task); ... pool.wait();
- * Each task comes back when it ends: wait() copies its fields back. The copies start as tasks arrive and
- * stay for the next ones until the pool's memory goes.
- */
-public class ProcessPool {
-    /** How many processes at most (they start when there is work for them). */
-    let processes: int32 = 4;
-    let workers: TaskWire[*] = [];
-    /** For each worker, the task it runs (its place in queued), or -1. */
-    let running: int32[*] = [];
-    /** One for each task submitted since the last wait: the task, and what goes to start it. */
-    let tasks: SharedTask[*] = [];
-    let queued: Table = {};
-    /** The ends of the channels of those tasks, to run their callbacks while they run. */
-    let ends: Channel[*] = [];
-    let finished: bool[*] = [];
-    let failures: String[*] = [];
-    let sent: int32 = 0;
-
-    /** Runs the task in one of the processes, as soon as one is free (it does not wait); wait() brings it back. */
-    function submit(task: SharedTask in self): void throws ProcessError {
-        self.queued.push(encoded(task).clone());
-        self.tasks.push(task);
-        channelsOf(task, self.ends);
-        self.finished.push(false);
-        self.failures.push("");
-        self.dispatch();
-    }
-
-    /**
-     * Waits until every task submitted so far has finished (and came back), running the callbacks of their
-     * channels. Throws ProcessError.Failed when one did not finish (the others are dropped too).
-     */
-    function wait(): void throws ProcessError {
-        let pending: bool = true;
-        let step: int32 = 0;
-        while (pending) {
-            pending = false;
-            self.dispatch();
-            listened(self.ends);                                    // what came, without waiting on each
-            for (i in 0..self.tasks.length) {
-                if (self.failures[i] != "") {
-                    let why: String = self.failures[i].clone();
-                    self.reset();
-                    throw ProcessError.Failed(why.clone());
-                }
-                if (!self.finished[i]) { pending = true; }
-            }
-            if (self.pump()) {
-                step = 0;
-            } else if (pending) {
-                pause(step);                                        // nothing new: a short wait, longer each time
-                step += 1;
-            }
-        }
-        for (c in self.ends) { c.drain(); }
-        self.ends.clear();
-        self.tasks.clear();
-        self.finished.clear();
-        self.failures.clear();
-        self.queued = {};
-        self.sent = 0;
-        for (k in 0..self.running.length) { self.running[k] = -1; }
-    }
-
-    /** Reads what the workers say: a task done, or failed. Whether something came. */
-    function pump(): bool {
-        let came: bool = false;
-        for (k, w in self.workers) {
-            let i: int32 = self.running[k];
-            if (i < 0) { continue; }
-            let m: Table = w.read(0);
-            if (m == null) {
-                if (w.ended) { self.failures[i] = w.why().clone(); }
-                continue;
-            }
-            came = true;
-            let kind: String = m.kind is String s_ ? s_ : "";
-            if (ended(m, self.tasks[i])) {
-                self.finished[i] = true;
-                self.running[k] = -1;
-            } else if (kind == "fail") {
-                self.failures[i] = (m.why is String why_ ? why_ : "").clone();
-            }
-        }
-        return came;
-    }
-
-    /** Sends queued tasks to free workers, starting workers up to `processes` (and again for one that ended). */
-    function dispatch(): void throws ProcessError {
-        let limit: int32 = self.processes > 0 ? self.processes : 1;
-        while (self.sent < self.queued.length) {
-            let k: int32 = -1;
-            for (i in 0..self.running.length) {
-                if (self.running[i] < 0) {
-                    k = i;
-                    break;
-                }
-            }
-            if (k < 0) {
-                if (self.workers.length >= limit) { return; }
-                self.workers.push(startCopy());
-                self.running.push(-1);
-                k = self.workers.length - 1;
-            } else if (self.workers[k].ended) {
-                self.workers[k].stop();
-                self.workers[k] = startCopy();
-            }
-            if (!self.workers[k].write(self.queued[self.sent])) {
-                self.failures[self.sent] = self.workers[k].why().clone();
-            }
-            self.running[k] = self.sent;
-            self.sent += 1;
-        }
-    }
-
-    /** Drops the workers and the tasks: a new start for whatever comes next. */
-    function reset(): void {
-        for (w in self.workers) { w.stop(); }
-        self.workers.clear();
-        self.running.clear();
-        self.ends.clear();
-        self.tasks.clear();
-        self.finished.clear();
-        self.failures.clear();
-        self.queued = {};
-        self.sent = 0;
-    }
-}
-
-/**
- * What a copy of this program started for tasks does instead of its main (the compiler calls it when
- * LARIMAR_PROCESS is set): it runs the tasks it is sent, one after another, until it is closed.
- */
-public function serveTasks(): int32 {
-    let parts: String[*] = (os.env(TASKS_ENV) ?? "").split(",");
-    if (parts.length != 2) { return 2; }
-    let wire: TaskWire? = null;
-    try {
-        wire = TaskWire {
-            input: SharedMemoryInputStream.open(parts[0], 10000),
-            output: SharedMemoryOutputStream.open(parts[1], 10000)
-        };
-    } catch (IoError e) {
-        return 2;
-    }
-    while (true) {
-        let m: Table = wire!.read(-1);
-        if (m == null) { return 0; }
-        if ((m.kind is String k_ ? k_ : "") != "task") { continue; }
-        let task: SharedTask? = taskOfValue(m["value"]);
-        if (task == null) {
-            wire!.write({ kind: "fail", why: "this program cannot make the task it was sent" });
-            continue;
-        }
-        task!.run();
-        let opened: Channel[*] = [];
-        channelsOf(task!, opened);
-        for (c in opened) { c.close(); }                    // the other side sees them end
-        let done: Table = { kind: "done" };
-        done["value"] = taskLeft(task!, m["value"]);          // only what changed comes back
-        wire!.write(done);
-    }
-    return 0;
-}

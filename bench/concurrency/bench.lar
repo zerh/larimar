@@ -1,17 +1,15 @@
-// Threads and processes, measured: what each costs and how each scales, on this machine.
+// Threads, measured: what they cost and how they scale, on this machine.
 //
 //   larimar run bench/concurrency/bench.lar            (or: larimarc bench.lar -o b.c, cc -O2, ./b)
 //
-// It prints Markdown tables. Every case does the same work both ways:
-//   1. starting and waiting for one (an empty lambda in a Thread / an empty Task in a Process), and many tiny tasks in a pool;
+// It prints a Markdown table:
+//   1. starting and waiting for one (an empty lambda), and many tiny tasks in a pool;
 //   2. computing without data (a loop of arithmetic, split in parts);
 //   3. the memory of the program with its workers up (RSS, from ps).
-// Summing data that main has is in data.lar: its lambdas carry 200 KB each, and in this program that
-// would make every lambda of the same type as big (see data.lar).
+// Summing data that main has is in data.lar.
 
 import std.os;
-import std.os.process { Process, ProcessPool, ProcessError, message };
-import std.task { Task, Thread };
+import std.os.process { Process, ProcessError };
 import std.thread { ThreadPool };
 import std.time as Time;
 import std.math as Math;
@@ -31,26 +29,6 @@ function crunch(seed: int64, steps: int64): int64 {
     return x;
 }
 
-class Empty implements Task {
-    let n: int32 = 0;
-    override function run(): void {}
-}
-
-class Crunch implements Task {
-    let seed: int64;
-    let steps: int64;
-    let value: int64 = 0;
-    override function run(): void { self.value = crunch(self.seed, self.steps); }
-}
-
-class Pid implements Task {
-    let value: int64 = 0;
-    override function run(): void {
-        Time.sleep(300);                         // long enough for every worker to be up at once
-        self.value = os.processId();
-    }
-}
-
 synchronized class Total {
     let sum: int64 = 0;
     function add(n: int64): void { self.sum += n; }
@@ -59,9 +37,7 @@ synchronized class Total {
 
 // ---- measuring -------------------------------------------------------------------------------------------
 
-function row(what: String, threads: String, processes: String): void {
-    println("| ${what} | ${threads} | ${processes} |");
-}
+function row(what: String, value: String): void { println("| ${what} | ${value} |"); }
 
 function ms(t: int64): String { return "${t} ms"; }
 
@@ -85,54 +61,35 @@ function rssOf(pid: int64): int64 {
 
 // ---- 1. starting and waiting ----------------------------------------------------------------------------
 
-function startCosts(): void throws ProcessError {
-    let n: int32 = 50;
+function startCosts(): void {
+    let n: int32 = 200;
     let t0: int64 = Time.monotonic();
     for (i in 0..n) {
-        let t: Thread = { task: () -> {} };
+        let t: Thread = { run: () -> {} };
         t.start();
         t.join();
     }
-    let threads: int64 = Time.monotonic() - t0;
-    let t1: int64 = Time.monotonic();
-    for (i in 0..n) {
-        let p: Process = { task: Empty { n: i } };
-        p.start();
-        p.join();
-    }
-    let processes: int64 = Time.monotonic() - t1;
-    row("start and join one (empty), each", us(threads, n), us(processes, n));
+    row("start and join one (empty), each", us(Time.monotonic() - t0, n));
 
-    let tasks: int32 = 2000;
+    let tasks: int32 = 20000;
     let t2: int64 = Time.monotonic();
-    let tpool: ThreadPool = { threads: WORKERS };
-    for (i in 0..tasks) { tpool.submit(() -> {}); }
-    tpool.wait();
-    let tp: int64 = Time.monotonic() - t2;
+    let pool: ThreadPool = { threads: WORKERS };
+    for (i in 0..tasks) { pool.submit(() -> {}); }
+    pool.wait();
+    row("${tasks} tiny tasks in a pool of ${WORKERS} (with starting it)", ms(Time.monotonic() - t2));
     let t3: int64 = Time.monotonic();
-    let ppool: ProcessPool = { processes: WORKERS };
-    for (i in 0..tasks) { ppool.submit(Empty { n: i }); }
-    ppool.wait();
-    let pp: int64 = Time.monotonic() - t3;
-    row("${tasks} tiny tasks in a pool of ${WORKERS} (with starting it)", ms(tp), ms(pp));
-    let t4: int64 = Time.monotonic();
-    for (i in 0..tasks) { ppool.submit(Empty { n: i }); }
-    ppool.wait();
-    let pp2: int64 = Time.monotonic() - t4;
-    let t5: int64 = Time.monotonic();
-    for (i in 0..tasks) { tpool.submit(() -> {}); }
-    tpool.wait();
-    let tp2: int64 = Time.monotonic() - t5;
-    row("the same, the pool already up: each task", us(tp2, tasks), us(pp2, tasks));
+    for (i in 0..tasks) { pool.submit(() -> {}); }
+    pool.wait();
+    row("the same, the pool already up: each task", us(Time.monotonic() - t3, tasks));
 }
 
 // ---- 2. computing without data ---------------------------------------------------------------------------
 
-function computing(): void throws ProcessError {
+function computing(): void {
     let steps: int64 = 200000000;
     let t0: int64 = Time.monotonic();
     let one: int64 = crunch(7, steps);
-    let alone: int64 = Time.monotonic() - t0;
+    row("${steps / 1000000}M steps of arithmetic, in one thread", ms(Time.monotonic() - t0));
 
     let part: int64 = steps / (WORKERS as int64);
     let total: Total = {};
@@ -143,57 +100,27 @@ function computing(): void throws ProcessError {
         pool.submit(() -> { total.add(crunch(seed, part)); });
     }
     pool.wait();
-    let threads: int64 = Time.monotonic() - t1;
-
-    let t2: int64 = Time.monotonic();
-    let crunches: Crunch[*] = [];
-    for (w in 0..WORKERS) { crunches.push(Crunch { seed: w as int64 + 7, steps: part }); }
-    let ppool: ProcessPool = { processes: WORKERS };
-    for (c in crunches) { ppool.submit(c); }
-    ppool.wait();
-    let results: int64[*] = [];
-    for (c in crunches) { results.push(c.value); }
-    let processes: int64 = Time.monotonic() - t2;
-    if (one == 0 && total.get() == 0 && results.length == 0) { println("?"); }
-    row("${steps / 1000000}M steps of arithmetic, in one (no parallelism)", ms(alone), ms(alone));
-    row("the same in ${WORKERS} parts, in parallel (with starting the pool)", ms(threads), ms(processes));
+    if (one == 0 && total.get() == 0) { println("?"); }
+    row("the same in ${WORKERS} parts, in parallel (with starting the pool)", ms(Time.monotonic() - t1));
 }
 
-// ---- 4. memory --------------------------------------------------------------------------------------------
+// ---- 3. memory --------------------------------------------------------------------------------------------
 
-function memoryOf(): void throws ProcessError {
+function memoryOf(): void {
     let me: int64 = os.processId();
     let before: int64 = rssOf(me);
-
     let pool: ThreadPool = { threads: WORKERS };
     for (w in 0..WORKERS) { pool.submit(() -> { Time.sleep(300); }); }
     let withThreads: int64 = rssOf(me);
     pool.wait();
-
-    let tasks: Pid[*] = [];
-    for (w in 0..WORKERS) { tasks.push(Pid {}); }
-    let ppool: ProcessPool = { processes: WORKERS };
-    for (t in tasks) { ppool.submit(t); }
-    ppool.wait();
-    let pids: int64[*] = [];
-    for (t in tasks) { pids.push(t.value); }
-    // the copies stay up for the next tasks: measure them now
-    let children: int64 = 0;
-    for (pid in pids) { children += rssOf(pid); }
-    let withProcesses: int64 = rssOf(me) + children;
-    row("memory (RSS) with ${WORKERS} workers up", "${withThreads / 1024} MB (the program alone: ${before / 1024} MB)", "${withProcesses / 1024} MB (${children / (WORKERS as int64) / 1024} MB each copy)");
+    row("memory (RSS) with ${WORKERS} threads up", "${withThreads / 1024} MB (the program alone: ${before / 1024} MB)");
 }
 
 function main(): int32 {
-    println("| case | threads | processes |");
-    println("|---|---|---|");
-    try {
-        memoryOf();                    // first: before the other cases leave memory behind
-        startCosts();
-        computing();
-    } catch (ProcessError e) {
-        println(message(e));
-        return 1;
-    }
+    println("| case | threads |");
+    println("|---|---|");
+    memoryOf();                    // first: before the other cases leave memory behind
+    startCosts();
+    computing();
     return 0;
 }

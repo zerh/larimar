@@ -46,7 +46,7 @@ Los nombres del lenguaje, de la herramienta y de los ejemplos están en inglés;
 20. [Fallos en tiempo de ejecución](#20-fallos-en-tiempo-de-ejecución)
 21. [`Table`: datos de forma libre](#21-table-datos-de-forma-libre)
 22. [Hilos](#22-hilos)
-23. [Tareas, canales y C](#23-tareas-canales-y-c)
+23. [Otros programas y C](#23-otros-programas-y-c)
 24. [Módulos](#24-módulos)
 25. [Biblioteca estándar](#25-biblioteca-estándar)
 26. [Proyectos: `larimar.toml` y `larimar build`](#26-proyectos-larimartoml-y-larimar-build)
@@ -2064,9 +2064,8 @@ Un hilo ejecuta código al mismo tiempo que el resto del programa. En Larimar, u
 objeto que vive en una memoria, y lo que ejecuta (su `run`) es una lambda escrita ahí mismo:
 
 ```ts
-import std.task { Thread };
 
-let worker: Thread = { task: () -> { println("working"); } };
+let worker: Thread = { run: () -> { println("working"); } };
 worker.start();       // empieza a correr
 worker.join();        // espera a que termine
 ```
@@ -2101,7 +2100,6 @@ Una clase `synchronized` protege sus datos con un candado. Cada método lo toma 
 salir, por cualquier camino, así que dos hilos nunca están dentro del mismo objeto a la vez:
 
 ```ts
-import std.task { Thread };
 
 synchronized class Counter {
     let total: int64 = 0;
@@ -2117,7 +2115,7 @@ function main(): int32 {
                                                // se esperaría a cada uno al terminar su vuelta)
         for (w in 0..4) {
             let t: Thread = {
-                task: () -> {
+                run: () -> {
                     for (k in 0..1000) { counter.add(k as int64); }
                 }
             } in workers;
@@ -2169,7 +2167,6 @@ Un método de una clase `synchronized` puede decir **cuándo** puede ejecutarse,
 mientras tanto) hasta que la condición se cumpla, y entonces el método corre con el candado tomado:
 
 ```ts
-import std.task { Thread };
 
 synchronized class Queue {
     let items: int32[64] = [];
@@ -2198,7 +2195,7 @@ function main(): int32 {
     let queue: Queue = {};
     let total: Total = {};
     let consumer: Thread = {
-        task: () -> {
+        run: () -> {
             while (true) {
                 let v: int32 = queue.take();             // espera hasta que haya algo
                 if (v < 0) { break; }
@@ -2231,32 +2228,24 @@ Salida: `sum 55`
 - **Varias condiciones a la vez:** una cola con capacidad limitada pone `wait until (self.items.length < 4)`
   en `put` y `wait until (self.items.length > 0)` en `take`, y cada lado espera lo suyo.
 
-### Un objeto como trabajo: `SharedTask`
+### Un objeto como trabajo: `Task`
 
-En lugar de una lambda, `task` puede ser un objeto de una clase que implemente `SharedTask` (o `Task`,
-[capítulo 23](#23-tareas-canales-y-c)): el hilo corre su `run()`. Una `SharedTask` puede llevar objetos
-`synchronized`, compartidos con el hilo:
+En lugar de una lambda, `run` puede ser un objeto `synchronized` que implemente `Task`
+(`interface Task { function run(): void; }`, de `std.lang`):
 
 ```ts
-import std.task { SharedTask, Thread };
-
-synchronized class Download {
+synchronized class Download implements Task {
     let done: bool = false;
-    function finish(): void { self.done = true; }
+    override function run(): void { self.done = true; }
     function finished(): bool { return self.done; }
 }
 
-class Job implements SharedTask {
-    let download: Download;
-    override function run(): void { self.download.finish(); }
-}
-
 function main(): int32 {
-    let d: Download = {};
-    let t: Thread = { task: Job { download: d }, name: "download" };
+    let job: Download = {};
+    let t: Thread = { run: job, name: "download" };
     t.start();
     t.join();
-    println("${d.finished()}");
+    println("${job.finished()}");
     return 0;
 }
 ```
@@ -2341,14 +2330,13 @@ function main(): int32 {
 ### Lo que el compilador rechaza
 
 ```ts
-import std.task { Thread };
 
 let hits: int32 = 0;
 class Box { let n: int32 = 0; }
 
 function main(): int32 {
     let box: Box = {};
-    let t: Thread = { task: () -> { box.n = 1; hits += 1; } };
+    let t: Thread = { run: () -> { box.n = 1; hits += 1; } };
     t.start();
     return 0;
 }
@@ -2374,97 +2362,11 @@ Windows en Windows. `larimar build` añade lo necesario para compilar.
 
 ---
 
-## 23. Tareas, canales y C
+## 23. Otros programas y C
 
 > Larimar 2. Lo que este capítulo cuenta cambió en la versión 2: ya no hay `std.os.rpc`, `UnsafeTask` ni
-> tableros de memoria compartida. Hay una sola forma de trabajar aparte (una tarea) y una sola forma de
-> hablar (un canal), igual en un hilo que en otro proceso; y el C de un programa corre en su proceso.
-
-### Una tarea: `Task`
-
-Una tarea es trabajo que corre aparte. **Va y vuelve**: al arrancar, sus campos se copian, y no comparte
-nada con quien la lanzó; cuando su `run()` termina, los campos que cambiaron se copian de vuelta al
-objeto. La misma tarea corre en un hilo o en otro proceso.
-
-```ts
-import std.task { Task, Channel, Thread };
-import std.os.process { Process, ProcessPool, ProcessError };
-
-class Progreso { let hechas: int32; }
-
-class Redimensionar implements Task {
-    let archivos: String[*];
-    let ancho: int32;
-    let avisos: Channel;
-    let listas: int32 = 0;
-
-    override function run(): void {
-        for (i, a in self.archivos) {
-            Imagenes.redimensionar(a, self.ancho);
-            self.listas += 1;
-            self.avisos.send(Progreso { hechas: i + 1 });
-        }
-    }
-}
-
-function main(): int32 {
-    let avisos: Channel = {};
-    avisos.on(Progreso, (m) -> println("${m.hechas}"));
-    let r: Redimensionar = { archivos: ["1.jpg", "2.jpg"], ancho: 800, avisos };
-    let p: Process = { task: r };
-    try {
-        p.start();
-        p.join();               // espera a que termine, y mientras tanto atiende los mensajes
-    } catch (ProcessError e) {
-        println("falló: ${message(e)}");
-    }
-    println("${r.listas} listas");   // volvió
-    return 0;
-}
-```
-
-- **`Process { task }`** la corre en una copia del programa: si allá hay un `panic` o se cae, aquí es un
-  `ProcessError.Failed`, no una caída. Para correrla en un hilo, se cambia `Process` por `Thread`: lo
-  demás queda igual.
-- **`ProcessPool { processes: 4 }`** corre muchas tareas en pocos procesos: `submit(tarea)` la envía, y
-  `wait()` espera a todas (y vuelven), atendiendo los mensajes de sus canales.
-- Los campos de una `Task` son **datos**: números, `bool`, `String`, structs, tablas, clases cuyos
-  campos son datos, y opcionales y listas de ellos; y extremos de canal. El compilador lo revisa.
-- **Lo que viaja no se marca**: el compilador deduce qué clases y structs son datos, y escribe cómo se
-  vuelven una tabla y de vuelta.
-
-### Una tarea que comparte: `SharedTask`
-
-Una `SharedTask` corre solo en hilos, y además de datos puede llevar objetos de clases `synchronized`,
-compartidos con otros hilos (§22). Una `Task` también es una `SharedTask`: un `Thread` acepta cualquiera
-de las dos, y un `Process` solo una `Task`.
-
-### Canales
-
-Un `Channel` es un extremo de un canal. `Channel {}` crea uno nuevo, cuyo extremo queda aquí; una tarea
-lo lleva en un campo y **recibe el otro extremo** (cambia de extremo al cruzar). Un canal une dos
-tareas: dado a una segunda tarea, es un `panic`. Una tarea que lanza otra crea un canal propio para ella:
-
-```ts
-class Relevo implements Task {
-    let salida: Channel;
-    override function run(): void {
-        let salida: Channel = self.salida;
-        let entrada: Channel = {};
-        entrada.on(Numero, (m) -> { salida.send(Numero { n: m.n * 10 }); });
-        let t: Thread = { task: Emisor { salida: entrada } };
-        t.start();
-        t.join();
-    }
-}
-```
-
-- `send(valor)` envía datos; si el otro lado va atrasado, espera.
-- `on(Tipo, (valor) -> ...)` registra un callback para los mensajes de ese tipo; `onClose(() -> ...)`,
-  para cuando el otro lado termina.
-- `listen()` atiende los mensajes uno por uno hasta que el otro lado termina; `join()` y `wait()` los
-  atienden mientras esperan.
-- Un mensaje sin callback de su tipo es un `panic` que dice cuál.
+> tableros de memoria compartida. El trabajo del programa que corre aparte corre en un `Thread`
+> (capítulo 22); otros programas corren con `Process`; y el C de un programa corre en su proceso.
 
 ### C de un programa: `native interface`
 
@@ -2616,7 +2518,7 @@ importa entra en el programa, y el ejecutable no necesita la carpeta `std` para 
 | `std.io.console` | la entrada, la salida y la salida de errores |
 | `std.platform` | el sistema para el que se compila el programa: `Platform.current()`, `OS` |
 | `std.os` | el entorno: variables, carpeta actual, ejecutar comandos, terminar con Ctrl+C o SIGTERM |
-| `std.os.process` | procesos: `Process` (otro programa, o una `Task` de este), `ProcessPool` |
+| `std.os.process` | otros programas: `Process` |
 | `std.time` | el reloj (`now`, `monotonic`), `sleep`, fechas como texto (HTTP, ISO 8601) |
 | `std.thread` | `ThreadPool`: un lote de tareas en unos pocos hilos |
 | `std.math` | las matemáticas de C por sus nombres (`sqrt`, `pow`, `floor`, `sin`...), `PI`, `E`, y `Random` con semilla |
@@ -2847,21 +2749,12 @@ function main(): int32 {
 | `read(count, ms): String?` | exactamente `count` bytes de su salida (`null` si no llegaron todos en `ms`) |
 | `readAll(ms): String` | toda su salida hasta que termine (lo que llegó, si no terminó en `ms`) |
 | `wait(ms): int32?` | espera hasta `ms` (`-1`: lo que haga falta) a que termine: su código de salida, o `null` |
-| `join(): Table` | espera a que termine: su código de salida (de una tarea, lo que dio su `run()`) |
+| `join(): Table` | espera a que termine: su código de salida |
 | `kill()` | lo termina ya |
 
 `findProgram(name): String?` dice dónde está un programa en el PATH. Un `Process` que sigue ejecutándose
 cuando se libera su memoria se termina. Con `std.os.process` están escritas las pruebas que hablan con
 `larimar lsp`, `larimar dap` y los depuradores.
-
-`std.os.process` también corre tareas (`std.task`) en copias del programa (`Process { task }`,
-`ProcessPool`): [capítulo 23](#23-tareas-canales-y-c). Una tarea que falla es `ProcessError.Failed(why)`.
-
-### `std.task`: tareas y canales
-
-`Task` (se lleva sus datos; corre en un hilo o en otro proceso), `SharedTask` (solo hilos; puede compartir
-objetos `synchronized`), `Thread`, `Channel` (`pair`, `send`, `on`, `onClose`, `listen`, `poll`) y
-`listen(ends)`. Ver el [capítulo 23](#23-tareas-canales-y-c).
 
 ### `std.io.bytes`: mensajes binarios
 
@@ -3193,7 +3086,6 @@ Si hacen falta varias a la vez, cada una va en un `Thread` (no hay `sendAsync`: 
 una, dónde vive su respuesta y cuándo se espera):
 
 ```ts
-import std.task { Thread };
 
 import std.net.http { get, HttpError, message };
 
@@ -3212,7 +3104,7 @@ function main(): int32 {
         for (path in paths) {
             let url: String = "http://127.0.0.1:8080${path}" in threads;   // vive tanto como los hilos
             let t: Thread = {
-                task: () -> {
+                run: () -> {
                     try { results.add("${url}: ${get(url).text().length} bytes"); }
                     catch (HttpError e) { results.add("${url}: ${message(e)}"); }
                 }
@@ -3260,7 +3152,7 @@ sistema:
 
 `TlsProvider` es una interfaz: una clase que la implementa, dada al cliente (`Client { tls: ... }`),
 reemplaza al TLS del sistema. Un proveedor que necesite una biblioteca de C (mbedTLS, para llevar el TLS
-dentro del ejecutable, por ejemplo) llega a ella por una interfaz nativa ([capítulo 23](#23-tareas-canales-y-c)).
+dentro del ejecutable, por ejemplo) llega a ella por una interfaz nativa ([capítulo 23](#23-otros-programas-y-c)).
 
 ### `std.encoding.json`: JSON
 
@@ -3449,7 +3341,7 @@ Las rutas son relativas a la carpeta del proyecto. Una clave o sección desconoc
 que una errata no pase desapercibida.
 
 `[c]` dice cómo se compila el C; el C de un programa llega por sus interfaces nativas (sus cabeceras y
-sus archivos `.c`), y `[static]` añade lo que se enlaza con él ([capítulo 23](#23-tareas-canales-y-c)). Lo que necesita el C de la
+sus archivos `.c`), y `[static]` añade lo que se enlaza con él ([capítulo 23](#23-otros-programas-y-c)). Lo que necesita el C de la
 biblioteca estándar (la biblioteca matemática, los hilos, OpenSSL) el compilador lo encuentra en el C que
 genera, y lo enlaza.
 
@@ -3804,7 +3696,7 @@ lenguaje a los dos lados (clases, interfaces que el programa implementa, listas,
 nada que construir antes.
 
 Lo que no debe compartir la memoria del programa corre en otro proceso: una `Task` en un `Process`
-([capítulo 23](#23-tareas-canales-y-c)). Un proyecto cuyo archivo principal no tiene `main` es una
+([capítulo 23](#23-otros-programas-y-c)). Un proyecto cuyo archivo principal no tiene `main` es una
 biblioteca; `larimar.toml` es opcional (el nombre es el de la carpeta y el archivo principal
 `src/<nombre>.lar`).
 
@@ -3883,7 +3775,7 @@ function main(): int32 {
 ### C de una biblioteca: `native interface`
 
 Una biblioteca escrita en Larimar llega al C como un programa: con una **native interface** arriba de un
-módulo ([capítulo 23](#23-tareas-canales-y-c)). Su C corre en el proceso del programa: enlazado con él
+módulo ([capítulo 23](#23-otros-programas-y-c)). Su C corre en el proceso del programa: enlazado con él
 (sin `from`), o cargado antes de `main` (`from "sqlite3"`).
 
 ```ts
@@ -3920,7 +3812,7 @@ public function nombres(db: sqlite3): String[*] {
 ### Aclaraciones
 
 - **C por native interface.** Una biblioteca, como un programa, llega al C con native interfaces, y ese C
-  corre en el proceso del programa ([capítulo 23](#23-tareas-canales-y-c)).
+  corre en el proceso del programa ([capítulo 23](#23-otros-programas-y-c)).
 - **Sin gestor de paquetes.** `[dependencies]` nombra carpetas; cómo llegan ahí lo decide el proyecto.
 - **¿Biblioteca u otro programa?** Una biblioteca es más rápida (una llamada es una llamada) y lo comparte
   todo con el programa; otro programa está aparte (una llamada va a otro proceso y vuelve, unos
@@ -4130,13 +4022,15 @@ prueba y dice qué debe pasar:
 ```ts
 import tests.support.compiler { failsWith, runs };
 
-test function aFieldOfATaskCrosses(): void {
+test function aThreadDoesNotShareAnObject(): void {
     failsWith(raw"""
-        import std.os.process { Task };
         class Box { let n: int32 = 0; }
-        class Bad implements Task { let box: Box; override function run(channel: Channel): void throws ProcessError {} }
-        function main(): int32 { return 0; }
-        """, "Field 'box' of Task 'Bad' goes to another process");
+        function main(): int32 {
+            let box: Box = {};
+            let t: Thread = { run: () -> { box.n = 1; } };
+            return 0;
+        }
+        """, "This thread uses 'box'");
 }
 
 test function castInATernary(): void {
@@ -4203,7 +4097,7 @@ Lo que Larimar no tiene, ni va a tener, con lo que se usa en su lugar:
 - **Sin `null` por sorpresa.** Solo puede ser `null` lo que lleva `?` ([sección 14](#14-opcionales-y-null)).
 - **Sin conversiones implícitas.** Entre tipos numéricos se convierte con `as`, a la vista: `int32 + int64` no compila.
 - **Sin comportamiento indefinido.** Los enteros dan la vuelta, los índices se comprueban y un fallo se detiene con su archivo y su línea ([sección 20](#20-fallos-en-tiempo-de-ejecución)).
-- **Una sola puerta a C.** Un programa y sus bibliotecas llegan al C por native interfaces, que dicen su header y de dónde viene la librería ([capítulo 23](#23-tareas-canales-y-c)).
+- **Una sola puerta a C.** Un programa y sus bibliotecas llegan al C por native interfaces, que dicen su header y de dónde viene la librería ([capítulo 23](#23-otros-programas-y-c)).
 
 ### Todavía no
 
@@ -4234,7 +4128,6 @@ Lo que Larimar no tiene, ni va a tener, con lo que se usa en su lugar:
 ## 31. Referencia rápida
 
 ```ts
-import std.task { Thread };
 
 // Módulos
 import geo.shapes;                      // shapes.area(s)
@@ -4324,27 +4217,17 @@ for (k, v in t.fields) { }
 synchronized class Box { let n: int32 = 0; function inc(): void { self.n += 1; } }
 function take(): int32 wait until (self.n > 0) { ... }           // en una clase synchronized: espera a que se cumpla
 let onConnect: (TcpSocket) -> void thread safe;                 // la llaman otros hilos: su lambda se comprueba
-let th: Thread = { task: () -> { box.inc(); } };   // al liberarse su memoria, se espera a que termine
+let th: Thread = { run: () -> { box.inc(); } };   // al liberarse su memoria, se espera a que termine
 th.start();
 th.join();
 
 // Fallos del programa
 panic("no debería pasar: ${x}");                     // se detiene con el mensaje (código 101)
 
-// Tareas, canales y C (capítulo 23)
-class Job implements Task {                           // std.task: va con sus datos, y vuelve
-    let n: int64;
-    let doble: int64 = 0;
-    override function run(): void { self.doble = self.n * 2; }
-}
-let j: Job = { n: 21 };
-let job: Process = { task: j };                       // o un Thread: la misma tarea
-job.start();
-job.join();                                           // atiende sus canales mientras espera
-println("${j.doble}");                                // 42: volvió
-let pool: ProcessPool = { processes: 4 };
-pool.submit(j);
-pool.wait();                                          // todas terminaron, y volvieron
+// Otros programas y C (capítulo 23)
+let ls: Process = { program: "ls", args: ["-l"] };    // std.os.process: otro programa
+ls.start();
+ls.join();                                            // su código de salida
 native interface Z "<zlib.h>" from "z" { function zlibVersion(): String; }   // C en el proceso
 
 // Bibliotecas: [dependencies] textkit = "../textkit" (capítulo 27); una biblioteca no tiene main
