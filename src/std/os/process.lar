@@ -46,7 +46,7 @@ import std.encoding.json as Json;
 import std.encoding.json { JsonError };
 import std.time as Time;
 import std.os.internal.frames { Frames, framed };
-import std.os.process.shared { SharedMemoryInputStream, SharedMemoryOutputStream, uniqueName };
+import std.os.process.shared { pause, SharedMemoryInputStream, SharedMemoryOutputStream, uniqueName };
 import std.task { Channel, SharedTask, Task, taskOfValue, taskValue };
 
 /** Why a process could not be used. */
@@ -250,13 +250,17 @@ public class Process extends Child {
             let failure: String? = null;
             let done: bool = false;
             let open: bool = true;
-            while (!done && failure == null) {
-                if (open) { open = self.ends!.mine.poll(20); }
-                let m: Table = w.read(open ? 0 : 200);
+            let step: int32 = 0;
+            while (!done && failure == null) {                     // the channel and the end, without waiting on either
+                if (open) { open = self.ends!.mine.poll(0); }
+                let m: Table = w.read(0);
                 if (m == null) {
                     if (w.ended) { failure = w.why().clone(); }
+                    pause(step);
+                    step += 1;
                     continue;
                 }
+                step = 0;
                 let kind: String = m.kind is String k_ ? k_ : "";
                 if (kind == "done") { done = true; }
                 if (kind == "fail") { failure = (m.why is String why_ ? why_ : "").clone(); }
@@ -326,6 +330,7 @@ public class ProcessPool {
      */
     function wait(): void throws ProcessError {
         let pending: bool = true;
+        let step: int32 = 0;
         while (pending) {
             pending = false;
             self.dispatch();
@@ -338,8 +343,12 @@ public class ProcessPool {
                 }
                 if (!self.finished[i]) { pending = true; }
             }
-            self.pump();
-            if (pending) { Time.sleep(1); }
+            if (self.pump()) {
+                step = 0;
+            } else if (pending) {
+                pause(step);                                        // nothing new: a short wait, longer each time
+                step += 1;
+            }
         }
         for (e in self.ends) { e.mine.drain(); }
         self.ends.clear();
@@ -350,8 +359,9 @@ public class ProcessPool {
         for (k in 0..self.running.length) { self.running[k] = -1; }
     }
 
-    /** Reads what the workers say: a task done, or failed. */
-    function pump(): void {
+    /** Reads what the workers say: a task done, or failed. Whether something came. */
+    function pump(): bool {
+        let came: bool = false;
         for (k, w in self.workers) {
             let i: int32 = self.running[k];
             if (i < 0) { continue; }
@@ -360,6 +370,7 @@ public class ProcessPool {
                 if (w.ended) { self.failures[i] = w.why().clone(); }
                 continue;
             }
+            came = true;
             let kind: String = m.kind is String s_ ? s_ : "";
             if (kind == "done") {
                 self.finished[i] = true;
@@ -368,6 +379,7 @@ public class ProcessPool {
                 self.failures[i] = (m.why is String why_ ? why_ : "").clone();
             }
         }
+        return came;
     }
 
     /** Sends queued tasks to free workers, starting workers up to `processes` (and again for one that ended). */

@@ -306,3 +306,16 @@ static void lar_shared_free(LarSharedMemory* s) {
     }
     free(s);
 }
+
+/*
+ * A wait of one who has nothing to do yet: step 0 and the next ones spin (an answer usually comes within
+ * microseconds, and a nap of the system costs more), then naps that grow (20 µs, 100 µs, 1 ms), so a long
+ * wait uses no processor. Whoever makes progress starts again at step 0.
+ */
+static void lar_shared_pause(int32_t step) {
+    if (step < 64) {
+        for (int i = 0; i < 64; i++) LAR_SHARED_PAUSE();
+        return;
+    }
+    lar_shared_sys_nap(step - 64);
+}

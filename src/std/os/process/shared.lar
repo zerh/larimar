@@ -28,6 +28,13 @@ native function lar_shared_read(h: SharedHandle, into: byte*, size: int32, ms: i
 native function lar_shared_available(h: SharedHandle): int64;
 native function lar_shared_capacity(h: SharedHandle): int64;
 native function lar_shared_close(h: SharedHandle): void;
+native function lar_shared_pause(step: int32): void;
+
+/**
+ * Waits a little, for one who checks several things in a loop and found nothing: the first steps spin,
+ * the next ones sleep longer and longer (up to 1 ms). Start again at 0 after any progress.
+ */
+public function pause(step: int32): void { lar_shared_pause(step); }
 
 /** The most bytes a name may have (the shortest limit of the systems, macOS's). */
 const NAME_LIMIT: int32 = 26;
