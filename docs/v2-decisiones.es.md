@@ -18,6 +18,9 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
 
 ### Comunicación entre hilos y procesos
 
+> **Reemplazado en la revisión (§6, «Vuelta a los hilos de v1»):** las tareas ya no van a otros procesos.
+> Lo de esta sección sobre `Task`, `SharedTask`, `Channel` y `ProcessPool` queda como historia.
+
 - Hay **una sola forma** de comunicar procesos: mensajes con tipo por un `Channel`, recibidos con
   callbacks (`canal.on(Tipo, cb)`). Una petición con respuesta es un patrón (con un id), no otro mecanismo.
 - **`Task` es una sola interfaz para hilos y procesos** (`Thread` y `Process` reciben la misma):
@@ -162,6 +165,22 @@ Lo que salió de revisar la rama `v2` funcionando. Lo implementado está en «Re
 
 ### Aprobado en la revisión
 
+- **Vuelta a los hilos de v1 (decidido después de las fases 1 y 2, y por encima de lo que sigue):**
+  - **Las tareas ya no corren en otros procesos.** Los procesos no son más rápidos que los hilos (en
+    Larimar los hilos corren en paralelo de verdad), y el aislamiento que dan es para casos estrechos que
+    ya cubre `Process { program }`. Todo para respetar el **lenguaje pequeño**.
+  - **`Process` queda para correr programas del sistema**, como ya lo hace; no recibe una `Task`.
+  - **Se quitan:** `Process { task }`, `ProcessPool`, `SharedTask`, `Channel`, la serialización que
+    deduce el compilador (`std.task.data`), el servidor de tareas de la copia y la memoria compartida
+    para tareas (`std.os.process.shared`, si nada más la usa). **`in shared heap` no se hace**: sin
+    procesos que compartan estado no hace falta.
+  - **Los hilos vuelven al modelo de v1:** `Thread` y su interfaz en `std.lang` (sin import),
+    `Thread { run: ... }` con `start()` y `join()`; un lambda es una tarea. Se mantienen
+    `synchronized class` (el candado son sus métodos), `wait until`, `thread safe` y `ThreadPool`.
+  - **`Runnable` se llama `Task`:** `public interface Task { function run(): void; }`. El campo de
+    `Thread` sigue siendo `run`. Un programa con una clase propia `Task` la tapa (compila igual).
+  - Lo implementado en las fases 1 y 2 para procesos se descarta.
+
 - **Rendimiento:** la versión 2 es más lenta que la 1 con procesos (medido en la misma máquina: arrancar un
   proceso 6,8 ms → 25,8 ms; una tarea pequeña en el pool 65–97 µs → 462–483 µs). La meta no es volver a
   los números de v1 sino **mejorarlos**.
@@ -229,6 +248,9 @@ Lo que salió de revisar la rama `v2` funcionando. Lo implementado está en «Re
     (v1: 141–161 ms); cada tarea con el pool ya arrancado, 487 µs → 21 µs (v1: 65–97 µs).
 
 ### Propuesto, sin confirmar
+
+> Sin efecto tras «Vuelta a los hilos de v1»: estas propuestas eran para tareas en procesos y memoria
+> compartida.
 
 - **Una sola regla para lo que cruza a otra tarea:** se copia, salvo los canales y los objetos
   sincronizados, que se comparten (para un proceso, el objeto debe estar en memoria compartida). Con eso
