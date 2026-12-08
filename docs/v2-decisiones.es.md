@@ -122,40 +122,27 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
 
 Hecho, con pruebas (la suite completa pasa y el compilador se compila a sí mismo):
 
-- Lambdas de una expresión; `as` convierte e `is` pregunta (también como expresión sobre una tabla).
-- `Any` se llama `Table`.
-- Funciones estáticas fuera del tipo (también las nativas de std).
-- `std.task`: `Task`, `SharedTask`, `Channel`, `Thread`; `Process { task }` y `ProcessPool` sobre ellos;
-  serialización deducida; `on(Tipo, cb)`.
-- Se quitaron `std.os.rpc`, el tablero de memoria compartida, `UnsafeTask`, `LibraryLoader`, `Runnable`,
-  `Received` y `onMessage`.
-- C en el proceso: `from`, `from file`, `optional`, `X.loaded`, `Library`; tipos puntero con campos y
-  `released by` al final.
-- `larimar.toml` opcional; `[static]`; sin `version`; programa o biblioteca según `main`.
-- Errores de vida útil que dicen qué escribir.
-- Especificación 2.0, manuales (capítulos 18, 21, 22, 23, 27 y la chuleta), README, CHANGELOG, guía de
-  bibliotecas y documentos del compilador.
+- Lambdas de una expresión, y de un parámetro sin paréntesis (`x -> ...`); `as` convierte e `is` pregunta.
+- `Any` se llama `Table`. Funciones estáticas fuera del tipo.
+- Hilos como en v1: `Task` y `Thread` en `std.lang`, `synchronized class`, `wait until`, `thread safe` y
+  `ThreadPool`. Se quitaron las tareas en procesos (`std.task`, `Channel`, `ProcessPool`, la serialización
+  deducida), `std.os.rpc`, la memoria compartida, `UnsafeTask`, `LibraryLoader`, `Memory.compact` y el
+  búfer `in byte[N]`. `Process` corre otros programas.
+- `std.net`: `TcpHandler` y `UdpHandler`, un handler por hilo (`handler` en `TcpServer` y `UdpServer`).
+- Listas: `remove(i)`, `swapRemove(i)`, `swap(i, j)` y `last`.
+- C solo por interfaces nativas (con `from`, `optional`, archivos `.c` y cuerpos de C); las funciones de un
+  módulo de un sistema (`std.time.posix`) son de ese sistema, también las escritas en Larimar.
+- `larimar.toml` opcional; `[static]`; bibliotecas por carpeta o desde git (`url` y `tag`, con
+  `larimar.lock`).
+- Especificación 2.0, manuales, README, CHANGELOG, guía de bibliotecas y documentos del compilador.
 
-Sin hacer, o hecho a medias:
+Sin hacer:
 
-- **`Memory.compact` no se quitó.** El servidor del editor (LSP) lo usa para no crecer sin límite, y sin
-  él una memoria de larga vida no tiene cómo liberarse. Hay que decidir: mantenerlo, algo más simple
-  (`Memory.reset`) o mover esos datos a un proceso que se recicla.
-- **`thread safe` y el análisis de §18.5 siguen.** El servidor de `std.net` los usa para sus manejadores;
-  quitarlos pide rehacer esa API sobre tareas.
-- **En un hilo, la tarea no se copia todavía**: el objeto se comparte con quien lo creó (en un proceso sí
-  viaja copiado). El `panic` por usar un extremo de canal ya entregado tampoco está.
-- **La regla de globales** (una tarea no modifica globales) se revisa para lambdas, no para el `run` de una
-  clase.
-- **Las vidas `in` de callbacks de C** (`in param`, `in result`, `in default`, `in x.campo`) y
-  `released by f(args)` con argumentos no están.
-- **`Json.decode` a una clase** (tomando el tipo de la variable) no está; los mensajes ya se convierten
-  solos.
-- Una interfaz no se convierte a la interfaz que extiende (regla de §9.4): una función que recibe una
-  `Task` no puede pasarla donde se espera una `SharedTask`; un objeto de una clase sí.
-- `docs/manual.html` e `index.html` no se regeneraron.
-- Medido: leer tablas con un valor por defecto aparecía en unas 210 líneas del compilador y 100 de las
-  pruebas, que pasaron a `x is T v ? v : valor`.
+- `Table` a std; `Unsafe` y mover a Larimar el resto del C (el de std que queda es de procesos, sockets y
+  TLS, y cambiarlo pide probar en Windows y macOS); `Memory.sizeof`, `read` y `write`.
+- `Json.decode` a una clase; las vidas `in` de callbacks de C y `released by f(args)`; `is` con interfaces
+  y convertir una interfaz a la que extiende.
+- `docs/manual.html` e `index.html` (este todavía describe v1).
 
 ---
 
