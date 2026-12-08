@@ -532,7 +532,7 @@ export PATH="$PWD/larimar/bin:$PATH"</div>
           </div>
           <div class="card" style="padding: 1.5rem;">
             <h3 class="card-title" data-i18n="f5.title">Patterns and enums</h3>
-            <p class="card-body" data-i18n="f5.body">switch with patterns over enums, classes and Any, guards with when, and the is operator to tell types apart in one line.</p>
+            <p class="card-body" data-i18n="f5.body">switch with patterns over enums, classes and Table, guards with when, and the is operator to tell types apart in one line.</p>
           </div>
           <div class="card" style="padding: 1.5rem;">
             <h3 class="card-title" data-i18n="f6.title">Modules and projects</h3>
@@ -725,7 +725,7 @@ export PATH="$PWD/larimar/bin:$PATH"</div>
               </div>
               <div class="card" style="padding: 1.25rem;">
                 <h3 style="font-weight: 600;" data-i18n="c2.title">What the compiler rejects</h3>
-                <p class="card-small" data-i18n="c2.body">A thread that changes a global variable, touches a plain object, or uses a shared memory other than the default one: a compile error.</p>
+                <p class="card-small" data-i18n="c2.body">A thread that changes a global variable, touches a plain object, or uses a memory other than the default one: a compile error.</p>
               </div>
             </div>
           </div>
@@ -826,35 +826,29 @@ consumer.<span class="tok-fn">join</span>();</pre>
         <!-- thread safe and servers -->
         <div style="margin-top: 5rem; align-items: start;" class="split">
           <div>
-            <div class="eyebrow" data-i18n="srv.eyebrow">thread safe</div>
-            <h3 class="h3" data-i18n="srv.title">Functions that several threads call</h3>
-            <p class="text" data-i18n="srv.body">Whoever designs an API marks with thread safe the function its threads will call at the same time. Whoever uses it writes a plain lambda, and the compiler checks it like the run of a Thread.</p>
+            <div class="eyebrow" data-i18n="srv.eyebrow">Servers</div>
+            <h3 class="h3" data-i18n="srv.title">A handler for each thread</h3>
+            <p class="text" data-i18n="srv.body">TcpServer and UdpServer give each of their threads its own handler, so a handler with state of its own needs no lock. What the threads share goes in a synchronized object, and the compiler checks it like the run of a Thread.</p>
             <ul class="bullets">
-              <li data-i18n-html="srv.li1.html">Using <code style="color:var(--larimar-light);">stats</code> is fine: it is <code style="color:var(--larimar-light);">synchronized</code>. Using a plain list inside <code style="color:var(--larimar-light);">onConnect</code> does not compile.</li>
-              <li data-i18n-html="srv.li2.html"><code style="color:var(--larimar-light);">std.net</code> brings <code style="color:var(--larimar-light);">TcpServer</code>, <code style="color:var(--larimar-light);">UdpServer</code> and <code style="color:var(--larimar-light);">TlsServer</code> (https with OpenSSL), written in Larimar on top of this rule.</li>
+              <li data-i18n-html="srv.li1.html">Using <code style="color:var(--larimar-light);">stats</code> is fine: it is <code style="color:var(--larimar-light);">synchronized</code> and lives in the default memory, the one every thread reaches. Sharing a plain list does not compile.</li>
+              <li data-i18n-html="srv.li2.html"><code style="color:var(--larimar-light);">std.net</code> brings <code style="color:var(--larimar-light);">TcpServer</code> (plain, or https with OpenSSL) and <code style="color:var(--larimar-light);">UdpServer</code>, written in Larimar; <code style="color:var(--larimar-light);">handler</code> makes the <code style="color:var(--larimar-light);">TcpHandler</code> of each thread.</li>
               <li data-i18n="srv.li3">Each connection is served with its own memory, freed when it ends.</li>
             </ul>
           </div>
           <div>
             <div class="code-block">
               <div class="code-title"><span>server.lar</span></div>
-              <pre><span class="tok-com">// in std.net</span>
-<span class="tok-kw">public</span> <span class="tok-kw">class</span> <span class="tok-plain">TcpServer</span> {
-    ...
-    <span class="tok-kw">let</span> onConnect: (TcpSocket) -&gt; <span class="tok-kw">void</span> <span class="tok-wait">thread safe</span>;
-}
-
-<span class="tok-kw">synchronized</span> <span class="tok-kw">class</span> <span class="tok-plain">Stats</span> {
+              <pre><span class="tok-kw">synchronized</span> <span class="tok-kw">class</span> <span class="tok-plain">Stats</span> {
     <span class="tok-kw">let</span> served: <span class="tok-type">int32</span> = <span class="tok-num">0</span>;
     <span class="tok-kw">function</span> <span class="tok-fn">add</span>(): <span class="tok-type">int32</span> { <span class="tok-kw">self</span>.served += <span class="tok-num">1</span>; <span class="tok-kw">return</span> <span class="tok-kw">self</span>.served; }
 }
 
-<span class="tok-kw">let</span> stats: Stats = {};
+<span class="tok-kw">let</span> stats: Stats = {} <span class="tok-kw">in</span> <span class="tok-kw">default</span>;       <span class="tok-com">// shared by every thread</span>
 <span class="tok-kw">let</span> server: TcpServer = {
     port: <span class="tok-num">8080</span>,
     threads: <span class="tok-num">8</span>,
-    onConnect: (client: TcpSocket) -&gt; {
-        client.<span class="tok-fn">writeText</span>(<span class="tok-str">"hello #${stats.<span class="tok-fn">add</span>()}\n"</span>);
+    handler: () -&gt; (client: Connection) -&gt; {     <span class="tok-com">// one for each thread</span>
+        <span class="tok-kw">try</span> { client.<span class="tok-fn">writeText</span>(<span class="tok-str">"hello #${stats.add()}\n"</span>); } <span class="tok-kw">catch</span> (IoError e) {}
     }
 };
 server.<span class="tok-fn">run</span>();</pre>
@@ -868,48 +862,36 @@ server.<span class="tok-fn">run</span>();</pre>
           <div>
             <div class="code-block">
               <div class="code-title"><span>processes.lar</span></div>
-              <pre><span class="tok-kw">import</span> std.os.process { <span class="tok-type">Channel</span>, <span class="tok-type">Process</span>, <span class="tok-type">ProcessPool</span>, <span class="tok-type">Task</span>, <span class="tok-type">ProcessError</span> };
+              <pre><span class="tok-kw">import</span> std.os.process { <span class="tok-type">Process</span>, <span class="tok-type">ProcessError</span>, message };
 
-<span class="tok-com">// may fail: it runs in a copy of the program</span>
-<span class="tok-kw">class</span> <span class="tok-plain">Resize</span> <span class="tok-kw">implements</span> <span class="tok-type">Task</span> {
-    <span class="tok-kw">let</span> file: <span class="tok-type">String</span>;
-    <span class="tok-kw">let</span> width: <span class="tok-type">int32</span>;
-    <span class="tok-kw">override</span> <span class="tok-kw">function</span> <span class="tok-fn">run</span>(channel: <span class="tok-type">Channel</span>): <span class="tok-type">void</span> <span class="tok-kw">throws</span> <span class="tok-type">ProcessError</span> {
-        channel.<span class="tok-fn">send</span>({ progress: <span class="tok-num">50</span> });
-        channel.<span class="tok-fn">send</span>(Images.<span class="tok-fn">resize</span>(<span class="tok-kw">self</span>.file, <span class="tok-kw">self</span>.width));
+<span class="tok-kw">function</span> <span class="tok-fn">lastCommit</span>(): <span class="tok-type">String</span> {
+    <span class="tok-kw">let</span> git: <span class="tok-type">Process</span> = { program: <span class="tok-str">"git"</span>, args: [<span class="tok-str">"log"</span>, <span class="tok-str">"-1"</span>, <span class="tok-str">"--format=%s"</span>], quiet: <span class="tok-kw">true</span> };
+    <span class="tok-kw">try</span> {
+        git.<span class="tok-fn">start</span>();
+    } <span class="tok-kw">catch</span> (<span class="tok-type">ProcessError</span> e) {
+        <span class="tok-kw">return</span> <span class="tok-str">"no git: ${message(e)}"</span>;
     }
+    <span class="tok-kw">let</span> text: <span class="tok-type">String</span> = git.<span class="tok-fn">readAll</span>(<span class="tok-num">5000</span>).<span class="tok-fn">trim</span>();    <span class="tok-com">// waits 5 s at most</span>
+    git.<span class="tok-fn">wait</span>(<span class="tok-num">5000</span>);
+    <span class="tok-kw">return</span> text;
 }
 
-<span class="tok-kw">function</span> <span class="tok-fn">main</span>(): <span class="tok-type">int32</span> <span class="tok-kw">throws</span> <span class="tok-type">ProcessError</span> {
-    <span class="tok-com">// one, like a thread: start, join</span>
-    <span class="tok-kw">let</span> p: <span class="tok-type">Process</span> = { run: Resize { file: <span class="tok-str">"casa.jpg"</span>, width: <span class="tok-num">800</span> } };
-    p.<span class="tok-fn">onMessage</span>((m) -> { <span class="tok-fn">println</span>(<span class="tok-str">"${m}"</span>); });   <span class="tok-com">// what run() sends</span>
-    p.<span class="tok-fn">start</span>();
-    p.<span class="tok-fn">join</span>();
-
-    <span class="tok-com">// many, like a ThreadPool: submit, wait</span>
-    <span class="tok-kw">let</span> pool: <span class="tok-type">ProcessPool</span> = { processes: <span class="tok-num">4</span> };
-    <span class="tok-kw">let</span> one: <span class="tok-type">Channel</span> = pool.<span class="tok-fn">submit</span>(Resize { file: <span class="tok-str">"1.jpg"</span>, width: <span class="tok-num">800</span> });
-    pool.<span class="tok-fn">wait</span>();
-    <span class="tok-kw">switch</span> (one.<span class="tok-fn">receive</span>(<span class="tok-num">0</span>)) {                        <span class="tok-com">// 0: look and go on</span>
-        <span class="tok-kw">case</span> Message { value } -> { <span class="tok-fn">println</span>(<span class="tok-str">"${value}"</span>); }
-        <span class="tok-kw">case</span> Nothing -> {}
-        <span class="tok-kw">case</span> Finished -> {}
-    }
+<span class="tok-kw">function</span> <span class="tok-fn">main</span>(): <span class="tok-type">int32</span> {
+    <span class="tok-fn">println</span>(<span class="tok-fn">lastCommit</span>());
     <span class="tok-kw">return</span> <span class="tok-num">0</span>;
 }</pre>
             </div>
-            <p class="caption" data-i18n-html="proc.out.html">A panic in Resize ends only its copy: here it is a <span style="font-family:monospace; color:var(--text-main);">ProcessError</span>, and the pool starts another.</p>
+            <p class="caption" data-i18n-html="proc.out.html">If git is not installed, <span style="font-family:monospace; color:var(--text-main);">start()</span> throws <span style="font-family:monospace; color:var(--text-main);">ProcessError.CannotStart</span>, and the program goes on.</span>, and the pool starts another.</p>
           </div>
           <div>
-            <div class="eyebrow" data-i18n="proc.eyebrow">Processes</div>
-            <h3 class="h3" data-i18n="proc.title">Processes, used like threads</h3>
-            <p class="text" data-i18n="proc.body">Unix has long put the work that may fail in a process of its own: what breaks there does not break the rest. Larimar makes it as plain as a thread. A Task goes to a copy of the program with its fields, and talks to it through a Channel: what one side sends, the other receives.</p>
+            <div class="eyebrow" data-i18n="proc.eyebrow">Other programs</div>
+            <h3 class="h3" data-i18n="proc.title">Other programs, with Process</h3>
+            <p class="text" data-i18n="proc.body">The work of a program runs in its threads. Another program (git, ffmpeg, a tool of yours) runs with Process: start it, write to its input, read its output, wait for it. If it fails or hangs, it is an error here, not a crash.</p>
             <ul class="bullets">
-              <li data-i18n-html="proc.li1.html">The same verbs: a <code style="color:var(--larimar-light);">Thread</code> runs a <code style="color:var(--larimar-light);">Runnable</code>, a <code style="color:var(--larimar-light);">Process</code> runs a <code style="color:var(--larimar-light);">Task</code>; <code style="color:var(--larimar-light);">start</code> and <code style="color:var(--larimar-light);">join</code>, <code style="color:var(--larimar-light);">submit</code> and <code style="color:var(--larimar-light);">wait</code>.</li>
-              <li data-i18n="proc.li2">What travels is checked at compile time: a field that cannot go to another process does not compile.</li>
-              <li data-i18n-html="proc.li4.html">C of its own, kept apart: an <code style="color:var(--larimar-light);">UnsafeTask</code> declares the native interface of a C library and opens it when it runs (<code style="color:var(--larimar-light);">loader.bind(Sdl, "SDL2")</code>), so a crash in that C is a <code style="color:var(--larimar-light);">ProcessError</code> here.</li>
-              <li data-i18n="proc.li3">Threads share memory, checked by the compiler; processes share nothing, and a crash stays where it happened. One program uses both.</li>
+              <li data-i18n-html="proc.li1.html"><code style="color:var(--larimar-light);">Process { program, args }</code>: <code style="color:var(--larimar-light);">start()</code>, <code style="color:var(--larimar-light);">write()</code>, <code style="color:var(--larimar-light);">readAll(ms)</code>, <code style="color:var(--larimar-light);">join()</code> (its exit code).</li>
+              <li data-i18n="proc.li2">A program that hangs is cut off: reading and waiting take how long they may take.</li>
+              <li data-i18n-html="proc.li4.html">Libraries written in Larimar come from a folder or from a git repository with its tag (<code style="color:var(--larimar-light);">url</code>, <code style="color:var(--larimar-light);">tag</code>), and <code style="color:var(--larimar-light);">larimar.lock</code> keeps the commit.</li>
+              <li data-i18n="proc.li3">Threads share memory, checked by the compiler; another program shares nothing, and a crash stays where it happened.</li>
             </ul>
           </div>
         </div>
@@ -920,51 +902,45 @@ server.<span class="tok-fn">run</span>();</pre>
     <section id="interop" class="section">
       <div class="container">
         <div style="text-align: center; max-width: 48rem; margin: 0 auto;">
-          <div class="eyebrow" data-i18n="interop.eyebrow">Other programs</div>
-          <h2 class="h2" data-i18n="interop.title">No C of its own: other processes</h2>
-          <p class="lead" data-i18n-html="interop.body.html">What Larimar does not have runs in another process: another program that answers calls (yours, or any that speaks JSON-RPC), or a part of the program itself. They talk through shared memory or pipes, and a failure there is an error here, not a crash.</p>
+          <div class="eyebrow" data-i18n="interop.eyebrow">C</div>
+          <h2 class="h2" data-i18n="interop.title">C libraries, in the program</h2>
+          <p class="lead" data-i18n-html="interop.body.html">A native interface says what a program uses of a C library: its functions, structs and constants, checked against its real header. It runs in the program's own process, linked with it or loaded before main, and it may be optional.</p>
         </div>
 
         <div style="margin-top: 4rem;" class="split">
           <div>
             <div class="code-block">
-              <div class="code-title"><span>a program that serves, and one that calls it</span></div>
-              <pre><span class="tok-com">// calc.lar: answers each call</span>
-<span class="tok-fn">serve</span>((call) -> { <span class="tok-kw">return</span> (call.params.a <span class="tok-kw">as</span> <span class="tok-type">int64</span> ?? <span class="tok-num">0</span>) + (call.params.b <span class="tok-kw">as</span> <span class="tok-type">int64</span> ?? <span class="tok-num">0</span>); });
+              <div class="code-title"><span>zlib.lar</span></div>
+              <pre><span class="tok-kw">native</span> <span class="tok-kw">interface</span> <span class="tok-plain">Zlib</span> <span class="tok-str">"&lt;zlib.h&gt;"</span> <span class="tok-kw">from</span> <span class="tok-str">"z"</span> {
+    <span class="tok-kw">function</span> <span class="tok-fn">zlibVersion</span>(): <span class="tok-type">String</span>;
+    <span class="tok-kw">function</span> <span class="tok-fn">crc32</span>(crc: <span class="tok-type">uint64</span>, data: <span class="tok-type">byte</span>[]): <span class="tok-type">uint64</span>;   <span class="tok-com">// a byte[] is its pointer and its length</span>
+}
 
-<span class="tok-com">// the program that calls it</span>
-<span class="tok-kw">import</span> std.os.rpc { <span class="tok-type">Rpc</span>, <span class="tok-type">RpcError</span> };
-<span class="tok-kw">import</span> std.os.process { <span class="tok-type">Process</span> };
-
-<span class="tok-kw">function</span> <span class="tok-fn">main</span>(): <span class="tok-type">int32</span> <span class="tok-kw">throws</span> <span class="tok-type">RpcError</span> {
-    <span class="tok-kw">let</span> calc: <span class="tok-type">Rpc</span> = <span class="tok-type">Rpc</span>.<span class="tok-fn">startShared</span>(<span class="tok-type">Process</span> { program: <span class="tok-str">"./calc"</span> });
-    <span class="tok-fn">println</span>(<span class="tok-str">"${calc.call("add", { a: 2, b: 40 })}"</span>);     <span class="tok-com">// 42, computed there</span>
+<span class="tok-kw">function</span> <span class="tok-fn">main</span>(): <span class="tok-type">int32</span> {
+    <span class="tok-fn">println</span>(<span class="tok-str">"zlib ${Zlib.zlibVersion()}"</span>);               <span class="tok-com">// zlib 1.3</span>
+    <span class="tok-fn">println</span>(<span class="tok-str">"${Zlib.crc32(0, "hola".bytes())}"</span>);
     <span class="tok-kw">return</span> <span class="tok-num">0</span>;
 }</pre>
             </div>
             <div class="pairs">
-              <div class="card" style="padding: 0.75rem;"><div class="pair-k">Rpc.startShared(process)</div><div class="pair-v" data-i18n="i1">The Process says what runs; Rpc starts it and talks to it.</div></div>
-              <div class="card" style="padding: 0.75rem;"><div class="pair-k">std.os.rpc</div><div class="pair-v" data-i18n="i2">Calls to another program: JSON-RPC through shared memory, or through its pipes.</div></div>
-              <div class="card" style="padding: 0.75rem;"><div class="pair-k">std.os.sharedmemory</div><div class="pair-v" data-i18n="i3">Streams and segments of shared memory between programs: a queue, or a board.</div></div>
-              <div class="card" style="padding: 0.75rem;"><div class="pair-k">Process { run: task }</div><div class="pair-v" data-i18n="i4">A Task of the program that runs in a copy of it, like a thread, and talks through a Channel.</div></div>
-              <div class="card" style="padding: 0.75rem;"><div class="pair-k">RpcError</div><div class="pair-v" data-i18n="i5">The other process ended or failed: an error to catch.</div></div>
+              <div class="card" style="padding: 0.75rem;"><div class="pair-k">native interface Z "&lt;z.h&gt;" from "z"</div><div class="pair-v" data-i18n="i1">The library, loaded before main; each call checked by the C compiler.</div></div>
+              <div class="card" style="padding: 0.75rem;"><div class="pair-k">optional native interface</div><div class="pair-v" data-i18n="i2">It may be missing: the program starts anyway, and Z.loaded says whether it was found.</div></div>
+              <div class="card" style="padding: 0.75rem;"><div class="pair-k">type X released by f</div><div class="pair-v" data-i18n="i3">A pointer that C gives, freed with its memory.</div></div>
+              <div class="card" style="padding: 0.75rem;"><div class="pair-k">Library.open(path)</div><div class="pair-v" data-i18n="i4">A library chosen while the program runs.</div></div>
+              <div class="card" style="padding: 0.75rem;"><div class="pair-k">Process { program, args }</div><div class="pair-v" data-i18n="i5">Another program: its input and its output.</div></div>
               <div class="card" style="padding: 0.75rem;"><div class="pair-k">Platform.current()</div><div class="pair-v" data-i18n="i6">What each system does differently, chosen with a switch. All are checked.</div></div>
             </div>
           </div>
 
           <div>
-            <h3 style="font-size: 1.5rem; font-weight: 700;" data-i18n-html="any.title.html"><code style="color:var(--gem);">Any</code> for free-form data</h3>
-            <p class="text" data-i18n-html="any.body.html">For data whose shape you do not know in advance (configuration, JSON, messages) there is <code style="color:var(--gem);">Any</code>: a value that can be a number, bool, String, null, object, struct, enum or table.</p>
+            <h3 style="font-size: 1.5rem; font-weight: 700;" data-i18n-html="any.title.html"><code style="color:var(--gem);">Table</code> for free-form data</h3>
+            <p class="text" data-i18n-html="any.body.html">For data whose shape you do not know in advance (configuration, JSON) there is <code style="color:var(--gem);">Table</code>: a value that can be a number, bool, String, null, an object, or a table of them. <code style="color:var(--gem);">is</code> reads it with its type.</p>
             <div class="code-block" style="margin-top: 1.5rem;">
-              <div class="code-title"><span>any.lar</span></div>
+              <div class="code-title"><span>table.lar</span></div>
               <pre><span class="tok-kw">function</span> <span class="tok-fn">main</span>(): <span class="tok-type">int32</span> {
-    <span class="tok-kw">let</span> config: <span class="tok-type">Any</span> = {
-        <span class="tok-str">"web"</span>, <span class="tok-str">"api"</span>,
-        name: <span class="tok-str">"server"</span>,
-        port: <span class="tok-num">8080</span>,
-    };
-    <span class="tok-kw">let</span> port: <span class="tok-type">int32</span> = config.port <span class="tok-kw">as</span> <span class="tok-type">int32</span> ?? <span class="tok-num">80</span>;
-    <span class="tok-fn">println</span>(<span class="tok-str">"${config.name} on ${port}"</span>);
+    <span class="tok-kw">let</span> config: <span class="tok-type">Table</span> = { name: <span class="tok-str">"server"</span>, port: <span class="tok-num">8080</span>, tags: { <span class="tok-str">"web"</span>, <span class="tok-str">"api"</span> } };
+    <span class="tok-kw">let</span> port: <span class="tok-type">int32</span> = config.port <span class="tok-kw">is</span> <span class="tok-type">int32</span> p ? p : <span class="tok-num">80</span>;
+    <span class="tok-fn">println</span>(<span class="tok-str">"${config.name} on ${port}, ${config.tags.length} tags"</span>);
     <span class="tok-kw">return</span> <span class="tok-num">0</span>;
 }</pre>
             </div>
@@ -983,7 +959,7 @@ server.<span class="tok-fn">run</span>();</pre>
         </div>
 
         <div class="grid-3" style="margin-top: 4rem;">
-          <div class="card" style="padding: 1.5rem;"><h3 class="card-title" data-i18n-html="d1.title.html">No generics</h3><p class="card-body" data-i18n-html="d1.body.html">Arrays (<code style="color:var(--larimar-light);">T[N]</code>, <code style="color:var(--larimar-light);">T[*]</code>) and <code style="color:var(--larimar-light);">Any</code> already hold any type, and interfaces cover the rest.</p></div>
+          <div class="card" style="padding: 1.5rem;"><h3 class="card-title" data-i18n-html="d1.title.html">No generics</h3><p class="card-body" data-i18n-html="d1.body.html">Arrays (<code style="color:var(--larimar-light);">T[N]</code>, <code style="color:var(--larimar-light);">T[*]</code>) take any element type, <code style="color:var(--larimar-light);">Object</code> holds any object and <code style="color:var(--larimar-light);">Table</code> any data; interfaces cover the rest.</p></div>
           <div class="card" style="padding: 1.5rem;"><h3 class="card-title" data-i18n-html="d2.title.html">No garbage collector</h3><p class="card-body" data-i18n-html="d2.body.html">Memory is freed at the <code style="color:var(--larimar-light);">;</code> and at the <code style="color:var(--larimar-light);">}</code>: you always see where.</p></div>
           <div class="card" style="padding: 1.5rem;"><h3 class="card-title" data-i18n-html="d3.title.html">No constructors</h3><p class="card-body" data-i18n-html="d3.body.html">A literal creates the object; when something must be validated, a plain function does it.</p></div>
           <div class="card" style="padding: 1.5rem;"><h3 class="card-title" data-i18n-html="d4.title.html">No overloading</h3><p class="card-body" data-i18n-html="d4.body.html">Each name is one function, and the generated C reads without guessing.</p></div>
@@ -1079,7 +1055,7 @@ export PATH="$PWD/../out/larimar/bin:$PATH"</div>
             <p class="text" data-i18n-html="toml.body.html">A <code style="color:var(--larimar-light);">larimar.toml</code> describes the project: a program or a library, what it uses, and which C compiler builds it. An unknown key is an error, so a typo does not go unnoticed.</p>
             <ul class="bullets">
               <li data-i18n-html="toml.li1.html"><code style="color:var(--larimar-light);">kind</code>: <code style="color:var(--larimar-light);">"program"</code> (the default) or <code style="color:var(--larimar-light);">"library"</code></li>
-              <li data-i18n-html="toml.li2.html"><code style="color:var(--larimar-light);">[dependencies]</code>: the libraries written in Larimar that it uses, by folder</li>
+              <li data-i18n-html="toml.li2.html"><code style="color:var(--larimar-light);">[dependencies]</code>: the libraries written in Larimar that it uses, by folder or from git with a tag</li>
               <li data-i18n-html="toml.li3.html"><code style="color:var(--larimar-light);">compiler</code>: by default the system's (cc, gcc, clang), or the bundled tcc</li>
               <li data-i18n-html="toml.li4.html"><code style="color:var(--larimar-light);">flags</code>: options for the C compiler</li>
               <li data-i18n-html="toml.li5.html"><code style="color:var(--larimar-light);">[c.linux]</code>, <code style="color:var(--larimar-light);">[c.windows]</code>...: what changes on one platform</li>
@@ -1090,11 +1066,11 @@ export PATH="$PWD/../out/larimar/bin:$PATH"</div>
               <div class="code-title"><span>larimar.toml</span></div>
               <pre><span class="tok-kw">[project]</span>
 name = <span class="tok-str">"hello"</span>
-version = <span class="tok-str">"0.1.0"</span>
 main = <span class="tok-str">"src/main.lar"</span>
 
 <span class="tok-kw">[dependencies]</span>
-textkit = <span class="tok-str">"../textkit"</span>     <span class="tok-com"># a library</span>
+textkit = <span class="tok-str">"../textkit"</span>     <span class="tok-com"># a library in a folder</span>
+web = { url = <span class="tok-str">"https://github.com/x/web"</span>, tag = <span class="tok-str">"v0.3.0"</span> }   <span class="tok-com"># or from git</span>
 
 <span class="tok-kw">[c]</span>
 compiler = <span class="tok-str">"gcc"</span>
