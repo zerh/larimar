@@ -219,11 +219,12 @@ Lo que salió de revisar la rama `v2` funcionando. Lo implementado está en «Re
   lugar (el `swap_remove` de Rust: más rápido, cambia el orden), e intercambiar dos elementos.
 - **`Table` pasa a std (decidido):** deja de ser parte del lenguaje y queda como un tipo de la biblioteca
   estándar.
-- **Un handler por hilo en `TcpServer` (decidido, nombres por elegir):** una interfaz de std para lo que
-  atiende una conexión, y un campo de `TcpServer` con una función que la fabrica una vez por cada hilo
-  de trabajo. Así un framework (repo aparte, al estilo Javalin y servlets) tiene su router por hilo, sin
-  candados; lo compartido va en clases sincronizadas. Los nombres `ConnectionHandler` y `newHandler` no
-  convencen.
+- **Un handler por hilo en `TcpServer` (decidido):** la interfaz `TcpHandler { function handle(c:
+  Connection): void; }` en `std.net`, y el campo `handler: () -> TcpHandler` de `TcpServer`: una función
+  que el servidor llama una vez por cada hilo de trabajo, y cada hilo se queda con el suyo. Así un
+  framework (repo aparte, al estilo Javalin y servlets) tiene su `HttpHandler implements TcpHandler` por
+  hilo, sin candados; lo compartido va en clases sincronizadas. `Handler` a secas queda para el framework
+  (lo que atiende una petición).
 - **Arreglos anidados, documentados:** el tipo se lee de izquierda a derecha (`int32[3][4]` son 4 filas
   de 3, al revés que en C); en el spec (literales de arreglo) y en los manuales, capítulo 15.
 - **Descartado:** una `Queue` en std. Sin genéricos no puede servir para cualquier tipo; el patrón
