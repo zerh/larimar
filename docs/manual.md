@@ -3379,8 +3379,12 @@ C it generates, and links.
 **Packages.** `[dependencies]` names the libraries written in Larimar that the project uses, each with its
 folder: the folder of its project, with its `larimar.toml`. `import textkit` finds there its main module,
 and the program compiles the library's source with its own. A library names its own libraries in its
-`[dependencies]`, so a program names only the ones it imports. The compiler does not download them: how the
-folder gets there (a copy, a git submodule) is up to the project. See
+`[dependencies]`, so a program names only the ones it imports. A library can also come from a git
+repository, with its tag: `web = { url = "https://github.com/x/web", tag = "v0.3.0" }`. The compiler
+clones it once (git, which must be installed) into its cache (`~/.larimar/cache`, or `LARIMAR_CACHE`) and
+writes the commit it got to `larimar.lock`; if the same tag later gives another commit, the build stops
+and says so (delete its line from `larimar.lock` to take the new one). There is no central registry: the
+repository is the name. See
 [chapter 27](#27-libraries-written-in-larimar).
 
 **Per platform.** `[c.linux]`, `[c.macos]`, `[c.windows]` and `[c.unix]` (Linux and macOS) take the same

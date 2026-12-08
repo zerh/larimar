@@ -6,8 +6,9 @@
 //   println(Toml.stringify({ project: { name: "demo", version: "1.0.0" } }));
 //
 // The part of TOML that configuration files use: [sections] (also [a.b], a table inside a table),
-// key = value, where a value is a "string", a whole number, true or false, or a list of those
-// ([...], which may span several lines). Comments start with #. Keys are letters, digits, '_' and '-'.
+// key = value, where a value is a "string", a whole number, true or false, a list of those ([...], which
+// may span several lines), or a table on one line ({ key = value, ... }). Comments start with #. Keys are
+// letters, digits, '_' and '-'.
 //
 // A section becomes a table with named entries; a list, a table with positions. The entries keep the
 // order of the file.
@@ -152,7 +153,7 @@ function isNumber(v: String): bool {
     return digits > 0;
 }
 
-const VALUES: String = "use \"text\", a number, true/false or [\"a\", \"b\"]";
+const VALUES: String = "use \"text\", a number, true/false, [\"a\", \"b\"] or { key = \"value\" }";
 
 function parseValue(v: String, line: int32): Table throws TomlError {
     if (v.startsWith("\"")) { return string(v, line); }
@@ -182,6 +183,32 @@ function parseValue(v: String, line: int32): Table throws TomlError {
             i = end + 1;
         }
         return list;
+    }
+    if (v.startsWith("{")) {
+        if (!v.endsWith("}")) { fail(line, "Expected '}' to close the table (a table in braces goes on one line)"); }
+        let inner: String = v.substring(1, v.length - 1).trim();
+        let table: Table = {};
+        let i: int32 = 0;
+        while (i < inner.length) {
+            let c: byte = inner[i];
+            if (c == ' ' || c == '\t' || c == ',') {
+                i += 1;
+                continue;
+            }
+            let eq: int32 = i;
+            while (eq < inner.length && inner[eq] != '=') { eq += 1; }
+            if (eq >= inner.length) { fail(line, "Expected key = value inside { }"); }
+            let key: String = inner.substring(i, eq).trim();
+            if (!isKey(key)) { fail(line, "Invalid key '${key}' inside { }"); }
+            let start: int32 = eq + 1;
+            while (start < inner.length && (inner[start] == ' ' || inner[start] == '\t')) { start += 1; }
+            if (start >= inner.length) { fail(line, "Expected a value after '${key} ='"); }
+            let end: int32 = inner[start] == '"' ? closingQuote(inner, start) : itemEnd(inner, start);
+            if (end < 0) { fail(line, "Unterminated string"); }
+            table[key] = parseValue(inner.substring(start, end + 1).trim(), line);
+            i = end + 1;
+        }
+        return table;
     }
     fail(line, "Unknown value '${v}' (${VALUES})");
     return null;

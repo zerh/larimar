@@ -3377,8 +3377,12 @@ genera, y lo enlaza.
 **Paquetes.** `[dependencies]` nombra las bibliotecas escritas en Larimar que usa el proyecto, cada una
 con su carpeta: la de su proyecto, con su `larimar.toml`. `import textkit` encuentra ahí su módulo
 principal, y el programa compila el código de la biblioteca con el suyo. Una biblioteca nombra las suyas en su propio
-`[dependencies]`, así que un programa nombra solo las que importa. El compilador no las descarga: cómo llega
-la carpeta (una copia, un submódulo de git) lo decide el proyecto. Ver el
+`[dependencies]`, así que un programa nombra solo las que importa. Una biblioteca también puede venir de un
+repositorio git, con su etiqueta: `web = { url = "https://github.com/x/web", tag = "v0.3.0" }`. El
+compilador la clona una vez (con git, que debe estar instalado) en su caché (`~/.larimar/cache`, o
+`LARIMAR_CACHE`) y anota el commit que obtuvo en `larimar.lock`; si la misma etiqueta da después otro
+commit, la compilación se detiene y lo dice (se borra su línea de `larimar.lock` para tomar el nuevo). No
+hay registro central: el repositorio es el nombre. Ver el
 [capítulo 27](#27-bibliotecas-escritas-en-larimar).
 
 **Por plataforma.** `[c.linux]`, `[c.macos]`, `[c.windows]` y `[c.unix]` (Linux y macOS) aceptan las

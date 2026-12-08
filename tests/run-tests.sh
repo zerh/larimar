@@ -143,6 +143,37 @@ case "scripts-new" in *"$FILTER"*)
     ;;
 esac
 
+# a library from a git repository: cloned into the cache once, its commit in larimar.lock; a moved tag stops
+case "git-dependency" in *"$FILTER"*)
+    if command -v git > /dev/null 2>&1; then
+        T="$(mktemp -d)"
+        missing=""
+        mkdir -p "$T/textkit/src" "$T/app/src"
+        printf 'public function shout(s: String): String { return "${s.toUpperCase()}!"; }\n' > "$T/textkit/src/textkit.lar"
+        (cd "$T/textkit" && git init -q && git add -A && git -c user.email=t@t -c user.name=t commit -qm one && git tag v1.0.0)
+        printf '[dependencies]\ntextkit = { url = "%s", tag = "v1.0.0" }\n' "$T/textkit" > "$T/app/larimar.toml"
+        printf 'import textkit;\nfunction main(): int32 {\n    println(textkit.shout("hola"));\n    return 0;\n}\n' > "$T/app/src/app.lar"
+        out="$(cd "$T/app" && LARIMAR_CACHE="$T/cache" CC="$CC" "$LARIMARC" run 2>&1)"
+        printf "%s\n" "$out" | grep -qF "HOLA!" || missing="$missing\n  the library from git did not run: $out"
+        grep -q "^textkit " "$T/app/larimar.lock" 2>/dev/null || missing="$missing\n  no larimar.lock line"
+        (cd "$T/textkit" && printf 'public function shout(s: String): String { return s; }\n' > src/textkit.lar && git -c user.email=t@t -c user.name=t commit -qam two && git tag -f v1.0.0 > /dev/null)
+        rm -rf "$T/cache"
+        out="$(cd "$T/app" && LARIMAR_CACHE="$T/cache" CC="$CC" "$LARIMARC" run 2>&1)"
+        printf "%s\n" "$out" | grep -qF "the tag moved" || missing="$missing\n  a moved tag was not stopped: $out"
+        rm -rf "$T"
+        if [ -z "$missing" ]; then
+            pass=$((pass + 1))
+            echo "  ok    git-dependency (a library from a repository, and its lock)"
+        else
+            fail=$((fail + 1))
+            failed="$failed git-dependency"
+            echo "  FAIL  git-dependency"
+            printf "%b\n" "$missing" | sed "s/^/        /"
+        fi
+    fi
+    ;;
+esac
+
 # every file of std, opened alone (as the editor does), has no errors
 case "std-check" in *"$FILTER"*)
     bad=""

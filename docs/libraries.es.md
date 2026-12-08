@@ -169,6 +169,14 @@ flags = ["-g", "-fsanitize=address"]
 textkit = "../textkit"
 ```
 
+O desde un repositorio git, con su etiqueta (se clona una vez en `~/.larimar/cache` y su commit queda en
+`larimar.lock`):
+
+```toml
+[dependencies]
+textkit = { url = "https://github.com/alguien/textkit", tag = "v1.0.0" }
+```
+
 (`flags` con `-fsanitize=address` es solo para que este manual ejecute todo con el detector de memoria.)
 
 ```ts

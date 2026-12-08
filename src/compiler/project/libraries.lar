@@ -8,12 +8,18 @@
 //
 // A library's own [dependencies] are read too (their folders are relative to the library's): a program names
 // only the libraries it imports. Two libraries with the same name in different folders are an error.
+//
+// A library can also come from a git repository: name = { url = "https://github.com/x/name", tag = "v1.0" }.
+// It is cloned once (git, depth 1) into the cache (LARIMAR_CACHE, or ~/.larimar/cache), and the commit it
+// gave is written to the program's larimar.lock; when the same tag later gives another commit, it stops.
 
 import std.io.path as Paths;
 import std.io.files as Files;
 import std.io { IoError };
 import std.encoding.toml as Toml;
 import std.encoding.toml { TomlError };
+import std.os;
+import std.os.process { Process, ProcessError };
 
 /** A library of [dependencies]: its name (its module) and the folder of its modules. */
 public class LarimarLibrary {
@@ -25,20 +31,124 @@ public class LarimarLibrary {
 /** The libraries of a project's [dependencies], and theirs. Problems go to `problems`. */
 public function larimarLibraries(dir: String, config: Table, problems: String[*]): LarimarLibrary[*] {
     let out: LarimarLibrary[*] = [];
-    collect(dir, config, "", out, problems);
+    let lock: Lock = { path: Paths.join(dir, "larimar.lock") };
+    lock.read(problems);
+    collect(dir, config, "", out, problems, lock);
+    lock.write(problems);
     return out;
 }
 
+/** larimar.lock: for each library from git, its url, tag and the commit it gave. */
+class Lock {
+    let path: String;
+    let lines: String[*] = [];          // name url tag commit
+    let changed: bool = false;
+
+    function read(problems: String[*]): void {
+        if (!Files.isFile(self.path)) { return; }
+        try {
+            for (line in Files.readString(self.path).split("\n")) {
+                let l: String = line.trim();
+                if (l != "" && !l.startsWith("#")) { self.lines.push(l.clone()); }
+            }
+        } catch (IoError e) {
+            problems.push("cannot read ${self.path}".clone());
+        }
+    }
+
+    /** The commit locked for name with this url and tag, or "". */
+    function commitOf(name: String, url: String, tag: String): String {
+        for (l in self.lines) {
+            let parts: String[*] = l.split(" ");
+            if (parts.length == 4 && parts[0] == name && parts[1] == url && parts[2] == tag) { return parts[3].clone(); }
+        }
+        return "";
+    }
+
+    function add(name: String, url: String, tag: String, commit: String): void {
+        let kept: String[*] = [];
+        for (l in self.lines) {
+            if (!l.startsWith("${name} ")) { kept.push(l.clone()); }
+        }
+        kept.push("${name} ${url} ${tag} ${commit}");
+        self.lines.clear();
+        for (l in kept) { self.lines.push(l.clone()); }
+        self.changed = true;
+    }
+
+    function write(problems: String[*]): void {
+        if (!self.changed) { return; }
+        try {
+            Files.writeString(self.path, "# written by larimar: the commit each library from git gave (name url tag commit)\n${self.lines.join("\n")}\n");
+        } catch (IoError e) {
+            problems.push("cannot write ${self.path}".clone());
+        }
+    }
+}
+
+/** Runs git with these arguments: its output, or null (what it said goes to problems). */
+function git(args: String[*], problems: String[*]): String? {
+    let p: Process = { program: "git", args, quiet: false, mergeErrors: true };
+    try {
+        p.start();
+    } catch (ProcessError e) {
+        problems.push("git is needed for libraries from a repository, and it did not start".clone());
+        return null;
+    }
+    let out: String = p.readAll(600000);
+    let code: int32? = p.wait(600000);
+    if (code == null || code! != 0) {
+        problems.push("git ${args.join(" ")}: ${out.trim()}".clone());
+        return null;
+    }
+    return out.trim().clone();
+}
+
+/** The folder of a library from git: cloned into the cache the first time, and checked against the lock. */
+function fetched(name: String, url: String, tag: String, lock: Lock, problems: String[*]): String? {
+    let cache: String = os.env("LARIMAR_CACHE") ?? Paths.join(os.env("HOME") ?? os.env("USERPROFILE") ?? ".", ".larimar/cache");
+    let key: String = url.replace("https://", "").replace("http://", "").replace("file://", "").replace("git@", "").replace(":", "/");
+    while (key.startsWith("/")) { key = key.substring(1, key.length); }      // a local path stays inside the cache
+    let folder: String = Paths.join(Paths.join(cache, "${key}@${tag}"), name);      // its folder has its name
+    if (!Files.isDirectory(folder)) {
+        let args: String[*] = ["clone", "--quiet", "--depth", "1", "--branch", tag, url, folder];
+        if (git(args, problems) == null) { return null; }
+    }
+    let at: String[*] = ["-C", folder, "rev-parse", "HEAD"];
+    let commit: String? = git(at, problems);
+    if (commit == null) { return null; }
+    let locked: String = lock.commitOf(name, url, tag);
+    if (locked == "") {
+        lock.add(name, url, tag, commit!);
+    } else if (locked != commit!) {
+        problems.push("library '${name}': ${url} ${tag} is now commit ${commit!}, but larimar.lock says ${locked} (the tag moved: remove its line from larimar.lock to take the new one)".clone());
+        return null;
+    }
+    return folder.clone();
+}
+
 /** The [dependencies] of one larimar.toml (of the program, or of a library: `of` is its name). */
-function collect(dir: String, config: Table, of: String, out: LarimarLibrary[*], problems: String[*]): void {
+function collect(dir: String, config: Table, of: String, out: LarimarLibrary[*], problems: String[*], lock: Lock): void {
     let from: String = of == "" ? "" : " (in the [dependencies] of '${of}')";
     for (name, where in config.dependencies.fields) {
         let path: String? = (where is String v_ ? v_ : null);
-        if (path == null) {
-            problems.push("${name} in [dependencies] is the folder of the library${from}: ${name} = \"libs/${name}\"".clone());
+        let url: String = where.url is String u_ ? u_ : "";
+        let folder: String = "";
+        if (url != "") {
+            let tag: String = where.tag is String t_ ? t_ : "";
+            if (tag == "") {
+                problems.push("${name} in [dependencies] comes from ${url} and needs its tag: ${name} = { url = \"${url}\", tag = \"v1.0.0\" }${from}".clone());
+                continue;
+            }
+            let got: String? = fetched(name, url, tag, lock, problems);
+            if (got == null) { continue; }
+            folder = got!.clone();
+        } else if (path == null) {
+            problems.push("${name} in [dependencies] is the folder of the library, or its repository${from}: ${name} = \"libs/${name}\", or ${name} = { url = \"https://...\", tag = \"v1.0.0\" }".clone());
             continue;
+        } else {
+            folder = Paths.normalize(Paths.join(dir, path!));
         }
-        let folder: String = Paths.normalize(Paths.join(dir, path!));
         let known: LarimarLibrary? = named(out, name);
         if (known != null) {
             if (known!.project != folder) {
@@ -54,7 +164,7 @@ function collect(dir: String, config: Table, of: String, out: LarimarLibrary[*],
             continue;
         }
         out.push({ name: name.clone(), dir: Paths.parent(main).clone(), project: folder.clone() });
-        collect(folder, found, name, out, problems);
+        collect(folder, found, name, out, problems, lock);
     }
 }
 

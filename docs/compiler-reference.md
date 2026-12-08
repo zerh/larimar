@@ -6,7 +6,7 @@ Cada módulo de `src/`, con su descripción y **todas** sus funciones, clases y 
 
 Para la visión de conjunto (fases, datos que pasan de una a otra, recetas), ver la guía de mantenimiento. Aquí está el detalle.
 
-**54 módulos, 1148 funciones y métodos** (592 con comentario, 556 sin él).
+**54 módulos, 1154 funciones y métodos** (595 con comentario, 559 sin él).
 
 ## Módulos
 
@@ -57,7 +57,7 @@ Para la visión de conjunto (fases, datos que pasan de una a otra, recetas), ver
 - [`src/compiler/codegen/localnames.lar`](#codegen-localnames) — 6 funciones
 - [`src/compiler/codegen/prune.lar`](#codegen-prune) — 21 funciones
 - [`src/compiler/project/cc.lar`](#project-cc) — 11 funciones
-- [`src/compiler/project/libraries.lar`](#project-libraries) — 4 funciones
+- [`src/compiler/project/libraries.lar`](#project-libraries) — 10 funciones
 - [`src/compiler/project/testing.lar`](#project-testing) — 27 funciones
 - [`src/compiler/editor/dap.lar`](#editor-dap) — 62 funciones
 - [`src/compiler/editor/ide.lar`](#editor-ide) — 74 funciones
@@ -4201,7 +4201,7 @@ The command that installs a C compiler here.
 
 ## project.libraries
 
-`src/compiler/project/libraries.lar` · 107 líneas · 4 funciones
+`src/compiler/project/libraries.lar` · 217 líneas · 10 funciones
 project.libraries: the libraries written in Larimar that a project uses, as source.
 
 [dependencies] of larimar.toml names each one with its folder: the folder of a library project
@@ -4213,23 +4213,51 @@ is the same on both sides: classes, interfaces, lists, throws.
 A library's own [dependencies] are read too (their folders are relative to the library's): a program names
 only the libraries it imports. Two libraries with the same name in different folders are an error.
 
+A library can also come from a git repository: name = { url = "https://github.com/x/name", tag = "v1.0" }.
+It is cloned once (git, depth 1) into the cache (LARIMAR_CACHE, or ~/.larimar/cache), and the commit it
+gave is written to the program's larimar.lock; when the same tag later gives another commit, it stops.
+
 ### class `LarimarLibrary`
 A library of [dependencies]: its name (its module) and the folder of its modules.
 
 `public function larimarLibraries(dir: String, config: Table, problems: String[*]): LarimarLibrary[*]`  
 The libraries of a project's [dependencies], and theirs. Problems go to `problems`.  
-<sub>línea 26</sub>
+<sub>línea 32</sub>
 
-`function collect(dir: String, config: Table, of: String, out: LarimarLibrary[*], problems: String[*]): void`  
+### class `Lock`
+larimar.lock: for each library from git, its url, tag and the commit it gave.
+
+- `function read(problems: String[*]): void`
+  <sub>línea 47</sub>
+
+- `function commitOf(name: String, url: String, tag: String): String`  
+  The commit locked for name with this url and tag, or "".  
+  <sub>línea 60</sub>
+
+- `function add(name: String, url: String, tag: String, commit: String): void`
+  <sub>línea 68</sub>
+
+- `function write(problems: String[*]): void`
+  <sub>línea 79</sub>
+
+`function git(args: String[*], problems: String[*]): String?`  
+Runs git with these arguments: its output, or null (what it said goes to problems).  
+<sub>línea 90</sub>
+
+`function fetched(name: String, url: String, tag: String, lock: Lock, problems: String[*]): String?`  
+The folder of a library from git: cloned into the cache the first time, and checked against the lock.  
+<sub>línea 108</sub>
+
+`function collect(dir: String, config: Table, of: String, out: LarimarLibrary[*], problems: String[*], lock: Lock): void`  
 The [dependencies] of one larimar.toml (of the program, or of a library: `of` is its name).  
-<sub>línea 33</sub>
+<sub>línea 131</sub>
 
 `function libraryConfig(name: String, folder: String, from: String, problems: String[*]): Table`  
 The larimar.toml of a library's folder (an empty one when it has none: the folder says it), checked to be that library's (null: a problem was given). A library is a project whose main file has no main.  
-<sub>línea 65</sub>
+<sub>línea 175</sub>
 
 `function named(libraries: LarimarLibrary[*], name: String): LarimarLibrary?`
-<sub>línea 101</sub>
+<sub>línea 211</sub>
 
 ---
 

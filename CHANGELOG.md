@@ -11,6 +11,9 @@ open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
   value of a table is read with `is`, now also an expression: `t.port is int32 p ? p : 80`. An integer
   that fits counts as a smaller integer type; a float pattern takes only floats.
 - **`Any` is called `Table`.** `Any` outside std.lang is an error that says so.
+- **Libraries from git**: `[dependencies]` takes `name = { url = "...", tag = "v1.0.0" }`; it is cloned once
+  into a cache and its commit goes to `larimar.lock` (a moved tag stops the build). TOML tables in braces
+  (`{ key = value }`) are read.
 - **`TcpHandler` and `UdpHandler`** (`std.net`): `TcpServer` and `UdpServer` take `handler`, a function
   that makes the handler of each thread (called once in each), instead of `onConnect` and `onReceive`. A
   lambda is a handler; an object with state of its own needs no lock. Shared state goes in a synchronized

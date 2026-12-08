@@ -163,8 +163,9 @@ TOML text to Table, and Table to TOML text.
   println(Toml.stringify({ project: { name: "demo", version: "1.0.0" } }));
 
 The part of TOML that configuration files use: [sections] (also [a.b], a table inside a table),
-key = value, where a value is a "string", a whole number, true or false, or a list of those
-([...], which may span several lines). Comments start with #. Keys are letters, digits, '_' and '-'.
+key = value, where a value is a "string", a whole number, true or false, a list of those ([...], which
+may span several lines), or a table on one line ({ key = value, ... }). Comments start with #. Keys are
+letters, digits, '_' and '-'.
 
 A section becomes a table with named entries; a list, a table with positions. The entries keep the
 order of the file.

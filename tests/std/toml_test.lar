@@ -27,6 +27,11 @@ test function readsSectionsAndValues(): void throws TomlError {
     checkText("-Wall", (config.c.flags[1] is String v_ ? v_ : ""));
 }
 
+test function tablesInBraces(): void throws TomlError {
+    let t: Table = Toml.parse("[dependencies]\nweb = { url = \"https://x/web\", tag = \"v1.0\", depth = 1 }\nmine = \"libs/mine\"\n");
+    checkText("https://x/web v1.0 1 libs/mine", "${t.dependencies.web.url is String u_ ? u_ : "?"} ${t.dependencies.web.tag is String g_ ? g_ : "?"} ${t.dependencies.web.depth is int64 d_ ? d_ : -1} ${t.dependencies.mine is String m_ ? m_ : "?"}");
+}
+
 test function sectionsInsideSections(): void throws TomlError {
     let config: Table = Toml.parse("[c]\nflags = [\"-O2\"]\n[c.linux]\nlibraries = [\"SDL3\", \"m\"]\n[c.macos]\nlibraries = [\"SDL3\"]\n");
     checkText("-O2", (config.c.flags[0] is String v_ ? v_ : ""));
@@ -67,7 +72,7 @@ test function errorsSayTheLine(): void {
     checkText("line 3: Section [a] appears twice", errorOf("[a]\nx = 1\n[a]\n"));
     checkText("line 3: Key 'x' appears twice in [a]", errorOf("[a]\nx = 1\nx = 2\n"));
     checkText("line 1: Expected ']' to close the list", errorOf("x = [\"a\", \"b\"\n"));
-    checkText("line 1: Unknown value 'maybe' (use \"text\", a number, true/false or [\"a\", \"b\"])", errorOf("x = maybe\n"));
+    checkText("line 1: Unknown value 'maybe' (use \"text\", a number, true/false, [\"a\", \"b\"] or { key = \"value\" })", errorOf("x = maybe\n"));
     checkText("line 1: Invalid key 'a b'", errorOf("a b = 1\n"));
 }
 
