@@ -94,7 +94,7 @@ function assignPlatforms(program: Program in default): void {
             case ExternFunctionDecl f when linking.target != "" && f.name.endsWith("__platformNumber") && f.name.startsWith("std__") -> {
                 f.cBody = "return ${platformNumber(linking.target)};" in default;          // what Platform.current() reads
             }
-            case FunctionDecl f when f.cBodied && f.platform != "" -> onlyOnFunction(f, f.platform);
+            case FunctionDecl f when f.platform != "" && f.hasBody -> onlyOnFunction(f, f.platform);
             default -> {}
         }
         kept.push(d);

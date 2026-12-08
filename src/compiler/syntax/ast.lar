@@ -182,7 +182,7 @@ public class FunctionDecl extends Node {
     let returnLives: String = "";
     let isStatic: bool = false;         // static methods don't receive 'self'
     let cBodied: bool = false;          // a function whose body is C: it calls its C function (in its module's system)
-    let platform: String = "";         // cBodied, in a module of one system (std.time.posix): only there
+    let platform: String = "";         // in a module of one system (std.time.posix): only there (elsewhere, a panic)
     let typeName: String = "";          // for "function Type.method()" external syntax
     let isTest: bool = false;           // test function: only in `larimar test` (and the editor)
     let isProperty: bool = false;       // native let: read without parentheses, never assigned

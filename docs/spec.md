@@ -1801,7 +1801,8 @@ used; the others always do.
 
 **A module for one system.** The C of a module whose name ends in `posix` or `unix` (every Unix),
 `linux`, `macos` or `windows` (`std.time.posix`) reaches only that system's build: its headers, its `.c`
-files and its functions with a body of C. Elsewhere such a function panics, naming itself. A switch on
+files, its functions with a body of C and its functions written in Larimar, which can call that system's C
+directly. Elsewhere such a function panics, naming itself. A switch on
 `Platform.current()` chooses which runs; with `--target`, the compiler chooses it.
 
 ### D.1 Headers

@@ -1,14 +1,31 @@
-// std.time.posix: the clock on Unix (Linux, macOS and the others).
+// std.time.posix: the clock on Unix (Linux, macOS and the others), in Larimar over the C of <time.h>.
 
-public native interface PosixClock "<time.h>", "<errno.h>", "posix.c" {
-    function now(): int64 { return lar_clock_ms(CLOCK_REALTIME); }
-
-    function monotonic(): int64 { return lar_clock_ms(CLOCK_MONOTONIC); }
-
-    function sleep(ms: int64): void {
-        if (ms <= 0) return;
-        struct timespec t = { (time_t)(ms / 1000), (long)(ms % 1000) * 1000000L };
-        while (nanosleep(&t, &t) != 0 && errno == EINTR) { }
-    }
+public native interface PosixClock "<time.h>", "<errno.h>" {
+    type timespec = struct timespec { let tv_sec: int64; let tv_nsec: int64; }
+    const CLOCK_REALTIME: int32;
+    const CLOCK_MONOTONIC: int32;
+    const EINTR: int32;
+    let errno: int32;
+    function clock_gettime(which: int32, t: timespec*): int32;
+    function nanosleep(wanted: timespec*, left: timespec*): int32;
 }
 
+/** Milliseconds of a clock of the system. */
+function millis(which: int32): int64 {
+    let t: timespec = {};
+    PosixClock.clock_gettime(which, &t);
+    return t.tv_sec * 1000 + t.tv_nsec / 1000000;
+}
+
+/** The wall clock: milliseconds since 1970. */
+public function now(): int64 { return millis(PosixClock.CLOCK_REALTIME); }
+
+/** A clock that only moves forward: milliseconds since some moment. */
+public function monotonic(): int64 { return millis(PosixClock.CLOCK_MONOTONIC); }
+
+/** Waits ms milliseconds (a signal does not cut it short). */
+public function sleep(ms: int64): void {
+    if (ms <= 0) { return; }
+    let t: timespec = { tv_sec: ms / 1000, tv_nsec: (ms % 1000) * 1000000 };
+    while (PosixClock.nanosleep(&t, &t) != 0 && PosixClock.errno == PosixClock.EINTR) {}
+}

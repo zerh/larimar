@@ -690,7 +690,7 @@ function rewriteDecl(module: Module in default, d: Node in default): void {
     let own: String = (linking.lang != null && module == linking.lang! && mapped != "" ? mapped : "${module.prefix}${dn}") in default;
     switch (d) {
         case FunctionDecl f -> {
-            if (f.cBodied) { f.platform = modulePlatform(module.path); }
+            f.platform = modulePlatform(module.path);       // a function of a module for one system: only there
             if (f.typeName == "") {
                 function_(f, own);
             } else {                                                 // static: Type.name, in the module of Type

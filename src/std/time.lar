@@ -11,7 +11,7 @@
 // so it is the one for measuring time and for deadlines. Dates are UTC.
 
 import std.platform { Platform, OS };
-import std.time.posix { PosixClock };
+import std.time.posix as PosixClock;
 import std.time.windows { WindowsClock };
 
 // What std.time needs of the system: the static functions of PosixClock and WindowsClock
