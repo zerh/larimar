@@ -217,6 +217,15 @@ Lo que salió de revisar la rama `v2` funcionando. Lo implementado está en «Re
   `pop()` (sacar el último) y `remove(i)` (sacar por posición) son las formas de leer y quitar.
 - **`xs.swapRemove(i)` y `xs.swap(i, j)` (implementados):** sacar por posición con el último en su
   lugar (el `swap_remove` de Rust: más rápido, cambia el orden), e intercambiar dos elementos.
+- **`Table` pasa a std (decidido):** deja de ser parte del lenguaje y queda como un tipo de la biblioteca
+  estándar.
+- **Un handler por hilo en `TcpServer` (decidido, nombres por elegir):** una interfaz de std para lo que
+  atiende una conexión, y un campo de `TcpServer` con una función que la fabrica una vez por cada hilo
+  de trabajo. Así un framework (repo aparte, al estilo Javalin y servlets) tiene su router por hilo, sin
+  candados; lo compartido va en clases sincronizadas. Los nombres `ConnectionHandler` y `newHandler` no
+  convencen.
+- **Arreglos anidados, documentados:** el tipo se lee de izquierda a derecha (`int32[3][4]` son 4 filas
+  de 3, al revés que en C); en el spec (literales de arreglo) y en los manuales, capítulo 15.
 - **Descartado:** una `Queue` en std. Sin genéricos no puede servir para cualquier tipo; el patrón
   (clase sincronizada con `wait until`) es corto y va como ejemplo en el manual.
 

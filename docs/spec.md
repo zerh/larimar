@@ -637,6 +637,12 @@ validated, a function does it and returns the literal.
 `[a, b, c]` creates a `T[N]` or a `T[*]`, the type expected where it is written. `[]` is an empty one.
 For a `T[N]`, the elements must fit in its capacity.
 
+Arrays nest: the element of an array can be another array. The type reads from left to right, the element
+first: `int32[3][4]` is an array of up to 4 elements, each an `int32[3]` (4 rows of 3; in C, `int a[3][4]`
+is 3 rows of 4). `int32[*][*]` is a list of lists, each row with its own length. A literal nests the same
+way (`[[1, 2, 3], [4, 5, 6]]`), and `[]` is empty at the level where it is written: `grid.push([])` adds
+an empty row.
+
 ### 10.6 Arithmetic
 
 The two operands of a binary operator have the same type; a literal adapts to the other operand

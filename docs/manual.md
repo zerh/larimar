@@ -1318,6 +1318,28 @@ The result of `filter` and `map` on a list is created in the same memory as the 
 another one with `in`.
 
 
+### Arrays of arrays
+
+An element can be another array. The type reads from left to right, the element first: `int32[3][4]` is
+up to 4 rows of 3 (the opposite of C, where `int a[3][4]` is 3 rows of 4).
+
+```ts
+function main(): int32 {
+    let grid: int32[3][2] = [[1, 2, 3], [4, 5, 6]];   // 2 rows of 3
+    let rows: int32[*][*] = [];                        // a list of lists: each row its own length
+    rows.push([1, 2]);
+    rows.push([]);                                     // here [] is an empty row
+    rows[1].push(9);
+    println("${grid.length} ${grid[0].length} ${grid[1][2]} ${rows[1][0]}");
+    return 0;
+}
+```
+
+Output: `2 3 6 9`
+
+For large numeric data (an image, a map) one list and an index (`row * width + column`) keeps everything
+together and is faster.
+
 ### Sorting: `sort`
 
 `sort()` sorts numbers and `String`s in their natural order (texts byte by byte). For other elements, or

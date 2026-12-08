@@ -1317,6 +1317,28 @@ Salida:
 El resultado de `filter` y `map` sobre una lista se crea en la misma memoria que la lista, salvo que
 digas otra con `in`.
 
+### Arreglos de arreglos
+
+Un elemento puede ser otro arreglo. El tipo se lee de izquierda a derecha, primero el elemento:
+`int32[3][4]` son hasta 4 filas de 3 (al revés que en C, donde `int a[3][4]` son 3 filas de 4).
+
+```ts
+function main(): int32 {
+    let grid: int32[3][2] = [[1, 2, 3], [4, 5, 6]];   // 2 filas de 3
+    let rows: int32[*][*] = [];                        // una lista de listas: cada fila con su largo
+    rows.push([1, 2]);
+    rows.push([]);                                     // aquí [] es una fila vacía
+    rows[1].push(9);
+    println("${grid.length} ${grid[0].length} ${grid[1][2]} ${rows[1][0]}");
+    return 0;
+}
+```
+
+Salida: `2 3 6 9`
+
+Para datos numéricos grandes (una imagen, un mapa), una sola lista y un índice (`fila * ancho + columna`)
+mantiene todo junto y es más rápido.
+
 ### Ordenar: `sort`
 
 `sort()` ordena números y `String` en su orden natural (los textos byte a byte). Para otros elementos,
