@@ -729,7 +729,7 @@ public class Conversion {
 }
 
 public enum CallK { Direct, Closure, Method, InterfaceMethod, Super, EnumCtor, NativeMethod, Builtin, StaticMethod }
-public enum BuiltinKind { None, Print, Println, Panic, Release, Push, Pop, Remove, SwapRemove, Swap, Clear, Map, Filter, Clone, AnyLength, AnyPush, AnyRemove, AnyRemoveAt, AnyClear, AnyRemoveIf, AnyContains, AnyContainsKey, Wait, StringMethod, Join, Contains, Sort, MemLimit }
+public enum BuiltinKind { None, Print, Println, Panic, Release, Push, Pop, Remove, SwapRemove, Swap, Clear, Map, Filter, Clone, AnyLength, AnyPush, AnyRemove, AnyRemoveAt, AnyClear, AnyRemoveIf, AnyContains, AnyContainsKey, Wait, StringMethod, Join, Contains, Sort, MemLimit, MemSizeof, MemRead, MemWrite }
 
 public class CallInfo {
     let kind: CallK;

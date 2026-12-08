@@ -636,7 +636,7 @@ public function isLanguage(module: Module in default): bool {
 
 function nativeKnown(module: Module in default, name: String): bool {
     let alone: bool = module.path == "" && module.index < linking.filePaths.length && linking.filePaths[module.index].replace("\\", "/").endsWith("std/memory.lar");
-    return (module.path == "std.memory" || alone) && name == "limit";
+    return (module.path == "std.memory" || alone) && (name == "limit" || name == "sizeof" || name == "read" || name == "write");
 }
 
 /**

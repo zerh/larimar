@@ -6,7 +6,7 @@ Cada módulo de `src/`, con su descripción y **todas** sus funciones, clases y 
 
 Para la visión de conjunto (fases, datos que pasan de una a otra, recetas), ver la guía de mantenimiento. Aquí está el detalle.
 
-**54 módulos, 1154 funciones y métodos** (595 con comentario, 559 sin él).
+**54 módulos, 1158 funciones y métodos** (599 con comentario, 559 sin él).
 
 ## Módulos
 
@@ -31,7 +31,7 @@ Para la visión de conjunto (fases, datos que pasan de una a otra, recetas), ver
 - [`src/compiler/semantics/analyzer/threads.lar`](#semantics-analyzer-threads) — 13 funciones
 - [`src/compiler/semantics/expressions.lar`](#semantics-expressions) — 33 funciones
 - [`src/compiler/semantics/expressions/callbacks.lar`](#semantics-expressions-callbacks) — 4 funciones
-- [`src/compiler/semantics/expressions/calls.lar`](#semantics-expressions-calls) — 32 funciones
+- [`src/compiler/semantics/expressions/calls.lar`](#semantics-expressions-calls) — 35 funciones
 - [`src/compiler/semantics/expressions/constants.lar`](#semantics-expressions-constants) — 9 funciones
 - [`src/compiler/semantics/expressions/conversions.lar`](#semantics-expressions-conversions) — 13 funciones
 - [`src/compiler/semantics/expressions/literals.lar`](#semantics-expressions-literals) — 15 funciones
@@ -44,7 +44,7 @@ Para la visión de conjunto (fases, datos que pasan de una a otra, recetas), ver
 - [`src/compiler/codegen/debugmap.lar`](#codegen-debugmap) — 10 funciones
 - [`src/compiler/codegen/expressions.lar`](#codegen-expressions) — 52 funciones
 - [`src/compiler/codegen/expressions/callbacks.lar`](#codegen-expressions-callbacks) — 6 funciones
-- [`src/compiler/codegen/expressions/calls.lar`](#codegen-expressions-calls) — 23 funciones
+- [`src/compiler/codegen/expressions/calls.lar`](#codegen-expressions-calls) — 24 funciones
 - [`src/compiler/codegen/expressions/clone.lar`](#codegen-expressions-clone) — 9 funciones
 - [`src/compiler/codegen/expressions/lambdas.lar`](#codegen-expressions-lambdas) — 9 funciones
 - [`src/compiler/codegen/expressions/operators.lar`](#codegen-expressions-operators) — 13 funciones
@@ -1900,7 +1900,7 @@ When C takes one void* and a callback in the same call, the void* is the callbac
 
 ## semantics.expressions.calls
 
-`src/compiler/semantics/expressions/calls.lar` · 812 líneas · 32 funciones
+`src/compiler/semantics/expressions/calls.lar` · 867 líneas · 35 funciones
 semantics.expressions.calls: calls: functions, methods, constructors and what the language has built in.
 
 `public function checkAllArgs(call: Call in default): Type`
@@ -1916,105 +1916,117 @@ A call to something that can throw: it must be handled.
 `public function checkCall(call: Call in default, expected: Type? in default, place: Place in default): Type`
 <sub>línea 49</sub>
 
-`function checkIdentCall(call: Call in default, id: Ident in default, place: Place in default): Type`  
+`function checkIdentCall(call: Call in default, id: Ident in default, expected: Type? in default, place: Place in default): Type`  
 A call by name: a builtin (print, release, panic), a function, or a variable that holds one.  
 <sub>línea 60</sub>
 
+`function isPlain(t: Type): bool`  
+A plain type: numbers, bool, and structs and T[N] made only of them (any bytes are one of its values).  
+<sub>línea 101</sub>
+
+`function checkBytes(e: Expr in default, what: String): void`  
+The bytes of Memory.read and Memory.write: an array or list of byte.  
+<sub>línea 116</sub>
+
+`function checkBytesCall(c: Call in default, name: String, expected: Type? in default): Type`  
+Memory.sizeof(T), Memory.read(bytes, at) and Memory.write(bytes, at, value): plain values as bytes.  
+<sub>línea 123</sub>
+
 `function checkMemoryCall(c: Call in default): Type`  
 Memory.limit(m, bytes): it works on the memory itself, so m must be its name.  
-<sub>línea 98</sub>
+<sub>línea 153</sub>
 
 `function checkFunctionCall(c: Call in default, functionInfo: FunctionInfo in default, place: Place in default): Type`
-<sub>línea 124</sub>
+<sub>línea 179</sub>
 
 `function flowsOf(call: Call, method: MethodInfo): bool[*]`  
 The arguments the result of a method call may point to.  
-<sub>línea 168</sub>
+<sub>línea 223</sub>
 
 `public function all(n: int32, b: bool): bool[*]`  
 n times b.  
-<sub>línea 173</sub>
+<sub>línea 228</sub>
 
 `public function madeBy(e: Expr in default, method: MethodInfo in default, place: Place in default): Region`  
 What a method call creates (only if some method of that name may create its result).  
-<sub>línea 180</sub>
+<sub>línea 235</sub>
 
 `public function placedResult(e: Expr in default, ret: Type in default, place: Place in default): Region`  
 A result with data, created where the expression says (like a call's).  
-<sub>línea 185</sub>
+<sub>línea 240</sub>
 
 `function checkSuperCall(c: Call in default, sm: SuperMember in default, place: Place in default): Type`
-<sub>línea 191</sub>
+<sub>línea 246</sub>
 
 `function checkMethodCall(c: Call in default, callee: Member in default, expected: Type? in default, place: Place in default): Type`
-<sub>línea 215</sub>
+<sub>línea 270</sub>
 
 `function checkNativeMethodCall(c: Call in default, callee: Member in default, mi: MethodInfo in default, place: Place in default): Type`
-<sub>línea 315</sub>
+<sub>línea 370</sub>
 
 `function closureCall(c: Call in default, t: Type in default, calleeRegion: Region in default, place: Place in default): Type`
-<sub>línea 326</sub>
+<sub>línea 381</sub>
 
 `public function same(call: Call in default, place: Place in default): Place[*]`  
 The same place for every argument.  
-<sub>línea 340</sub>
+<sub>línea 395</sub>
 
 `function checkArgsLives(call: Call in default, params: Type[*] in default, varargs: bool, memParams: bool[*], name: String,`  
 Checks arguments, and the `in` of the parameters; returns the meet of the regions of the arguments that reference memory. argPlace: where arguments with data are created (the call's place when the result may point to them). A parameter that says where it lives gets its argument created there: `in default`, `in self`.  
-<sub>línea 351</sub>
+<sub>línea 406</sub>
 
 `function checkArgs(call: Call in default, params: Type[*] in default, varargs: bool, memParams: bool[*], name: String, places: Place[*] in default,`
-<sub>línea 411</sub>
+<sub>línea 466</sub>
 
 `function checkClone(call: Call in default, objectType: Type in default, place: Place in default): Type`
-<sub>línea 467</sub>
+<sub>línea 522</sub>
 
 `function heldResource(t: Type, visiting: Table): String`  
 The resource type a value holds (directly or in a field, an element...), or "".  
-<sub>línea 485</sub>
+<sub>línea 540</sub>
 
 `function changesArray(call: Call in default, obj: Expr in default, at: Type in default, kind: BuiltinKind): void`  
 push, pop and clear change a fixed array in place: it must be a variable or a field.  
-<sub>línea 510</sub>
+<sub>línea 565</sub>
 
 `function checkArrayMethod(call: Call in default, member: Member in default, at: Type in default, expected: Type? in default, place: Place in default): Type`
-<sub>línea 516</sub>
+<sub>línea 571</sub>
 
 `function checkSort(call: Call in default, obj: Expr in default, at: Type in default): Type`  
 list.sort(): numbers and Strings in their natural order. list.sort(compare): any elements, in the order that compare(a, b) says (negative: a goes first; zero: equal; positive: b goes first). Stable, in place.  
-<sub>línea 597</sub>
+<sub>línea 652</sub>
 
 `function checkMapFilter(call: Call in default, obj: Expr in default, isMap: bool, at: Type in default, expected: Type? in default, place: Place in default): Type`
-<sub>línea 614</sub>
+<sub>línea 669</sub>
 
 `function stringForms(name: String): String`  
 The String methods the compiler writes itself (the rest are written in Larimar in std/lang.lar).  
-<sub>línea 648</sub>
+<sub>línea 703</sub>
 
 `function checkStringMethod(call: Call in default, member: Member in default, place: Place in default): Type`  
 The core methods of String: its length, views of it (substring, bytes) and lists of views (split, lines).  
-<sub>línea 658</sub>
+<sub>línea 713</sub>
 
 `function checkAnyMethod(call: Call in default, member: Member in default): Type`  
 remove(name), removeAt(i), clear(), removeIf((value) -> ...) or removeIf((name, value) -> ...).  
-<sub>línea 710</sub>
+<sub>línea 765</sub>
 
 `function comparableInAny(type: Type): bool`  
 Values contains() can find in a Table: compared by value (numbers, bool, String) or identity (objects).  
-<sub>línea 782</sub>
+<sub>línea 837</sub>
 
 `function comparable(type: Type): bool`  
 Elements contains() can compare with ==.  
-<sub>línea 788</sub>
+<sub>línea 843</sub>
 
 `function markGlobalMutation(obj: Expr in default): void`
-<sub>línea 792</sub>
+<sub>línea 847</sub>
 
 `function recordValueMutation(obj: Expr in default, line: int32): void`
-<sub>línea 797</sub>
+<sub>línea 852</sub>
 
 `function throughRef(target: Expr): bool`
-<sub>línea 804</sub>
+<sub>línea 859</sub>
 
 ---
 
@@ -3376,7 +3388,7 @@ String or String?: a char* in C.
 
 ## codegen.expressions.calls
 
-`src/compiler/codegen/expressions/calls.lar` · 492 líneas · 23 funciones
+`src/compiler/codegen/expressions/calls.lar` · 511 líneas · 24 funciones
 codegen.expressions.calls: calls.
 
 `public function receiver(call: Call): Expr`  
@@ -3420,48 +3432,52 @@ The last element; the length goes down by one.
 The element at a position; the ones after it move back one place (the order stays).  
 <sub>línea 227</sub>
 
+`function bytesCall(call: Call in default, b: CallInfo in default): String`  
+Memory.read and Memory.write: a plain value copied from or to bytes, inside their length.  
+<sub>línea 237</sub>
+
 `function swapRemoveCall(call: Call in default, obj: Expr in default, at: Type in default): String`  
 The element at a position; the last one takes its place (the order changes).  
-<sub>línea 237</sub>
+<sub>línea 254</sub>
 
 `function swapCall(call: Call in default, obj: Expr in default, at: Type in default): String`  
 Two elements change places.  
-<sub>línea 247</sub>
+<sub>línea 264</sub>
 
 `function joinCall(call: Call in default, obj: Expr in default, at: Type in default): String`
-<sub>línea 258</sub>
+<sub>línea 275</sub>
 
 `function containsCall(call: Call in default, obj: Expr in default, at: Type in default): String`  
 A loop that stops at the first element equal to the value.  
-<sub>línea 264</sub>
+<sub>línea 281</sub>
 
 `function builtin(call: Call in default, b: CallInfo in default): String`
-<sub>línea 276</sub>
+<sub>línea 293</sub>
 
 `function printCall(call: Call in default, newline: bool): String`
-<sub>línea 312</sub>
+<sub>línea 331</sub>
 
 `function stringMethod(call: Call in default): String`
-<sub>línea 326</sub>
+<sub>línea 345</sub>
 
 `function splitText(call: Call in default, s: String, sep: String, isLines: bool): String`  
 split, lines: views of the text in a new list.  
-<sub>línea 341</sub>
+<sub>línea 360</sub>
 
 `public function lines(text: String in default): void`  
 Several lines of C, each written like line() does (a final newline adds no empty line).  
-<sub>línea 372</sub>
+<sub>línea 391</sub>
 
 `function anyRemoveIf(call: Call in default): String`  
 Keeps the entries for which the lambda says false; returns how many were removed.  
-<sub>línea 380</sub>
+<sub>línea 399</sub>
 
 `function sortList(call: Call in default, at: Type in default): String`  
 list.sort(...): a merge sort, bottom up, in place (stable: of two equal elements the first stays first), with a buffer for one copy of the elements while it runs.  
-<sub>línea 425</sub>
+<sub>línea 444</sub>
 
 `function mapFilter(call: Call in default, b: CallInfo): String`
-<sub>línea 464</sub>
+<sub>línea 483</sub>
 
 ---
 

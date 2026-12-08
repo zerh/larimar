@@ -233,6 +233,23 @@ function removeCall(call: Call in default, obj: Expr in default, at: Type in def
     return e;
 }
 
+/** Memory.read and Memory.write: a plain value copied from or to bytes, inside their length. */
+function bytesCall(call: Call in default, b: CallInfo in default): String {
+    let bt: Type = call.args[0].ty!;
+    let l: String = bt.arrayKind == ArrayKind.Fixed ? "(*${hoist("${cType(bt)}*", addrOf(call.args[0]))})" : hoistIfNeeded(cType(bt), expr(call.args[0]), call.args[0]);
+    let dot: String = bt.arrayKind == ArrayKind.Growable ? "->" : ".";
+    let t: Type = b.receiverType!;
+    let at: String = hoist("int64_t", "lar_bytes_at((int64_t)(${value(call.args[1])}), (int64_t)sizeof(${cType(t)}), ${l}${dot}length, LINE(${call.line}))");
+    if (b.builtin == BuiltinKind.MemRead) {
+        let v: String = hoist(cType(t), "{0}");
+        line("memcpy(&${v}, ${l}${dot}items + ${at}, sizeof(${v}));");
+        return v;
+    }
+    let v: String = hoist(cType(t), value(call.args[2]));
+    line("memcpy(${l}${dot}items + ${at}, &${v}, sizeof(${v}));");
+    return "((void)0)";
+}
+
 /** The element at a position; the last one takes its place (the order changes). */
 function swapRemoveCall(call: Call in default, obj: Expr in default, at: Type in default): String {
     let l: String = at.arrayKind == ArrayKind.Growable ? hoistIfNeeded(cType(at), expr(obj), obj) : hoist("${cType(at)}*", addrOf(obj));
@@ -278,6 +295,8 @@ function builtin(call: Call in default, b: CallInfo in default): String {
     if (k == BuiltinKind.Print || k == BuiltinKind.Println) { return printCall(call, k == BuiltinKind.Println); }
     if (k == BuiltinKind.Panic) { return call.args.length == 1 ? "lar_panic_str(${value(call.args[0])}, LINE(${call.line}))" : "lar_panic(\"panic\", LINE(${call.line}))"; }
     if (k == BuiltinKind.Release) { return "lar_resource_release((void*)(${value(call.args[0])}))"; }   // now, not when its memory is freed
+    if (k == BuiltinKind.MemSizeof) { return "((int32_t)sizeof(${cType(b.receiverType!)}))"; }
+    if (k == BuiltinKind.MemRead || k == BuiltinKind.MemWrite) { return bytesCall(call, b); }
     if (k == BuiltinKind.MemLimit) {
         let ms: Symbol = b.memory!;
         return "lar_memory_limit(${memoryRef(ms)}, (int64_t)(${value(call.args[1])}), \"${ms.name}\", LINE(${call.line}))";

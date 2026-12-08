@@ -4,7 +4,7 @@ Every module of `std` a program can import, and everything it makes public: type
 
 > This file is **generated** from `src/std/` with `tools/std_reference.py`; it is not edited by hand. The [manual](manual.md#25-standard-library) explains the library with examples. The parts of std for std itself (`*.posix`, `*.windows`, `*.macos`, `*.common`, `*.internal`) are not here: a program cannot import them.
 
-**28 modules, 187 public names.**
+**28 modules, 190 public names.**
 
 ## Modules
 
@@ -21,7 +21,7 @@ Every module of `std` a program can import, and everything it makes public: type
 - [`std.io.path`](#stdiopath): paths as text, with / or \ between folders.
 - [`std.lang`](#stdlang): the part of the language written in Larimar. Every program sees its public names
 - [`std.math`](#stdmath): the numbers every program ends up needing.
-- [`std.memory`](#stdmemory): a limit for a memory that grows.
+- [`std.memory`](#stdmemory): a limit for a memory that grows, and plain values as bytes.
 - [`std.net`](#stdnet): TCP and UDP. A TcpSocket is read and written directly (read, write), like a socket in C,
 - [`std.net.http`](#stdnethttp): an HTTP/1.1 client over std.net, with https:// through a TlsProvider (std.net.tls).
 - [`std.net.openssl`](#stdnetopenssl): the TLS servers on Unix, over OpenSSL loaded at run time (std.net.tls's client on
@@ -834,7 +834,7 @@ A fast sequence of random numbers: the same for the same seed (xorshift64).
 ## std.memory
 
 ```
-a limit for a memory that grows.
+a limit for a memory that grows, and plain values as bytes.
 
   import std.memory as Memory;
 
@@ -845,12 +845,30 @@ a limit for a memory that grows.
   }
 
 world.length, .capacity and .peak say how much it uses.
+
+Plain values (numbers, bool, and structs and T[N] made only of them) can be read and written as bytes,
+for binary formats and buffers: inside the length of the bytes, or a panic.
+
+  struct Header { let magic: uint32; let count: int32; }
+  let packet: byte[*] = readPacket();
+  let h: Header = Memory.read(packet, 0);                     // the type comes from where it goes
+  let first: Point = Memory.read(packet, Memory.sizeof(Header));
+  Memory.write(packet, 0, Header { magic: 0x4C41, count: 1 });
 ```
 
 `src/std/memory.lar`
 
 `function limit(memory: byte[*], bytes: int64): void`  
 The most bytes `memory` may obtain from the system; past it the program stops with a message that names it. 0: no limit. Only for memories that grow (byte[*] in heap): a fixed one already has its size.
+
+`function sizeof(type: Table): int32`  
+The size in bytes of a plain type: Memory.sizeof(Particle).
+
+`function read(bytes: byte[], at: int32): Table`  
+The plain value at `at` in `bytes` (its type is the one expected: let p: Point = Memory.read(b, 0)).
+
+`function write(bytes: byte[], at: int32, value: Table): void`  
+Writes a plain value at `at` in `bytes` (inside its length).
 
 ---
 

@@ -5,7 +5,7 @@ import syntax.ast {
     SelfExpr, Stmt, StringLit, SuperMember, Unary
 };
 import semantics.expressions.switches { namedTypeByName };
-import semantics.types {
+import semantics.types { primByName, StructInfo,
     allFields, ArrayKind, arrayTypeOf, chain, BuiltinKind, CallInfo, CallK, ClassInfo, classOf, ConversionKind,
     declared, EnumInfo, enumOf, enumSimple, FieldInfo, findMethod, Frame, FrameKind, FunctionInfo,
     functionOf, functionTypeOf, interfaceOf, isArray, isClass, isEnumT, isError, isExternT, isInteger,
@@ -48,7 +48,7 @@ function throwing(call: Call in default, tt: Type?, what: String): void {
 
 public function checkCall(call: Call in default, expected: Type? in default, place: Place in default): Type {
     return switch (call.callee) {
-        case Ident id -> checkIdentCall(call, id, place);
+        case Ident id -> checkIdentCall(call, id, expected, place);
         case SuperMember sm -> checkSuperCall(call, sm, place);
         case Member m -> checkMethodCall(call, m, expected, place);
         case Lambda l -> l.ref != null ? calledReference(call, l.ref!) : closureCall(call, check(call.callee, null, P_TEMP), regionOf(call.callee), place);
@@ -57,7 +57,7 @@ public function checkCall(call: Call in default, expected: Type? in default, pla
 }
 
 /** A call by name: a builtin (print, release, panic), a function, or a variable that holds one. */
-function checkIdentCall(call: Call in default, id: Ident in default, place: Place in default): Type {
+function checkIdentCall(call: Call in default, id: Ident in default, expected: Type? in default, place: Place in default): Type {
     let s: Symbol? = lookup(id.name);
     if (s == null && (id.name == "print" || id.name == "println")) {
         if (call.args.length != 1) { error(call.line, "'${id.name}' takes one String."); }
@@ -85,6 +85,9 @@ function checkIdentCall(call: Call in default, id: Ident in default, place: Plac
     }
     if (s != null && s.kind == SymbolKind.Function && s.func!.decl != null && s.func!.decl!.isNative) {
         id.symbol = s;
+        let full: String = s.func!.decl!.name;
+        let name: String = full.contains("__") ? full.substring((full.lastIndexOf("__") ?? 0) + 2, full.length) : full;
+        if (name == "sizeof" || name == "read" || name == "write") { return checkBytesCall(call, name, expected); }
         return checkMemoryCall(call);
     }
     if (s != null && s.kind == SymbolKind.Function) {
@@ -92,6 +95,58 @@ function checkIdentCall(call: Call in default, id: Ident in default, place: Plac
         return checkFunctionCall(call, s.func!, place);
     }
     return closureCall(call, check(id, null, P_TEMP), regionOf(id), place);
+}
+
+/** A plain type: numbers, bool, and structs and T[N] made only of them (any bytes are one of its values). */
+function isPlain(t: Type): bool {
+    if (t == T_BOOL || isNumeric(t)) { return true; }
+    if (t.kind == TypeKind.Array && t.arrayKind == ArrayKind.Fixed) { return isPlain(t.elem!); }
+    if (isStruct(t)) {
+        let si: StructInfo? = structOf(t.name);
+        if (si == null) { return false; }
+        for (f in si.fields) {
+            if (!isPlain(f.type)) { return false; }
+        }
+        return true;
+    }
+    return false;
+}
+
+/** The bytes of Memory.read and Memory.write: an array or list of byte. */
+function checkBytes(e: Expr in default, what: String): void {
+    let t: Type = check(e, null, P_TEMP);
+    if (isError(t)) { return; }
+    if (t.kind != TypeKind.Array || t.elem! != T_BYTE) { error(e.line, "${what} takes the bytes first: a byte[*], a byte[N] or a byte[] (got ${t.text})."); }
+}
+
+/** Memory.sizeof(T), Memory.read(bytes, at) and Memory.write(bytes, at, value): plain values as bytes. */
+function checkBytesCall(c: Call in default, name: String, expected: Type? in default): Type {
+    if (name == "sizeof") {
+        let tn: String = c.args.length == 1 ? typeNamed(c.args[0]) : "";
+        if (tn == "") { return wrong(c.line, "Memory.sizeof takes a type: Memory.sizeof(Particle)."); }
+        let t: Type = primByName(tn) ?? namedTypeByName(tn) ?? T_ERROR;
+        if (!isPlain(t)) { return wrong(c.line, "Memory.sizeof is for plain types (numbers, bool, and structs and T[N] of them): '${tn}' has references, and its bytes are not its value."); }
+        builtinCall(c, BuiltinKind.MemSizeof, t);
+        setRegion(c, R_STATIC);
+        return T_INT32;
+    }
+    if (name == "read") {
+        if (c.args.length != 2) { return wrong(c.line, "Memory.read takes the bytes and where to read: let p: Point = Memory.read(bytes, at)."); }
+        checkBytes(c.args[0], "Memory.read");
+        coerce(c.args[1], T_INT32, P_TEMP, "Where Memory.read reads");
+        if (expected == null) { return wrong(c.line, "Memory.read takes its type from where it goes: let p: Point = Memory.read(bytes, at)."); }
+        if (!isPlain(expected!)) { return wrong(c.line, "Memory.read gives plain values (numbers, bool, and structs and T[N] of them), not ${expected!.text}."); }
+        builtinCall(c, BuiltinKind.MemRead, expected!);
+        setRegion(c, R_STATIC);
+        return expected!;
+    }
+    if (c.args.length != 3) { return wrong(c.line, "Memory.write takes the bytes, where to write and the value: Memory.write(bytes, at, p)."); }
+    checkBytes(c.args[0], "Memory.write");
+    coerce(c.args[1], T_INT32, P_TEMP, "Where Memory.write writes");
+    let vt: Type = check(c.args[2], null, P_TEMP);
+    if (!isError(vt) && !isPlain(vt)) { error(c.line, "Memory.write takes plain values (numbers, bool, and structs and T[N] of them), not ${vt.text}."); }
+    builtinCall(c, BuiltinKind.MemWrite, vt);
+    return T_VOID;
 }
 
 /** Memory.limit(m, bytes): it works on the memory itself, so m must be its name. */

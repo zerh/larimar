@@ -120,8 +120,11 @@ std's own, imported only from std (the rule `std-own-import`).
   - `function min(a: float64, b: float64): float64`
   - `function max(a: float64, b: float64): float64`
   - `class Random`: A fast sequence of random numbers: the same for the same seed (xorshift64)
-- **`std.memory`**: a limit for a memory that grows
+- **`std.memory`**: a limit for a memory that grows, and plain values as bytes
   - `function limit(memory: byte[*], bytes: int64): void`: The most bytes `memory` may obtain from the system; past it the program stops with a message that names it
+  - `function sizeof(type: Table): int32`: The size in bytes of a plain type: Memory.sizeof(Particle)
+  - `function read(bytes: byte[], at: int32): Table`: The plain value at `at` in `bytes` (its type is the one expected: let p: Point = Memory.read(b, 0))
+  - `function write(bytes: byte[], at: int32, value: Table): void`: Writes a plain value at `at` in `bytes` (inside its length)
 - **`std.net`**: TCP and UDP
   - `interface Connection`: A connection both ways: a TcpSocket and a TlsSocket are one, and so is what a TlsProvider (std.net.tls) gives
   - `enum NetError`: Why something of the network failed

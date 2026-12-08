@@ -139,7 +139,7 @@ Hecho, con pruebas (la suite completa pasa y el compilador se compila a sí mism
 Sin hacer:
 
 - `Table` a std; `Unsafe` y mover a Larimar el resto del C (el de std que queda es de procesos, sockets y
-  TLS, y cambiarlo pide probar en Windows y macOS); `Memory.sizeof`, `read` y `write`.
+  TLS, y cambiarlo pide probar en Windows y macOS).
 - `Json.decode` a una clase; las vidas `in` de callbacks de C y `released by f(args)`; `is` con interfaces
   y convertir una interfaz a la que extiende.
 - `docs/manual.html` e `index.html` (este todavía describe v1).
@@ -185,7 +185,7 @@ Lo que salió de revisar la rama `v2` funcionando. Lo implementado está en «Re
     los objetos (`class.c`) lo escribe el compilador.
   - No achica el compilador (medido: lo que existe solo para el C de std son unas 240 líneas); lo que
     gana es tener el núcleo en Larimar, con tipos, y el C de verdad en pocas funciones de una línea.
-- **Bytes crudos en `std.memory` (decidido):** `Memory.sizeof(T)`, `Memory.read(bloque, at)` (el tipo
+- **Bytes crudos en `std.memory` (implementado; posiciones `int32`, como los largos):** `Memory.sizeof(T)`, `Memory.read(bloque, at)` (el tipo
   sale del esperado, como `[]`) y `Memory.write(bloque, at, valor)`, solo para tipos planos (números,
   `bool`, structs y `T[N]` de ellos) y con los límites comprobados. Para los datos de un programa ya
   basta una lista de structs, que guarda los structs contiguos y se modifica en su lugar.

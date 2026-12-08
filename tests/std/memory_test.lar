@@ -1,5 +1,6 @@
-// std.memory: Memory.limit stops a memory that grows too much.
-import std.test { check };
+// std.memory: Memory.limit stops a memory that grows too much; plain values read and written as bytes.
+import std.test { check, checkText };
+import tests.support.compiler { failsInAProgram, panics, caseFile };
 import std.memory as Memory;
 
 test function limitLetsAMemoryGrowUpToIt(): void {
@@ -8,4 +9,47 @@ test function limitLetsAMemoryGrowUpToIt(): void {
     let items: String[*] = [] in cache;
     for (i in 0..1000) { items.push("item ${i}".clone()); }
     check(cache.capacity <= 1024 * 1024, "within the limit");
+}
+
+struct Header { let magic: uint32 = 0; let count: int32 = 0; }
+struct Point { let x: float32 = 0.0; let y: float32 = 0.0; }
+
+test function plainValuesAsBytes(): void {
+    let packet: byte[*] = [];
+    for (i in 0..(Memory.sizeof(Header) + Memory.sizeof(Point) * 2)) { packet.push(0); }
+    Memory.write(packet, 0, Header { magic: 0x4C41, count: 2 });
+    Memory.write(packet, Memory.sizeof(Header) + Memory.sizeof(Point), Point { x: 3.0, y: 4.0 });
+    let h: Header = Memory.read(packet, 0);
+    let p: Point = Memory.read(packet, Memory.sizeof(Header) + Memory.sizeof(Point));
+    let n: int32 = Memory.read(packet, 4);
+    let fixed: byte[8] = [1, 0, 0, 0, 2, 0, 0, 0];
+    let a: int32 = Memory.read(fixed, 4);
+    checkText("8 19521 2 3.0 4.0 2 24 2", "${Memory.sizeof(Header)} ${h.magic} ${h.count} ${p.x} ${p.y} ${n} ${packet.length} ${a}");
+}
+
+test function bytesOnlyForPlainValuesAndInsideTheLength(): void {
+    failsInAProgram(raw"""
+        import std.memory as Memory;
+        class Box { let s: String = ""; }
+        function main(): int32 {
+            println("${Memory.sizeof(Box)}");
+            return 0;
+        }
+        """, "Memory.sizeof is for plain types");
+    failsInAProgram(raw"""
+        import std.memory as Memory;
+        function main(): int32 {
+            let b: byte[*] = [];
+            Memory.read(b, 0);
+            return 0;
+        }
+        """, "Memory.read takes its type from where it goes");
+    panics(caseFile("bytes_past_end.lar", raw"""
+        import std.memory as Memory;
+        function main(): int32 {
+            let b: byte[*] = [1, 2];
+            let x: int32 = Memory.read(b, 0);
+            return 0;
+        }
+        """), "bytes out of range");
 }

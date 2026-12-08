@@ -1535,6 +1535,29 @@ function jugar(): void {
 }
 ```
 
+### Valores planos como bytes: `Memory.sizeof`, `read` y `write`
+
+Para un formato binario o un búfer, un valor plano (números, `bool`, y structs y `T[N]` hechos solo de
+ellos) se lee y se escribe en un arreglo de bytes en una posición. El tipo de `read` es el que se espera
+donde va; pasarse del largo de los bytes es un panic.
+
+```ts
+import std.memory as Memory;
+
+struct Header { let magic: uint32 = 0; let count: int32 = 0; }
+
+function main(): int32 {
+    let packet: byte[*] = [];
+    for (i in 0..Memory.sizeof(Header)) { packet.push(0); }
+    Memory.write(packet, 0, Header { magic: 0x4C41, count: 2 });
+    let h: Header = Memory.read(packet, 0);
+    println("${Memory.sizeof(Header)} ${h.count}");     // 8 2
+    return 0;
+}
+```
+
+Los datos de un programa no lo necesitan: una lista de structs los guarda juntos y se modifica en su lugar.
+
 ### Cuándo usar cada una
 
 - **Casi siempre**: ninguna; las memorias automáticas ya liberan cada cosa cuando deja de usarse.

@@ -26,6 +26,11 @@ static inline int32_t lar_index(int64_t i, int32_t len, int line) {
     return (int32_t)i;
 }
 
+static inline int64_t lar_bytes_at(int64_t at, int64_t size, int64_t length, int line) {
+    if (at < 0 || at > length - size) lar_panic("bytes out of range (Memory.read or Memory.write past the end)", line);
+    return at;
+}
+
 static inline int32_t lar_last(int32_t length, int line) {
     if (length <= 0) lar_panic("last of an empty list", line);
     return length - 1;

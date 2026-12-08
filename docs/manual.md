@@ -1536,6 +1536,29 @@ function play(): void {
 }
 ```
 
+### Plain values as bytes: `Memory.sizeof`, `read` and `write`
+
+For a binary format or a buffer, a plain value (numbers, `bool`, and structs and `T[N]` made only of them)
+is read from and written to an array of bytes at a position. The type of `read` is the one expected where
+it goes; going past the length of the bytes is a panic.
+
+```ts
+import std.memory as Memory;
+
+struct Header { let magic: uint32 = 0; let count: int32 = 0; }
+
+function main(): int32 {
+    let packet: byte[*] = [];
+    for (i in 0..Memory.sizeof(Header)) { packet.push(0); }
+    Memory.write(packet, 0, Header { magic: 0x4C41, count: 2 });
+    let h: Header = Memory.read(packet, 0);
+    println("${Memory.sizeof(Header)} ${h.count}");     // 8 2
+    return 0;
+}
+```
+
+The data of a program does not need this: a list of structs keeps them together and is changed in place.
+
 ### When to use each one
 
 - **Almost always**: none; the automatic memories already free each thing when it is no longer used.
