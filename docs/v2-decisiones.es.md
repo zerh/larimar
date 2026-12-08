@@ -118,6 +118,21 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
 - Qué hacer ante un bloqueo mutuo por colas llenas.
 - Entregar una memoria entera a otra tarea sin copiarla (datos grandes, juegos).
 
+## Plan futuro: placas y microcontroladores
+
+Larimar para placas (Arduino con ARM, ESP32, Raspberry Pi Pico), después de la versión 2:
+
+- **Un modo freestanding:** sin `malloc` (las regiones salen de una memoria fija reservada al compilar),
+  sin std salvo lo que no depende del sistema (textos, números, JSON), y un `panic` configurable
+  (detenerse y parpadear un LED, o reiniciar).
+- **Interfaces nativas al hardware:** las funciones de C de Arduino (`pinMode`, `digitalWrite`,
+  `delay`) se declaran directo; lo de C++ (`Serial`) necesita una capa pequeña en C.
+- **Primero ESP32 o Pico:** su entorno trae `malloc` (y en el ESP32, pthreads), así que el primer paso es
+  compilar con su compilador y medir cuánto ocupa un programa. El Arduino Uno clásico (2 KB de RAM, 8 bits)
+  queda para el final, si cabe.
+- **Integración con las herramientas de siempre** (arduino-cli o PlatformIO): `larimarc` genera el C y
+  ellas compilan y suben a la placa.
+
 ## 5. Estado de la rama `v2`
 
 Hecho, con pruebas (la suite completa pasa y el compilador se compila a sí mismo):
