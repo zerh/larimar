@@ -1,0 +1,258 @@
+// pong.lar: Pong para dos jugadores con SDL2, en un solo archivo.
+//
+//   Jugador izquierdo: W / S        Jugador derecho: flecha arriba / abajo
+//   Espacio: saque                  Escape: salir
+//
+// SDL se carga al arrancar (from "SDL2"): no se enlaza, así que basta con tenerla instalada.
+
+optional native interface SDL "<SDL2/SDL.h>" from "SDL2" {
+    type SDL_Window;
+    type SDL_Renderer;
+    type SDL_Rect { let x: int32; let y: int32; let w: int32; let h: int32; }
+    type SDL_Keysym { let scancode: int32; }
+    type SDL_KeyboardEvent { let keysym: SDL_Keysym; }
+    type SDL_Event { let kind: uint32 = type; let key: SDL_KeyboardEvent; }
+
+    const SDL_INIT_VIDEO: uint32;
+    const SDL_WINDOWPOS_CENTERED: int32;
+    const SDL_RENDERER_PRESENTVSYNC: uint32;
+    const SDL_QUIT: uint32;
+    const SDL_KEYDOWN: uint32;
+    const SDL_KEYUP: uint32;
+    const SDL_SCANCODE_W: int32;
+    const SDL_SCANCODE_S: int32;
+    const SDL_SCANCODE_UP: int32;
+    const SDL_SCANCODE_DOWN: int32;
+    const SDL_SCANCODE_SPACE: int32;
+    const SDL_SCANCODE_ESCAPE: int32;
+
+    function SDL_Init(flags: uint32): int32;
+    function SDL_GetError(): String;
+    function SDL_CreateWindow(title: String, x: int32, y: int32, w: int32, h: int32, flags: uint32): SDL_Window;
+    function SDL_CreateRenderer(window: SDL_Window, index: int32, flags: uint32): SDL_Renderer;
+    function SDL_SetRenderDrawColor(r: SDL_Renderer, red: uint8, green: uint8, blue: uint8, alpha: uint8): int32;
+    function SDL_RenderClear(r: SDL_Renderer): int32;
+    function SDL_RenderFillRect(r: SDL_Renderer, rect: SDL_Rect*): int32;
+    function SDL_RenderPresent(r: SDL_Renderer): void;
+    function SDL_PollEvent(event: SDL_Event*): int32;
+    function SDL_GetTicks(): uint32;
+    function SDL_Delay(ms: uint32): void;
+    function SDL_SetWindowTitle(window: SDL_Window, title: String): void;
+    function SDL_DestroyRenderer(r: SDL_Renderer): void;
+    function SDL_DestroyWindow(window: SDL_Window): void;
+    function SDL_Quit(): void;
+}
+
+let WIDTH: int32 = 800;
+let HEIGHT: int32 = 500;
+let PADDLE_H: float32 = 90;
+let PADDLE_W: float32 = 14;
+let BALL: float32 = 12;
+
+// ---------------------------------------------------------------------------
+// Una base mínima: ventana, teclado y dibujo (lo que una librería "stage" daría hecho)
+// ---------------------------------------------------------------------------
+
+class Keys {
+    let w: bool = false;
+    let s: bool = false;
+    let up: bool = false;
+    let down: bool = false;
+    let serve: bool = false;       // se pulsó espacio (aunque se haya soltado antes de leerlo)
+    let quit: bool = false;
+
+    function set(scancode: int32, pressed: bool): void {
+        if (scancode == SDL.SDL_SCANCODE_W) { self.w = pressed; }
+        if (scancode == SDL.SDL_SCANCODE_S) { self.s = pressed; }
+        if (scancode == SDL.SDL_SCANCODE_UP) { self.up = pressed; }
+        if (scancode == SDL.SDL_SCANCODE_DOWN) { self.down = pressed; }
+        if (scancode == SDL.SDL_SCANCODE_SPACE && pressed) { self.serve = true; }
+        if (scancode == SDL.SDL_SCANCODE_ESCAPE && pressed) { self.quit = true; }
+    }
+
+    /** Reads every pending event of SDL. */
+    function poll(): void {
+        let e: SDL_Event = {};
+        while (SDL.SDL_PollEvent(&e) != 0) {
+            if (e.kind == SDL.SDL_QUIT) { self.quit = true; }
+            if (e.kind == SDL.SDL_KEYDOWN) { self.set(e.key.keysym.scancode, true); }
+            if (e.kind == SDL.SDL_KEYUP) { self.set(e.key.keysym.scancode, false); }
+        }
+    }
+}
+
+function color(r: SDL_Renderer, red: int32, green: int32, blue: int32): void {
+    SDL.SDL_SetRenderDrawColor(r, red as uint8, green as uint8, blue as uint8, 255);
+}
+
+function fillRect(r: SDL_Renderer, x: float32, y: float32, w: float32, h: float32): void {
+    let rect: SDL_Rect = { x: x as int32, y: y as int32, w: w as int32, h: h as int32 };
+    SDL.SDL_RenderFillRect(r, &rect);
+}
+
+// ---------------------------------------------------------------------------
+// El juego
+// ---------------------------------------------------------------------------
+
+class Pong {
+    let left: float32 = 205;       // y de cada paleta
+    let right: float32 = 205;
+    let bx: float32 = 394;         // la pelota
+    let by: float32 = 244;
+    let vx: float32 = 0;
+    let vy: float32 = 0;
+    let scoreLeft: int32 = 0;
+    let scoreRight: int32 = 0;
+    let serveTo: float32 = 1;      // hacia dónde va el próximo saque
+
+    function update(keys: Keys, dt: float32): void {
+        let speed: float32 = 420 * dt;
+        if (keys.w) { self.left -= speed; }
+        if (keys.s) { self.left += speed; }
+        if (keys.up) { self.right -= speed; }
+        if (keys.down) { self.right += speed; }
+        self.left = clamp(self.left, 0, HEIGHT as float32 - PADDLE_H);
+        self.right = clamp(self.right, 0, HEIGHT as float32 - PADDLE_H);
+
+        if (keys.serve) {
+            if (self.vx == 0) {
+                self.vx = 360 * self.serveTo;
+                self.vy = 180;
+            }
+            keys.serve = false;
+        }
+        self.bx += self.vx * dt;
+        self.by += self.vy * dt;
+
+        if (self.by < 0) { self.by = 0; self.vy = -self.vy; }
+        if (self.by > HEIGHT as float32 - BALL) { self.by = HEIGHT as float32 - BALL; self.vy = -self.vy; }
+
+        // Rebote en las paletas: más rápido en cada golpe, y el ángulo según dónde pega
+        if (self.vx < 0 && self.bx <= 30 + PADDLE_W && self.bx >= 20 && self.hits(self.left)) {
+            self.bx = 30 + PADDLE_W;
+            self.bounce(self.left);
+        }
+        if (self.vx > 0 && self.bx + BALL >= WIDTH as float32 - 30 - PADDLE_W && self.bx <= WIDTH as float32 - 20
+                && self.hits(self.right)) {
+            self.bx = WIDTH as float32 - 30 - PADDLE_W - BALL;
+            self.bounce(self.right);
+        }
+
+        if (self.bx < -BALL) { self.scoreRight += 1; self.reset(-1); }
+        if (self.bx > WIDTH as float32) { self.scoreLeft += 1; self.reset(1); }
+    }
+
+    function hits(paddle: float32): bool {
+        return self.by + BALL >= paddle && self.by <= paddle + PADDLE_H;
+    }
+
+    function bounce(paddle: float32): void {
+        let offset: float32 = (self.by + BALL / 2 - (paddle + PADDLE_H / 2)) / (PADDLE_H / 2);   // -1 .. 1
+        self.vx = -self.vx * 1.06;
+        self.vy = offset * 320;
+    }
+
+    function reset(to: float32): void {
+        self.bx = (WIDTH as float32 - BALL) / 2;
+        self.by = (HEIGHT as float32 - BALL) / 2;
+        self.vx = 0;
+        self.vy = 0;
+        self.serveTo = to;
+    }
+
+    function draw(r: SDL_Renderer): void {
+        color(r, 12, 18, 34);
+        SDL.SDL_RenderClear(r);
+
+        color(r, 60, 70, 100);                                // la red
+        let y: int32 = 0;
+        while (y < HEIGHT) {
+            fillRect(r, (WIDTH / 2 - 2) as float32, y as float32, 4, 14);
+            y += 28;
+        }
+
+        color(r, 64, 224, 208);                               // las paletas, color larimar
+        fillRect(r, 30, self.left, PADDLE_W, PADDLE_H);
+        fillRect(r, WIDTH as float32 - 30 - PADDLE_W, self.right, PADDLE_W, PADDLE_H);
+
+        color(r, 240, 240, 240);                              // la pelota
+        fillRect(r, self.bx, self.by, BALL, BALL);
+
+        digits(r, self.scoreLeft, WIDTH / 2 - 80);
+        digits(r, self.scoreRight, WIDTH / 2 + 40);
+        SDL.SDL_RenderPresent(r);
+    }
+}
+
+function clamp(v: float32, low: float32, high: float32): float32 {
+    if (v < low) { return low; }
+    if (v > high) { return high; }
+    return v;
+}
+
+// Los marcadores, dibujados con rectángulos como un display de 7 segmentos (no hace falta una fuente).
+//    aaa
+//   f   b
+//    ggg
+//   e   c
+//    ddd
+let SEGMENTS: String[] = ["abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcdfg"];
+
+function digits(r: SDL_Renderer, n: int32, x: int32): void {
+    let text: String = "${n}";
+    let at: int32 = x;
+    for (c in text.bytes()) {
+        digit(r, (c - 48) as int32, at, 24);
+        at += 34;
+    }
+}
+
+function digit(r: SDL_Renderer, d: int32, x: int32, y: int32): void {
+    let s: String = SEGMENTS[d];
+    let fx: float32 = x as float32;
+    let fy: float32 = y as float32;
+    color(r, 200, 205, 220);
+    if (s.contains("a")) { fillRect(r, fx, fy, 24, 5); }
+    if (s.contains("b")) { fillRect(r, fx + 19, fy, 5, 22); }
+    if (s.contains("c")) { fillRect(r, fx + 19, fy + 20, 5, 22); }
+    if (s.contains("d")) { fillRect(r, fx, fy + 37, 24, 5); }
+    if (s.contains("e")) { fillRect(r, fx, fy + 20, 5, 22); }
+    if (s.contains("f")) { fillRect(r, fx, fy, 5, 22); }
+    if (s.contains("g")) { fillRect(r, fx, fy + 18, 24, 5); }
+}
+
+// ---------------------------------------------------------------------------
+
+function main(): int32 {
+    if (!SDL.loaded) {
+        println("No encuentro SDL2. Instálala:  brew install sdl2  ·  sudo apt install libsdl2-dev  ·  SDL2.dll junto al programa");
+        return 1;
+    }
+    if (SDL.SDL_Init(SDL.SDL_INIT_VIDEO) != 0) {
+        println("SDL no pudo arrancar: ${SDL.SDL_GetError()}");
+        return 1;
+    }
+    let window: SDL_Window = SDL.SDL_CreateWindow("Larimar Pong · Espacio para sacar", SDL.SDL_WINDOWPOS_CENTERED,
+        SDL.SDL_WINDOWPOS_CENTERED, WIDTH, HEIGHT, 0);
+    let renderer: SDL_Renderer = SDL.SDL_CreateRenderer(window, -1, SDL.SDL_RENDERER_PRESENTVSYNC);
+
+    let keys: Keys = {};
+    let game: Pong = {};
+    let last: uint32 = SDL.SDL_GetTicks();
+    while (!keys.quit) {                                  // lo creado en cada vuelta se libera al terminarla
+        keys.poll();
+        let now: uint32 = SDL.SDL_GetTicks();
+        let dt: float32 = (now - last) as float32 / 1000;
+        last = now;
+        if (dt > 0.05) { dt = 0.05; }                     // tras una pausa, que la pelota no salte
+        game.update(keys, dt);
+        game.draw(renderer);
+        SDL.SDL_Delay(1);
+    }
+
+    SDL.SDL_DestroyRenderer(renderer);
+    SDL.SDL_DestroyWindow(window);
+    SDL.SDL_Quit();
+    println("Final: ${game.scoreLeft} a ${game.scoreRight}");
+    return 0;
+}
