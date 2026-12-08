@@ -158,7 +158,7 @@ function againstTheServers(name: String, replace: String, with: String): Output 
     let quit: StopSignal = {};
     let redirect: Thread = {
         run: () -> {
-            let plain: TcpServer = { port: HTTP_PORT, threads: 2, stop: quit, onConnect: (c: Connection) -> { serveRedirect(c); } };
+            let plain: TcpServer = { port: HTTP_PORT, threads: 2, stop: quit, handler: () -> (c: Connection) -> { serveRedirect(c); } };
             try { plain.run(); } catch (NetError e) { result.set("", "the HTTP server: ${net.message(e)}"); }
         }
     };
@@ -172,7 +172,7 @@ function againstTheServers(name: String, replace: String, with: String): Output 
         let tls: OpenSslProvider = OpenSslProvider.load("tests/tls/cert.pem", "tests/tls/key.pem");
         redirect.start();
         client.start();
-        let secure: TcpServer = { port: HTTPS_PORT, threads: 4, stop: quit, tls: tls, onConnect: (c: Connection) -> { serveHttps(c); } };
+        let secure: TcpServer = { port: HTTPS_PORT, threads: 4, stop: quit, tls: tls, handler: () -> (c: Connection) -> { serveHttps(c); } };
         secure.run();
     } catch (NetError e) {
         result.set("", "the HTTPS server: ${net.message(e)}");

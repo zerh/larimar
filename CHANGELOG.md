@@ -11,6 +11,10 @@ open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
   value of a table is read with `is`, now also an expression: `t.port is int32 p ? p : 80`. An integer
   that fits counts as a smaller integer type; a float pattern takes only floats.
 - **`Any` is called `Table`.** `Any` outside std.lang is an error that says so.
+- **`TcpHandler` and `UdpHandler`** (`std.net`): `TcpServer` and `UdpServer` take `handler`, a function
+  that makes the handler of each thread (called once in each), instead of `onConnect` and `onReceive`. A
+  lambda is a handler; an object with state of its own needs no lock. Shared state goes in a synchronized
+  object created `in default`.
 - **`remove(i)` on arrays and lists**: takes out the element at a position and gives it; the ones after
   it move back, so the order stays. Only by position (by value: `filter`).
 - **`last`, `swapRemove(i)` and `swap(i, j)`** on arrays and lists: the last element (a panic when

@@ -4,7 +4,7 @@ Every module of `std` a program can import, and everything it makes public: type
 
 > This file is **generated** from `src/std/` with `tools/std_reference.py`; it is not edited by hand. The [manual](manual.md#25-standard-library) explains the library with examples. The parts of std for std itself (`*.posix`, `*.windows`, `*.macos`, `*.common`, `*.internal`) are not here: a program cannot import them.
 
-**28 modules, 185 public names.**
+**28 modules, 187 public names.**
 
 ## Modules
 
@@ -892,7 +892,7 @@ declarations and a few small functions, and the TLS servers (OpenSSL, loaded at 
 `src/std/net.lar`
 
 ### interface `Connection`
-A connection both ways: a TcpSocket and a TlsSocket are one, and so is what a TlsProvider (std.net.tls) gives. Whoever speaks a protocol (std.net.http, a server's onConnect) works on a Connection, so it does not care whether it is encrypted.
+A connection both ways: a TcpSocket and a TlsSocket are one, and so is what a TlsProvider (std.net.tls) gives. Whoever speaks a protocol (std.net.http, a server's TcpHandler) works on a Connection, so it does not care whether it is encrypted.
 
 - `function read(buffer: byte[]): int32 throws IoError`  
   Reads what has arrived, up to the length of buffer; 0 when the other side closed.
@@ -997,8 +997,18 @@ Tells a server to stop: give one to its literal (stop: quit) and call quit.stop(
 
 - `function isStopped(): bool`
 
+### interface `TcpHandler`
+What serves the connections of a TcpServer: one in each of its threads (see TcpServer.handler).
+
+- `function handle(client: Connection): void`
+
+### interface `UdpHandler`
+What serves the datagrams of a UdpServer: one in each of its threads (see UdpServer.handler).
+
+- `function handle(socket: UdpSocket, data: byte[], from: Address): void`
+
 ### class `TcpServer`
-A TCP server, plain or with TLS (https): it listens on host:port and gives each connection to onConnect, in one of its threads. let server: TcpServer = { port: 8080, // host: "127.0.0.1" unless you say "0.0.0.0" threads: 16, // connections served at the same time stop: quit, // a StopSignal (also Ctrl+C and SIGTERM, after os.catchTermination()) onConnect: (client: Connection) -> { ... } // thread safe: checked like the run of a Thread }; server.run(); With `tls: OpenSslProvider.load("fullchain.pem", "privkey.pem")` it is https: onConnect gets the connection already decrypted (a TlsSocket). Without keepAlive, the connection closes when onConnect returns. With keepAlive, it stays open, and when the client sends again onConnect is called again with it; onConnect ends it with close(). When a kept client closes, onConnect is called once more and its first read gives 0 (a Reader's readLine, null): close it then. A plain connection that waits for its next request does not hold a thread: one thread (the one of run) watches all of them with poll. (A TLS one keeps its thread while it waits, for now.) The limits, with the values of servers like nginx and Tomcat: - readTimeout, writeTimeout (30 s): how long one read or one write may wait; - requestTimeout (60 s): how long one call of onConnect may read and write in all: a client that sends one byte at a time cannot keep a thread longer; - idleTimeout (75 s): how long a kept connection may wait for its next request; - maxQueue (100): connections waiting for a free thread; more are closed at once. A limit of 0 means none. When one is passed, reads and writes fail with IoError.TimedOut.
+A TCP server, plain or with TLS (https): it listens on host:port and gives each connection to a TcpHandler, in one of its threads. let server: TcpServer = { port: 8080, // host: "127.0.0.1" unless you say "0.0.0.0" threads: 16, // connections served at the same time stop: quit, // a StopSignal (also Ctrl+C and SIGTERM, after os.catchTermination()) handler: () -> (client: Connection) -> { ... } // thread safe: checked like the run of a Thread }; server.run(); `handler` makes the TcpHandler of each thread: the server calls it once in each of its threads, and that thread keeps what it gave, so a handler with state of its own (a router) needs no lock; what the threads share goes in synchronized objects created in the default memory (`let hits: Hits = {} in default;`), which every thread reaches. A lambda (client) -> { ... } is a TcpHandler too. With `tls: OpenSslProvider.load("fullchain.pem", "privkey.pem")` it is https: the handler gets the connection already decrypted (a TlsSocket). Without keepAlive, the connection closes when handle() returns. With keepAlive, it stays open, and when the client sends again handle() is called again with it; it ends it with close(). When a kept client closes, handle() is called once more and its first read gives 0 (a Reader's readLine, null): close it then. A plain connection that waits for its next request does not hold a thread: one thread (the one of run) watches all of them with poll. (A TLS one keeps its thread while it waits, for now.) The limits, with the values of servers like nginx and Tomcat: - readTimeout, writeTimeout (30 s): how long one read or one write may wait; - requestTimeout (60 s): how long one call of handle() may read and write in all: a client that sends one byte at a time cannot keep a thread longer; - idleTimeout (75 s): how long a kept connection may wait for its next request; - maxQueue (100): connections waiting for a free thread; more are closed at once. A limit of 0 means none. When one is passed, reads and writes fail with IoError.TimedOut.
 
 - `host: String`
 
@@ -1025,7 +1035,8 @@ A TCP server, plain or with TLS (https): it listens on host:port and gives each 
 
 - `keepAlive: bool`
 
-- `onConnect: (Connection) -> void thread safe`
+- `handler: () -> TcpHandler thread safe`  
+  Makes the TcpHandler of each thread (it is called once in each).
 
 - `function run(): void throws NetError`  
   Listens and serves until its StopSignal says stop (or os.catchTermination() saw Ctrl+C or SIGTERM). Throws when it cannot listen.
@@ -1097,7 +1108,7 @@ A UDP socket: datagrams, each one whole, with no connection. Bound to a port to 
   Closes it now; otherwise it closes when its memory is freed.
 
 ### class `UdpServer`
-A UDP server: it receives on host:port and gives each datagram to onReceive (the socket to answer with, the bytes, who sent them), in one of its threads. Each thread has its own copy of the socket, on the same port, so the answers come from the port the client wrote to. let quit: StopSignal = {}; let server: UdpServer = { port: 9000, threads: 4, stop: quit, onReceive: (socket: UdpSocket, data: byte[], from: Address) -> { socket.sendTo(data, from); } }; server.run(); // until quit.stop()
+A UDP server: it receives on host:port and gives each datagram to a UdpHandler (the socket to answer with, the bytes, who sent them), in one of its threads. `handler` makes the UdpHandler of each thread, as in TcpServer. Each thread has its own copy of the socket, on the same port, so the answers come from the port the client wrote to. let quit: StopSignal = {}; let server: UdpServer = { port: 9000, threads: 4, stop: quit, handler: () -> (socket: UdpSocket, data: byte[], from: Address) -> { socket.sendTo(data, from); } }; server.run(); // until quit.stop()
 
 - `host: String`
 
@@ -1110,7 +1121,8 @@ A UDP server: it receives on host:port and gives each datagram to onReceive (the
 - `maxSize: int32`  
   The largest datagram it takes whole (bytes); the rest of a bigger one is lost.
 
-- `onReceive: (UdpSocket, byte[], Address) -> void thread safe`
+- `handler: () -> UdpHandler thread safe`  
+  Makes the UdpHandler of each thread (it is called once in each).
 
 - `function run(): void throws NetError`  
   Receives and serves until its StopSignal says stop. Throws when it cannot bind.

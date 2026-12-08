@@ -2917,7 +2917,7 @@ function main(): int32 {
         port: 8080,                 // host: "127.0.0.1" unless another is given ("0.0.0.0": the whole network)
         threads: 8,                 // connections served at the same time (1 if not given)
         stop: quit,
-        onConnect: (client: Connection) -> {
+        handler: () -> (client: Connection) -> {
             try {
                 let lines: Reader = { from: client.input() };
                 let line: String = lines.readLine() ?? "";
@@ -2937,8 +2937,11 @@ function main(): int32 {
 ```
 
 - `run()` accepts in the thread that calls it and shares the connections among its `threads` threads;
-  each connection is served with its own memory, which is freed when `onConnect` ends.
-- `onConnect` receives a `Connection`: `read`, `write`, `writeText`, `close`, and `input()`/`output()`
+  each connection is served with its own memory, which is freed when the handler ends.
+- `handler` makes the handler of each thread (a `TcpHandler`: a lambda `(client) -> { ... }` is one, and so is
+  an object of a class that implements it); the server calls it once in each thread, so an object with state
+  of its own needs no lock. What the threads share goes in a `synchronized` object created in the default
+  memory (`let hits: Hits = {} in default;`), the one every thread reaches. The handler receives a `Connection`: `read`, `write`, `writeText`, `close`, and `input()`/`output()`
   to use it as a stream (`Reader { from: client.input() }`, `copy`). With TLS it is the same type.
 - A `StopSignal` is a `synchronized` object with `stop()`: it is given to the literal (`stop: quit`) and
   called from anywhere, the handler included. The server notices it in less than a fifth of a second and
@@ -2951,18 +2954,18 @@ client cannot hold its threads; a limit of `0` means none:
 | Field | Default | What it limits |
 |---|---|---|
 | `readTimeout`, `writeTimeout` | 30000 ms | one read, one write |
-| `requestTimeout` | 60000 ms | one call of `onConnect`, all its reads and writes together: a client that sends one byte at a time is cut off |
+| `requestTimeout` | 60000 ms | one call of the handler, all its reads and writes together: a client that sends one byte at a time is cut off |
 | `idleTimeout` | 75000 ms | how long a kept connection (`keepAlive`) waits for its next request |
 | `maxQueue` | 100 | connections waiting for a free thread; more are closed at once |
 | `handshakeTimeout` | 10000 ms | the TLS handshake |
 
 When a limit is passed, the read or the write throws `IoError.TimedOut`.
 
-**Kept connections.** With `keepAlive: true`, the connection does not close when `onConnect` returns:
-when the client sends again, `onConnect` is called again with it, and it ends with `client.close()`. A
+**Kept connections.** With `keepAlive: true`, the connection does not close when the handler returns:
+when the client sends again, the handler is called again with it, and it ends with `client.close()`. A
 plain connection that waits for its next request does not hold a thread: the thread of `run()` watches
 all of them with an `EventLoop` and gives one to a worker only when it has something to read. That is
-how HTTP keep-alive is served with few threads. When a kept client closes, `onConnect` is called once more
+how HTTP keep-alive is served with few threads. When a kept client closes, the handler is called once more
 and its first read gives 0 (a `Reader`'s `readLine`, `null`): close it then.
 
 **`EventLoop`.** The loop of `run()` is a class of `std.net` too, for a server of your own: it watches
@@ -2990,7 +2993,7 @@ while (true) {
 - It uses `poll` (`WSAPoll` on Windows), good for thousands of connections; epoll (Linux) and kqueue
   (macOS) would be its next step, with the same methods.
 
-**HTTPS.** With `tls`, the same server is https: the connections reach `onConnect` already decrypted.
+**HTTPS.** With `tls`, the same server is https: the connections reach the handler already decrypted.
 The certificate and its key are loaded once with `OpenSslProvider.load(certificate, key)`, which throws
 `NetError` if a file cannot be used or the key is not the certificate's:
 
@@ -2999,7 +3002,7 @@ let server: TcpServer = {
     host: "0.0.0.0", port: 443, threads: 16, keepAlive: true,
     tls: OpenSslProvider.load("/etc/letsencrypt/live/example.com/fullchain.pem",
                               "/etc/letsencrypt/live/example.com/privkey.pem"),
-    onConnect: (client: Connection) -> { ... }       // the same handler as plain HTTP
+    handler: () -> (client: Connection) -> { ... }       // the same handler as plain HTTP
 };
 ```
 
@@ -3007,7 +3010,7 @@ let server: TcpServer = {
   root reads that file: the program needs permission to read it. When the certificate is renewed, the
   server has to be restarted.
 - The handshake happens in the thread that serves, with `handshakeTimeout`: a client that does not
-  complete it, or does not speak TLS, is dropped without reaching `onConnect`.
+  complete it, or does not speak TLS, is dropped without reaching the handler.
 - A kept TLS connection keeps its thread while it waits for its next request (up to `idleTimeout`).
 - An `OpenSslProvider` is `synchronized`: the threads of the server share it, and so do several servers.
 - It uses OpenSSL 1.1 or 3, loaded the first time it is needed: on Linux it comes with the system; on
@@ -3023,7 +3026,7 @@ let server: UdpServer = {
     port: 9000,
     threads: 4,
     stop: quit,
-    onReceive: (socket: UdpSocket, data: byte[], from: Address) -> {
+    handler: () -> (socket: UdpSocket, data: byte[], from: Address) -> {
         try { socket.sendTo(data, from); } catch (NetError e) {}       // the echo
     }
 };
@@ -4241,7 +4244,7 @@ for (k, v in t.fields) { }
 // Threads
 synchronized class Box { let n: int32 = 0; function inc(): void { self.n += 1; } }
 function take(): int32 wait until (self.n > 0) { ... }           // in a synchronized class: it waits until it holds
-let onConnect: (TcpSocket) -> void thread safe;                 // other threads call it: its lambda is checked
+let handler: () -> (TcpSocket) -> void thread safe;                 // other threads call it: its lambda is checked
 let th: Thread = { run: () -> { box.inc(); } };   // when its memory is freed, it waits for it to end
 th.start();
 th.join();

@@ -2915,7 +2915,7 @@ function main(): int32 {
         port: 8080,                 // host: "127.0.0.1" salvo que se diga otro ("0.0.0.0": toda la red)
         threads: 8,                 // conexiones atendidas a la vez (1 si no se dice)
         stop: quit,
-        onConnect: (client: Connection) -> {
+        handler: () -> (client: Connection) -> {
             try {
                 let lines: Reader = { from: client.input() };
                 let line: String = lines.readLine() ?? "";
@@ -2935,8 +2935,11 @@ function main(): int32 {
 ```
 
 - `run()` acepta en el hilo que lo llama y reparte las conexiones entre sus `threads` hilos; cada
-  conexión se atiende con su propia memoria, que se libera al terminar `onConnect`.
-- `onConnect` recibe una `Connection`: `read`, `write`, `writeText`, `close`, e `input()`/`output()` para
+  conexión se atiende con su propia memoria, que se libera al terminar el handler.
+- `handler` fabrica el handler de cada hilo (un `TcpHandler`: una lambda `(client) -> { ... }` lo es, y también
+  un objeto de una clase que lo implementa); el servidor lo llama una vez en cada hilo, así un objeto con
+  estado propio no necesita candado. Lo que comparten los hilos va en un objeto `synchronized` creado en la
+  memoria por defecto (`let hits: Hits = {} in default;`), la que alcanzan todos. El handler recibe una `Connection`: `read`, `write`, `writeText`, `close`, e `input()`/`output()` para
   usarla como stream (`Reader { from: client.input() }`, `copy`). Con TLS es el mismo tipo.
 - Un `StopSignal` es un objeto `synchronized` con `stop()`: se da al literal (`stop: quit`) y se llama
   desde cualquier sitio, el manejador incluido. El servidor lo nota en menos de una quinta de segundo y
@@ -2949,18 +2952,18 @@ cliente lento o malicioso no retenga sus hilos; un límite de `0` es ninguno:
 | Campo | Por defecto | Qué limita |
 |---|---|---|
 | `readTimeout`, `writeTimeout` | 30000 ms | una lectura, una escritura |
-| `requestTimeout` | 60000 ms | una llamada de `onConnect`, todas sus lecturas y escrituras juntas: un cliente que manda un byte cada vez queda cortado |
+| `requestTimeout` | 60000 ms | una llamada de el handler, todas sus lecturas y escrituras juntas: un cliente que manda un byte cada vez queda cortado |
 | `idleTimeout` | 75000 ms | cuánto espera una conexión mantenida (`keepAlive`) su siguiente petición |
 | `maxQueue` | 100 | conexiones esperando un hilo libre; las demás se cierran en el acto |
 | `handshakeTimeout` | 10000 ms | el *handshake* TLS |
 
 Cuando se pasa un límite, la lectura o la escritura lanza `IoError.TimedOut`.
 
-**Conexiones mantenidas.** Con `keepAlive: true`, la conexión no se cierra al volver `onConnect`: cuando
-el cliente envía otra vez, `onConnect` se llama de nuevo con ella, y se termina con `client.close()`. Una
+**Conexiones mantenidas.** Con `keepAlive: true`, la conexión no se cierra al volver el handler: cuando
+el cliente envía otra vez, el handler se llama de nuevo con ella, y se termina con `client.close()`. Una
 conexión normal que espera su siguiente petición no ocupa un hilo: el hilo de `run()` las vigila todas
 con un `EventLoop` y solo da una a un hilo cuando tiene algo que leer. Así se atiende el *keep-alive* de
-HTTP con pocos hilos. Cuando un cliente mantenido cierra, `onConnect` se llama una vez más y su primera
+HTTP con pocos hilos. Cuando un cliente mantenido cierra, el handler se llama una vez más y su primera
 lectura da 0 (el `readLine` de un `Reader`, `null`): ciérrala entonces.
 
 **`EventLoop`.** El bucle de `run()` también es una clase de `std.net`, para un servidor propio: vigila
@@ -2988,7 +2991,7 @@ while (true) {
 - Usa `poll` (`WSAPoll` en Windows), que basta para miles de conexiones; epoll (Linux) y kqueue (macOS)
   serían su siguiente paso, con los mismos métodos.
 
-**HTTPS.** Con `tls`, el mismo servidor es https: las conexiones llegan a `onConnect` ya descifradas. El
+**HTTPS.** Con `tls`, el mismo servidor es https: las conexiones llegan a el handler ya descifradas. El
 certificado y su clave se cargan una vez con `OpenSslProvider.load(certificado, clave)`, que lanza
 `NetError` si un archivo no se puede usar o la clave no es la del certificado:
 
@@ -2997,7 +3000,7 @@ let server: TcpServer = {
     host: "0.0.0.0", port: 443, threads: 16, keepAlive: true,
     tls: OpenSslProvider.load("/etc/letsencrypt/live/example.com/fullchain.pem",
                               "/etc/letsencrypt/live/example.com/privkey.pem"),
-    onConnect: (client: Connection) -> { ... }       // el mismo manejador que en HTTP normal
+    handler: () -> (client: Connection) -> { ... }       // el mismo manejador que en HTTP normal
 };
 ```
 
@@ -3005,7 +3008,7 @@ let server: TcpServer = {
   solo lo lee root: el programa necesita permiso para leerlo. Cuando el certificado se renueva, hay que
   reiniciar el servidor.
 - El *handshake* ocurre en el hilo que atiende, con `handshakeTimeout`: un cliente que no lo completa, o
-  que no habla TLS, se descarta sin llegar a `onConnect`.
+  que no habla TLS, se descarta sin llegar a el handler.
 - Una conexión TLS mantenida conserva su hilo mientras espera su siguiente petición (hasta `idleTimeout`).
 - Un `OpenSslProvider` es `synchronized`: lo comparten los hilos del servidor, y también varios servidores.
 - Usa OpenSSL 1.1 o 3, cargado la primera vez que hace falta: en Linux viene con el sistema; en macOS,
@@ -3021,7 +3024,7 @@ let server: UdpServer = {
     port: 9000,
     threads: 4,
     stop: quit,
-    onReceive: (socket: UdpSocket, data: byte[], from: Address) -> {
+    handler: () -> (socket: UdpSocket, data: byte[], from: Address) -> {
         try { socket.sendTo(data, from); } catch (NetError e) {}       // el eco
     }
 };
@@ -4242,7 +4245,7 @@ for (k, v in t.fields) { }
 // Hilos
 synchronized class Box { let n: int32 = 0; function inc(): void { self.n += 1; } }
 function take(): int32 wait until (self.n > 0) { ... }           // en una clase synchronized: espera a que se cumpla
-let onConnect: (TcpSocket) -> void thread safe;                 // la llaman otros hilos: su lambda se comprueba
+let handler: () -> (TcpSocket) -> void thread safe;                 // la llaman otros hilos: su lambda se comprueba
 let th: Thread = { run: () -> { box.inc(); } };   // al liberarse su memoria, se espera a que termine
 th.start();
 th.join();

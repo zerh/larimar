@@ -30,10 +30,10 @@ function connectRetry(port: int32): TcpSocket throws NetError {
 /** One line in, "<n>: <line>" out, and the connection stays open; "bye" closes it. */
 test function keptConnectionsServeSeveralRequestsWithOneThread(): void throws NetError {
     let quit: StopSignal = {};
-    let log: Log = {};
+    let log: Log = {} in default;                    // shared by the handlers of the threads
     let server: TcpServer = {
         port: 47851, threads: 1, stop: quit, keepAlive: true, idleTimeout: 2000,
-        onConnect: (c: Connection) -> {
+        handler: () -> (c: Connection) -> {
             try {
                 let lines: Reader = { from: c.input() };
                 let line: String? = lines.readLine();
@@ -84,10 +84,10 @@ test function keptConnectionsServeSeveralRequestsWithOneThread(): void throws Ne
 /** A client that sends one byte every 100 ms, against a requestTimeout of 400 ms: it is cut off. */
 test function aSlowClientIsCutOffByTheDeadline(): void throws NetError {
     let quit: StopSignal = {};
-    let log: Log = {};
+    let log: Log = {} in default;                    // shared by the handlers of the threads
     let server: TcpServer = {
         port: 47852, threads: 1, stop: quit, readTimeout: 300, requestTimeout: 400,
-        onConnect: (c: Connection) -> {
+        handler: () -> (c: Connection) -> {
             let start: int64 = Time.monotonic();
             try {
                 let lines: Reader = { from: c.input() };

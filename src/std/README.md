@@ -129,12 +129,14 @@ std's own, imported only from std (the rule `std-own-import`).
   - `class TcpSocket implements InputStream, OutputStream, Closeable, Connection`: A TCP connection
   - `class TcpListener implements Closeable`: Waits for connections on a port
   - `synchronized class StopSignal`: Tells a server to stop: give one to its literal (stop: quit) and call quit.stop() from anywhere, the handler included
-  - `class TcpServer`: A TCP server, plain or with TLS (https): it listens on host:port and gives each connection to onConnect, in one of its threads
+  - `interface TcpHandler`: What serves the connections of a TcpServer: one in each of its threads (see TcpServer.handler)
+  - `interface UdpHandler`: What serves the datagrams of a UdpServer: one in each of its threads (see UdpServer.handler)
+  - `class TcpServer`: A TCP server, plain or with TLS (https): it listens on host:port and gives each connection to a TcpHandler, in one of its threads
   - `class EventLoop`: Waits on many sockets at once, by their numbers (TcpSocket.number()): watch them, wait, and see which are ready to read (or were closed)
   - `struct Address`: Where a datagram comes from or goes to: an IP (or a name, to send) and a port
   - `struct Datagram`: What receive() got: how many bytes of the buffer, and from where
   - `class UdpSocket implements Closeable`: A UDP socket: datagrams, each one whole, with no connection
-  - `class UdpServer`: A UDP server: it receives on host:port and gives each datagram to onReceive (the socket to answer with, the bytes, who sent them), in one of its threads
+  - `class UdpServer`: A UDP server: it receives on host:port and gives each datagram to a UdpHandler (the socket to answer with, the bytes, who sent them), in one of its threads
   - `synchronized class OpenSslProvider`: The certificate and the key of a TLS server, loaded with OpenSSL
   - `class TlsSocket implements InputStream, OutputStream, Closeable, Connection`: A connection of a TcpServer with tls, already decrypted: used like a TcpSocket (read, write, writeText, Reader, copy)
 - **`std.net.http`**: an HTTP/1.1 client over std.net, with https:// through a TlsProvider (std.net.tls)

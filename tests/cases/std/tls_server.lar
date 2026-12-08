@@ -1,5 +1,5 @@
 // std.net: a TcpServer with OpenSslProvider (tests/tls/cert.pem, self-signed) and threads; a client with
-// SystemTls (verify: false), and one that does not speak TLS, which never reaches onConnect.
+// SystemTls (verify: false), and one that does not speak TLS, which never reaches its handler.
 import std.net { TcpServer, TlsSocket, TcpSocket, OpenSslProvider, StopSignal, Connection, NetError, message };
 import std.net.tls { SystemTls };
 import std.io { Reader, buffer };
@@ -62,7 +62,7 @@ function main(): int32 {
     }
 
     let result: Result = {};
-    let served: Counter = {};
+    let served: Counter = {} in default;            // shared by the handlers of the threads
     let quit: StopSignal = {};
     let t: Thread = {
         run: () -> {
@@ -77,7 +77,7 @@ function main(): int32 {
             threads: 3,
             stop: quit,
             tls: tls,
-            onConnect: (client: Connection) -> {
+            handler: () -> (client: Connection) -> {
                 try {
                     let lines: Reader = { from: client.input() };
                     let line: String = lines.readLine() ?? "";

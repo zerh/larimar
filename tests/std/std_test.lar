@@ -48,7 +48,7 @@ test function netServers(): void {
 }
 
 // std.net: a TcpServer with OpenSslProvider (tests/tls/cert.pem, self-signed) and threads; a client with
-// SystemTls (verify: false), and one that does not speak TLS, which never reaches onConnect.
+// SystemTls (verify: false), and one that does not speak TLS, which never reaches its handler.
 test function tlsServer(): void {
     runs("tests/cases/std/tls_server.lar", [
         "bad key rejected: true",

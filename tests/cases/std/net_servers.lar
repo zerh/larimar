@@ -57,8 +57,8 @@ function clients(result: Result, quitTcp: StopSignal, quitUdp: StopSignal): void
 
 function main(): int32 {
     let result: Result = {};
-    let tcpCount: Counter = {};
-    let udpCount: Counter = {};
+    let tcpCount: Counter = {} in default;          // shared by the handlers of the threads
+    let udpCount: Counter = {} in default;
     let quitTcp: StopSignal = {};
     let quitUdp: StopSignal = {};
     let t: Thread = {
@@ -72,7 +72,7 @@ function main(): int32 {
         port: 47821,
         threads: 4,
         stop: quitTcp,
-        onConnect: (c: Connection) -> {
+        handler: () -> (c: Connection) -> {
             try {
                 let lines: Reader = { from: c.input() };
                 let line: String = lines.readLine() ?? "";
@@ -85,7 +85,7 @@ function main(): int32 {
         port: 47822,
         threads: 3,
         stop: quitUdp,
-        onReceive: (socket: UdpSocket, data: byte[], from: Address) -> {
+        handler: () -> (socket: UdpSocket, data: byte[], from: Address) -> {
             try {
                 socket.sendTo("pong".bytes(), from);
                 udpCount.add();
