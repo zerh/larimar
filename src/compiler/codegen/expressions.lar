@@ -6,7 +6,7 @@ import syntax.ast {
     ArrayLit, Binary, BoolLit, Call, Cast, Expr, FloatLit, Ident, Index, IntLit, IsExpr, Lambda, Member, NullLit,
     ObjectLit, Placed, SelfExpr, StringLit, SwitchExpr, Ternary, Unary, Unwrap
 };
-import semantics.types {
+import semantics.types { T_OBJECT,
     ArrayKind, ascii, bits, CallInfo, CallK, ClassInfo, classOf, ConstantKind, Conversion, ConversionKind, escapeName, FieldInfo,
     FunctionInfo, hasCapture, isClass, isCReserved, isEnumT, isExternT, isFloat, isInteger, isInterface, isOpt,
     isPtr, isResource, isSigned, isStruct, LambdaInfo, MemberInfo, MemoryKind, MethodInfo, NamedKind, optIsPointer, parentOf,
@@ -78,6 +78,7 @@ public function cType(type: Type): String {
             case "bool" -> "bool";
             case "String" -> "LarString";
             case "Any" -> "LarAny";
+            case "Object" -> "void*";
             default -> "void";
         };
     }
@@ -427,7 +428,7 @@ public function anyPayload(type: Type, v: String): String {
 
 function toAny(v: String, from: Type in default, e: Expr in default): String {
     if (from.kind == TypeKind.Null) { return "lar_any_null()"; }
-    if (isClass(from) || (isOpt(from) && isClass(from.elem!))) { return "lar_any_obj((void*)(${v}))"; }
+    if (isClass(from) || from == T_OBJECT || (isOpt(from) && (isClass(from.elem!) || from.elem! == T_OBJECT))) { return "lar_any_obj((void*)(${v}))"; }
     if (isStruct(from) || isEnumT(from)) {      // a copy in a box, in the memory the analyzer chose
         let mem: String = placeMemOf(e.boxPlace);
         let bx: String = tmp("box");

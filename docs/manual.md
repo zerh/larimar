@@ -1318,6 +1318,32 @@ The result of `filter` and `map` on a list is created in the same memory as the 
 another one with `in`.
 
 
+### Any object: `Object`
+
+`Object` is any object: every class is one. A list of `Object` holds objects of different classes, and
+`is` or a `switch` gives back the class of each:
+
+```ts
+class Dog { let name: String = ""; }
+class Order { let id: int32 = 0; }
+
+function main(): int32 {
+    let things: Object[*] = [];
+    things.push(Dog { name: "Rex" });
+    things.push(Order { id: 7 });
+    for (o in things) {
+        switch (o) {
+            case Dog d -> println("dog ${d.name}");
+            case Order x -> println("order ${x.id}");
+            default -> println("something else");
+        }
+    }
+    return 0;
+}
+```
+
+Two `Object` are equal when they are the same object. A thread cannot use one: it asks for its class first.
+
 ### Arrays of arrays
 
 An element can be another array. The type reads from left to right, the element first: `int32[3][4]` is

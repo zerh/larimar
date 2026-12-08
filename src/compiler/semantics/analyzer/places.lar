@@ -1,7 +1,7 @@
 // semantics.analyzer.places: where the data of an expression is stored, returns, and the branches of an if.
 
 import syntax.ast { Call, Expr, Ident, IfStmt, Index, Member, Param, ReturnStmt, SelfExpr, Stmt };
-import semantics.types {
+import semantics.types { T_OBJECT,
     ArrayKind, declared, describe, enumOf, FieldInfo, Frame, isAncestorOrSelf, isArray, isClass, isError,
     isInterface, isMemory, isSubclass, meet, named, NamedKind, P_RESULT, P_TEMP, Place, PlaceKind,
     R_STATIC, Region, RegionKind, resolveRegion, sameRegion, Scope, structOf, Symbol, symbolic, SymbolKind,
@@ -52,7 +52,7 @@ public function throughReference(target: Expr): bool {
 }
 
 public function isReference(type: Type): bool {
-    return isClass(type) || isInterface(type) || type == T_ANY || (type.kind == TypeKind.Array && type.arrayKind != ArrayKind.Fixed);
+    return isClass(type) || isInterface(type) || type == T_ANY || type == T_OBJECT || (type.kind == TypeKind.Array && type.arrayKind != ArrayKind.Fixed);
 }
 
 /** Where the fields or elements of `obj` are stored. */

@@ -99,6 +99,8 @@ public let T_STRING: Type = primitive("String");
 public let T_VOID: Type = primitive("void");
 /** The table of the language: written Table (std.lang still calls its type Table). */
 public let T_ANY: Type = intern(Type { kind: TypeKind.Prim, name: "Any", text: "Table" } in default);
+/** Any object: every class is one; `is` gives back its class. */
+public let T_OBJECT: Type = primitive("Object");
 public let T_ERROR: Type = intern(Type { kind: TypeKind.Err, text: "<error>" } in default);
 public let T_NULL: Type = intern(Type { kind: TypeKind.Null, text: "null" } in default);
 
@@ -106,6 +108,7 @@ public let T_NULL: Type = intern(Type { kind: TypeKind.Null, text: "null" } in d
 public function primByName(name: String): Type? {
     if (name == "uint8") { return T_BYTE; }
     if (name == "Table" || name == "Any") { return T_ANY; }
+    if (name == "Object") { return T_OBJECT; }
     if (name == "String" || name == "void" || name == "bool" || name == "int8" || name == "int16"
         || name == "int32" || name == "int64" || name == "byte" || name == "uint16" || name == "uint32" || name == "uint64"
         || name == "float32" || name == "float64") {
@@ -204,7 +207,7 @@ public function isArray(type: Type, arrayKind: ArrayKind): bool { return type.ki
 /** An optional that is a pointer in C (null is NULL): classes, extern types, T[*]. */
 public function optIsPointer(o: Type): bool {
     let type: Type = o.elem!;
-    return isClass(type) || isExternT(type) || isArray(type, ArrayKind.Growable);
+    return isClass(type) || type == T_OBJECT || isExternT(type) || isArray(type, ArrayKind.Growable);
 }
 
 /** The smallest and largest value of an integer type; for uint64 the largest is kept apart. */

@@ -1317,6 +1317,32 @@ Salida:
 El resultado de `filter` y `map` sobre una lista se crea en la misma memoria que la lista, salvo que
 digas otra con `in`.
 
+### Cualquier objeto: `Object`
+
+`Object` es cualquier objeto: toda clase lo es. Una lista de `Object` guarda objetos de clases distintas,
+y `is` o un `switch` devuelven la clase de cada uno:
+
+```ts
+class Dog { let name: String = ""; }
+class Order { let id: int32 = 0; }
+
+function main(): int32 {
+    let things: Object[*] = [];
+    things.push(Dog { name: "Rex" });
+    things.push(Order { id: 7 });
+    for (o in things) {
+        switch (o) {
+            case Dog d -> println("dog ${d.name}");
+            case Order x -> println("order ${x.id}");
+            default -> println("otra cosa");
+        }
+    }
+    return 0;
+}
+```
+
+Dos `Object` son iguales cuando son el mismo objeto. Un hilo no puede usar uno: primero pregunta su clase.
+
 ### Arreglos de arreglos
 
 Un elemento puede ser otro arreglo. El tipo se lee de izquierda a derecha, primero el elemento:

@@ -1,7 +1,7 @@
 // semantics.expressions.operators: ? :, is, and the unary and binary operators.
 
 import syntax.ast { Binary, Expr, FloatLit, Ident, IntLit, IsExpr, NullLit, Param, Ternary, Unary };
-import semantics.types {
+import semantics.types { T_OBJECT,
     chain, ClassInfo, classOf, Conversion, ConversionKind, enumOf, enumSimple, findMethod, FrameKind, implementor, isClass,
     isEnumT, isError, isExternT, isInteger, isInterface, isMemory, isNumeric, isOpt, isPtr, isStruct, isSubclass,
     meet, MethodInfo, named, NamedKind, optionalOf, P_TEMP, Place, Region, pointable, pointerTo, R_STATIC, structMethod, structOf, Symbol,
@@ -71,8 +71,8 @@ public function checkIs(isExpr: IsExpr in default): Type {
         error(isExpr.line, "'is' tests for a class, and '${isExpr.typeName}' is not one.");
         return T_BOOL;
     }
-    if (!isClass(inner) && !isInterface(inner)) {
-        error(isExpr.line, "'is' needs an object (a class or interface value), got ${t.text}.");
+    if (!isClass(inner) && !isInterface(inner) && inner != T_OBJECT) {
+        error(isExpr.line, "'is' needs an object (a class, interface or Object value), got ${t.text}.");
         return T_BOOL;
     }
     isExpr.tested = target;
@@ -313,9 +313,10 @@ function checkEquality(binary: Binary in default): void {
     let ok: bool = firstType == t1 && (isNumeric(firstType) || firstType == T_BOOL || firstType == T_STRING
         || (isEnumT(firstType) && enumSimple(enumOf(firstType.name)!)) || isExternT(firstType) || isPtr(firstType));
     // objects compare by identity; an optional object (T?) can be compared with a T
-    let c0: Type = isOpt(firstType) && isClass(firstType.elem!) ? firstType.elem! : firstType;
-    let c1: Type = isOpt(t1) && isClass(t1.elem!) ? t1.elem! : t1;
-    let refs: bool = isClass(c0) && isClass(c1) && (isSubclass(c0.name, c1.name) || isSubclass(c1.name, c0.name));
+    let c0: Type = isOpt(firstType) && (isClass(firstType.elem!) || firstType.elem! == T_OBJECT) ? firstType.elem! : firstType;
+    let c1: Type = isOpt(t1) && (isClass(t1.elem!) || t1.elem! == T_OBJECT) ? t1.elem! : t1;
+    let refs: bool = isClass(c0) && isClass(c1) && (isSubclass(c0.name, c1.name) || isSubclass(c1.name, c0.name))
+        || (c0 == T_OBJECT && (isClass(c1) || c1 == T_OBJECT)) || (c1 == T_OBJECT && isClass(c0));      // an Object: identity too
     if (!ok && !refs) {
         let hint: String = isEnumT(firstType) && firstType == t1 ? " Enums with data are compared with a switch." : "";
         error(binary.line, "Cannot compare ${firstType.text} with ${t1.text} using '${binary.op}'.${hint}");

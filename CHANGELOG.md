@@ -11,6 +11,8 @@ open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
   value of a table is read with `is`, now also an expression: `t.port is int32 p ? p : 80`. An integer
   that fits counts as a smaller integer type; a float pattern takes only floats.
 - **`Any` is called `Table`.** `Any` outside std.lang is an error that says so.
+- **`Object`**: any class object (every class is one), compared by identity; `is` and type patterns give
+  back its class. A thread cannot use one.
 - **`Memory.sizeof`, `Memory.read` and `Memory.write`** (`std.memory`): plain values (numbers, bool, and
   structs and `T[N]` of them) as bytes, inside their length.
 - **Libraries from git**: `[dependencies]` takes `name = { url = "...", tag = "v1.0.0" }`; it is cloned once

@@ -1,7 +1,7 @@
 // semantics.analyzer.threads: what a thread can share.
 
 import syntax.ast { Call, Expr, Lambda, ObjectLit, Placed };
-import semantics.types {
+import semantics.types { T_OBJECT,
     ArrayKind, ClassInfo, classOf, declared, enumOf, implementor, isClass, isError, isMemory, isMemParam,
     isSubclass, LambdaInfo, MethodInfo, NamedKind, Owner, structOf, Symbol, SymbolKind, T_ANY, T_VOID,
     Type, TypeKind
@@ -54,7 +54,7 @@ public function sendable(type: Type in default): bool {
 
 function sendableIn(t: Type in default, visiting: Table): bool {
     if (isError(t) || t.kind == TypeKind.Null) { return true; }
-    if (t == T_ANY) { return false; }
+    if (t == T_ANY || t == T_OBJECT) { return false; }          // an Object could be anything: is gives its class first
     if (t.kind == TypeKind.Prim) { return true; }
     if (t.kind == TypeKind.Opt) { return sendableIn(t.elem!, visiting); }
     if (t.kind == TypeKind.Array) { return t.arrayKind == ArrayKind.Fixed && sendableIn(t.elem!, visiting); }

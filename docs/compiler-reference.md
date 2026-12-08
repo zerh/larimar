@@ -2071,7 +2071,7 @@ int64, float64, bool or String (raw text), or null after reporting an error.
 
 ## semantics.expressions.conversions
 
-`src/compiler/semantics/expressions/conversions.lar` · 223 líneas · 13 funciones
+`src/compiler/semantics/expressions/conversions.lar` · 225 líneas · 13 funciones
 semantics.expressions.conversions: when a value of one type can be used as another: coercion and conversions.
 
 `public function typeOf(e: Node): Type`
@@ -2181,7 +2181,7 @@ Checks e where the facts hold (the right side of && and ||, a side of ?:).
 
 ## semantics.expressions.operators
 
-`src/compiler/semantics/expressions/operators.lar` · 356 líneas · 16 funciones
+`src/compiler/semantics/expressions/operators.lar` · 357 líneas · 16 funciones
 semantics.expressions.operators: ? :, is, and the unary and binary operators.
 
 `public function checkTernary(t: Ternary in default, expected: Type? in default, place: Place in default): Type`  
@@ -2234,10 +2234,10 @@ A type without `thread safe` (also inside an optional), or the type itself.
 
 `function operands(binary: Binary in default, hint: Type? in default): bool`  
 Checks both sides (into lt and rt); integer literals adapt to the other side. Returns false when one is an error.  
-<sub>línea 326</sub>
+<sub>línea 327</sub>
 
 `function overloaded(binary: Binary in default, firstType: Type in default, op: String in default): bool`
-<sub>línea 345</sub>
+<sub>línea 346</sub>
 
 ---
 
@@ -2671,7 +2671,7 @@ A function has its body: only what the compiler writes, in std.lang (and std.mem
 
 ## semantics.types
 
-`src/compiler/semantics/types.lar` · 1037 líneas · 90 funciones
+`src/compiler/semantics/types.lar` · 1040 líneas · 90 funciones
 semantics.types: what the analyzer knows. Types, regions (where data lives), scopes, symbols,
 the information about declarations, and the per-node facts the generator reads.
 It follows Types.java and Analysis.java of the Java version.
@@ -2699,94 +2699,94 @@ Makes `state` the one the compiler works on.
 
 `public function primByName(name: String): Type?`  
 A built-in type by name (uint8 is byte), or null.  
-<sub>línea 106</sub>
+<sub>línea 108</sub>
 
 `public function isPrimName(name: String): bool`
-<sub>línea 118</sub>
+<sub>línea 121</sub>
 
 `public function named(name: String in default, namedKind: NamedKind): Type`
-<sub>línea 120</sub>
+<sub>línea 123</sub>
 
 `public function functionTypeOf(params: Type[*] in default, ret: Type in default, safe: bool): Type`
-<sub>línea 124</sub>
+<sub>línea 127</sub>
 
 `public function hasThreadSafe(type: Type in default): bool`  
 Is there a `thread safe` function type in t (itself, or the element of an optional or an array)?  
-<sub>línea 141</sub>
+<sub>línea 144</sub>
 
 `public function cTypeOf(type: Type in default): Type`  
 The type C sees: t without `thread safe` (the same closure type), also inside optionals and arrays.  
-<sub>línea 148</sub>
+<sub>línea 151</sub>
 
 `public function arrayTypeOf(elem: Type in default, arrayKind: ArrayKind, size: int64): Type`
-<sub>línea 155</sub>
+<sub>línea 158</sub>
 
 `public function optionalOf(inner: Type in default): Type`
-<sub>línea 166</sub>
+<sub>línea 169</sub>
 
 `public function pointerTo(inner: Type in default): Type`  
 T*: a C pointer (only to numbers, C structs, extern types and other pointers).  
-<sub>línea 173</sub>
+<sub>línea 176</sub>
 
 `public function isPtr(type: Type): bool`
-<sub>línea 177</sub>
+<sub>línea 180</sub>
 
 `public function bits(type: Type): int32`
-<sub>línea 179</sub>
+<sub>línea 182</sub>
 
 `public function isFloat(type: Type): bool`
-<sub>línea 190</sub>
-
-`public function isInteger(type: Type): bool`
-<sub>línea 191</sub>
-
-`public function isNumeric(type: Type): bool`
-<sub>línea 192</sub>
-
-`public function isSigned(type: Type): bool`
 <sub>línea 193</sub>
 
-`public function isError(type: Type): bool`
+`public function isInteger(type: Type): bool`
 <sub>línea 194</sub>
 
-`public function isClass(type: Type): bool`
+`public function isNumeric(type: Type): bool`
 <sub>línea 195</sub>
 
-`public function isStruct(type: Type): bool`
+`public function isSigned(type: Type): bool`
 <sub>línea 196</sub>
 
-`public function isInterface(type: Type): bool`
+`public function isError(type: Type): bool`
 <sub>línea 197</sub>
 
-`public function isEnumT(type: Type): bool`
+`public function isClass(type: Type): bool`
 <sub>línea 198</sub>
 
-`public function isExternT(type: Type): bool`
+`public function isStruct(type: Type): bool`
 <sub>línea 199</sub>
 
-`public function isByteArray(type: Type): bool`
+`public function isInterface(type: Type): bool`
 <sub>línea 200</sub>
 
-`public function isOpt(type: Type): bool`
+`public function isEnumT(type: Type): bool`
 <sub>línea 201</sub>
 
-`public function isArray(type: Type, arrayKind: ArrayKind): bool`
+`public function isExternT(type: Type): bool`
 <sub>línea 202</sub>
+
+`public function isByteArray(type: Type): bool`
+<sub>línea 203</sub>
+
+`public function isOpt(type: Type): bool`
+<sub>línea 204</sub>
+
+`public function isArray(type: Type, arrayKind: ArrayKind): bool`
+<sub>línea 205</sub>
 
 `public function optIsPointer(o: Type): bool`  
 An optional that is a pointer in C (null is NULL): classes, extern types, T[*].  
-<sub>línea 205</sub>
+<sub>línea 208</sub>
 
 `public function minOf(type: Type): int64`  
 The smallest and largest value of an integer type; for uint64 the largest is kept apart.  
-<sub>línea 211</sub>
+<sub>línea 214</sub>
 
 `public function maxOf(type: Type): int64`
-<sub>línea 221</sub>
+<sub>línea 224</sub>
 
 `public function maxText(type: Type): String`  
 "the largest value" as text, for messages.  
-<sub>línea 239</sub>
+<sub>línea 242</sub>
 
 ### enum `RegionKind`
 
@@ -2794,53 +2794,53 @@ The smallest and largest value of an integer type; for uint64 the largest is kep
 
 `public function rStaticMemory(symbol: Symbol in default): Region`  
 The region of a global memory: static like R_STATIC, but it keeps the memory's name for messages.  
-<sub>línea 260</sub>
+<sub>línea 263</sub>
 
 `public function rMemory(symbol: Symbol in default): Region`  
 The region of a local memory with a name.  
-<sub>línea 262</sub>
+<sub>línea 265</sub>
 
 `public function rCaller(p: Symbol in default): Region`
-<sub>línea 265</sub>
+<sub>línea 268</sub>
 
 `public function rResult(r: Symbol in default): Region`  
 The memory a caller gives for the result of a function (or method, or lambda).  
-<sub>línea 267</sub>
-
-`public function rLocal(s: Scope in default, label: String in default): Region`
 <sub>línea 270</sub>
 
+`public function rLocal(s: Scope in default, label: String in default): Region`
+<sub>línea 273</sub>
+
 `public function variableRegion(v: Symbol in default): Region`
-<sub>línea 271</sub>
+<sub>línea 274</sub>
 
 `public function symbolic(region: Region): bool`
-<sub>línea 273</sub>
+<sub>línea 276</sub>
 
 `public function resolveRegion(region: Region in default): Region`  
 Replaces Var parts with the regions computed for those variables (Symbol.resolved).  
-<sub>línea 284</sub>
+<sub>línea 287</sub>
 
 `public function outlives(a: Region, b: Region): bool`  
 Does data in `a` live at least as long as data in `b`? (both concrete)  
-<sub>línea 298</sub>
+<sub>línea 301</sub>
 
 `public function meet(a: Region in default, b: Region in default): Region`  
 The shorter-lived of two regions.  
-<sub>línea 312</sub>
+<sub>línea 315</sub>
 
 `public function sameRegion(a: Region, b: Region): bool`
-<sub>línea 334</sub>
+<sub>línea 337</sub>
 
 `public function describe(region: Region): String`
-<sub>línea 346</sub>
+<sub>línea 349</sub>
 
 ### class `Scope`
 
 `public function newScope(parent: Scope? in default, frame: Frame in default): Scope`
-<sub>línea 378</sub>
+<sub>línea 381</sub>
 
 `public function isAncestorOrSelf(a: Scope, s: Scope): bool`
-<sub>línea 383</sub>
+<sub>línea 386</sub>
 
 ### enum `FrameKind`
 
@@ -2848,7 +2848,7 @@ The shorter-lived of two regions.
 What a body can reach, for the thread checks: the globals it uses and what it calls.
 
 `public function newOwner(): Owner`
-<sub>línea 402</sub>
+<sub>línea 405</sub>
 
 ### class `Frame`
 
@@ -2861,28 +2861,28 @@ What a body can reach, for the thread checks: the globals it uses and what it ca
 ### class `Symbol`
 
 `public function isMemory(symbol: Symbol): bool`
-<sub>línea 458</sub>
+<sub>línea 461</sub>
 
 `public function isCReserved(name: String): bool`
-<sub>línea 472</sub>
+<sub>línea 475</sub>
 
 `public function ascii(name: String): String`  
 C99 identifiers are ASCII: año -> a_u00f1o.  
-<sub>línea 483</sub>
+<sub>línea 486</sub>
 
 `function asciiChar(c: int32): String`
-<sub>línea 494</sub>
+<sub>línea 497</sub>
 
 `function hex4Digits(c: int32): String`  
 Lowercase hexadecimal, at least 4 digits (like %04x).  
-<sub>línea 499</sub>
+<sub>línea 502</sub>
 
 `function startsLar(n: String): bool`  
 Lar and a capital (LarMemory): the names of the runtime's types.  
-<sub>línea 513</sub>
+<sub>línea 516</sub>
 
 `public function escapeName(name: String): String`
-<sub>línea 515</sub>
+<sub>línea 518</sub>
 
 ### class `FieldInfo`
 
@@ -2894,10 +2894,10 @@ A type that comes from C: opaque (void*), a C type (c "T") or a pointer to a C f
 ### class `MethodInfo`
 
 `public function isMemParam(flags: bool[*], i: int32): bool`
-<sub>línea 590</sub>
+<sub>línea 593</sub>
 
 `public function cSuffix(method: MethodInfo): String`
-<sub>línea 592</sub>
+<sub>línea 595</sub>
 
 ### class `StructInfo`
 
@@ -2913,14 +2913,14 @@ A type that comes from C: opaque (void*), a C type (c "T") or a pointer to a C f
 
 `public function bytesOf(t: Type): int64`  
 How many bytes a value of the type takes in C, roughly (enough to tell a small value from a big one).  
-<sub>línea 664</sub>
+<sub>línea 667</sub>
 
 `public function hasBigCaptures(lambdaInfo: LambdaInfo): bool`  
 A lambda whose captures are too big to carry in every closure of its type.  
-<sub>línea 687</sub>
+<sub>línea 690</sub>
 
 `public function hasCapture(lambdaInfo: LambdaInfo, symbol: Symbol): bool`
-<sub>línea 693</sub>
+<sub>línea 696</sub>
 
 ### enum `PlaceKind`
 Where an allocating expression puts its data. Temp: nothing said, a temporary of the statement; Global: `in default`; Block: a variable's value, the memory of its block; Result: a returned value, the memory the caller gives; Memory: `in m`; OfObject, OfList, OfAny: stored inside an object, a list or a table.
@@ -2928,7 +2928,7 @@ Where an allocating expression puts its data. Temp: nothing said, a temporary of
 ### class `Place`
 
 `public function placeOf(kind: PlaceKind, expr: Expr? in default): Place`
-<sub>línea 719</sub>
+<sub>línea 722</sub>
 
 ### enum `ConversionKind`
 
@@ -2947,11 +2947,11 @@ A callback given to C (spec §D.10): a function and its "this", the void* C give
 
 `public function isVoidPointer(type: Type): bool`  
 void*: what C gives back to a callback, its "this".  
-<sub>línea 765</sub>
+<sub>línea 768</sub>
 
 `public function voidPointers(type: Type): int32[*]`  
 The parameters of a callback type that are void*.  
-<sub>línea 768</sub>
+<sub>línea 771</sub>
 
 ### enum `MemberKind`
 
@@ -2968,103 +2968,103 @@ The parameters of a callback type that are void*.
 ### class `CatchInfo`
 
 `public function structOf(name: String): StructInfo?`
-<sub>línea 832</sub>
+<sub>línea 835</sub>
 
 `public function classOf(name: String): ClassInfo?`
-<sub>línea 837</sub>
+<sub>línea 840</sub>
 
 `public function interfaceOf(name: String): InterfaceInfo?`
-<sub>línea 842</sub>
+<sub>línea 845</sub>
 
 `public function enumOf(name: String): EnumInfo?`
-<sub>línea 847</sub>
+<sub>línea 850</sub>
 
 `public function functionOf(name: String): FunctionInfo?`
-<sub>línea 852</sub>
+<sub>línea 855</sub>
 
 `public function isExternTypeName(name: String): bool`
-<sub>línea 857</sub>
+<sub>línea 860</sub>
 
 `public function isResource(type: Type): bool`  
 An extern type declared `released by`: a resource that lives in a memory.  
-<sub>línea 860</sub>
+<sub>línea 863</sub>
 
 `public function platformCondition(p: String): String`  
 The C condition of a platform, for #if.  
-<sub>línea 867</sub>
+<sub>línea 870</sub>
 
 `public function platformWithin(inner: String, outer: String): bool`  
 Code that runs only on `inner` also runs where `outer` holds? (macos and linux are unix)  
-<sub>línea 877</sub>
+<sub>línea 880</sub>
 
 `public function nativeOwner(owner: String): Type`  
 The type whose methods a native type declares: one the compiler knows (String), or one of C.  
-<sub>línea 883</sub>
+<sub>línea 886</sub>
 
 `public function externInfoOf(name: String): ExternTypeInfo?`
-<sub>línea 890</sub>
+<sub>línea 893</sub>
 
 `public function externStructC(type: Type): String`  
 The C struct a `native struct X { ... }` describes ("" for other types).  
-<sub>línea 896</sub>
+<sub>línea 899</sub>
 
 `public function isExternStruct(type: Type): bool`
-<sub>línea 902</sub>
+<sub>línea 905</sub>
 
 `public function isCValue(type: Type): bool`  
 What can cross to C and back: numbers, bool, String (const char*), extern types, C structs and C pointers.  
-<sub>línea 905</sub>
+<sub>línea 908</sub>
 
 `public function pointable(type: Type): bool`  
 What a C pointer can point to: numbers, bool, C structs, extern types that are not resources, pointers.  
-<sub>línea 911</sub>
+<sub>línea 914</sub>
 
 `public function structMethod(structInfo: StructInfo, n: String, op: bool, arity: int32): MethodInfo?`
-<sub>línea 916</sub>
+<sub>línea 919</sub>
 
 `public function structField(structInfo: StructInfo, n: String): FieldInfo?`
-<sub>línea 923</sub>
+<sub>línea 926</sub>
 
 `public function interfaceMethod(interfaceInfo: InterfaceInfo, n: String): MethodInfo?`
-<sub>línea 930</sub>
+<sub>línea 933</sub>
 
 `public function variantOf(enumInfo: EnumInfo, name: String): VariantInfo?`  
 A variant by name; a module prefix never names a variant.  
-<sub>línea 938</sub>
+<sub>línea 941</sub>
 
 `public function enumSimple(enumInfo: EnumInfo): bool`
-<sub>línea 948</sub>
+<sub>línea 951</sub>
 
 `public function parentOf(classInfo: ClassInfo): ClassInfo?`
-<sub>línea 955</sub>
+<sub>línea 958</sub>
 
 `public function syncField(classInfo: ClassInfo in default): String`  
 Where the lock of a synchronized class is in its C struct: the first synchronized class of the chain has it.  
-<sub>línea 960</sub>
+<sub>línea 963</sub>
 
 `public function chain(name: String in default): ClassInfo[*]`  
 Root first; safe on broken hierarchies.  
-<sub>línea 966</sub>
+<sub>línea 969</sub>
 
 `public function findField(cls: String in default, field: String): FieldInfo?`
-<sub>línea 986</sub>
+<sub>línea 989</sub>
 
 `public function findMethod(cls: String in default, name: String, op: bool, arity: int32): MethodInfo?`  
 The most derived definition (operators match by arity).  
-<sub>línea 996</sub>
+<sub>línea 999</sub>
 
 `public function allFields(cls: String in default): FieldInfo[*]`
-<sub>línea 1008</sub>
+<sub>línea 1011</sub>
 
 `public function isSubclass(sub: String in default, sup: String): bool`
-<sub>línea 1016</sub>
+<sub>línea 1019</sub>
 
 `public function implementor(cls: String in default, iface: String): String`  
 The ancestor (or the class itself) that declares `implements iface`, or "".  
-<sub>línea 1024</sub>
+<sub>línea 1027</sub>
 
 `public function classDepth(name: String in default): int32`
-<sub>línea 1036</sub>
+<sub>línea 1039</sub>
 
 ---
 
@@ -3163,7 +3163,7 @@ Adds a named type to "types" (once).
 
 ## codegen.expressions
 
-`src/compiler/codegen/expressions.lar` · 683 líneas · 52 funciones
+`src/compiler/codegen/expressions.lar` · 684 líneas · 52 funciones
 codegen.expressions: C99 code generation (Gen.java), part 2: expressions.
 An expression becomes a C expression; what needs statements first writes them with line().
 
@@ -3177,173 +3177,173 @@ An expression becomes a C expression; what needs statements first writes them wi
 <sub>línea 65</sub>
 
 `public function structName(type: Type): String`
-<sub>línea 103</sub>
+<sub>línea 104</sub>
 
 `public function paren(s: String): String`
-<sub>línea 112</sub>
+<sub>línea 113</sub>
 
 `public function hoist(cTypeText: String, v: String): String`
-<sub>línea 114</sub>
+<sub>línea 115</sub>
 
 `public function hoistAs(cTypeText: String, v: String, role: String): String`  
 A value kept in a temporary that says what it is.  
-<sub>línea 117</sub>
+<sub>línea 118</sub>
 
 `function hoistAddr(cTypeText: String, v: String): String`
-<sub>línea 123</sub>
+<sub>línea 124</sub>
 
 `public function hoistIfNeeded(cTypeText: String, v: String, e: Expr?): String`
-<sub>línea 125</sub>
+<sub>línea 126</sub>
 
 `public function inOrder(parts: Expr[*] in default): Expr[*]`  
 Computes, in order, the parts before the last one with effects; returns them, for forget().  
-<sub>línea 137</sub>
+<sub>línea 138</sub>
 
 `public function forget(held: Expr[*]): void`  
 The C of these parts is written: they are computed again where they appear next.  
-<sub>línea 154</sub>
+<sub>línea 155</sub>
 
 `function hasEffects(e: Expr): bool`  
 Whether evaluating it can do something another part could see: a call, an index (a panic)...  
-<sub>línea 159</sub>
+<sub>línea 160</sub>
 
 `function anyEffects(es: Expr[*]): bool`
-<sub>línea 171</sub>
+<sub>línea 172</sub>
 
 `function unchangeable(e: Expr): bool`  
 Whether nothing evaluated after it can change its value: literals, locals, parameters, constants.  
-<sub>línea 179</sub>
+<sub>línea 180</sub>
 
 `function callParts(c: Call in default): Expr[*]`  
 The parts of a call, in the order they are written: the object (not a struct, which is passed by address), then the arguments.  
-<sub>línea 192</sub>
+<sub>línea 193</sub>
 
 `function orderedCall(c: Call in default): String`
-<sub>línea 205</sub>
+<sub>línea 206</sub>
 
 `function orderedIndex(x: Index in default): String`
-<sub>línea 212</sub>
+<sub>línea 213</sub>
 
 `function orderedBinary(b: Binary in default, type: Type): String`
-<sub>línea 219</sub>
+<sub>línea 220</sub>
 
 `public function writtenValues(literal: ObjectLit in default): Expr[*]`  
 The values of a literal, in the order they are written.  
-<sub>línea 228</sub>
+<sub>línea 229</sub>
 
 `public function isPure(e: Expr): bool`
-<sub>línea 234</sub>
+<sub>línea 235</sub>
 
 `public function lazy(e: Expr in default): String`  
 Generates `e` (its value) into a separate buffer: its statements go to lazyPre.  
-<sub>línea 246</sub>
+<sub>línea 247</sub>
 
 `public function strip(s: String): String`  
 Removes the outer parentheses of a C expression when they enclose all of it.  
-<sub>línea 257</sub>
+<sub>línea 258</sub>
 
 `public function zero(type: Type): String`
-<sub>línea 283</sub>
+<sub>línea 284</sub>
 
 `public function discard(e: String): void`  
 A call whose result is not used.  
-<sub>línea 294</sub>
+<sub>línea 295</sub>
 
 `function isIdentifier(s: String): bool`
-<sub>línea 300</sub>
+<sub>línea 301</sub>
 
 `public function value(e: Expr in default): String`  
 An expression with its conversion applied: where a value is stored or passed.  
-<sub>línea 312</sub>
+<sub>línea 313</sub>
 
 `function convert(v: String, conversion: Conversion in default, e: Expr? in default): String`
-<sub>línea 319</sub>
+<sub>línea 320</sub>
 
 `function innerConversion(from: Type in default, to: Type in default, outer: Conversion in default): Conversion?`  
 The inner conversion of WRAP_OPTIONAL (upcast or interface), if any.  
-<sub>línea 364</sub>
+<sub>línea 365</sub>
 
 `public function boxType(type: Type in default): String`  
 The descriptor of a struct or enum stored in a Table (its name and how to clone it).  
-<sub>línea 376</sub>
+<sub>línea 377</sub>
 
 `public function boxDescriptors(): String`
-<sub>línea 384</sub>
+<sub>línea 385</sub>
 
 `public function anyKind(type: Type): String`  
 LAR_ANY_I32 and so on: the kind a Table uses for a value of type t.  
-<sub>línea 399</sub>
+<sub>línea 400</sub>
 
 `public function anyPayload(type: Type, v: String): String`  
 The value inside a Table already known to hold kind t.  
-<sub>línea 418</sub>
+<sub>línea 419</sub>
 
 `function toAny(v: String, from: Type in default, e: Expr in default): String`
-<sub>línea 428</sub>
+<sub>línea 429</sub>
 
 `public function expr(e: Expr in default): String`
-<sub>línea 453</sub>
+<sub>línea 454</sub>
 
 `function unwrap(u: Unwrap in default): String`
-<sub>línea 482</sub>
+<sub>línea 483</sub>
 
 `function placed(inner: Expr in default): String`  
 `x in memory`: the value; a lambda that becomes an interface object is created there.  
-<sub>línea 490</sub>
+<sub>línea 491</sub>
 
 `public function intLiteral(v: int64, big: bool, t: Type?): String`  
 An integer literal of type t (value v, as uint64 when big).  
-<sub>línea 496</sub>
+<sub>línea 497</sub>
 
 `function identExpr(id: Ident in default): String`
-<sub>línea 513</sub>
+<sub>línea 514</sub>
 
 `function constValue(symbol: Symbol): String`
-<sub>línea 526</sub>
+<sub>línea 527</sub>
 
 `function selfExpr(se: Expr in default): String`
-<sub>línea 537</sub>
+<sub>línea 538</sub>
 
 `function member(m: Member in default): String`
-<sub>línea 544</sub>
+<sub>línea 545</sub>
 
 `function fieldAccess(obj: Expr in default, f: MemberInfo): String`
-<sub>línea 592</sub>
+<sub>línea 593</sub>
 
 `public function fieldC(field: FieldInfo): String`  
 A field's name in C: the exact one in a C struct, otherwise escaped.  
-<sub>línea 603</sub>
+<sub>línea 604</sub>
 
 `public function classFieldPath(cls: String, field: FieldInfo): String`
-<sub>línea 609</sub>
+<sub>línea 610</sub>
 
 `function index(indexExpr: Index in default): String`
-<sub>línea 620</sub>
+<sub>línea 621</sub>
 
 `function isLvalueExpr(e: Expr): bool`
-<sub>línea 638</sub>
+<sub>línea 639</sub>
 
 `public function lvalue(target: Expr in default): String`  
 The C lvalue of an assignment target (no narrowing).  
-<sub>línea 649</sub>
+<sub>línea 650</sub>
 
 `public function addrOf(e: Expr in default): String`  
 A pointer to the value of `e` (a temporary if `e` is not a variable or field).  
-<sub>línea 654</sub>
+<sub>línea 655</sub>
 
 `public function memoryRef(mem: Symbol): String`
-<sub>línea 659</sub>
+<sub>línea 660</sub>
 
 `public function placeMem(e: Expr in default): String`  
 C expression of type LarMemory* for an allocation.  
-<sub>línea 664</sub>
+<sub>línea 665</sub>
 
 `public function callMem(c: Expr in default): String`  
 The memory a call gives for its result: none (NULL) when the callee only returns data that already exists.  
-<sub>línea 667</sub>
+<sub>línea 668</sub>
 
 `public function placeMemOf(p: Place? in default): String`
-<sub>línea 669</sub>
+<sub>línea 670</sub>
 
 ---
 

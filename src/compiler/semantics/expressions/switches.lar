@@ -4,7 +4,7 @@ import syntax.ast {
     BlockStmt, BoolLit, Call, Expr, Ident, IfStmt, Pattern, PT_CONSTANT, PT_DESTRUCTURE, PT_NAME, PT_NULL, PT_TYPE,
     Stmt, SwitchCase, SwitchExpr, ThrowStmt, TryStmt
 };
-import semantics.types {
+import semantics.types { T_OBJECT,
     ClassInfo, classOf, EnumInfo, enumOf, isClass, isEnumT, isError, isInteger, isInterface, isNumeric, isOpt, meet, named,
     optionalOf,
     NamedKind, P_TEMP, PatK, PatternInfo, Place, primByName, R_STATIC, structOf, SwitchInfo, Symbol, SymbolKind, T_ANY,
@@ -222,8 +222,8 @@ function resolvePattern(p: Pattern in default, st: Type in default, inner: Type 
         return patternInfo;
     }
     if (p.kind == PT_TYPE) {
-        if (!(isClass(inner) || isInterface(inner))) {
-            error(p.line, "Type patterns (case ${p.name} ${p.binding}) are for class and interface values, not ${st.text}.");
+        if (!(isClass(inner) || isInterface(inner) || inner == T_OBJECT)) {
+            error(p.line, "Type patterns (case ${p.name} ${p.binding}) are for class, interface and Object values, not ${st.text}.");
             return null;
         }
         if (classOf(p.name) == null) {
@@ -232,7 +232,7 @@ function resolvePattern(p: Pattern in default, st: Type in default, inner: Type 
         }
         return classPattern(p, inner, patternInfo, p.binding, subject);
     }
-    if (p.kind == PT_NAME && (isClass(inner) || isInterface(inner)) && classOf(p.name) != null) {
+    if (p.kind == PT_NAME && (isClass(inner) || isInterface(inner) || inner == T_OBJECT) && classOf(p.name) != null) {
         return classPattern(p, inner, patternInfo, "", subject);
     }
     if (p.kind == PT_NAME) {

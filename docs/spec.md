@@ -298,6 +298,11 @@ are copied on assignment and need no memory of their own. Class objects are **re
 one copies the reference, and the object lives in a memory. An interface value refers to a class object
 or a lambda.
 
+**`Object`** (of `std.lang`) is any class object: every class is one, without writing it. It is a
+reference, compared by identity with `==`; `null` only as `Object?`. Its class comes back with `is`
+(`if (o is Dog d)`) or a type pattern (`case Dog d ->`). An `Object[*]` holds objects of any class. A
+thread cannot use an `Object` ([§18.5](#185-what-a-thread-can-use)): it could be anything.
+
 ### 5.6 Function types
 
 `(A, B) -> R` is the type of a lambda that takes an `A` and a `B` and returns an `R`.

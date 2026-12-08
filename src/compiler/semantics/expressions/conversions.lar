@@ -1,7 +1,7 @@
 // semantics.expressions.conversions: when a value of one type can be used as another: coercion and conversions.
 
 import syntax.ast { Expr, Lambda, Node, NullLit, Placed, SwitchExpr };
-import semantics.types {
+import semantics.types { T_OBJECT,
     ArrayKind, Conversion, ConversionKind, cTypeOf, EnumInfo, enumOf, Frame, FrameKind, hasThreadSafe, implementor, InterfaceInfo,
     interfaceOf, isClass, isEnumT, isError, isInterface, isNumeric, isOpt, isPtr, isStruct, isSubclass, meet,
     MethodInfo, NamedKind, P_TEMP, Place, PlaceKind, R_STATIC, Region, rLocal, rResult, Scope, StructInfo, structOf,
@@ -67,7 +67,7 @@ public function namedHasRefs(name: String, namedKind: NamedKind): bool {
 }
 
 function hasRefsIn(type: Type, visiting: Table): bool {
-    if (type == T_STRING || type == T_ANY) { return true; }
+    if (type == T_STRING || type == T_ANY || type == T_OBJECT) { return true; }
     return switch (type.kind) {
         case Prim, Null, Ptr, Err -> false;                  // a C pointer: C owns what it points to
         case Func -> true;
@@ -189,7 +189,7 @@ public function conversion(from: Type in default, to: Type in default): Conversi
     if (to == T_ANY) {
         let inner: Type = isOpt(from) ? from.elem! : from;
         let ok: bool = from.kind == TypeKind.Null || isNumeric(inner) || inner == T_BOOL || inner == T_STRING
-            || isClass(inner) || (!isOpt(from) && (isStruct(inner) || isEnumT(inner)));
+            || isClass(inner) || inner == T_OBJECT || (!isOpt(from) && (isStruct(inner) || isEnumT(inner)));
         return ok ? conversionOf(ConversionKind.ToAny, from, to) : null;
     }
     if (from.kind == TypeKind.Null && isOpt(to)) { return conversionOf(ConversionKind.NullToOptional, from, to); }
@@ -206,6 +206,8 @@ public function conversion(from: Type in default, to: Type in default): Conversi
         return conversionOf(ConversionKind.Upcast, from, to);
     }
     if (isClass(from) && isClass(to) && isSubclass(from.name, to.name)) { return conversionOf(ConversionKind.Upcast, from, to); }
+    if (isClass(from) && to == T_OBJECT) { return conversionOf(ConversionKind.Upcast, from, to); }           // every object is an Object
+    if (isOpt(from) && isOpt(to) && isClass(from.elem!) && to.elem! == T_OBJECT) { return conversionOf(ConversionKind.Upcast, from, to); }
     if (isClass(from) && isInterface(to)) {
         let impl: String = implementor(from.name, to.name);
         if (impl == "") { return null; }

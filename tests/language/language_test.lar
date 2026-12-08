@@ -1,5 +1,5 @@
 // The compiler's tests of language: language (the programs that run are in tests/cases/language/).
-import tests.support.compiler { caseFile, failsWith, panics, runs };
+import tests.support.compiler { caseFile, failsInAProgram, failsWith, panics, runs };
 
 // After `as T`, a '?' followed by '??' (or ')', ';', ',', ...) is still part of the type: T?.
 test function castOptionalType(): void {
@@ -283,6 +283,50 @@ test function lambdaOfOneExpression(): void {
             return 0;
         }
         """), ["2 8", "v2", "v4"]);
+}
+
+/** Object: any object; is and type patterns give back its class; compared by identity; not for threads. */
+test function objectHoldsAnyObject(): void {
+    runs(caseFile("object_any.lar", raw"""
+        class Animal { let name: String = ""; }
+        class Dog extends Animal { let barks: int32 = 1; }
+        class Order { let id: int32 = 0; }
+        function describe(o: Object): String {
+            return switch (o) {
+                case Dog d -> "dog ${d.name} ${d.barks}";
+                case Order x -> "order ${x.id}";
+                default -> "something";
+            };
+        }
+        function main(): int32 {
+            let things: Object[*] = [];
+            things.push(Dog { name: "Rex" });
+            things.push(Order { id: 7 });
+            things.push(Animal { name: "cat" });
+            for (o in things) { println(describe(o)); }
+            let first: Object = things[0];
+            if (first is Animal a) { println("animal ${a.name}"); }
+            let maybe: Object? = null;
+            println("${maybe == null} ${first == things[0]} ${first == things[1]}");
+            let t: Table = { owner: first };
+            if (t.owner is Dog d) { println("in table: ${d.name}"); }
+            return 0;
+        }
+        """), ["dog Rex 1", "order 7", "something", "animal Rex", "true true false", "in table: Rex"]);
+    failsInAProgram(raw"""
+        class Dog { let n: int32 = 0; }
+        function main(): int32 {
+            let o: Object = Dog {};
+            let t: Thread = { run: () -> { if (o is Dog d) { println("x"); } } };
+            return 0;
+        }
+        """, "This thread uses 'o' (Object)");
+    failsInAProgram(raw"""
+        function main(): int32 {
+            let bad: Object = 3;
+            return 0;
+        }
+        """, "expected Object but got int32");
 }
 
 /** remove(i): takes out the element at a position; the rest keep their order. Out of range, a panic. */
