@@ -80,6 +80,10 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
   - `return`, donde dice el tipo del resultado; sin `in`, en la memoria de quien llama.
   Hoy hay unos 1.400 `in default` y unos 110 `return ... in` en el compilador, casi todos se borran sin
   más; los `return ... in default` pasan al tipo del resultado.
+  - Un parámetro sin `in` solo se lee. Para guardarlo (en un campo, una lista del objeto, una global),
+    su `in` es obligatorio: es parte del tipo del lugar donde se guarda (`c: Cita in self` para
+    `self.citas`). No es el valor por defecto: de unos 389 parámetros de métodos del repo, 3 lo llevan.
+    El error dice qué agregar: "agrega `in self` al parámetro `c`".
 
 ### Proyectos
 
