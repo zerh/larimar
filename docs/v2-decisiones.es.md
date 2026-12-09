@@ -74,6 +74,32 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
 - **`larimar.toml` es opcional.** Sin él: el nombre es el de la carpeta y el archivo principal es
   `src/<nombre>.lar`. Programa o biblioteca se deduce: con `function main()` es un programa. `version`
   se elimina. El toml aparece solo para `[dependencies]`, C enlazado estático y flags de C.
+- **El C de un proyecto, en `[c]`** (acordado el 2026-12-08, sin implementar). `[static]` se une a `[c]`
+  y se sigue aceptando un tiempo, con un aviso. Las claves dicen qué hace el compilador:
+
+  | Clave | Lleva | Hace |
+  |---|---|---|
+  | `compiler`, `flags` | programa, opciones | como hoy; los decide solo el programa |
+  | `include` | carpetas | `-I` |
+  | `compile` | archivos `.c` | los compila con el programa |
+  | `link` | archivos `.a` / `.lib` | los mete dentro del ejecutable |
+  | `system` | nombres; `X.framework` en macOS | `-lX`, o `-framework X` |
+  | `ship` | archivos o carpetas | los copia junto al ejecutable al construir |
+
+  - Las rutas son relativas a la carpeta del toml que las escribe, y se escriben tal cual (sin
+    variables: cada librería nombra sus archivos a su manera).
+  - `[c]`, luego `[c.linux]` / `[c.macos]` / `[c.windows]` / `[c.unix]`, luego
+    `[c.<sistema>.x86_64]` / `[c.<sistema>.arm64]`: cada nivel suma al anterior; solo `compiler`
+    reemplaza. La arquitectura es la del programa que se construye, no la de la máquina.
+  - Una dependencia aporta `include`, `compile`, `link`, `system` y `ship` al programa (hoy su
+    `[static]` no llega); no aporta `compiler` ni `flags`.
+  - Una dependencia puede declarar en `[project]` lo que cubre:
+    `targets = ["linux.x86_64", "linux.arm64", "macos", "windows.x86_64"]` (`macos`: las dos
+    arquitecturas). Al construir para algo que no cubre, el error sale antes de generar C, con lo que sí
+    cubre. Sin `targets`, se asume que cubre todo.
+  - `from "nombre"` busca primero junto al ejecutable (y en su `libs/`), después en el sistema: el
+    mismo código sirve instalado o repartido con `ship`.
+  - Avisos para errores típicos: un nombre en `link` sugiere `system`; un `.framework` fuera de macOS.
 
 ---
 
@@ -109,6 +135,13 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
 - Exigir que las tareas vivan en su propio módulo.
 - Deducir dónde nace un valor; `in` sobre una lista u objeto; `in` en bloques.
 - Quitar los operadores definidos por el usuario.
+- (2026-12-08) Árbol de memorias con rutas (`in /server/conn`, `/` como raíz, `../`): las memorias se
+  reciben por parámetro, y una ruta fija ataría cada función a un lugar del árbol.
+- (2026-12-08) Copias congeladas para hilos (`| frozen`, `in rom`, `.snapshot()`) y quitar las clases
+  sincronizadas apoyándose en ellas: el lenguaje quedaría igual o más grande, y las colas y pools serían
+  más lentos. Los hilos siguen como en la v1.
+- (2026-12-08) Variables `{os}` / `{arch}` en las rutas del toml: no hay estándar de cómo cada librería
+  nombra sus archivos; se usan secciones por sistema y arquitectura.
 
 ## 4. Pendiente
 
