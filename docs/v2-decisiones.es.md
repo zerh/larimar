@@ -69,6 +69,18 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
 - **Los errores de vida útil dicen exactamente qué escribir** (créalo dentro del `push`, `in m`,
   `clone()`).
 
+- **`in` solo donde se declara un lugar, siempre después del tipo** (decidido el 2026-12-09, sin
+  implementar): `let s: Session in conn = Session(client);`, `p: T in m` (como hoy) y
+  `function f(): T in default`. No hay `in` dentro de expresiones: ni en `return`, ni en argumentos,
+  ni al asignar. El valor se crea donde va:
+  - al asignar a una variable, campo o global, en la memoria de ese lugar (una global vive en
+    `default`; un campo, en la de su objeto; una variable, en la que dice su `let`, o la del bloque);
+  - un argumento, donde dice su parámetro (`push` recibe `in self`: va a la memoria de la lista); si
+    el parámetro no dice nada, en la memoria del bloque;
+  - `return`, donde dice el tipo del resultado; sin `in`, en la memoria de quien llama.
+  Hoy hay unos 1.400 `in default` y unos 110 `return ... in` en el compilador, casi todos se borran sin
+  más; los `return ... in default` pasan al tipo del resultado.
+
 ### Proyectos
 
 - **`larimar.toml` es opcional.** Sin él: el nombre es el de la carpeta y el archivo principal es
