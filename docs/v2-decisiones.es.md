@@ -84,6 +84,12 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
     su `in` es obligatorio: es parte del tipo del lugar donde se guarda (`c: Cita in self` para
     `self.citas`). No es el valor por defecto: de unos 389 parámetros de métodos del repo, 3 lo llevan.
     El error dice qué agregar: "agrega `in self` al parámetro `c`".
+  - Sin `in`, todo vive en el bloque: una variable muere al cerrar el suyo; un parámetro se presta
+    durante la llamada; un resultado vive en el bloque de quien llama. Con `in`, donde dice: `default`,
+    una memoria con nombre, `self` (parámetros) o una memoria recibida (`): Tree in mem`).
+  - En una interfaz o un método abstracto, el `in` del resultado obliga a cada implementación, y quien
+    llama guarda el resultado sin `clone()` (ej. `function nombre(): String in default;`).
+  - `clone()` queda solo para copiar algo que ya existe en una memoria más corta.
 
 ### Proyectos
 
