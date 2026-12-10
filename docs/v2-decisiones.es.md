@@ -90,6 +90,11 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
   - En una interfaz o un método abstracto, el `in` del resultado obliga a cada implementación, y quien
     llama guarda el resultado sin `clone()` (ej. `function nombre(): String in default;`).
   - `clone()` queda solo para copiar algo que ya existe en una memoria más corta.
+  - Las globales viven en `default` sin escribirlo: `let plugins: String[*] = [];` fuera de toda función.
+    `in default` queda para firmas y variables locales que deben vivir todo el programa.
+  - Después, en el editor (sin cambiar el lenguaje): el LSP muestra dónde vive cada valor al pasar el
+    ratón y, opcionalmente, en gris junto a la declaración; y ofrece como acción rápida los arreglos que
+    piden los errores ("agrega `in self` al parámetro `c`", "este `clone()` sobra").
 
 ### Proyectos
 
