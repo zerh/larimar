@@ -92,8 +92,7 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
   - `clone()` queda solo para copiar algo que ya existe en una memoria más corta.
   - Las globales viven en `default` sin escribirlo: sin `in`, un valor vive en su bloque, y el bloque de
     una global es el programa entero. Asignarle algo nuevo lo crea en `default`, que no se libera nunca.
-    El compilador avisa si se asigna un valor nuevo a un lugar en `default` dentro de un bucle, y la
-    documentación lo advierte: para estados que se reemplazan seguido, usar un objeto o una memoria
+    La documentación lo advierte (sin aviso del compilador: solo vería el caso de un bucle directo): para estados que se reemplazan seguido, usar un objeto o una memoria
     propia (`in heap`) en el bloque adecuado, y llaves para liberar lo temporal antes.
   - Larimar no tiene usuarios todavía: sin periodo de transición. La forma vieja (`in` al final) deja de
     existir, y el código del repo se migra con un script interno.
