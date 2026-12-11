@@ -178,6 +178,8 @@ std's own, imported only from std (the rule `std-own-import`).
   - `enum ProcessError`: Why a process could not be used
   - `function message(e: ProcessError): String`: A message for the error, in English
   - `class Process extends Child`: Another program (`program`, with `args`): the literal says what to run; start() runs it, and join() waits for it
+  - `class ProcessInput implements OutputStream, Closeable`: The input of a Process, as a stream: what is written goes to the program
+  - `class ProcessOutput implements InputStream`: The output of a Process, as a stream: read waits as long as it takes; 0 when it ended
   - `function findProgram(name: String): String?`: Where a program is found in the PATH (with .exe on Windows), or null
 - **`std.platform`**: the system the program is built for
   - `enum OS`: The systems Larimar runs on (Unix: another Unix, a BSD)

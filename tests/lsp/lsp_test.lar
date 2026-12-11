@@ -79,7 +79,11 @@ class Editor {
 
     function send(message: Table): void throws ProcessError {
         let body: String = Json.stringify(message);
-        self.server.write("Content-Length: ${body.length}\r\n\r\n${body}");
+        try {
+            self.server.stdin.write("Content-Length: ${body.length}\r\n\r\n${body}".bytes());
+        } catch (IoError e) {
+            throw ProcessError.NotRunning;
+        }
     }
 
     function notify(method: String, params: Table): void throws ProcessError {

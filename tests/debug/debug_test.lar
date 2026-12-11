@@ -201,7 +201,11 @@ class Session {
     function send(command: String, arguments: Table): int32 throws ProcessError {
         self.sequence += 1;
         let body: String = Json.stringify({ seq: self.sequence, type: "request", command: command, arguments: arguments });
-        self.adapter.write("Content-Length: ${body.length}\r\n\r\n${body}");
+        try {
+            self.adapter.stdin.write("Content-Length: ${body.length}\r\n\r\n${body}".bytes());
+        } catch (IoError e) {
+            throw ProcessError.NotRunning;
+        }
         return self.sequence;
     }
 

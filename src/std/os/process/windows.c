@@ -158,7 +158,7 @@ static int lar_process_read(LarProcess* p, char* into, int size, int ms) {
             if (!ReadFile(p->output, into, ready < (DWORD)size ? ready : (DWORD)size, &got, NULL)) return -1;
             return (int)got;
         }
-        if (lar_process_now() >= until) return 0;
+        if (ms >= 0 && lar_process_now() >= until) return 0;     /* a negative ms: as long as it takes */
         Sleep(5);
     }
 }

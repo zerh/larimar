@@ -3,6 +3,26 @@ import std.os;
 import std.platform { Platform, OS };
 import std.test { check, checkText, checkInt, fail, skip };
 import std.os.process { Process, ProcessError, message, findProgram };
+import std.io { IoError };
+import std.io as Io;
+
+/** Writes text to its input (a failure fails the test). */
+function put(p: Process, text: String): void {
+    try {
+        p.stdin.write(text.bytes());
+    } catch (IoError e) {
+        fail("cannot write: ${Io.message(e)}");
+    }
+}
+
+/** Closes its input. */
+function done(p: Process): void {
+    try {
+        p.stdin.close();
+    } catch (IoError e) {
+        fail("cannot close: ${Io.message(e)}");
+    }
+}
 
 /** The tests use Unix programs; on Windows they are skipped. */
 function unix(): bool {
@@ -17,10 +37,10 @@ test function readsWhatItWrites(): void throws ProcessError {
     if (!unix()) { return; }
     let cat: Process = { program: "cat" };
     cat.start();
-    cat.write("hola\r\nmundo\n");
+    put(cat, "hola\r\nmundo\n");
     checkText("hola", cat.readLine(5000) ?? "(nothing)");
     checkText("mundo", cat.readLine(5000) ?? "(nothing)");
-    cat.closeInput();
+    done(cat);
     check(cat.readLine(5000) == null, "after its input closes, cat ends: no more lines");
     checkInt(0, cat.wait(5000) ?? -1);
 }
@@ -30,7 +50,7 @@ test function readLineWaitsOnlyAsLongAsItIsTold(): void throws ProcessError {
     let cat: Process = { program: "cat" };
     cat.start();
     check(cat.readLine(100) == null, "nothing was written, so nothing comes");
-    cat.write("late\n");
+    put(cat, "late\n");
     checkText("late", cat.readLine(5000) ?? "(nothing)");
     cat.kill();
 }
@@ -39,7 +59,7 @@ test function readsAnExactCount(): void throws ProcessError {
     if (!unix()) { return; }
     let cat: Process = { program: "cat" };
     cat.start();
-    cat.write("Content-Length: 5\r\n\r\nhola!rest");
+    put(cat, "Content-Length: 5\r\n\r\nhola!rest");
     checkText("Content-Length: 5", cat.readLine(5000) ?? "(nothing)");
     checkText("", cat.readLine(5000) ?? "(nothing)");
     checkText("hola!", cat.read(5, 5000) ?? "(nothing)");
@@ -80,12 +100,12 @@ test function writingToAnEndedProcess(): void throws ProcessError {
     let quick: Process = { program: "sh", args: ["-c", "exit 0"] };
     quick.start();
     checkInt(0, quick.wait(5000) ?? -1);
-    quick.closeInput();
+    done(quick);
     try {
-        quick.write("anyone?\n");
+        quick.stdin.write("anyone?\n".bytes());
         fail("its input is closed");
-    } catch (ProcessError e) {
-        checkText("the process is not running", message(e));
+    } catch (IoError e) {
+        checkText("closed", Io.message(e));
     }
 }
 
@@ -100,4 +120,58 @@ test function errorsComeWithTheOutput(): void throws ProcessError {
     let sh: Process = { program: "sh", args: ["-c", "echo out; echo err 1>&2"], mergeErrors: true };
     sh.start();
     checkText("out\nerr\n", sh.readAll(5000));
+}
+
+// Its output as a stream: all of it, as from a file (what an `ls` is used for).
+test function stdoutIsReadLikeAFile(): void throws ProcessError {
+    if (!unix()) { return; }
+    let sh: Process = { program: "sh", args: ["-c", "echo uno; echo dos"] };
+    sh.start();
+    try {
+        checkText("uno\ndos\n", sh.stdout.readAll());
+    } catch (IoError e) {
+        fail(Io.message(e));
+    }
+    checkInt(0, sh.join());
+}
+
+// Line by line, with the Reader of std.io, until it ends.
+test function stdoutLineByLine(): void throws ProcessError {
+    if (!unix()) { return; }
+    let sh: Process = { program: "sh", args: ["-c", "printf 'a\\nb\\nc'"] };
+    sh.start();
+    let lines: String[*] = [];
+    try {
+        while (sh.stdout.more()) { lines.push(sh.stdout.readLine()!); }
+    } catch (IoError e) {
+        fail(Io.message(e));
+    }
+    checkText("a,b,c", lines.join(","));
+    sh.join();
+}
+
+// Bytes in through stdin, the same bytes out through stdout; close() ends cat.
+test function bytesGoInAndComeOut(): void throws ProcessError {
+    if (!unix()) { return; }
+    let cat: Process = { program: "cat" };
+    cat.start();
+    let data: byte[*] = [];
+    for (i in 0..300) { data.push((i % 256) as byte); }
+    let back: byte[*] = [];
+    try {
+        cat.stdin.write(data);
+        cat.stdin.close();
+        let chunk: byte[64] = [];
+        for (i in 0..64) { chunk.push(0); }
+        let n: int32 = cat.stdout.read(chunk);
+        while (n > 0) {
+            for (i in 0..n) { back.push(chunk[i]); }
+            n = cat.stdout.read(chunk);
+        }
+    } catch (IoError e) {
+        fail(Io.message(e));
+    }
+    checkInt(300, back.length);
+    check(back[255] == 255 as byte && back[256] == 0 as byte, "the bytes come back as they went");
+    checkInt(0, cat.join());
 }

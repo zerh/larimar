@@ -4,7 +4,7 @@ Every module of `std` a program can import, and everything it makes public: type
 
 > This file is **generated** from `src/std/` with `tools/std_reference.py`; it is not edited by hand. The [manual](manual.md#25-standard-library) explains the library with examples. The parts of std for std itself (`*.posix`, `*.windows`, `*.macos`, `*.common`, `*.internal`) are not here: a program cannot import them.
 
-**28 modules, 190 public names.**
+**28 modules, 192 public names.**
 
 ## Modules
 
@@ -29,7 +29,7 @@ Every module of `std` a program can import, and everything it makes public: type
 - [`std.net.tls.openssl`](#stdnettlsopenssl): the TLS client on Linux, over the OpenSSL of std.net's servers.
 - [`std.os`](#stdos): the environment the program runs in.
 - [`std.os.library`](#stdoslibrary): the C libraries of a program's native interfaces, loaded in its own process.
-- [`std.os.process`](#stdosprocess): other programs. A Process runs one: start(), then talk to it through its input and
+- [`std.os.process`](#stdosprocess): other programs. A Process runs one: start(), then talk to it through its input
 - [`std.platform`](#stdplatform): the system the program is built for.
 - [`std.test`](#stdtest): the checks that test functions use (larimar test runs them).
 - [`std.text`](#stdtext): helpers for reading text byte by byte (lexers, parsers).
@@ -673,7 +673,7 @@ A thread of the operating system: Thread { run: ... } in a memory, then start() 
 
 - `function substring(from: int32, to: int32): String in self`
 
-- `function bytes(): byte[0]`
+- `function bytes(): byte[0] in self`
 
 - `function split(sep: String): String[*]`  
   split and lines give views of the text in a new list: the caller checks that the text lives as long as the list, a rule a Larimar signature cannot say yet, so the compiler writes them.
@@ -1501,19 +1501,27 @@ The files a library is looked for in, in order. A file (with a folder, or .so, .
 ## std.os.process
 
 ```
-other programs. A Process runs one: start(), then talk to it through its input and
-output, and join() (or kill()). Work of this program that runs apart runs in a Thread.
+other programs. A Process runs one: start(), then talk to it through its input
+(stdin) and its output (stdout), and join() (or kill()). Work of this program that runs apart runs in
+a Thread.
 
   import std.os.process { Process, ProcessError };
 
+  let ls: Process = { program: "ls", args: ["-l"] };
+  ls.start();                               // throws ProcessError when it cannot start
+  let text: String = ls.stdout.readAll();   // until it ends
+  let code: int32 = ls.join();
+
   let lsp: Process = { program: "larimarc", args: ["lsp"] };
-  lsp.start();                              // throws ProcessError when it cannot start
-  lsp.write("Content-Length: 2\r\n\r\n{}");
+  lsp.start();
+  lsp.stdin.write("Content-Length: 2\r\n\r\n{}".bytes());
   let line: String? = lsp.readLine(5000);   // waits up to 5 s; null when nothing came (or it ended)
   lsp.kill();
 
-The literal says what to run (it cannot fail); start() runs it. Its output is read through a pipe,
-and every read says how long it may wait, so a program that does not answer never hangs the caller.
+stdin is an OutputStream (write bytes; close() says there is no more), stdout a Reader of std.io (lines,
+bytes, all of it), as with files and sockets. They wait as long as it takes; for a program that may not
+answer, readLine(ms), read(count, ms) and readAll(ms) say how long they may wait. Use one way or the
+other: what the Reader of stdout already took, the timed reads do not see.
 Its error output goes where this program's goes, nowhere with `quiet: true`, or into its output (read
 with the rest) with `mergeErrors: true`. A Process that is still running when its memory is freed is
 killed.
@@ -1561,8 +1569,11 @@ Another program (`program`, with `args`): the literal says what to run; start() 
 - `function launch(): String?`  
   Starts it: null when it runs, else why it could not (not found, not allowed).
 
-- `function send(text: String): bool`  
-  Writes text to its input: false when it does not read it any more (or never started).
+- `function send(bytes: byte[]): bool`  
+  Writes bytes to its input: false when it does not read it any more (or never started).
+
+- `function readInto(buffer: byte[]): int32`  
+  Up to buffer.length bytes of its output into buffer: first what a timed read left, then from the pipe, waiting as long as it takes. 0 when its output ended.
 
 - `function closeInput(): void`  
   Closes its input: it reads the end (a program that reads until the end, like `cat`, then finishes).
@@ -1591,14 +1602,37 @@ Another program (`program`, with `args`): the literal says what to run; start() 
 - `function started(): bool`  
   Whether it was started (and not given up when it could not start).
 
+- `stdin: ProcessInput`  
+  Its input: write bytes to it (`"text".bytes()`); close() says there is no more.
+
+- `stdout: Reader`  
+  Its output (with its errors, with mergeErrors): lines, bytes or all of it, as from a file.
+
 - `function start(): void throws ProcessError`  
   Starts it. Throws ProcessError.CannotStart when it cannot (not found, not allowed, no program).
 
 - `function join(): int32 throws ProcessError`  
   Waits for it to end: its exit code. Throws ProcessError.NotRunning when it was not started.
 
-- `function write(text: String): void throws ProcessError`  
-  Writes text to its input. Throws ProcessError.NotRunning when it does not read it any more.
+### class `ProcessInput implements OutputStream, Closeable`
+The input of a Process, as a stream: what is written goes to the program.
+
+- `process: Child?`
+
+- `override function write(bytes: byte[]): void throws IoError`  
+  Throws IoError.Closed when it does not read any more (it ended, or its input was closed).
+
+- `override function flush(): void throws IoError`
+
+- `override function close(): void throws IoError`  
+  Closes its input: the program reads the end (one that reads until the end, like `cat`, then finishes).
+
+### class `ProcessOutput implements InputStream`
+The output of a Process, as a stream: read waits as long as it takes; 0 when it ended.
+
+- `process: Child?`
+
+- `override function read(buffer: byte[]): int32 throws IoError`
 
 `function findProgram(name: String): String?`  
 Where a program is found in the PATH (with .exe on Windows), or null. A path with a folder is checked as it is.

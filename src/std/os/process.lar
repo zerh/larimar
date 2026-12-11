@@ -1,21 +1,30 @@
-// std.os.process: other programs. A Process runs one: start(), then talk to it through its input and
-// output, and join() (or kill()). Work of this program that runs apart runs in a Thread.
+// std.os.process: other programs. A Process runs one: start(), then talk to it through its input
+// (stdin) and its output (stdout), and join() (or kill()). Work of this program that runs apart runs in
+// a Thread.
 //
 //   import std.os.process { Process, ProcessError };
 //
+//   let ls: Process = { program: "ls", args: ["-l"] };
+//   ls.start();                               // throws ProcessError when it cannot start
+//   let text: String = ls.stdout.readAll();   // until it ends
+//   let code: int32 = ls.join();
+//
 //   let lsp: Process = { program: "larimarc", args: ["lsp"] };
-//   lsp.start();                              // throws ProcessError when it cannot start
-//   lsp.write("Content-Length: 2\r\n\r\n{}");
+//   lsp.start();
+//   lsp.stdin.write("Content-Length: 2\r\n\r\n{}".bytes());
 //   let line: String? = lsp.readLine(5000);   // waits up to 5 s; null when nothing came (or it ended)
 //   lsp.kill();
 //
-// The literal says what to run (it cannot fail); start() runs it. Its output is read through a pipe,
-// and every read says how long it may wait, so a program that does not answer never hangs the caller.
+// stdin is an OutputStream (write bytes; close() says there is no more), stdout a Reader of std.io (lines,
+// bytes, all of it), as with files and sockets. They wait as long as it takes; for a program that may not
+// answer, readLine(ms), read(count, ms) and readAll(ms) say how long they may wait. Use one way or the
+// other: what the Reader of stdout already took, the timed reads do not see.
 // Its error output goes where this program's goes, nowhere with `quiet: true`, or into its output (read
 // with the rest) with `mergeErrors: true`. A Process that is still running when its memory is freed is
 // killed.
 //
 
+import std.io { Closeable, InputStream, IoError, OutputStream, Reader };
 import std.os.process.internal { Child };
 import std.os.process.internal as Internal;
 
@@ -37,11 +46,18 @@ public function message(e: ProcessError): String {
 
 /** Another program (`program`, with `args`): the literal says what to run; start() runs it, and join() waits for it. */
 public class Process extends Child {
+    /** Its input: write bytes to it (`"text".bytes()`); close() says there is no more. */
+    let stdin: ProcessInput = {};
+    /** Its output (with its errors, with mergeErrors): lines, bytes or all of it, as from a file. */
+    let stdout: Reader = { from: ProcessOutput {} };
+
     /** Starts it. Throws ProcessError.CannotStart when it cannot (not found, not allowed, no program). */
     function start(): void throws ProcessError {
         if (self.program == "") { throw ProcessError.CannotStart { program: "".clone(), why: "it has no program to run".clone() }; }
         let why: String? = self.launch();
         if (why != null) { throw ProcessError.CannotStart { program: self.program.clone(), why: why!.clone() }; }
+        self.stdin.process = self;
+        self.stdout = Reader { from: ProcessOutput { process: self } };
     }
 
     /** Waits for it to end: its exit code. Throws ProcessError.NotRunning when it was not started. */
@@ -51,9 +67,31 @@ public class Process extends Child {
         return code ?? -1;
     }
 
-    /** Writes text to its input. Throws ProcessError.NotRunning when it does not read it any more. */
-    function write(text: String): void throws ProcessError {
-        if (!self.send(text)) { throw ProcessError.NotRunning; }
+}
+
+/** The input of a Process, as a stream: what is written goes to the program. */
+public class ProcessInput implements OutputStream, Closeable {
+    let process: Child? = null;
+
+    /** Throws IoError.Closed when it does not read any more (it ended, or its input was closed). */
+    override function write(bytes: byte[]): void throws IoError {
+        if (self.process == null || !self.process!.send(bytes)) { throw IoError.Closed; }
+    }
+
+    override function flush(): void throws IoError {}             // a pipe has no buffer of ours
+
+    /** Closes its input: the program reads the end (one that reads until the end, like `cat`, then finishes). */
+    override function close(): void throws IoError {
+        if (self.process != null) { self.process!.closeInput(); }
+    }
+}
+
+/** The output of a Process, as a stream: read waits as long as it takes; 0 when it ended. */
+public class ProcessOutput implements InputStream {
+    let process: Child? = null;
+
+    override function read(buffer: byte[]): int32 throws IoError {
+        return self.process == null ? 0 : self.process!.readInto(buffer);
     }
 }
 

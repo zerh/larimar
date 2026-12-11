@@ -17,6 +17,12 @@ open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
   executable), in `[c]`, `[c.<system>]` and `[c.<system>.<processor>]`. A library brings its own `[c]` to the
   program, and says what it covers with `targets`. `from "name"` looks next to the program first.
   `Platform.arch()` says the processor.
+- **A process's input and output are streams**: `p.stdin` (an `OutputStream`: `write(bytes)`, `close()`)
+  and `p.stdout` (a `Reader` of `std.io`: `readLine()`, `readAll()`, `read(buffer)`), as with files and
+  sockets. `write(text)` is gone: `p.stdin.write("text".bytes())`. The timed reads (`readLine(ms)`...)
+  stay, for programs that may not answer. On Windows a read can now wait as long as it takes.
+- **`bytes()` says it is a view** (`): byte[0] in self`), like `substring` and `trim`. The manuals explain
+  views and copies: the signature says which (`in self`: a view), and `toSomething()` names a copy.
 - **`as` converts, `is` asks.** `as` is only between numbers and between pointers, and never fails. A
   value of a table is read with `is`, now also an expression: `t.port is int32 p ? p : 80`. An integer
   that fits counts as a smaller integer type; a float pattern takes only floats.

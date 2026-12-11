@@ -51,7 +51,7 @@ public type String {
     let length: int32;
     operator [](i: int32): byte;
     function substring(from: int32, to: int32): String in self;
-    function bytes(): byte[0];
+    function bytes(): byte[0] in self;
     // split and lines give views of the text in a new list: the caller checks that the text lives as long
     // as the list, a rule a Larimar signature cannot say yet, so the compiler writes them.
     function split(sep: String): String[*];

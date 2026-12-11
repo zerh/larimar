@@ -61,12 +61,30 @@ public class Child {
         return null;
     }
 
-    /** Writes text to its input: false when it does not read it any more (or never started). */
-    function send(text: String): bool {
+    /** Writes bytes to its input: false when it does not read it any more (or never started). */
+    function send(bytes: byte[]): bool {
         if (self.handle == null) { return false; }
-        let bytes: byte[*] = [];
-        for (b in text) { bytes.push(b); }
         return lar_process_write(self.handle!, bytes, bytes.length as int64) != 0;
+    }
+
+    /**
+     * Up to buffer.length bytes of its output into buffer: first what a timed read left, then from the
+     * pipe, waiting as long as it takes. 0 when its output ended.
+     */
+    function readInto(buffer: byte[]): int32 {
+        let count: int32 = 0;
+        while (self.taken < self.pending.length && count < buffer.length) {
+            buffer[count] = self.pending[self.taken];
+            count += 1;
+            self.taken += 1;
+        }
+        if (count > 0 || self.handle == null || self.ended || buffer.length == 0) { return count; }
+        let n: int32 = lar_process_read(self.handle!, buffer, buffer.length, -1);
+        if (n <= 0) {
+            self.ended = true;
+            return 0;
+        }
+        return n;
     }
 
     /** Closes its input: it reads the end (a program that reads until the end, like `cat`, then finishes). */

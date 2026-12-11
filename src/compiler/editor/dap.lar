@@ -126,8 +126,8 @@ function backendMessage(ms: int32): String? {
 /** Writes one message to the backend (nothing when it has ended). */
 function toBackendRaw(body: String): void {
     try {
-        backend.write("Content-Length: ${body.length}\r\n\r\n${body}");
-    } catch (ProcessError e) {
+        backend.stdin.write("Content-Length: ${body.length}\r\n\r\n${body}".bytes());
+    } catch (IoError e) {
         backendEnded = true;
     }
 }

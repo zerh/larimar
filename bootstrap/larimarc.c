@@ -1407,7 +1407,7 @@ static int lar_process_read(LarProcess* p, char* into, int size, int ms) {
             if (!ReadFile(p->output, into, ready < (DWORD)size ? ready : (DWORD)size, &got, NULL)) return -1;
             return (int)got;
         }
-        if (lar_process_now() >= until) return 0;
+        if (ms >= 0 && lar_process_now() >= until) return 0;     /* a negative ms: as long as it takes */
         Sleep(5);
     }
 }
@@ -1491,6 +1491,8 @@ typedef struct StringBuilder StringBuilder;
 typedef struct StringBuilder_VTable StringBuilder_VTable;
 typedef struct std__io__InputStream std__io__InputStream;
 typedef struct std__io__InputStream_Table std__io__InputStream_Table;
+typedef struct std__io__Reader std__io__Reader;
+typedef struct std__io__Reader_VTable std__io__Reader_VTable;
 typedef struct std__io__console__Counter std__io__console__Counter;
 typedef struct std__io__console__Counter_VTable std__io__console__Counter_VTable;
 typedef struct std__io__console__ConsoleInputStream std__io__console__ConsoleInputStream;
@@ -1733,6 +1735,10 @@ typedef struct std__os__process__internal__Child std__os__process__internal__Chi
 typedef struct std__os__process__internal__Child_VTable std__os__process__internal__Child_VTable;
 typedef struct std__os__process__Process std__os__process__Process;
 typedef struct std__os__process__Process_VTable std__os__process__Process_VTable;
+typedef struct std__os__process__ProcessInput std__os__process__ProcessInput;
+typedef struct std__os__process__ProcessInput_VTable std__os__process__ProcessInput_VTable;
+typedef struct std__os__process__ProcessOutput std__os__process__ProcessOutput;
+typedef struct std__os__process__ProcessOutput_VTable std__os__process__ProcessOutput_VTable;
 typedef struct project__libraries__LarimarLibrary project__libraries__LarimarLibrary;
 typedef struct project__libraries__LarimarLibrary_VTable project__libraries__LarimarLibrary_VTable;
 typedef struct project__libraries__Lock project__libraries__Lock;
@@ -2030,6 +2036,15 @@ struct StringBuilder {
 };
 
 struct std__io__InputStream { void* obj; const std__io__InputStream_Table* t; };
+
+struct std__io__Reader {
+    LarObjectHeader header;
+    std__io__InputStream from;
+    List_u8* chunk;
+    int32_t count;
+    int32_t position;
+    bool finished;
+};
 
 struct std__io__console__Counter {
     LarObjectHeader header;
@@ -3135,6 +3150,18 @@ struct std__os__process__internal__Child {
 
 struct std__os__process__Process {
     std__os__process__internal__Child _super;
+    std__os__process__ProcessInput* stdin_;
+    std__io__Reader* stdout_;
+};
+
+struct std__os__process__ProcessInput {
+    LarObjectHeader header;
+    std__os__process__internal__Child* process;
+};
+
+struct std__os__process__ProcessOutput {
+    LarObjectHeader header;
+    std__os__process__internal__Child* process;
 };
 
 struct project__libraries__LarimarLibrary {
@@ -3451,6 +3478,15 @@ struct StringBuilder_VTable {
     void (*clear)(StringBuilder*);
 };
 
+struct std__io__Reader_VTable {
+    LarMethodTable header_;    /* with an underscore: a method may be called header */
+    bool (*more)(std__io__Reader*, LarError*);
+    Opt_s (*readLine)(std__io__Reader*, LarMemory*, LarError*);
+    int32_t (*readInto)(std__io__Reader*, Slice_u8, int32_t, LarError*);
+    int32_t (*read)(std__io__Reader*, Slice_u8, LarError*);
+    LarString (*readAll)(std__io__Reader*, LarMemory*, LarError*);
+};
+
 struct std__io__console__Counter_VTable {
     LarMethodTable header_;    /* with an underscore: a method may be called header */
     void (*set)(std__io__console__Counter*, int32_t);
@@ -3759,7 +3795,8 @@ struct codegen__gen__Generation_VTable {
 struct std__os__process__internal__Child_VTable {
     LarMethodTable header_;    /* with an underscore: a method may be called header */
     Opt_s (*launch)(std__os__process__internal__Child*, LarMemory*);
-    bool (*send)(std__os__process__internal__Child*, LarString);
+    bool (*send)(std__os__process__internal__Child*, Slice_u8);
+    int32_t (*readInto)(std__os__process__internal__Child*, Slice_u8);
     void (*closeInput)(std__os__process__internal__Child*);
     Opt_s (*readLine)(std__os__process__internal__Child*, LarMemory*, int32_t);
     Opt_s (*read)(std__os__process__internal__Child*, LarMemory*, int32_t, int32_t);
@@ -3769,6 +3806,18 @@ struct std__os__process__internal__Child_VTable {
     Opt_i32 (*wait)(std__os__process__internal__Child*, int32_t);
     void (*kill)(std__os__process__internal__Child*);
     bool (*started)(std__os__process__internal__Child*);
+};
+
+struct std__os__process__ProcessInput_VTable {
+    LarMethodTable header_;    /* with an underscore: a method may be called header */
+    void (*write)(std__os__process__ProcessInput*, Slice_u8, LarError*);
+    void (*flush)(std__os__process__ProcessInput*, LarError*);
+    void (*close)(std__os__process__ProcessInput*, LarError*);
+};
+
+struct std__os__process__ProcessOutput_VTable {
+    LarMethodTable header_;    /* with an underscore: a method may be called header */
+    int32_t (*read)(std__os__process__ProcessOutput*, Slice_u8, LarError*);
 };
 
 struct project__libraries__LarimarLibrary_VTable {
@@ -4000,7 +4049,6 @@ struct std__os__process__Process_VTable {
     std__os__process__internal__Child_VTable _super;
     void (*start)(std__os__process__Process*, LarError*);
     int32_t (*join)(std__os__process__Process*, LarError*);
-    void (*write)(std__os__process__Process*, LarString, LarError*);
 };
 
 struct syntax__ast__VarDecl_VTable {
@@ -4501,6 +4549,7 @@ LarString std__io__path__absolute(LarMemory* lar_result_memory, LarString path);
 LarString std__io__path__normalize(LarMemory* lar_result_memory, LarString path);
 LarString std__io__path__relative(LarMemory* lar_result_memory, LarString base, LarString file_1630);
 void std__io__raise(int32_t code, LarString path, LarError* err_out);
+List_u8* std__io__buffer(LarMemory* lar_result_memory, int32_t n);
 int32_t std__io__files__posix__PosixFolders__makeDirectory(LarString path);
 int32_t std__io__files__posix__PosixFolders__removeDirectory(LarString path);
 void std__io__files__posix__PosixFolders__makeWritable(LarString path);
@@ -5663,6 +5712,12 @@ static int32_t StringBuilder_length(StringBuilder* self_);
 static LarString StringBuilder_toString(StringBuilder* self_, LarMemory* lar_result_memory);
 static void StringBuilder_clear(StringBuilder* self_);
 static void* StringBuilder__clone(void* self_, LarMemory* mem, LarCloneMap* cm);
+static bool std__io__Reader_more(std__io__Reader* self_, LarError* err_out);
+static Opt_s std__io__Reader_readLine(std__io__Reader* self_, LarMemory* lar_result_memory, LarError* err_out);
+static int32_t std__io__Reader_readInto(std__io__Reader* self_, Slice_u8 buffer, int32_t max, LarError* err_out);
+static int32_t std__io__Reader_read(std__io__Reader* self_, Slice_u8 buffer, LarError* err_out);
+static LarString std__io__Reader_readAll(std__io__Reader* self_, LarMemory* lar_result_memory, LarError* err_out);
+static void* std__io__Reader__clone(void* self_, LarMemory* mem, LarCloneMap* cm);
 static void std__io__console__Counter_set(std__io__console__Counter* self_, int32_t v);
 static int32_t std__io__console__Counter_get(std__io__console__Counter* self_);
 static void* std__io__console__Counter__clone(void* self_, LarMemory* mem, LarCloneMap* cm);
@@ -5791,7 +5846,8 @@ static void* codegen__gen__FunctionCode__clone(void* self_, LarMemory* mem, LarC
 static void* codegen__gen__Temp__clone(void* self_, LarMemory* mem, LarCloneMap* cm);
 static void* codegen__gen__Generation__clone(void* self_, LarMemory* mem, LarCloneMap* cm);
 static Opt_s std__os__process__internal__Child_launch(std__os__process__internal__Child* self_, LarMemory* lar_result_memory);
-static bool std__os__process__internal__Child_send(std__os__process__internal__Child* self_, LarString text_8344);
+static bool std__os__process__internal__Child_send(std__os__process__internal__Child* self_, Slice_u8 bytes);
+static int32_t std__os__process__internal__Child_readInto(std__os__process__internal__Child* self_, Slice_u8 buffer);
 static void std__os__process__internal__Child_closeInput(std__os__process__internal__Child* self_);
 static Opt_s std__os__process__internal__Child_readLine(std__os__process__internal__Child* self_, LarMemory* lar_result_memory, int32_t ms);
 static Opt_s std__os__process__internal__Child_read(std__os__process__internal__Child* self_, LarMemory* lar_result_memory, int32_t count, int32_t ms);
@@ -5801,11 +5857,17 @@ static void std__os__process__internal__Child_compact(std__os__process__internal
 static Opt_i32 std__os__process__internal__Child_wait(std__os__process__internal__Child* self_, int32_t ms);
 static void std__os__process__internal__Child_kill(std__os__process__internal__Child* self_);
 static bool std__os__process__internal__Child_started(std__os__process__internal__Child* self_);
+static void std__os__process__ProcessInput_write(std__os__process__ProcessInput* self_, Slice_u8 bytes, LarError* err_out);
+static void std__os__process__ProcessInput_flush(std__os__process__ProcessInput* self_, LarError* err_out);
+static void std__os__process__ProcessInput_close(std__os__process__ProcessInput* self_, LarError* err_out);
+static void* std__os__process__ProcessInput__clone(void* self_, LarMemory* mem, LarCloneMap* cm);
+static int32_t std__os__process__ProcessOutput_read(std__os__process__ProcessOutput* self_, Slice_u8 buffer, LarError* err_out);
+static void* std__os__process__ProcessOutput__clone(void* self_, LarMemory* mem, LarCloneMap* cm);
 static void* project__libraries__LarimarLibrary__clone(void* self_, LarMemory* mem, LarCloneMap* cm);
-static void project__libraries__Lock_read(project__libraries__Lock* self_, List_s* problems_8384);
+static void project__libraries__Lock_read(project__libraries__Lock* self_, List_s* problems_8390);
 static LarString project__libraries__Lock_commitOf(project__libraries__Lock* self_, LarMemory* lar_result_memory, LarString name, LarString url, LarString tag);
 static void project__libraries__Lock_add(project__libraries__Lock* self_, LarString name, LarString url, LarString tag, LarString commit);
-static void project__libraries__Lock_write(project__libraries__Lock* self_, List_s* problems_8403);
+static void project__libraries__Lock_write(project__libraries__Lock* self_, List_s* problems_8409);
 static void* project__libraries__Lock__clone(void* self_, LarMemory* mem, LarCloneMap* cm);
 static bool pipeline__Compilation_failed(pipeline__Compilation* self_);
 static void* pipeline__Compilation__clone(void* self_, LarMemory* mem, LarCloneMap* cm);
@@ -5873,7 +5935,6 @@ static void* syntax__ast__Pattern__clone(void* self_, LarMemory* mem, LarCloneMa
 static void* syntax__ast__SwitchCase__clone(void* self_, LarMemory* mem, LarCloneMap* cm);
 static void std__os__process__Process_start(std__os__process__Process* self_, LarError* err_out);
 static int32_t std__os__process__Process_join(std__os__process__Process* self_, LarError* err_out);
-static void std__os__process__Process_write(std__os__process__Process* self_, LarString text_8382, LarError* err_out);
 static void* std__os__process__Process__clone(void* self_, LarMemory* mem, LarCloneMap* cm);
 static void* syntax__ast__VarDecl__clone(void* self_, LarMemory* mem, LarCloneMap* cm);
 static void* syntax__ast__AssignStmt__clone(void* self_, LarMemory* mem, LarCloneMap* cm);
@@ -6086,6 +6147,10 @@ static codegen__gen__Temp* clone_Ocodegen__gen__Temp(codegen__gen__Temp* v, LarM
 static codegen__gen__Temp* clone_codegen__gen__Temp(codegen__gen__Temp* v, LarMemory* mem, LarCloneMap* cm);
 static codegen__gen__FunctionCode* clone_codegen__gen__FunctionCode(codegen__gen__FunctionCode* v, LarMemory* mem, LarCloneMap* cm);
 static codegen__gen__Block* clone_Ocodegen__gen__Block(codegen__gen__Block* v, LarMemory* mem, LarCloneMap* cm);
+static std__os__process__ProcessInput* clone_std__os__process__ProcessInput(std__os__process__ProcessInput* v, LarMemory* mem, LarCloneMap* cm);
+static std__io__Reader* clone_std__io__Reader(std__io__Reader* v, LarMemory* mem, LarCloneMap* cm);
+static std__os__process__internal__Child* clone_Ostd__os__process__internal__Child(std__os__process__internal__Child* v, LarMemory* mem, LarCloneMap* cm);
+static std__os__process__internal__Child* clone_std__os__process__internal__Child(std__os__process__internal__Child* v, LarMemory* mem, LarCloneMap* cm);
 static semantics__linker__Linking* clone_semantics__linker__Linking(semantics__linker__Linking* v, LarMemory* mem, LarCloneMap* cm);
 static semantics__types__Declarations* clone_semantics__types__Declarations(semantics__types__Declarations* v, LarMemory* mem, LarCloneMap* cm);
 static semantics__analyzer__Analysis* clone_semantics__analyzer__Analysis(semantics__analyzer__Analysis* v, LarMemory* mem, LarCloneMap* cm);
@@ -6136,6 +6201,7 @@ static inline LarNative_std__os__process__internal__ProcessHandle std__os__proce
 
 /* ---- Class information, vtables and dispatch ------------------------------- */
 const LarClass lar_class_StringBuilder = { "StringBuilder", NULL };
+const LarClass lar_class_std__io__Reader = { "std__io__Reader", NULL };
 const LarClass lar_class_std__io__console__Counter = { "std__io__console__Counter", NULL };
 const LarClass lar_class_std__io__console__ConsoleInputStream = { "std__io__console__ConsoleInputStream", NULL };
 const LarClass lar_class_std__io__console__ConsoleOutputStream = { "std__io__console__ConsoleOutputStream", NULL };
@@ -6196,6 +6262,8 @@ const LarClass lar_class_codegen__gen__FunctionCode = { "codegen__gen__FunctionC
 const LarClass lar_class_codegen__gen__Temp = { "codegen__gen__Temp", NULL };
 const LarClass lar_class_codegen__gen__Generation = { "codegen__gen__Generation", NULL };
 const LarClass lar_class_std__os__process__internal__Child = { "std__os__process__internal__Child", NULL };
+const LarClass lar_class_std__os__process__ProcessInput = { "std__os__process__ProcessInput", NULL };
+const LarClass lar_class_std__os__process__ProcessOutput = { "std__os__process__ProcessOutput", NULL };
 const LarClass lar_class_project__libraries__LarimarLibrary = { "project__libraries__LarimarLibrary", NULL };
 const LarClass lar_class_project__libraries__Lock = { "project__libraries__Lock", NULL };
 const LarClass lar_class_pipeline__Compilation = { "pipeline__Compilation", NULL };
@@ -6284,6 +6352,7 @@ const LarClass lar_class_syntax__ast__ArrayLit = { "syntax__ast__ArrayLit", &lar
 const LarClass lar_class_syntax__ast__Placed = { "syntax__ast__Placed", &lar_class_syntax__ast__Expr };
 const LarClass lar_class_syntax__ast__SwitchExpr = { "syntax__ast__SwitchExpr", &lar_class_syntax__ast__Expr };
 const StringBuilder_VTable methods_StringBuilder = { .header_ = { &lar_class_StringBuilder, StringBuilder__clone }, .add = StringBuilder_add, .addLine = StringBuilder_addLine, .length = StringBuilder_length, .toString = StringBuilder_toString, .clear = StringBuilder_clear };
+const std__io__Reader_VTable methods_std__io__Reader = { .header_ = { &lar_class_std__io__Reader, std__io__Reader__clone }, .more = std__io__Reader_more, .readLine = std__io__Reader_readLine, .readInto = std__io__Reader_readInto, .read = std__io__Reader_read, .readAll = std__io__Reader_readAll };
 const std__io__console__Counter_VTable methods_std__io__console__Counter = { .header_ = { &lar_class_std__io__console__Counter, std__io__console__Counter__clone }, .set = std__io__console__Counter_set, .get = std__io__console__Counter_get };
 const std__io__console__ConsoleInputStream_VTable methods_std__io__console__ConsoleInputStream = { .header_ = { &lar_class_std__io__console__ConsoleInputStream, std__io__console__ConsoleInputStream__clone }, .read = std__io__console__ConsoleInputStream_read, .close = std__io__console__ConsoleInputStream_close, .readLine = std__io__console__ConsoleInputStream_readLine, .readAll = std__io__console__ConsoleInputStream_readAll };
 const std__io__console__ConsoleOutputStream_VTable methods_std__io__console__ConsoleOutputStream = { .header_ = { &lar_class_std__io__console__ConsoleOutputStream, std__io__console__ConsoleOutputStream__clone }, .write = std__io__console__ConsoleOutputStream_write, .flush = std__io__console__ConsoleOutputStream_flush, .close = std__io__console__ConsoleOutputStream_close };
@@ -6342,6 +6411,8 @@ const codegen__gen__TryCtx_VTable methods_codegen__gen__TryCtx = { .header_ = { 
 const codegen__gen__FunctionCode_VTable methods_codegen__gen__FunctionCode = { .header_ = { &lar_class_codegen__gen__FunctionCode, codegen__gen__FunctionCode__clone } };
 const codegen__gen__Temp_VTable methods_codegen__gen__Temp = { .header_ = { &lar_class_codegen__gen__Temp, codegen__gen__Temp__clone } };
 const codegen__gen__Generation_VTable methods_codegen__gen__Generation = { .header_ = { &lar_class_codegen__gen__Generation, codegen__gen__Generation__clone } };
+const std__os__process__ProcessInput_VTable methods_std__os__process__ProcessInput = { .header_ = { &lar_class_std__os__process__ProcessInput, std__os__process__ProcessInput__clone }, .write = std__os__process__ProcessInput_write, .flush = std__os__process__ProcessInput_flush, .close = std__os__process__ProcessInput_close };
+const std__os__process__ProcessOutput_VTable methods_std__os__process__ProcessOutput = { .header_ = { &lar_class_std__os__process__ProcessOutput, std__os__process__ProcessOutput__clone }, .read = std__os__process__ProcessOutput_read };
 const project__libraries__LarimarLibrary_VTable methods_project__libraries__LarimarLibrary = { .header_ = { &lar_class_project__libraries__LarimarLibrary, project__libraries__LarimarLibrary__clone } };
 const project__libraries__Lock_VTable methods_project__libraries__Lock = { .header_ = { &lar_class_project__libraries__Lock, project__libraries__Lock__clone }, .read = project__libraries__Lock_read, .commitOf = project__libraries__Lock_commitOf, .add = project__libraries__Lock_add, .write = project__libraries__Lock_write };
 const pipeline__Compilation_VTable methods_pipeline__Compilation = { .header_ = { &lar_class_pipeline__Compilation, pipeline__Compilation__clone }, .failed = pipeline__Compilation_failed };
@@ -6391,7 +6462,7 @@ const syntax__ast__CatchClause_VTable methods_syntax__ast__CatchClause = { ._sup
 const syntax__ast__FieldInit_VTable methods_syntax__ast__FieldInit = { ._super = { .header_ = { &lar_class_syntax__ast__FieldInit, syntax__ast__FieldInit__clone } } };
 const syntax__ast__Pattern_VTable methods_syntax__ast__Pattern = { ._super = { .header_ = { &lar_class_syntax__ast__Pattern, syntax__ast__Pattern__clone } } };
 const syntax__ast__SwitchCase_VTable methods_syntax__ast__SwitchCase = { ._super = { .header_ = { &lar_class_syntax__ast__SwitchCase, syntax__ast__SwitchCase__clone } } };
-const std__os__process__Process_VTable methods_std__os__process__Process = { ._super = { .header_ = { &lar_class_std__os__process__Process, std__os__process__Process__clone }, .launch = std__os__process__internal__Child_launch, .send = std__os__process__internal__Child_send, .closeInput = std__os__process__internal__Child_closeInput, .readLine = std__os__process__internal__Child_readLine, .read = std__os__process__internal__Child_read, .readAll = std__os__process__internal__Child_readAll, .fill = std__os__process__internal__Child_fill, .compact = std__os__process__internal__Child_compact, .wait = std__os__process__internal__Child_wait, .kill = std__os__process__internal__Child_kill, .started = std__os__process__internal__Child_started }, .start = std__os__process__Process_start, .join = std__os__process__Process_join, .write = std__os__process__Process_write };
+const std__os__process__Process_VTable methods_std__os__process__Process = { ._super = { .header_ = { &lar_class_std__os__process__Process, std__os__process__Process__clone }, .launch = std__os__process__internal__Child_launch, .send = std__os__process__internal__Child_send, .readInto = std__os__process__internal__Child_readInto, .closeInput = std__os__process__internal__Child_closeInput, .readLine = std__os__process__internal__Child_readLine, .read = std__os__process__internal__Child_read, .readAll = std__os__process__internal__Child_readAll, .fill = std__os__process__internal__Child_fill, .compact = std__os__process__internal__Child_compact, .wait = std__os__process__internal__Child_wait, .kill = std__os__process__internal__Child_kill, .started = std__os__process__internal__Child_started }, .start = std__os__process__Process_start, .join = std__os__process__Process_join };
 const syntax__ast__VarDecl_VTable methods_syntax__ast__VarDecl = { ._super = { ._super = { .header_ = { &lar_class_syntax__ast__VarDecl, syntax__ast__VarDecl__clone } } } };
 const syntax__ast__AssignStmt_VTable methods_syntax__ast__AssignStmt = { ._super = { ._super = { .header_ = { &lar_class_syntax__ast__AssignStmt, syntax__ast__AssignStmt__clone } } } };
 const syntax__ast__ReturnStmt_VTable methods_syntax__ast__ReturnStmt = { ._super = { ._super = { .header_ = { &lar_class_syntax__ast__ReturnStmt, syntax__ast__ReturnStmt__clone } } } };
@@ -6441,6 +6512,12 @@ static inline LarString StringBuilder_toString__dispatch(StringBuilder* self, La
 }
 static inline void StringBuilder_clear__dispatch(StringBuilder* self) {
     ((const StringBuilder_VTable*)lar_object_vt(self))->clear(self);
+}
+static inline bool std__io__Reader_more__dispatch(std__io__Reader* self, LarError* err_out) {
+    return ((const std__io__Reader_VTable*)lar_object_vt(self))->more(self, err_out);
+}
+static inline int32_t std__io__Reader_readInto__dispatch(std__io__Reader* self, Slice_u8 a0, int32_t a1, LarError* err_out) {
+    return ((const std__io__Reader_VTable*)lar_object_vt(self))->readInto(self, a0, a1, err_out);
 }
 static inline void std__io__console__Counter_set__dispatch(std__io__console__Counter* self, int32_t a0) {
     ((const std__io__console__Counter_VTable*)lar_object_vt(self))->set(self, a0);
@@ -6637,8 +6714,11 @@ static inline void codegen__cprogram__CProgram_addFunction__dispatch(codegen__cp
 static inline Opt_s std__os__process__internal__Child_launch__dispatch(std__os__process__internal__Child* self, LarMemory* a0) {
     return ((const std__os__process__internal__Child_VTable*)lar_object_vt(self))->launch(self, a0);
 }
-static inline bool std__os__process__internal__Child_send__dispatch(std__os__process__internal__Child* self, LarString a0) {
+static inline bool std__os__process__internal__Child_send__dispatch(std__os__process__internal__Child* self, Slice_u8 a0) {
     return ((const std__os__process__internal__Child_VTable*)lar_object_vt(self))->send(self, a0);
+}
+static inline int32_t std__os__process__internal__Child_readInto__dispatch(std__os__process__internal__Child* self, Slice_u8 a0) {
+    return ((const std__os__process__internal__Child_VTable*)lar_object_vt(self))->readInto(self, a0);
 }
 static inline void std__os__process__internal__Child_closeInput__dispatch(std__os__process__internal__Child* self) {
     ((const std__os__process__internal__Child_VTable*)lar_object_vt(self))->closeInput(self);
@@ -6666,6 +6746,12 @@ static inline void std__os__process__internal__Child_kill__dispatch(std__os__pro
 }
 static inline bool std__os__process__internal__Child_started__dispatch(std__os__process__internal__Child* self) {
     return ((const std__os__process__internal__Child_VTable*)lar_object_vt(self))->started(self);
+}
+static inline void std__os__process__ProcessInput_write__dispatch(std__os__process__ProcessInput* self, Slice_u8 a0, LarError* err_out) {
+    ((const std__os__process__ProcessInput_VTable*)lar_object_vt(self))->write(self, a0, err_out);
+}
+static inline int32_t std__os__process__ProcessOutput_read__dispatch(std__os__process__ProcessOutput* self, Slice_u8 a0, LarError* err_out) {
+    return ((const std__os__process__ProcessOutput_VTable*)lar_object_vt(self))->read(self, a0, err_out);
 }
 static inline void project__libraries__Lock_read__dispatch(project__libraries__Lock* self, List_s* a0) {
     ((const project__libraries__Lock_VTable*)lar_object_vt(self))->read(self, a0);
@@ -6733,9 +6819,7 @@ static inline int32_t editor__lsp__Documents_find__dispatch(editor__lsp__Documen
 static inline void std__os__process__Process_start__dispatch(std__os__process__Process* self, LarError* err_out) {
     ((const std__os__process__Process_VTable*)lar_object_vt(self))->start(self, err_out);
 }
-static inline void std__os__process__Process_write__dispatch(std__os__process__Process* self, LarString a0, LarError* err_out) {
-    ((const std__os__process__Process_VTable*)lar_object_vt(self))->write(self, a0, err_out);
-}
+static inline int32_t std__io__InputStream_read__call(std__io__InputStream v, Slice_u8 a0, LarError* err_out) { return v.t->read(v.obj, a0, err_out); }
 static inline void semantics__rules__Rule_check__call(semantics__rules__Rule v, semantics__linker__Module* a0) { v.t->check(v.obj, a0); }
 static inline void pipeline__Pass_run__call(pipeline__Pass v, pipeline__Compilation* a0) { v.t->run(v.obj, a0); }
 static int32_t std__io__console__ConsoleInputStream__std__io__InputStream__read(void* self, Slice_u8 a0, LarError* err_out) { return std__io__console__ConsoleInputStream_read__dispatch((std__io__console__ConsoleInputStream*)self, a0, err_out); }
@@ -6763,6 +6847,8 @@ static LarString semantics__rules__LanguageTypeOnlyInLang__semantics__rules__Rul
 static LarString semantics__rules__LanguageTypeOnlyInLang__semantics__rules__Rule__spec(void* self, LarMemory* a0) { return semantics__rules__LanguageTypeOnlyInLang_spec__dispatch((semantics__rules__LanguageTypeOnlyInLang*)self, a0); }
 static void semantics__rules__LanguageTypeOnlyInLang__semantics__rules__Rule__check(void* self, semantics__linker__Module* a0) { semantics__rules__LanguageTypeOnlyInLang_check__dispatch((semantics__rules__LanguageTypeOnlyInLang*)self, a0); }
 const semantics__rules__Rule_Table semantics__rules__LanguageTypeOnlyInLang__semantics__rules__Rule_table = { &lar_class_semantics__rules__LanguageTypeOnlyInLang, semantics__rules__LanguageTypeOnlyInLang__semantics__rules__Rule__id, semantics__rules__LanguageTypeOnlyInLang__semantics__rules__Rule__spec, semantics__rules__LanguageTypeOnlyInLang__semantics__rules__Rule__check };
+static int32_t std__os__process__ProcessOutput__std__io__InputStream__read(void* self, Slice_u8 a0, LarError* err_out) { return std__os__process__ProcessOutput_read__dispatch((std__os__process__ProcessOutput*)self, a0, err_out); }
+const std__io__InputStream_Table std__os__process__ProcessOutput__std__io__InputStream_table = { &lar_class_std__os__process__ProcessOutput, std__os__process__ProcessOutput__std__io__InputStream__read };
 static LarString pipeline__LinkPass__pipeline__Pass__name(void* self, LarMemory* a0) { return pipeline__LinkPass_name__dispatch((pipeline__LinkPass*)self, a0); }
 static void pipeline__LinkPass__pipeline__Pass__run(void* self, pipeline__Compilation* a0) { pipeline__LinkPass_run__dispatch((pipeline__LinkPass*)self, a0); }
 const pipeline__Pass_Table pipeline__LinkPass__pipeline__Pass_table = { &lar_class_pipeline__LinkPass, pipeline__LinkPass__pipeline__Pass__name, pipeline__LinkPass__pipeline__Pass__run };
@@ -8403,6 +8489,20 @@ void std__io__raise(int32_t code, LarString path, LarError* err_out) {
         }
     }
     switch_end: ;
+}
+
+List_u8* std__io__buffer(LarMemory* lar_result_memory, int32_t n) {
+    List_u8* list = List_u8_new(lar_result_memory, LINE(9000208));
+    List_u8* b = list;
+    {
+        int32_t range_start = 0;
+        int32_t range_end = n;
+        for (int32_t i = range_start; i < range_end; i++) {
+            (void)i;
+            List_u8_push(b, (uint8_t)0);
+        }
+    }
+    return b;
 }
 
 int32_t std__io__files__posix__PosixFolders__makeDirectory(LarString path) {
@@ -47342,7 +47442,16 @@ Opt_s project__libraries__git(LarMemory* lar_result_memory, List_s* args, List_s
     List_s* list = List_s_new(place, LINE(65000034));
     List_u8* list_2 = List_u8_new(place, LINE(65000044));
     List_u8* list_3 = List_u8_new(place, LINE(65000046));
-    *new_std__os__process__Process = (std__os__process__Process){ ._super = { .header = { (const void*)&methods_std__os__process__Process, place }, .program = lar_string("git", 3), .args = args, .env_ = list, .quiet = false, .mergeErrors = true, .shareConsole = false, .handle = NULL, .pending = list_2, .taken = 0, .chunk = list_3, .ended = false } };
+    LarMemory* place_2 = place;
+    std__os__process__ProcessInput* new_std__os__process__ProcessInput = (std__os__process__ProcessInput*)lar_memory_alloc(place_2, sizeof(std__os__process__ProcessInput), LINE(64000050));
+    *new_std__os__process__ProcessInput = (std__os__process__ProcessInput){ .header = { (const void*)&methods_std__os__process__ProcessInput, place_2 }, .process = NULL };
+    LarMemory* place_3 = place;
+    std__io__Reader* new_std__io__Reader = (std__io__Reader*)lar_memory_alloc(place_3, sizeof(std__io__Reader), LINE(64000052));
+    LarMemory* place_4 = place;
+    std__os__process__ProcessOutput* new_std__os__process__ProcessOutput = (std__os__process__ProcessOutput*)lar_memory_alloc(place_4, sizeof(std__os__process__ProcessOutput), LINE(64000052));
+    *new_std__os__process__ProcessOutput = (std__os__process__ProcessOutput){ .header = { (const void*)&methods_std__os__process__ProcessOutput, place_4 }, .process = NULL };
+    *new_std__io__Reader = (std__io__Reader){ .header = { (const void*)&methods_std__io__Reader, place_3 }, .from = ((std__io__InputStream){ (void*)(new_std__os__process__ProcessOutput), &std__os__process__ProcessOutput__std__io__InputStream_table }), .chunk = std__io__buffer(place_3, 4096), .count = 0, .position = 0, .finished = false };
+    *new_std__os__process__Process = (std__os__process__Process){ ._super = { .header = { (const void*)&methods_std__os__process__Process, place }, .program = lar_string("git", 3), .args = args, .env_ = list, .quiet = false, .mergeErrors = true, .shareConsole = false, .handle = NULL, .pending = list_2, .taken = 0, .chunk = list_3, .ended = false }, .stdin_ = new_std__os__process__ProcessInput, .stdout_ = new_std__io__Reader };
     std__os__process__Process* p = new_std__os__process__Process;
     {
         std__os__process__Process_start__dispatch((std__os__process__Process*)p, &err);
@@ -54331,7 +54440,16 @@ int32_t editor__lsp__runWorker(LarString req, LarString resp) {
     List_s* list_2 = List_s_new(place, LINE(65000034));
     List_u8* list_3 = List_u8_new(place, LINE(65000044));
     List_u8* list_4 = List_u8_new(place, LINE(65000046));
-    *new_std__os__process__Process = (std__os__process__Process){ ._super = { .header = { (const void*)&methods_std__os__process__Process, place }, .program = value_2, .args = list, .env_ = list_2, .quiet = false, .mergeErrors = false, .shareConsole = false, .handle = NULL, .pending = list_3, .taken = 0, .chunk = list_4, .ended = false } };
+    LarMemory* place_2 = place;
+    std__os__process__ProcessInput* new_std__os__process__ProcessInput = (std__os__process__ProcessInput*)lar_memory_alloc(place_2, sizeof(std__os__process__ProcessInput), LINE(64000050));
+    *new_std__os__process__ProcessInput = (std__os__process__ProcessInput){ .header = { (const void*)&methods_std__os__process__ProcessInput, place_2 }, .process = NULL };
+    LarMemory* place_3 = place;
+    std__io__Reader* new_std__io__Reader = (std__io__Reader*)lar_memory_alloc(place_3, sizeof(std__io__Reader), LINE(64000052));
+    LarMemory* place_4 = place;
+    std__os__process__ProcessOutput* new_std__os__process__ProcessOutput = (std__os__process__ProcessOutput*)lar_memory_alloc(place_4, sizeof(std__os__process__ProcessOutput), LINE(64000052));
+    *new_std__os__process__ProcessOutput = (std__os__process__ProcessOutput){ .header = { (const void*)&methods_std__os__process__ProcessOutput, place_4 }, .process = NULL };
+    *new_std__io__Reader = (std__io__Reader){ .header = { (const void*)&methods_std__io__Reader, place_3 }, .from = ((std__io__InputStream){ (void*)(new_std__os__process__ProcessOutput), &std__os__process__ProcessOutput__std__io__InputStream_table }), .chunk = std__io__buffer(place_3, 4096), .count = 0, .position = 0, .finished = false };
+    *new_std__os__process__Process = (std__os__process__Process){ ._super = { .header = { (const void*)&methods_std__os__process__Process, place }, .program = value_2, .args = list, .env_ = list_2, .quiet = false, .mergeErrors = false, .shareConsole = false, .handle = NULL, .pending = list_3, .taken = 0, .chunk = list_4, .ended = false }, .stdin_ = new_std__os__process__ProcessInput, .stdout_ = new_std__io__Reader };
     std__os__process__Process* worker = new_std__os__process__Process;
     {
         std__os__process__Process_start__dispatch((std__os__process__Process*)worker, &err);
@@ -54570,12 +54688,14 @@ void editor__dap__toBackendRaw(LarString body) {
     err.kind = 0;
     {
         LarMemory line73000129_temps = lar_memory_growable();
+        std__os__process__ProcessInput* value = (editor__dap__backend)->stdin_;
         LarTextBuilder text = lar_text_builder_mem(&line73000129_temps, LINE(73000129));
         lar_text_builder_add(&text, "Content-Length: ", 16);
         lar_text_builder_i64(&text, (int64_t)((body).len));
         lar_text_builder_add(&text, "\015\n\015\n", 4);
         lar_text_builder_str(&text, body);
-        std__os__process__Process_write__dispatch((std__os__process__Process*)editor__dap__backend, lar_text_builder_finish(&text), &err);
+        LarString value_2 = lar_text_builder_finish(&text);
+        std__os__process__ProcessInput_write__dispatch((std__os__process__ProcessInput*)value, ((Slice_u8){ (uint8_t*)value_2.ptr, value_2.len }), &err);
         if (err.kind != 0) {
             lar_memory_free(&line73000129_temps);
             goto try_catch;
@@ -54584,8 +54704,8 @@ void editor__dap__toBackendRaw(LarString body) {
     }
     goto try_end;
     try_catch:
-    if (err.kind == 24) {
-        std__os__process__ProcessError e = err.as.e_std__os__process__ProcessError;
+    if (err.kind == 2) {
+        std__io__IoError e = err.as.e_std__io__IoError;
         (void)e;
         err.kind = 0;
         editor__dap__backendEnded = true;
@@ -59680,7 +59800,16 @@ int32_t runPlugin(Plugin* plugin_7854, Slice_s args) {
     List_s_add(list_3, lar_text_builder_finish(&text_3), LINE(335));
     List_u8* list_4 = List_u8_new(place, LINE(65000044));
     List_u8* list_5 = List_u8_new(place, LINE(65000046));
-    *new_std__os__process__Process = (std__os__process__Process){ ._super = { .header = { (const void*)&methods_std__os__process__Process, place }, .program = exe, .args = all, .env_ = list_3, .quiet = false, .mergeErrors = false, .shareConsole = true, .handle = NULL, .pending = list_4, .taken = 0, .chunk = list_5, .ended = false } };
+    LarMemory* place_2 = place;
+    std__os__process__ProcessInput* new_std__os__process__ProcessInput = (std__os__process__ProcessInput*)lar_memory_alloc(place_2, sizeof(std__os__process__ProcessInput), LINE(64000050));
+    *new_std__os__process__ProcessInput = (std__os__process__ProcessInput){ .header = { (const void*)&methods_std__os__process__ProcessInput, place_2 }, .process = NULL };
+    LarMemory* place_3 = place;
+    std__io__Reader* new_std__io__Reader = (std__io__Reader*)lar_memory_alloc(place_3, sizeof(std__io__Reader), LINE(64000052));
+    LarMemory* place_4 = place;
+    std__os__process__ProcessOutput* new_std__os__process__ProcessOutput = (std__os__process__ProcessOutput*)lar_memory_alloc(place_4, sizeof(std__os__process__ProcessOutput), LINE(64000052));
+    *new_std__os__process__ProcessOutput = (std__os__process__ProcessOutput){ .header = { (const void*)&methods_std__os__process__ProcessOutput, place_4 }, .process = NULL };
+    *new_std__io__Reader = (std__io__Reader){ .header = { (const void*)&methods_std__io__Reader, place_3 }, .from = ((std__io__InputStream){ (void*)(new_std__os__process__ProcessOutput), &std__os__process__ProcessOutput__std__io__InputStream_table }), .chunk = std__io__buffer(place_3, 4096), .count = 0, .position = 0, .finished = false };
+    *new_std__os__process__Process = (std__os__process__Process){ ._super = { .header = { (const void*)&methods_std__os__process__Process, place }, .program = exe, .args = all, .env_ = list_3, .quiet = false, .mergeErrors = false, .shareConsole = true, .handle = NULL, .pending = list_4, .taken = 0, .chunk = list_5, .ended = false }, .stdin_ = new_std__os__process__ProcessInput, .stdout_ = new_std__io__Reader };
     std__os__process__Process* p = new_std__os__process__Process;
     {
         std__os__process__Process_start__dispatch((std__os__process__Process*)p, &err);
@@ -61680,6 +61809,165 @@ static void StringBuilder_clear(StringBuilder* self_) {
     StringBuilder* self = (StringBuilder*)self_;
     (void)self;
     lar_text_buf_clear((self)->buf);
+}
+
+static bool std__io__Reader_more(std__io__Reader* self_, LarError* err_out) {
+    std__io__Reader* self = (std__io__Reader*)self_;
+    (void)self;
+    LarError err;
+    err.kind = 0;
+    if ((self)->position < (self)->count) {
+        return true;
+    }
+    if ((self)->finished) {
+        return false;
+    }
+    int32_t value = std__io__InputStream_read__call((self)->from, ((Slice_u8){ ((self)->chunk)->items, ((self)->chunk)->length }), &err);
+    if (err.kind != 0) {
+        *err_out = err;
+        return (bool)0;
+    }
+    (self)->count = value;
+    (self)->position = 0;
+    if ((self)->count == 0) {
+        (self)->finished = true;
+    }
+    return ((self)->count > 0);
+}
+
+static Opt_s std__io__Reader_readLine(std__io__Reader* self_, LarMemory* lar_result_memory, LarError* err_out) {
+    std__io__Reader* self = (std__io__Reader*)self_;
+    (void)self;
+    LarError err;
+    err.kind = 0;
+    LarMemory memory = lar_memory_growable();
+    bool value_2 = std__io__Reader_more__dispatch((std__io__Reader*)self, &err);
+    if (err.kind != 0) {
+        lar_memory_free(&memory);
+        *err_out = err;
+        Opt_s zero_value;
+        memset(&zero_value, 0, sizeof zero_value);
+        return zero_value;
+    }
+    if (!(value_2)) {
+        Opt_s result = ((Opt_s){ .has = false });
+        lar_memory_free(&memory);
+        return result;
+    }
+    int32_t end = (self)->position;
+    while ((end < (self)->count) && (!(((self)->chunk)->items[lar_index((int64_t)(end), ((self)->chunk)->length, LINE(9000147))] == (uint8_t)10))) {
+        end = ((int32_t)((uint32_t)(end) + (uint32_t)(1)));
+    }
+    if (end < (self)->count) {
+        int32_t start = (self)->position;
+        (self)->position = ((int32_t)((uint32_t)(end) + (uint32_t)(1)));
+        int32_t stop = (((end > start) && (((self)->chunk)->items[lar_index((int64_t)(((int32_t)((uint32_t)(end) - (uint32_t)(1)))), ((self)->chunk)->length, LINE(9000151))] == (uint8_t)13)) ? ((int32_t)((uint32_t)(end) - (uint32_t)(1))) : end);
+        Opt_s result_2 = ((Opt_s){ .has = true, .value = stringOfRange(lar_result_memory, ((Slice_u8){ ((self)->chunk)->items, ((self)->chunk)->length }), start, stop) });
+        lar_memory_free(&memory);
+        return result_2;
+    }
+    List_u8* list = List_u8_new(&memory, LINE(9000155));
+    List_u8* line = list;
+    while (1) {
+        bool value_3 = std__io__Reader_more__dispatch((std__io__Reader*)self, &err);
+        if (err.kind != 0) {
+            lar_memory_free(&memory);
+            *err_out = err;
+            Opt_s zero_value_2;
+            memset(&zero_value_2, 0, sizeof zero_value_2);
+            return zero_value_2;
+        }
+        if (!(value_3)) break;
+        uint8_t b = ((self)->chunk)->items[lar_index((int64_t)((self)->position), ((self)->chunk)->length, LINE(9000157))];
+        (self)->position = ((int32_t)((uint32_t)((self)->position) + (uint32_t)(1)));
+        if (b == (uint8_t)10) {
+            break;
+        }
+        List_u8_push(line, b);
+    }
+    if (((line)->length > 0) && ((line)->items[lar_index((int64_t)(((int32_t)((uint32_t)((line)->length) - (uint32_t)(1)))), (line)->length, LINE(9000162))] == (uint8_t)13)) {
+        (void)(line)->items[lar_pop(&(line)->length, LINE(9000162))];
+    }
+    Opt_s result_3 = ((Opt_s){ .has = true, .value = stringOfRange(lar_result_memory, ((Slice_u8){ (line)->items, (line)->length }), 0, (line)->length) });
+    lar_memory_free(&memory);
+    return result_3;
+}
+
+static int32_t std__io__Reader_readInto(std__io__Reader* self_, Slice_u8 buffer, int32_t max, LarError* err_out) {
+    std__io__Reader* self = (std__io__Reader*)self_;
+    (void)self;
+    LarError err;
+    err.kind = 0;
+    int32_t want = ((max < (buffer).length) ? max : (buffer).length);
+    if (want <= 0) {
+        return 0;
+    }
+    if ((((self)->position == (self)->count) && (want == (buffer).length)) && (!((self)->finished))) {
+        int32_t value = std__io__InputStream_read__call((self)->from, buffer, &err);
+        if (err.kind != 0) {
+            *err_out = err;
+            return (int32_t)0;
+        }
+        int32_t n = value;
+        if (n == 0) {
+            (self)->finished = true;
+        }
+        return n;
+    }
+    bool value_2 = std__io__Reader_more__dispatch((std__io__Reader*)self, &err);
+    if (err.kind != 0) {
+        *err_out = err;
+        return (int32_t)0;
+    }
+    if (!(value_2)) {
+        return 0;
+    }
+    int32_t n = 0;
+    while ((n < want) && ((self)->position < (self)->count)) {
+        (buffer).items[lar_index((int64_t)(n), (buffer).length, LINE(9000182))] = ((self)->chunk)->items[lar_index((int64_t)((self)->position), ((self)->chunk)->length, LINE(9000182))];
+        n = ((int32_t)((uint32_t)(n) + (uint32_t)(1)));
+        (self)->position = ((int32_t)((uint32_t)((self)->position) + (uint32_t)(1)));
+    }
+    return n;
+}
+
+static int32_t std__io__Reader_read(std__io__Reader* self_, Slice_u8 buffer, LarError* err_out) {
+    std__io__Reader* self = (std__io__Reader*)self_;
+    (void)self;
+    LarError err;
+    err.kind = 0;
+    int32_t value = std__io__Reader_readInto__dispatch((std__io__Reader*)self, buffer, (buffer).length, &err);
+    if (err.kind != 0) {
+        *err_out = err;
+        return (int32_t)0;
+    }
+    return value;
+}
+
+static LarString std__io__Reader_readAll(std__io__Reader* self_, LarMemory* lar_result_memory, LarError* err_out) {
+    std__io__Reader* self = (std__io__Reader*)self_;
+    (void)self;
+    LarError err;
+    err.kind = 0;
+    LarMemory memory = lar_memory_growable();
+    List_u8* list = List_u8_new(&memory, LINE(9000194));
+    List_u8* rest = list;
+    while (1) {
+        bool value = std__io__Reader_more__dispatch((std__io__Reader*)self, &err);
+        if (err.kind != 0) {
+            lar_memory_free(&memory);
+            *err_out = err;
+            LarString zero_value;
+            memset(&zero_value, 0, sizeof zero_value);
+            return zero_value;
+        }
+        if (!(value)) break;
+        List_u8_push(rest, ((self)->chunk)->items[lar_index((int64_t)((self)->position), ((self)->chunk)->length, LINE(9000196))]);
+        (self)->position = ((int32_t)((uint32_t)((self)->position) + (uint32_t)(1)));
+    }
+    LarString result = stringOfRange(lar_result_memory, ((Slice_u8){ (rest)->items, (rest)->length }), 0, (rest)->length);
+    lar_memory_free(&memory);
+    return result;
 }
 
 static void std__io__console__Counter_set(std__io__console__Counter* self_, int32_t v) {
@@ -63909,34 +64197,40 @@ static Opt_s std__os__process__internal__Child_launch(std__os__process__internal
     return ((Opt_s){ .has = false });
 }
 
-static bool std__os__process__internal__Child_send(std__os__process__internal__Child* self_, LarString text_8344) {
+static bool std__os__process__internal__Child_send(std__os__process__internal__Child* self_, Slice_u8 bytes) {
     std__os__process__internal__Child* self = (std__os__process__internal__Child*)self_;
     (void)self;
-    LarMemory memory = lar_memory_growable();
     if ((self)->handle == NULL) {
-        bool result = false;
-        lar_memory_free(&memory);
-        return result;
+        return false;
     }
-    List_u8* list = List_u8_new(&memory, LINE(65000067));
-    List_u8* bytes = list;
-    {
-        LarString text = text_8344;
-        for (int32_t index = 0; index < text.len; index++) {
-            uint8_t b = (uint8_t)text.ptr[index];
-            List_u8_push(bytes, b);
-        }
+    return (!(lar_process_write(std__os__process__internal__ProcessHandle__get(((LarResource_std__os__process__internal__ProcessHandle*)lar_unwrap((void*)((self)->handle), LINE(65000067))), LINE(65000067)), ((void*)(bytes).items), ((int64_t)((bytes).length))) == 0));
+}
+
+static int32_t std__os__process__internal__Child_readInto(std__os__process__internal__Child* self_, Slice_u8 buffer) {
+    std__os__process__internal__Child* self = (std__os__process__internal__Child*)self_;
+    (void)self;
+    int32_t count = 0;
+    while (((self)->taken < ((self)->pending)->length) && (count < (buffer).length)) {
+        (buffer).items[lar_index((int64_t)(count), (buffer).length, LINE(65000077))] = ((self)->pending)->items[lar_index((int64_t)((self)->taken), ((self)->pending)->length, LINE(65000077))];
+        count = ((int32_t)((uint32_t)(count) + (uint32_t)(1)));
+        (self)->taken = ((int32_t)((uint32_t)((self)->taken) + (uint32_t)(1)));
     }
-    bool result_2 = (!(lar_process_write(std__os__process__internal__ProcessHandle__get(((LarResource_std__os__process__internal__ProcessHandle*)lar_unwrap((void*)((self)->handle), LINE(65000069))), LINE(65000069)), ((void*)(bytes)->items), ((int64_t)((bytes)->length))) == 0));
-    lar_memory_free(&memory);
-    return result_2;
+    if ((((count > 0) || ((self)->handle == NULL)) || (self)->ended) || ((buffer).length == 0)) {
+        return count;
+    }
+    int32_t n = lar_process_read(std__os__process__internal__ProcessHandle__get(((LarResource_std__os__process__internal__ProcessHandle*)lar_unwrap((void*)((self)->handle), LINE(65000082))), LINE(65000082)), ((void*)(buffer).items), (buffer).length, (-1));
+    if (n <= 0) {
+        (self)->ended = true;
+        return 0;
+    }
+    return n;
 }
 
 static void std__os__process__internal__Child_closeInput(std__os__process__internal__Child* self_) {
     std__os__process__internal__Child* self = (std__os__process__internal__Child*)self_;
     (void)self;
     if (!((self)->handle == NULL)) {
-        lar_process_close_input(std__os__process__internal__ProcessHandle__get(((LarResource_std__os__process__internal__ProcessHandle*)lar_unwrap((void*)((self)->handle), LINE(65000074))), LINE(65000074)));
+        lar_process_close_input(std__os__process__internal__ProcessHandle__get(((LarResource_std__os__process__internal__ProcessHandle*)lar_unwrap((void*)((self)->handle), LINE(65000092))), LINE(65000092)));
     }
 }
 
@@ -63947,14 +64241,14 @@ static Opt_s std__os__process__internal__Child_readLine(std__os__process__intern
     while (true) {
         int32_t i = (self)->taken;
         while (i < ((self)->pending)->length) {
-            if (((self)->pending)->items[lar_index((int64_t)(i), ((self)->pending)->length, LINE(65000087))] == (uint8_t)10) {
-                int32_t end = (((i > (self)->taken) && (((self)->pending)->items[lar_index((int64_t)(((int32_t)((uint32_t)(i) - (uint32_t)(1)))), ((self)->pending)->length, LINE(65000088))] == (uint8_t)13)) ? ((int32_t)((uint32_t)(i) - (uint32_t)(1))) : i);
-                LarMemory line65000089_temps = lar_memory_growable();
+            if (((self)->pending)->items[lar_index((int64_t)(i), ((self)->pending)->length, LINE(65000105))] == (uint8_t)10) {
+                int32_t end = (((i > (self)->taken) && (((self)->pending)->items[lar_index((int64_t)(((int32_t)((uint32_t)(i) - (uint32_t)(1)))), ((self)->pending)->length, LINE(65000106))] == (uint8_t)13)) ? ((int32_t)((uint32_t)(i) - (uint32_t)(1))) : i);
+                LarMemory line65000107_temps = lar_memory_growable();
                 LarCloneMap clones = lar_clone_map();
-                LarString copy = clone_s(stringOfRange(&line65000089_temps, ((Slice_u8){ ((self)->pending)->items, ((self)->pending)->length }), (self)->taken, end), lar_result_memory, &clones);
+                LarString copy = clone_s(stringOfRange(&line65000107_temps, ((Slice_u8){ ((self)->pending)->items, ((self)->pending)->length }), (self)->taken, end), lar_result_memory, &clones);
                 lar_clone_done(&clones);
                 LarString line = copy;
-                lar_memory_free(&line65000089_temps);
+                lar_memory_free(&line65000107_temps);
                 (self)->taken = ((int32_t)((uint32_t)(i) + (uint32_t)(1)));
                 return ((Opt_s){ .has = true, .value = line });
             }
@@ -63964,12 +64258,12 @@ static Opt_s std__os__process__internal__Child_readLine(std__os__process__intern
             if ((self)->taken >= ((self)->pending)->length) {
                 return ((Opt_s){ .has = false });
             }
-            LarMemory line65000097_temps = lar_memory_growable();
+            LarMemory line65000115_temps = lar_memory_growable();
             LarCloneMap clones_2 = lar_clone_map();
-            LarString copy_2 = clone_s(stringOfRange(&line65000097_temps, ((Slice_u8){ ((self)->pending)->items, ((self)->pending)->length }), (self)->taken, ((self)->pending)->length), lar_result_memory, &clones_2);
+            LarString copy_2 = clone_s(stringOfRange(&line65000115_temps, ((Slice_u8){ ((self)->pending)->items, ((self)->pending)->length }), (self)->taken, ((self)->pending)->length), lar_result_memory, &clones_2);
             lar_clone_done(&clones_2);
             LarString rest = copy_2;
-            lar_memory_free(&line65000097_temps);
+            lar_memory_free(&line65000115_temps);
             (self)->taken = ((self)->pending)->length;
             return ((Opt_s){ .has = true, .value = rest });
         }
@@ -63989,14 +64283,14 @@ static Opt_s std__os__process__internal__Child_read(std__os__process__internal__
             return ((Opt_s){ .has = false });
         }
     }
-    LarMemory line65000112_temps = lar_memory_growable();
+    LarMemory line65000130_temps = lar_memory_growable();
     LarCloneMap clones = lar_clone_map();
-    LarString copy = clone_s(stringOfRange(&line65000112_temps, ((Slice_u8){ ((self)->pending)->items, ((self)->pending)->length }), (self)->taken, ((int32_t)((uint32_t)((self)->taken) + (uint32_t)(count)))), lar_result_memory, &clones);
+    LarString copy = clone_s(stringOfRange(&line65000130_temps, ((Slice_u8){ ((self)->pending)->items, ((self)->pending)->length }), (self)->taken, ((int32_t)((uint32_t)((self)->taken) + (uint32_t)(count)))), lar_result_memory, &clones);
     lar_clone_done(&clones);
-    LarString text_8359 = copy;
-    lar_memory_free(&line65000112_temps);
+    LarString text_8361 = copy;
+    lar_memory_free(&line65000130_temps);
     (self)->taken = ((int32_t)((uint32_t)((self)->taken) + (uint32_t)(count)));
-    return ((Opt_s){ .has = true, .value = text_8359 });
+    return ((Opt_s){ .has = true, .value = text_8361 });
 }
 
 static LarString std__os__process__internal__Child_readAll(std__os__process__internal__Child* self_, LarMemory* lar_result_memory, int32_t ms) {
@@ -64005,14 +64299,14 @@ static LarString std__os__process__internal__Child_readAll(std__os__process__int
     int64_t until = ((int64_t)((uint64_t)(lar_process_now()) + (uint64_t)(((int64_t)(ms)))));
     while ((!((self)->ended)) && std__os__process__internal__Child_fill__dispatch((std__os__process__internal__Child*)self, until)) {
     }
-    LarMemory line65000121_temps = lar_memory_growable();
+    LarMemory line65000139_temps = lar_memory_growable();
     LarCloneMap clones = lar_clone_map();
-    LarString copy = clone_s(stringOfRange(&line65000121_temps, ((Slice_u8){ ((self)->pending)->items, ((self)->pending)->length }), (self)->taken, ((self)->pending)->length), lar_result_memory, &clones);
+    LarString copy = clone_s(stringOfRange(&line65000139_temps, ((Slice_u8){ ((self)->pending)->items, ((self)->pending)->length }), (self)->taken, ((self)->pending)->length), lar_result_memory, &clones);
     lar_clone_done(&clones);
-    LarString text_8363 = copy;
-    lar_memory_free(&line65000121_temps);
+    LarString text_8365 = copy;
+    lar_memory_free(&line65000139_temps);
     (self)->taken = ((self)->pending)->length;
-    return text_8363;
+    return text_8365;
 }
 
 static bool std__os__process__internal__Child_fill(std__os__process__internal__Child* self_, int64_t until) {
@@ -64025,16 +64319,16 @@ static bool std__os__process__internal__Child_fill(std__os__process__internal__C
         std__os__process__internal__Child_compact__dispatch((std__os__process__internal__Child*)self);
     }
     int64_t left = ((int64_t)((uint64_t)(until) - (uint64_t)(lar_process_now())));
-    LarResource_std__os__process__internal__ProcessHandle* value = ((LarResource_std__os__process__internal__ProcessHandle*)lar_unwrap((void*)((self)->handle), LINE(65000131)));
+    LarResource_std__os__process__internal__ProcessHandle* value = ((LarResource_std__os__process__internal__ProcessHandle*)lar_unwrap((void*)((self)->handle), LINE(65000149)));
     List_u8* value_2 = (self)->chunk;
-    int32_t n = lar_process_read(std__os__process__internal__ProcessHandle__get(value, LINE(65000131)), ((void*)(value_2)->items), 4096, ((left > 0LL) ? ((int32_t)(left)) : 0));
+    int32_t n = lar_process_read(std__os__process__internal__ProcessHandle__get(value, LINE(65000149)), ((void*)(value_2)->items), 4096, ((left > 0LL) ? ((int32_t)(left)) : 0));
     if (n < 0) {
         (self)->ended = true;
         return true;
     }
     int32_t i = 0;
     while (i < n) {
-        List_u8_push((self)->pending, ((self)->chunk)->items[lar_index((int64_t)(i), ((self)->chunk)->length, LINE(65000138))]);
+        List_u8_push((self)->pending, ((self)->chunk)->items[lar_index((int64_t)(i), ((self)->chunk)->length, LINE(65000156))]);
         i = ((int32_t)((uint32_t)(i) + (uint32_t)(1)));
     }
     return (n > 0);
@@ -64044,11 +64338,11 @@ static void std__os__process__internal__Child_compact(std__os__process__internal
     std__os__process__internal__Child* self = (std__os__process__internal__Child*)self_;
     (void)self;
     LarMemory memory = lar_memory_growable();
-    List_u8* list = List_u8_new(&memory, LINE(65000146));
+    List_u8* list = List_u8_new(&memory, LINE(65000164));
     List_u8* kept = list;
     int32_t i = (self)->taken;
     while (i < ((self)->pending)->length) {
-        List_u8_push(kept, ((self)->pending)->items[lar_index((int64_t)(i), ((self)->pending)->length, LINE(65000149))]);
+        List_u8_push(kept, ((self)->pending)->items[lar_index((int64_t)(i), ((self)->pending)->length, LINE(65000167))]);
         i = ((int32_t)((uint32_t)(i) + (uint32_t)(1)));
     }
     ((void)(((self)->pending)->length = 0));
@@ -64069,17 +64363,17 @@ static Opt_i32 std__os__process__internal__Child_wait(std__os__process__internal
     if ((self)->handle == NULL) {
         return ((Opt_i32){ .has = false });
     }
-    if (lar_process_wait(std__os__process__internal__ProcessHandle__get(((LarResource_std__os__process__internal__ProcessHandle*)lar_unwrap((void*)((self)->handle), LINE(65000160))), LINE(65000160)), ms) == 0) {
+    if (lar_process_wait(std__os__process__internal__ProcessHandle__get(((LarResource_std__os__process__internal__ProcessHandle*)lar_unwrap((void*)((self)->handle), LINE(65000178))), LINE(65000178)), ms) == 0) {
         return ((Opt_i32){ .has = false });
     }
-    return ((Opt_i32){ .has = true, .value = lar_process_code(std__os__process__internal__ProcessHandle__get(((LarResource_std__os__process__internal__ProcessHandle*)lar_unwrap((void*)((self)->handle), LINE(65000161))), LINE(65000161))) });
+    return ((Opt_i32){ .has = true, .value = lar_process_code(std__os__process__internal__ProcessHandle__get(((LarResource_std__os__process__internal__ProcessHandle*)lar_unwrap((void*)((self)->handle), LINE(65000179))), LINE(65000179))) });
 }
 
 static void std__os__process__internal__Child_kill(std__os__process__internal__Child* self_) {
     std__os__process__internal__Child* self = (std__os__process__internal__Child*)self_;
     (void)self;
     if (!((self)->handle == NULL)) {
-        lar_process_kill(std__os__process__internal__ProcessHandle__get(((LarResource_std__os__process__internal__ProcessHandle*)lar_unwrap((void*)((self)->handle), LINE(65000166))), LINE(65000166)));
+        lar_process_kill(std__os__process__internal__ProcessHandle__get(((LarResource_std__os__process__internal__ProcessHandle*)lar_unwrap((void*)((self)->handle), LINE(65000184))), LINE(65000184)));
     }
 }
 
@@ -64089,7 +64383,42 @@ static bool std__os__process__internal__Child_started(std__os__process__internal
     return (!((self)->handle == NULL));
 }
 
-static void project__libraries__Lock_read(project__libraries__Lock* self_, List_s* problems_8384) {
+static void std__os__process__ProcessInput_write(std__os__process__ProcessInput* self_, Slice_u8 bytes, LarError* err_out) {
+    std__os__process__ProcessInput* self = (std__os__process__ProcessInput*)self_;
+    (void)self;
+    LarError err;
+    err.kind = 0;
+    if (((self)->process == NULL) || (!(std__os__process__internal__Child_send__dispatch((std__os__process__internal__Child*)((std__os__process__internal__Child*)lar_unwrap((void*)((self)->process), LINE(64000078))), bytes)))) {
+        err.kind = 2;
+        err.as.e_std__io__IoError = ((std__io__IoError){ .tag = std__io__IoError_Closed });
+        *err_out = err;
+        return;
+    }
+}
+
+static void std__os__process__ProcessInput_flush(std__os__process__ProcessInput* self_, LarError* err_out) {
+    std__os__process__ProcessInput* self = (std__os__process__ProcessInput*)self_;
+    (void)self;
+    (void)err_out;
+}
+
+static void std__os__process__ProcessInput_close(std__os__process__ProcessInput* self_, LarError* err_out) {
+    std__os__process__ProcessInput* self = (std__os__process__ProcessInput*)self_;
+    (void)self;
+    (void)err_out;
+    if (!((self)->process == NULL)) {
+        std__os__process__internal__Child_closeInput__dispatch((std__os__process__internal__Child*)((std__os__process__internal__Child*)lar_unwrap((void*)((self)->process), LINE(64000085))));
+    }
+}
+
+static int32_t std__os__process__ProcessOutput_read(std__os__process__ProcessOutput* self_, Slice_u8 buffer, LarError* err_out) {
+    std__os__process__ProcessOutput* self = (std__os__process__ProcessOutput*)self_;
+    (void)self;
+    (void)err_out;
+    return (((self)->process == NULL) ? 0 : std__os__process__internal__Child_readInto__dispatch((std__os__process__internal__Child*)((std__os__process__internal__Child*)lar_unwrap((void*)((self)->process), LINE(64000094))), buffer));
+}
+
+static void project__libraries__Lock_read(project__libraries__Lock* self_, List_s* problems_8390) {
     project__libraries__Lock* self = (project__libraries__Lock*)self_;
     (void)self;
     LarError err;
@@ -64146,9 +64475,9 @@ static void project__libraries__Lock_read(project__libraries__Lock* self_, List_
         lar_text_builder_add(&text, "cannot read ", 12);
         lar_text_builder_str(&text, (self)->path);
         LarCloneMap clones_2 = lar_clone_map();
-        LarString copy_2 = clone_s(lar_text_builder_finish(&text), (problems_8384)->mem, &clones_2);
+        LarString copy_2 = clone_s(lar_text_builder_finish(&text), (problems_8390)->mem, &clones_2);
         lar_clone_done(&clones_2);
-        List_s_push(problems_8384, copy_2);
+        List_s_push(problems_8390, copy_2);
         lar_memory_free(&line63000055_temps);
     } else {
         lar_panic("uncaught error", 0);
@@ -64238,7 +64567,7 @@ static void project__libraries__Lock_add(project__libraries__Lock* self_, LarStr
     lar_memory_free(&memory);
 }
 
-static void project__libraries__Lock_write(project__libraries__Lock* self_, List_s* problems_8403) {
+static void project__libraries__Lock_write(project__libraries__Lock* self_, List_s* problems_8409) {
     project__libraries__Lock* self = (project__libraries__Lock*)self_;
     (void)self;
     LarError err;
@@ -64272,9 +64601,9 @@ static void project__libraries__Lock_write(project__libraries__Lock* self_, List
         lar_text_builder_add(&text_2, "cannot write ", 13);
         lar_text_builder_str(&text_2, (self)->path);
         LarCloneMap clones = lar_clone_map();
-        LarString copy = clone_s(lar_text_builder_finish(&text_2), (problems_8403)->mem, &clones);
+        LarString copy = clone_s(lar_text_builder_finish(&text_2), (problems_8409)->mem, &clones);
         lar_clone_done(&clones);
-        List_s_push(problems_8403, copy);
+        List_s_push(problems_8409, copy);
         lar_memory_free(&line63000084_temps);
     } else {
         lar_panic("uncaught error", 0);
@@ -64517,6 +64846,14 @@ static void std__os__process__Process_start(std__os__process__Process* self_, La
         *err_out = err;
         return;
     }
+    ((self)->stdin_)->process = ((std__os__process__internal__Child*)(self));
+    LarMemory* place = lar_object_mem(self);
+    std__io__Reader* new_std__io__Reader = (std__io__Reader*)lar_memory_alloc(place, sizeof(std__io__Reader), LINE(64000060));
+    LarMemory* place_2 = lar_object_mem(self);
+    std__os__process__ProcessOutput* new_std__os__process__ProcessOutput = (std__os__process__ProcessOutput*)lar_memory_alloc(place_2, sizeof(std__os__process__ProcessOutput), LINE(64000060));
+    *new_std__os__process__ProcessOutput = (std__os__process__ProcessOutput){ .header = { (const void*)&methods_std__os__process__ProcessOutput, place_2 }, .process = ((std__os__process__internal__Child*)(self)) };
+    *new_std__io__Reader = (std__io__Reader){ .header = { (const void*)&methods_std__io__Reader, place }, .from = ((std__io__InputStream){ (void*)(new_std__os__process__ProcessOutput), &std__os__process__ProcessOutput__std__io__InputStream_table }), .chunk = std__io__buffer(place, 4096), .count = 0, .position = 0, .finished = false };
+    (self)->stdout_ = new_std__io__Reader;
     lar_memory_free(&memory);
 }
 
@@ -64539,19 +64876,6 @@ static int32_t std__os__process__Process_join(std__os__process__Process* self_, 
         value_3 = (-1);
     }
     return value_3;
-}
-
-static void std__os__process__Process_write(std__os__process__Process* self_, LarString text_8382, LarError* err_out) {
-    std__os__process__Process* self = (std__os__process__Process*)self_;
-    (void)self;
-    LarError err;
-    err.kind = 0;
-    if (!(std__os__process__internal__Child_send__dispatch((std__os__process__internal__Child*)self, text_8382))) {
-        err.kind = 24;
-        err.as.e_std__os__process__ProcessError = ((std__os__process__ProcessError){ .tag = std__os__process__ProcessError_NotRunning });
-        *err_out = err;
-        return;
-    }
 }
 
 bool String_isEmpty(LarString self) {
@@ -64969,6 +65293,18 @@ static void* StringBuilder__clone(void* self_, LarMemory* mem, LarCloneMap* cm) 
     *n = *o;
     ((LarObjectHeader*)n)->mem = mem;
     lar_clone_put(cm, o, n);
+    return n;
+}
+
+static void* std__io__Reader__clone(void* self_, LarMemory* mem, LarCloneMap* cm) {
+    std__io__Reader* o = (std__io__Reader*)self_;
+    void* done = lar_clone_get(cm, o);
+    if (done) return done;
+    std__io__Reader* n = (std__io__Reader*)lar_memory_alloc(mem, sizeof(std__io__Reader), 0);
+    *n = *o;
+    ((LarObjectHeader*)n)->mem = mem;
+    lar_clone_put(cm, o, n);
+    n->chunk = clone_Lu8(n->chunk, mem, cm);
     return n;
 }
 
@@ -65871,6 +66207,30 @@ static void* codegen__gen__Generation__clone(void* self_, LarMemory* mem, LarClo
     n->resizeHelpers = clone_Ls(n->resizeHelpers, mem, cm);
     n->resizeSeen = clone_any(n->resizeSeen, mem, cm);
     n->loopBlock = clone_Ocodegen__gen__Block(n->loopBlock, mem, cm);
+    return n;
+}
+
+static void* std__os__process__ProcessInput__clone(void* self_, LarMemory* mem, LarCloneMap* cm) {
+    std__os__process__ProcessInput* o = (std__os__process__ProcessInput*)self_;
+    void* done = lar_clone_get(cm, o);
+    if (done) return done;
+    std__os__process__ProcessInput* n = (std__os__process__ProcessInput*)lar_memory_alloc(mem, sizeof(std__os__process__ProcessInput), 0);
+    *n = *o;
+    ((LarObjectHeader*)n)->mem = mem;
+    lar_clone_put(cm, o, n);
+    n->process = clone_Ostd__os__process__internal__Child(n->process, mem, cm);
+    return n;
+}
+
+static void* std__os__process__ProcessOutput__clone(void* self_, LarMemory* mem, LarCloneMap* cm) {
+    std__os__process__ProcessOutput* o = (std__os__process__ProcessOutput*)self_;
+    void* done = lar_clone_get(cm, o);
+    if (done) return done;
+    std__os__process__ProcessOutput* n = (std__os__process__ProcessOutput*)lar_memory_alloc(mem, sizeof(std__os__process__ProcessOutput), 0);
+    *n = *o;
+    ((LarObjectHeader*)n)->mem = mem;
+    lar_clone_put(cm, o, n);
+    n->process = clone_Ostd__os__process__internal__Child(n->process, mem, cm);
     return n;
 }
 
@@ -67077,6 +67437,8 @@ static void* std__os__process__Process__clone(void* self_, LarMemory* mem, LarCl
     n->_super.env_ = clone_Ls(n->_super.env_, mem, cm);
     n->_super.pending = clone_Lu8(n->_super.pending, mem, cm);
     n->_super.chunk = clone_Lu8(n->_super.chunk, mem, cm);
+    n->stdin_ = clone_std__os__process__ProcessInput(n->stdin_, mem, cm);
+    n->stdout_ = clone_std__io__Reader(n->stdout_, mem, cm);
     return n;
 }
 
@@ -69107,6 +69469,26 @@ static codegen__gen__Block* clone_Ocodegen__gen__Block(codegen__gen__Block* v, L
     return v ? clone_codegen__gen__Block(v, mem, cm) : v;
 }
 
+static std__os__process__ProcessInput* clone_std__os__process__ProcessInput(std__os__process__ProcessInput* v, LarMemory* mem, LarCloneMap* cm) {
+    (void)cm;
+    return (std__os__process__ProcessInput*)lar_object_vt(v)->clone(v, mem, cm);
+}
+
+static std__io__Reader* clone_std__io__Reader(std__io__Reader* v, LarMemory* mem, LarCloneMap* cm) {
+    (void)cm;
+    return (std__io__Reader*)lar_object_vt(v)->clone(v, mem, cm);
+}
+
+static std__os__process__internal__Child* clone_Ostd__os__process__internal__Child(std__os__process__internal__Child* v, LarMemory* mem, LarCloneMap* cm) {
+    (void)cm;
+    return v ? clone_std__os__process__internal__Child(v, mem, cm) : v;
+}
+
+static std__os__process__internal__Child* clone_std__os__process__internal__Child(std__os__process__internal__Child* v, LarMemory* mem, LarCloneMap* cm) {
+    (void)cm;
+    return (std__os__process__internal__Child*)lar_object_vt(v)->clone(v, mem, cm);
+}
+
 static semantics__linker__Linking* clone_semantics__linker__Linking(semantics__linker__Linking* v, LarMemory* mem, LarCloneMap* cm) {
     (void)cm;
     return (semantics__linker__Linking*)lar_object_vt(v)->clone(v, mem, cm);
@@ -69443,7 +69825,16 @@ static void init_globals(void) {
     List_s* list_66 = List_s_new(place_25, LINE(65000034));
     List_u8* list_67 = List_u8_new(place_25, LINE(65000044));
     List_u8* list_68 = List_u8_new(place_25, LINE(65000046));
-    *new_std__os__process__Process = (std__os__process__Process){ ._super = { .header = { (const void*)&methods_std__os__process__Process, place_25 }, .program = lar_string("", 0), .args = list_65, .env_ = list_66, .quiet = false, .mergeErrors = false, .shareConsole = false, .handle = NULL, .pending = list_67, .taken = 0, .chunk = list_68, .ended = false } };
+    LarMemory* place_26 = place_25;
+    std__os__process__ProcessInput* new_std__os__process__ProcessInput = (std__os__process__ProcessInput*)lar_memory_alloc(place_26, sizeof(std__os__process__ProcessInput), LINE(64000050));
+    *new_std__os__process__ProcessInput = (std__os__process__ProcessInput){ .header = { (const void*)&methods_std__os__process__ProcessInput, place_26 }, .process = NULL };
+    LarMemory* place_27 = place_25;
+    std__io__Reader* new_std__io__Reader = (std__io__Reader*)lar_memory_alloc(place_27, sizeof(std__io__Reader), LINE(64000052));
+    LarMemory* place_28 = place_25;
+    std__os__process__ProcessOutput* new_std__os__process__ProcessOutput = (std__os__process__ProcessOutput*)lar_memory_alloc(place_28, sizeof(std__os__process__ProcessOutput), LINE(64000052));
+    *new_std__os__process__ProcessOutput = (std__os__process__ProcessOutput){ .header = { (const void*)&methods_std__os__process__ProcessOutput, place_28 }, .process = NULL };
+    *new_std__io__Reader = (std__io__Reader){ .header = { (const void*)&methods_std__io__Reader, place_27 }, .from = ((std__io__InputStream){ (void*)(new_std__os__process__ProcessOutput), &std__os__process__ProcessOutput__std__io__InputStream_table }), .chunk = std__io__buffer(place_27, 4096), .count = 0, .position = 0, .finished = false };
+    *new_std__os__process__Process = (std__os__process__Process){ ._super = { .header = { (const void*)&methods_std__os__process__Process, place_25 }, .program = lar_string("", 0), .args = list_65, .env_ = list_66, .quiet = false, .mergeErrors = false, .shareConsole = false, .handle = NULL, .pending = list_67, .taken = 0, .chunk = list_68, .ended = false }, .stdin_ = new_std__os__process__ProcessInput, .stdout_ = new_std__io__Reader };
     editor__dap__backend = new_std__os__process__Process;
     editor__dap__editorEnded = false;
     editor__dap__backendEnded = false;

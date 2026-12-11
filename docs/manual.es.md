@@ -1664,6 +1664,24 @@ c.name = fresh.clone();      // bien: se copia a la memoria de c
 - Existe para todos los tipos. En los que no tienen memoria (números, structs simples) es igual que asignar.
 - No está disponible para interfaces, lambdas ni parámetros `T[]`.
 
+### Vistas y copias
+
+Lo que devuelve un método es una de dos cosas, y su firma lo dice:
+
+| La firma | Lo que devuelve | Ejemplos |
+|---|---|---|
+| `): T in self` | una **vista**: comparte los datos del objeto, no copia nada, y vive lo que él | `substring(...)`, `trim()`, `bytes()` |
+| `): T` sin `in` | algo **nuevo**: una copia o algo recién hecho, creado donde lo pongas | `toUpperCase()`, `replace(...)`, `clone()` |
+
+Una vista es barata, pero está atada a su objeto: guardarla en un lugar que vive más que él es el error de
+la regla de vida, y ahí va `clone()`. Lo nuevo se puede guardar donde quieras. La firma es la regla, y el
+compilador la comprueba: un método que dice `in self` no puede devolver algo que no viva con el objeto.
+
+Como guía de nombres (la std la sigue): **`toAlgo()` hace una copia** (`toUpperCase()`, `toByteArray()`); un
+nombre sin `to` puede ser una vista (`bytes()`, `trim()`). Cuando un `to...` es una vista, su firma lo dice:
+`StringBuilder.toString(): String in self` da el texto sin copiarlo, por eso deja de valer cuando el
+constructor cambia. Ante la duda, manda la firma (el editor la muestra al pasar el ratón).
+
 ### Dónde aplica la regla
 
 - Al asignar una variable, un campo o un elemento.
@@ -2461,9 +2479,8 @@ Windows en Windows. `larimar build` añade lo necesario para compilar.
 
 ## 23. Otros programas y C
 
-> Larimar 2. Lo que este capítulo cuenta cambió en la versión 2: ya no hay `std.os.rpc`, `UnsafeTask` ni
-> tableros de memoria compartida. El trabajo del programa que corre aparte corre en un `Thread`
-> (capítulo 22); otros programas corren con `Process`; y el C de un programa corre en su proceso.
+El trabajo del programa que corre aparte corre en un `Thread` ([capítulo 22](#22-hilos)); otros
+programas corren con `Process`; y el C de un programa corre en su proceso.
 
 ### C de un programa: `native interface`
 
@@ -2501,8 +2518,8 @@ function main(): int32 {
 ### Otros programas
 
 Un programa que no es de Larimar se lanza con `Process { program, args }` y se le habla por su entrada y
-salida (`write`, `readLine`) o por un socket, en el formato que entienda. Si hace falta JSON,
-`std.encoding.json` lo escribe.
+su salida (`stdin`, `stdout`) o por un socket, en el formato que entienda: texto, JSON (`std.encoding.json`)
+o bytes. Así, otro programa sirve como una dependencia más, sin enlazar nada ([`std.os.process`](#stdosprocess-otros-programas)).
 
 ## 24. Módulos
 
@@ -2807,26 +2824,42 @@ a ellas.
 
 ### `std.os.process`: otros programas
 
-Lanza un programa y le habla por su entrada y su salida. El literal dice qué ejecutar (no puede fallar);
-`start()` lo ejecuta. Cada lectura dice cuánto puede esperar, así que un programa que no responde nunca
-deja colgado al que lo llama.
+Lanza un programa y le habla por su entrada y su salida, que son streams de `std.io`: lo mismo que con un
+archivo o un socket. El literal dice qué ejecutar (no puede fallar); `start()` lo ejecuta.
 
 ```ts
 import std.os.process { Process, ProcessError, message };
+import std.io { IoError };
 
 function main(): int32 {
-    let cat: Process = { program: "cat" };
+    let ls: Process = { program: "ls", args: ["-l"] };
     try {
-        cat.start();
-        cat.write("hola\n");
-        println(cat.readLine(5000) ?? "nothing in 5 s");
-        cat.closeInput();
-        println("exit ${cat.wait(5000) ?? -1}");
+        ls.start();
+        print(ls.stdout.readAll());         // toda su salida, hasta que termina
+        println("exit ${ls.join()}");
     } catch (ProcessError e) {
-        println(message(e));            // cannot start cat: not found
+        println(message(e));                // cannot start ls: not found
+    } catch (IoError e) {
+        println("cannot read it");
     }
     return 0;
 }
+```
+
+- **`stdin`** es un `OutputStream`: `write(bytes)` le manda bytes (un texto con `"hola\n".bytes()`), y
+  `close()` le dice que no hay más (un `cat` entonces termina). Si ya no lee, `write` lanza `IoError.Closed`.
+- **`stdout`** es un `Reader` de `std.io`: `readLine()`, `readAll()`, `more()` y `read(buffer)` para bytes.
+  Esperan lo que haga falta, y al terminar el programa dan el final.
+- Con un programa que conversa (un servidor de lenguaje, `ffmpeg`, `mpv`), se escribe en `stdin` y se lee de
+  `stdout` mientras corre:
+
+```ts
+let cat: Process = { program: "cat" };
+cat.start();
+cat.stdin.write("hola\n".bytes());
+println(cat.stdout.readLine() ?? "");   // hola
+cat.stdin.close();
+cat.join();
 ```
 
 | Del literal | Qué es |
@@ -2838,17 +2871,24 @@ function main(): int32 {
 | `mergeErrors` | `true`: su salida de errores llega junto con su salida, y se lee con ella |
 | `shareConsole` | `true`: usa la consola de este programa (entrada, salida, errores); no se lee ni se escribe por el `Process` |
 
-| Método | Qué hace |
+| Miembro | Qué es |
 |---|---|
 | `start()` | lo ejecuta; `throws ProcessError.CannotStart` si no puede (no existe, sin permiso) |
-| `write(text)` | escribe en su entrada; `throws ProcessError.NotRunning` si ya no la lee |
-| `closeInput()` | cierra su entrada: lee el final (un `cat` termina) |
-| `readLine(ms): String?` | la siguiente línea de su salida, sin el fin de línea; `null` si no llegó en `ms` o terminó |
+| `stdin` | su entrada, un `OutputStream` (`write(bytes)`, `close()`) |
+| `stdout` | su salida, un `Reader` (`readLine()`, `readAll()`, `more()`, `read(buffer)`) |
+| `readLine(ms): String?` | la siguiente línea de su salida, esperando hasta `ms`; `null` si no llegó o terminó |
 | `read(count, ms): String?` | exactamente `count` bytes de su salida (`null` si no llegaron todos en `ms`) |
 | `readAll(ms): String` | toda su salida hasta que termine (lo que llegó, si no terminó en `ms`) |
 | `wait(ms): int32?` | espera hasta `ms` (`-1`: lo que haga falta) a que termine: su código de salida, o `null` |
-| `join(): Table` | espera a que termine: su código de salida |
+| `join(): int32` | espera a que termine: su código de salida |
 | `kill()` | lo termina ya |
+
+Las lecturas con `ms` sirven para un programa que puede no responder: nunca dejan colgado al que llama.
+Usa una forma u otra: lo que el `Reader` de `stdout` ya tomó, las lecturas con `ms` no lo ven.
+
+**Cuidado con los errores sin leer:** si el programa escribe mucho en su salida de errores y nadie la lee,
+se queda esperando, y el tuyo también, esperando su salida. Descártala (`quiet: true`) o júntala con la
+salida (`mergeErrors: true`).
 
 `findProgram(name): String?` dice dónde está un programa en el PATH. Un `Process` que sigue ejecutándose
 cuando se libera su memoria se termina. Con `std.os.process` están escritas las pruebas que hablan con
@@ -3818,8 +3858,7 @@ en su `[dependencies]`: el programa compila su código con el suyo. Un solo C, u
 lenguaje a los dos lados (clases, interfaces que el programa implementa, listas, enums, `throws`). No hay
 nada que construir antes.
 
-Lo que no debe compartir la memoria del programa corre en otro proceso: una `Task` en un `Process`
-([capítulo 23](#23-otros-programas-y-c)). Un proyecto cuyo archivo principal no tiene `main` es una
+Un proyecto cuyo archivo principal no tiene `main` es una
 biblioteca; `larimar.toml` es opcional (el nombre es el de la carpeta y el archivo principal
 `src/<nombre>.lar`).
 
@@ -4350,6 +4389,7 @@ panic("no debería pasar: ${x}");                     // se detiene con el mensa
 // Otros programas y C (capítulo 23)
 let ls: Process = { program: "ls", args: ["-l"] };    // std.os.process: otro programa
 ls.start();
+let salida: String = ls.stdout.readAll();             // su salida, como de un archivo
 ls.join();                                            // su código de salida
 native interface Z "<zlib.h>" from "z" { function zlibVersion(): String; }   // C en el proceso
 
