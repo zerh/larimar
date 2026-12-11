@@ -65,7 +65,7 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
 ### Memoria
 
 - **`Memory.compact` se elimina.**
-- **`in` se queda como está** (sin deducción automática de dónde nace un valor, sin `in` en bloques).
+- Sin `in` en bloques.
 - **Los errores de vida útil dicen exactamente qué escribir** (créalo dentro del `push`, `in m`,
   `clone()`).
 
@@ -90,8 +90,13 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
   - En una interfaz o un método abstracto, el `in` del resultado obliga a cada implementación, y quien
     llama guarda el resultado sin `clone()` (ej. `function nombre(): String in default;`).
   - `clone()` queda solo para copiar algo que ya existe en una memoria más corta.
-  - Las globales viven en `default` sin escribirlo: `let plugins: String[*] = [];` fuera de toda función.
-    `in default` queda para firmas y variables locales que deben vivir todo el programa.
+  - Una global que guarda textos, listas u objetos declara `in default` (una sola vez, en su
+    declaración): `let ultimoError: String in default = "";`. Asignarle algo nuevo lo crea en `default`,
+    que no se libera nunca; la declaración lo deja a la vista. Las globales de valores planos (`int32`,
+    `bool`, structs planos) no lo necesitan. El compilador avisa si se asigna un valor nuevo a un lugar
+    en `default` dentro de un bucle.
+  - Larimar no tiene usuarios todavía: sin periodo de transición. La forma vieja (`in` al final) deja de
+    existir, y el código del repo se migra con un script interno.
   - Después, en el editor (sin cambiar el lenguaje): el LSP muestra dónde vive cada valor al pasar el
     ratón y, opcionalmente, en gris junto a la declaración; y ofrece como acción rápida los arreglos que
     piden los errores ("agrega `in self` al parámetro `c`", "este `clone()` sobra").
@@ -102,7 +107,7 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
   `src/<nombre>.lar`. Programa o biblioteca se deduce: con `function main()` es un programa. `version`
   se elimina. El toml aparece solo para `[dependencies]`, C enlazado estático y flags de C.
 - **El C de un proyecto, en `[c]`** (acordado el 2026-12-08, sin implementar). `[static]` se une a `[c]`
-  y se sigue aceptando un tiempo, con un aviso. Las claves dicen qué hace el compilador:
+  sin periodo de transición. Las claves dicen qué hace el compilador:
 
   | Clave | Lleva | Hace |
   |---|---|---|
