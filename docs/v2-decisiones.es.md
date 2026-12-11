@@ -90,11 +90,11 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
   - En una interfaz o un método abstracto, el `in` del resultado obliga a cada implementación, y quien
     llama guarda el resultado sin `clone()` (ej. `function nombre(): String in default;`).
   - `clone()` queda solo para copiar algo que ya existe en una memoria más corta.
-  - Una global que guarda textos, listas u objetos declara `in default` (una sola vez, en su
-    declaración): `let ultimoError: String in default = "";`. Asignarle algo nuevo lo crea en `default`,
-    que no se libera nunca; la declaración lo deja a la vista. Las globales de valores planos (`int32`,
-    `bool`, structs planos) no lo necesitan. El compilador avisa si se asigna un valor nuevo a un lugar
-    en `default` dentro de un bucle.
+  - Las globales viven en `default` sin escribirlo: sin `in`, un valor vive en su bloque, y el bloque de
+    una global es el programa entero. Asignarle algo nuevo lo crea en `default`, que no se libera nunca.
+    El compilador avisa si se asigna un valor nuevo a un lugar en `default` dentro de un bucle, y la
+    documentación lo advierte: para estados que se reemplazan seguido, usar un objeto o una memoria
+    propia (`in heap`) en el bloque adecuado, y llaves para liberar lo temporal antes.
   - Larimar no tiene usuarios todavía: sin periodo de transición. La forma vieja (`in` al final) deja de
     existir, y el código del repo se migra con un script interno.
   - Después, en el editor (sin cambiar el lenguaje): el LSP muestra dónde vive cada valor al pasar el
