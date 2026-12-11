@@ -740,16 +740,16 @@ export PATH="$PWD/larimar/bin:$PATH"</div>
 }
 
 <span class="tok-kw">function</span> <span class="tok-fn">main</span>(): <span class="tok-type">int32</span> {
-    <span class="tok-kw">let</span> shared: <span class="tok-kw">byte</span>[*] = [] <span class="tok-kw">in</span> heap;
-    <span class="tok-kw">let</span> counter: Counter = {} <span class="tok-kw">in</span> shared;
+    <span class="tok-kw">let</span> shared: <span class="tok-kw">byte</span>[*] <span class="tok-kw">in</span> heap = [];
+    <span class="tok-kw">let</span> counter: Counter <span class="tok-kw">in</span> shared = {};
     {
-        <span class="tok-kw">let</span> workers: <span class="tok-kw">byte</span>[*] = [] <span class="tok-kw">in</span> heap;
+        <span class="tok-kw">let</span> workers: <span class="tok-kw">byte</span>[*] <span class="tok-kw">in</span> heap = [];
         <span class="tok-kw">for</span> (w <span class="tok-kw">in</span> <span class="tok-num">0</span>..<span class="tok-num">4</span>) {
-            <span class="tok-kw">let</span> t: Thread = {
+            <span class="tok-kw">let</span> t: Thread <span class="tok-kw">in</span> workers = {
                 run: () -&gt; {
                     <span class="tok-kw">for</span> (k <span class="tok-kw">in</span> <span class="tok-num">0</span>..<span class="tok-num">1000</span>) { counter.<span class="tok-fn">add</span>(k <span class="tok-kw">as</span> <span class="tok-type">int64</span>); }
                 }
-            } <span class="tok-kw">in</span> workers;
+            };
             t.<span class="tok-fn">start</span>();
         }
     }
@@ -843,7 +843,7 @@ consumer.<span class="tok-fn">join</span>();</pre>
     <span class="tok-kw">function</span> <span class="tok-fn">add</span>(): <span class="tok-type">int32</span> { <span class="tok-kw">self</span>.served += <span class="tok-num">1</span>; <span class="tok-kw">return</span> <span class="tok-kw">self</span>.served; }
 }
 
-<span class="tok-kw">let</span> stats: Stats = {} <span class="tok-kw">in</span> <span class="tok-kw">default</span>;       <span class="tok-com">// shared by every thread</span>
+<span class="tok-kw">let</span> stats: Stats = {};       <span class="tok-com">// a global: in default, shared by every thread</span>
 <span class="tok-kw">let</span> server: TcpServer = {
     port: <span class="tok-num">8080</span>,
     threads: <span class="tok-num">8</span>,
@@ -888,7 +888,7 @@ server.<span class="tok-fn">run</span>();</pre>
             <h3 class="h3" data-i18n="proc.title">Other programs, with Process</h3>
             <p class="text" data-i18n="proc.body">The work of a program runs in its threads. Another program (git, ffmpeg, a tool of yours) runs with Process: start it, write to its input, read its output, wait for it. If it fails or hangs, it is an error here, not a crash.</p>
             <ul class="bullets">
-              <li data-i18n-html="proc.li1.html"><code style="color:var(--larimar-light);">Process { program, args }</code>: <code style="color:var(--larimar-light);">start()</code>, <code style="color:var(--larimar-light);">write()</code>, <code style="color:var(--larimar-light);">readAll(ms)</code>, <code style="color:var(--larimar-light);">join()</code> (its exit code).</li>
+              <li data-i18n-html="proc.li1.html"><code style="color:var(--larimar-light);">Process { program, args }</code>: <code style="color:var(--larimar-light);">start()</code>, <code style="color:var(--larimar-light);">stdin</code> and <code style="color:var(--larimar-light);">stdout</code> as streams, <code style="color:var(--larimar-light);">readAll(ms)</code> to wait a limited time, <code style="color:var(--larimar-light);">join()</code> (its exit code).</li>
               <li data-i18n="proc.li2">A program that hangs is cut off: reading and waiting take how long they may take.</li>
               <li data-i18n-html="proc.li4.html">Libraries written in Larimar come from a folder or from a git repository with its tag (<code style="color:var(--larimar-light);">url</code>, <code style="color:var(--larimar-light);">tag</code>), and <code style="color:var(--larimar-light);">larimar.lock</code> keeps the commit.</li>
               <li data-i18n="proc.li3">Threads share memory, checked by the compiler; another program shares nothing, and a crash stays where it happened.</li>
