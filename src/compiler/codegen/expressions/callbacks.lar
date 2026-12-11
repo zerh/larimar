@@ -31,8 +31,8 @@ public function callbackArg(a: Expr in default, callback: CallbackInfo in defaul
         generation.callbackSeen[name] = true;
         let head: String = trampolineHead(name, callback.type);
         generation.literalPrototypes.add("${head};\n");
-        generation.callbackNames.push(name.clone() in default);
-        generation.callbackTexts.push(trampoline(head, callback).clone() in default);
+        generation.callbackNames.push(name.clone());
+        generation.callbackTexts.push(trampoline(head, callback).clone());
     }
     return "(void*)${name}";          // (void*): it fits the header's own type of the pointer (char* or const char*...)
 }
@@ -55,15 +55,15 @@ function callbackCType(type: Type): String {
 function isText(type: Type): bool { return type == T_STRING || (isOpt(type) && type.elem! == T_STRING); }
 
 function trampolineHead(name: String, type: Type): String {
-    let params: String[*] = [] in default;
+    let params: String[*] in default = [];
     for (i, p in type.params) { params.push("${callbackCType(p)} a${i}"); }
     return "static ${externCType(type.elem!)} ${name}(${params.length > 0 ? params.join(", ") : "void"})";
 }
 
 function trampoline(head: String, callback: CallbackInfo in default): String {
     let type: Type = callback.type;
-    let before: StringBuilder = {} in default;
-    let args: String[*] = [] in default;
+    let before: StringBuilder in default = {};
+    let args: String[*] in default = [];
     let memory: bool = false;                    // the elements of a String[]: in a memory of the call
     for (i, p in type.params) {
         if (i == callback.thisIndex) {
@@ -99,7 +99,7 @@ function trampoline(head: String, callback: CallbackInfo in default): String {
         case Closure -> "call_Closure_${type.funcId}(*(${cType(type)}*)a${callback.thisIndex}${rest})";
         case Plain -> "lambda_${callback.lambda!.id}(NULL${rest})";
     };
-    let out: StringBuilder = {} in default;
+    let out: StringBuilder in default = {};
     out.add("${head} {\n");
     if (memory) { out.add("    LarMemory memory = lar_memory_growable();\n"); }
     out.add(before.toString());

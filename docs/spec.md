@@ -938,15 +938,17 @@ There is no garbage collector, and nothing is freed one by one.
 
 ### 14.2 Automatic memories
 
-Where a value is created is decided by the place it goes to, unless the program says otherwise with `in`:
+Where a value is created is decided by the place it goes to. `in` is written only where a place is declared
+([§14.3](#143-placement-in)), never after a value:
 
 | What is created | Where it lives | When it is freed |
 |---|---|---|
 | a value not stored anywhere: an argument, part of an expression, the text of a `println` | the temporary memory of the statement | at the end of the statement |
-| the value of a local variable (initialized or assigned) | the memory of the variable's block | when the block ends; in a loop, at the end of each turn |
+| the value of a local variable (initialized or assigned) | the memory of the variable's block, or the one its declaration says (`let x: T in m`) | when the block ends; in a loop, at the end of each turn |
 | a value pushed to a list, stored in a field, an element or a table | the memory of that list, object or table | with it |
-| a value returned by a function that creates it | the memory the caller gives ([§14.7](#147-results-of-functions)) | according to the caller |
-| the initial value of a global variable | the default memory | never |
+| a value returned by a function that creates it | the memory the caller gives ([§14.7](#147-results-of-functions)), or the one its result says (`): T in default`) | according to the caller |
+| an argument | where its parameter says (`p: T in self`: the memory of the object), or the temporary memory | with that memory |
+| the value of a global variable, initial or assigned later | the default memory | never |
 
 A memory is freed on **every** exit of its block: at its end, by `return`, `break`, `continue`, and when
 an error leaves it.
@@ -954,10 +956,14 @@ an error leaves it.
 ### 14.3 Placement: `in`
 
 ```
-expression in ( heap | default | NAME )
+let NAME : Type in ( heap | default | NAME ) = expression ;     // a variable
+NAME : Type in ( default | self | NAME )                        // a parameter (§15.4)
+function f(...) : Type in ( default | NAME )                    // a result (§14.7)
 ```
 
-`e in m` creates the value of `e` in the memory `m` instead of its automatic one:
+`in` goes next to the type, where a place is declared; after a value it is a syntax error. A value is
+created where it goes: `let x: T in m = e` creates `e` in `m`, and what is assigned to `x` later is created
+there too.
 
 | Placement | The value lives |
 |---|---|
@@ -966,22 +972,25 @@ expression in ( heap | default | NAME )
 | `in default` | the whole program ([§14.4](#144-the-default-memory)) |
 | `in heap` | only in the declaration of a memory ([§14.5](#145-memories-of-your-own)) |
 
-`in` applies only to expressions that create a value that needs memory, including calls that return one.
-On a struct or on a value that already exists it is an error.
+When the value already exists (it is not created there), it must live at least as long as that memory.
+Without `in`, everything lives in its block: a variable in its own, a parameter only during the call, a
+result in the caller's.
 
 ### 14.4 The default memory
 
-The default memory lives for the whole program and is never freed. Nothing goes there unless the program
-says `in default`, except the initial values of globals. Assigning a new value to a global requires a
-value that lives in it ([§15.2](#155-where-the-rule-is-checked)). The default memory is the only memory
+The default memory lives for the whole program and is never freed. The values of globals live there
+(their block is the whole program, so they need no `in`), and so does what a declaration or a result says
+`in default`. A new value assigned to a global is created there, and the one before stays: a global that
+gets new texts or objects over and over grows without end. For state that changes often, recycle (a list
+emptied with `clear()`, a `T[N]`, plain values), or keep it in an object or a memory of its own. The default memory is the only memory
 shared between threads, and creating values in it is safe from any thread.
 
 ### 14.5 Memories of your own
 
 ```ts
 let a: byte[4096] = [];             // in the function's frame (static storage, if global)
-let b: byte[1024] = [] in heap;     // asked from the system
-let c: byte[*] = [] in heap;        // grows by asking the system for more blocks
+let b: byte[1024] in heap = [];     // asked from the system
+let c: byte[*] in heap = [];        // grows by asking the system for more blocks
 ```
 
 - A `byte[N]` without `in heap` is in the function's frame, or static if it is global. `in heap` asks
@@ -1006,8 +1015,13 @@ memory (`byte[N]`) is an error: its size is its limit.
 
 A function that returns a value it creates (in the `return` expression, or in a local variable that is
 returned) creates it **directly in the memory of the caller**, without copying. The caller's memory is
-the automatic one for the place the call goes to, or the one written with `in`: `let`, its block;
-`push`, the list; a field, the object; a `return`, the memory of its own caller.
+the one of the place the call goes to: `let`, its block (or the memory its declaration says); `push`, the
+list; a field, the object; a `return`, the memory of its own caller.
+
+A result can say where it lives: `function load(): Config in default` creates what it returns in the
+default memory (or returns something that already lives there), and the caller can keep it anywhere
+without `clone()`. In an interface or an abstract method, that `in` binds every implementation, which must
+say it too.
 
 A function that returns a value that already existed (a parameter, a field, an element, part of one of
 them) creates nothing, and the result lives where it already lived.
@@ -1421,14 +1435,37 @@ process ([Appendix D](#appendix-d-the-c-of-the-standard-library)); other program
 
 A project is a folder: its name is the folder's (or `name` in `[project]`), and its main file is
 `src/NAME.lar` (or `main`). `larimar.toml` is optional: it says what the folder does not, its
-`[dependencies]`, C linked into the program (`[static]`: `sources`, `include`, `libraries`) and flags of
-the C compiler (`[c]`). A project whose main file has no `main` is a **library**. The program names, in
+`[dependencies]` and its C (`[c]`, §19.2). A project whose main file has no `main` is a **library**. The program names, in
 `[dependencies]`, each library it uses with its folder. The library's main module is `NAME` (its main
 file, `NAME.lar`), and its other modules are `NAME.PART` (`NAME/PART.lar`, next to it); `import NAME`
 and `import NAME.PART` find them there. A module of the program with one of those names is an error. The
 `[dependencies]` of a library are read too, relative to its folder; two libraries with the same name in
 different folders are an error. The library's modules are compiled with the program's, as modules of the
 same program: every rule of this document applies across them.
+
+### 19.2 The C of a project: `[c]`
+
+| Key | Holds | Does |
+|---|---|---|
+| `compiler`, `flags` | a program, options | the C compiler and its options; only the program's own `larimar.toml` says them |
+| `include` | folders | `-I`: where headers are looked for |
+| `compile` | `.c` files | compiled with the program |
+| `link` | `.a` / `.lib` files | linked inside the executable |
+| `system` | names; `X.framework` on macOS | libraries of the system: `-lX`, or `-framework X` |
+| `ship` | files or folders | copied next to the executable when it is built |
+
+- Paths are relative to the folder of the `larimar.toml` that writes them, written as they are.
+- `[c]` applies everywhere; then `[c.unix]` (Linux and macOS), `[c.linux]`, `[c.macos]` or `[c.windows]`,
+  and inside it `[c.<system>.x86_64]` or `[c.<system>.arm64]`. Each adds its lists to the ones before;
+  only `compiler` replaces. The system is the one the program is built for (`--target`); the processor,
+  the compiler's.
+- A library of `[dependencies]` brings its `include`, `compile`, `link`, `system` and `ship` to the
+  program; it does not bring `compiler` or `flags`.
+- A library can say in `[project]` what it covers: `targets = ["linux.x86_64", "macos", ...]` (`macos`:
+  both processors). Built for something it does not cover, the error comes before any C is generated,
+  and names what it covers. Without `targets`, it covers everything.
+- A name in `link` is an error that says to use `system`; a `.framework` outside macOS too. `[static]`
+  (of earlier versions) is an error that says what it became.
 
 ## 20. Platforms
 
@@ -1765,9 +1802,9 @@ names in the module (`type FILE released by fclose;`); a `type` without `=` is a
 its name (`FILE*`). A `released by` names a function of the same interface.
 
 **Where its C comes from.** Its C runs in the program's own process. Without `from`, its library is
-linked with the program (std's are; a program says its own in `[static]`, §19.1). With
+linked with the program (std's are; a program says its own in `[c]`, §19.2). With
 `from "name"` (a name without `lib` and its extension: `"SDL2"` is `libSDL2.so`, `libSDL2.dylib`,
-`SDL2.dll`) or `from file "path"` (relative to the program's folder), the library is **loaded before
+`SDL2.dll`; looked for first next to the program and in its folder `libs`, then in the system) or `from file "path"` (relative to the program's folder), the library is **loaded before
 `main`**, and each call goes through a pointer of the header's own type, so the C compiler checks it as
 before; such an interface has no functions with a body of C. A library not found, or a function it does
 not have, stops the program before `main` with what it says, unless the interface is **`optional`**:

@@ -36,7 +36,7 @@ public function checkAllArgs(call: Call in default): Type {
 }
 
 function builtinCall(c: Call in default, kind: BuiltinKind, receiver: Type? in default): void {
-    c.call = CallInfo { kind: CallK.Builtin, builtin: kind, receiverType: receiver } in default;
+    c.call = CallInfo { kind: CallK.Builtin, builtin: kind, receiverType: receiver };
 }
 
 /** A call to something that can throw: it must be handled. */
@@ -157,7 +157,7 @@ function checkMemoryCall(c: Call in default): Type {
     let arg: Expr = c.args[0];
     let ms: Symbol? = memoryNamed(arg);
     if (ms == null) {
-        if (arg is Ident id && id.name == "default") { return wrong(arg.line, "${what}: the default memory holds a bit of everything and is never limited; give the data a memory of its own (let data: byte[*] = [] in heap;)."); }
+        if (arg is Ident id && id.name == "default") { return wrong(arg.line, "${what}: the default memory holds a bit of everything and is never limited; give the data a memory of its own (let data: byte[*] in heap = [];)."); }
         check(arg, null, P_TEMP);
         return wrong(arg.line, "${what} takes the name of a memory, like Memory.limit(cache, 64 * 1024 * 1024).");
     }
@@ -189,8 +189,8 @@ function checkFunctionCall(c: Call in default, functionInfo: FunctionInfo in def
     }
     let makes: bool = functionInfo.isExtern && (isOpt(functionInfo.sig!.elem!) && isResource(functionInfo.sig!.elem!.elem!) || ext != null && ext.releasedBy != "");    // C makes a resource, or a text to copy
     let given: bool = callMemory(functionInfo);           // C that creates in the memory of the call
-    let paramTypes: Type[*] = [] in default;
-    let mps: bool[*] = [] in default;
+    let paramTypes: Type[*] in default = [];
+    let mps: bool[*] in default = [];
     for (i, t in functionInfo.sig!.params) {
         if (given && i == 0) { continue; }        // given by the compiler, not written
         paramTypes.push(t);
@@ -203,7 +203,7 @@ function checkFunctionCall(c: Call in default, functionInfo: FunctionInfo in def
     toC = outer;
     if (functionInfo.isExtern) { checkPairs(c, paramTypes, "'${functionInfo.name}'"); }
     throwing(c, functionInfo.throwsType, "'${functionInfo.name}'");
-    c.call = CallInfo { kind: CallK.Direct, func: functionInfo } in default;
+    c.call = CallInfo { kind: CallK.Direct, func: functionInfo };
     // A String from C is static, unless C made it in a memory it received.
     let anyMem: bool = false;
     for (mp in functionInfo.memParams) {
@@ -262,7 +262,7 @@ function checkSuperCall(c: Call in default, sm: SuperMember in default, place: P
     let r: Region = checkArgsLives(c, m.sig!.params, false, m.memParams, "'super.${sm.name}'", m.decl.params, selfSym.region,
         place, null, flowsOf(c, m));
     throwing(c, m.throwsType, "'super.${m.name}'");
-    c.call = CallInfo { kind: CallK.Super, implOwner: m.owner, method: m } in default;
+    c.call = CallInfo { kind: CallK.Super, implOwner: m.owner, method: m };
     setRegion(c, hasRefs(m.sig!.elem!) ? meet(m.returnsArgs ? meet(r, selfSym.region) : r, madeBy(c, m, place)) : R_STATIC);
     return m.sig!.elem!;
 }
@@ -286,11 +286,11 @@ function checkMethodCall(c: Call in default, callee: Member in default, expected
         let v: VariantInfo? = variantOf(e, name);
         if (v == null) { return wrong(callee.line, "Enum '${e.name}' has no variant '${name}'."); }
         if (!v.hasPayload) { return wrong(c.line, "${e.name}.${v.name} carries no data: write it without parentheses."); }
-        let paramTypes: Type[*] = [] in default;
+        let paramTypes: Type[*] in default = [];
         for (f in v.fields) { paramTypes.push(f.type); }
-        let none: bool[*] = [] in default;
+        let none: bool[*] in default = [];
         let region: Region = checkArgs(c, paramTypes, false, none, "${e.name}.${v.name}", same(c, place), all(c.args.length, true));
-        c.call = CallInfo { kind: CallK.EnumCtor, enumInfo: e, variant: v } in default;
+        c.call = CallInfo { kind: CallK.EnumCtor, enumInfo: e, variant: v };
         setRegion(c, region);
         return named(e.name, NamedKind.Enum);
     }
@@ -328,7 +328,7 @@ function checkMethodCall(c: Call in default, callee: Member in default, expected
             return checkAllArgs(c);
         }
         let arg: Expr = c.args[0];
-        coerce(arg, T_ANY, Place { kind: PlaceKind.OfAny, expr: obj } in default, "Element");
+        coerce(arg, T_ANY, Place { kind: PlaceKind.OfAny, expr: obj }, "Element");
         requireOutlives(arg, regionOf(obj), c.line, "the table");
         markGlobalMutation(obj);
         builtinCall(c, BuiltinKind.AnyPush, ot);
@@ -342,9 +342,9 @@ function checkMethodCall(c: Call in default, callee: Member in default, expected
             place, obj, flowsOf(c, mi));
         throwing(c, mi.throwsType, "'${mi.name}'");
         if (ot.namedKind == NamedKind.Interface) {
-            c.call = CallInfo { kind: CallK.InterfaceMethod, iface: interfaceOf(ot.name), method: mi } in default;
+            c.call = CallInfo { kind: CallK.InterfaceMethod, iface: interfaceOf(ot.name), method: mi };
         } else {
-            c.call = CallInfo { kind: CallK.Method, method: mi, isClass: ot.namedKind == NamedKind.Class } in default;
+            c.call = CallInfo { kind: CallK.Method, method: mi, isClass: ot.namedKind == NamedKind.Class };
         }
         setRegion(c, hasRefs(mi.sig!.elem!) ? meet(mi.returnsArgs ? meet(region, regionOf(obj)) : region, madeBy(c, mi, place)) : R_STATIC);
         return mi.sig!.elem!;
@@ -361,7 +361,7 @@ function checkMethodCall(c: Call in default, callee: Member in default, expected
     if (obj is SelfExpr && selfInLambda && isClass(ot) && classOf(ot.name)!.sync) {
         error(callee.line, "'self.${name}' of a synchronized class cannot be used inside a lambda: the lambda could run later, without the lock. Call a method instead, which takes the lock: self::method, or () -> { self.method(); }");
     }
-    callee.member = MemberInfo { kind: MemberKind.Field, field: f, objectType: ot } in default;
+    callee.member = MemberInfo { kind: MemberKind.Field, field: f, objectType: ot };
     callee.ty = f.type;
     setRegion(callee, regionOf(obj));
     return closureCall(c, f.type, regionOf(callee), place);
@@ -371,7 +371,7 @@ function checkNativeMethodCall(c: Call in default, callee: Member in default, mi
     let obj: Expr = callee.object;
     let region: Region = checkArgsLives(c, mi.sig!.params, false, mi.memParams, "'${mi.name}()'", mi.decl.params,
         regionOf(obj), place, obj, flowsOf(c, mi));
-    c.call = CallInfo { kind: CallK.NativeMethod, method: mi } in default;
+    c.call = CallInfo { kind: CallK.NativeMethod, method: mi };
     let ret: Type = mi.sig!.elem!;
     let made: Region = mi.creates ? placedResult(c, ret, place) : R_STATIC;
     setRegion(c, hasRefs(ret) ? meet(meet(region, mi.returnsArgs ? regionOf(obj) : R_STATIC), made) : R_STATIC);
@@ -384,16 +384,16 @@ function closureCall(c: Call in default, t: Type in default, calleeRegion: Regio
         error(c.line, "A value of type ${t.text} cannot be called.");
         return checkAllArgs(c);
     }
-    let none: bool[*] = [] in default;
+    let none: bool[*] in default = [];
     let region: Region = checkArgs(c, t.params, false, none, "this function value", same(c, place), all(c.args.length, true));
-    c.call = CallInfo { kind: CallK.Closure, type: t } in default;
+    c.call = CallInfo { kind: CallK.Closure, type: t };
     setRegion(c, hasRefs(t.elem!) ? meet(meet(region, calleeRegion), placedResult(c, t.elem!, place)) : R_STATIC);
     return t.elem!;
 }
 
 /** The same place for every argument. */
 public function same(call: Call in default, place: Place in default): Place[*] {
-    let out: Place[*] = [] in default;
+    let out: Place[*] in default = [];
     for (_ in call.args) { out.push(place); }
     return out;
 }
@@ -406,7 +406,7 @@ public function same(call: Call in default, place: Place in default): Place[*] {
 function checkArgsLives(call: Call in default, params: Type[*] in default, varargs: bool, memParams: bool[*], name: String,
                         decls: Param[*]? in default, selfRegion: Region? in default, argPlace: Place in default, receiver: Expr? in default,
                         flows: bool[*]?): Region {
-    let places: Place[*] = [] in default;
+    let places: Place[*] in default = [];
     let flowing: bool[*] = [];
     for (i, _ in call.args) {
         let l: String = decls != null && i < decls.length ? decls[i].lives : "";
@@ -414,7 +414,7 @@ function checkArgsLives(call: Call in default, params: Type[*] in default, varar
         if (l == "default") {
             places.push(P_GLOBAL);
         } else if (l == "self" && receiver != null && isClass(typeOf(receiver))) {
-            places.push(Place { kind: PlaceKind.OfObject, expr: receiver } in default);
+            places.push(Place { kind: PlaceKind.OfObject, expr: receiver });
         } else {
             places.push(flowing[i] ? argPlace : P_TEMP);
         }
@@ -544,7 +544,7 @@ function heldResource(t: Type, visiting: Table): String {
     if (t.kind != TypeKind.Named || visiting.contains(t.name)) { return ""; }
     visiting[t.name] = true;
     let fields: FieldInfo[*] = [];
-    if (isClass(t)) { fields = allFields(t.name.clone() in default); }
+    if (isClass(t)) { fields = allFields(t.name.clone()); }
     if (isStruct(t)) { fields = structOf(t.name)!.fields; }
     for (f in fields) {
         let r: String = heldResource(f.type, visiting);
@@ -579,7 +579,7 @@ function checkArrayMethod(call: Call in default, member: Member in default, at: 
                 return T_BOOL;
             }
             if (at.arrayKind == ArrayKind.Fixed && !isLValue(obj)) { error(call.line, "push() needs a variable or a field, not a temporary array."); }
-            let p: Place = at.arrayKind == ArrayKind.Growable ? (Place { kind: PlaceKind.OfList, expr: obj } in default) : placeFor(obj);
+            let p: Place in default = at.arrayKind == ArrayKind.Growable ? (Place { kind: PlaceKind.OfList, expr: obj }) : placeFor(obj);
             coerce(call.args[0], at.elem!, p, "Element");
             if (hasRefs(at.elem!)) { requireOutlives(call.args[0], storageRegion(obj), call.line, "the array"); }
             changesArray(call, obj, at, BuiltinKind.Push);
@@ -657,7 +657,7 @@ function checkSort(call: Call in default, obj: Expr in default, at: Type in defa
             return wrong(call.line, "${element.text} has no natural order: give sort() a comparator, list.sort((a: ${element.text}, b: ${element.text}) -> ...) that gives a negative number, zero or a positive one.");
         }
     } else if (call.args.length == 1) {
-        let parameters: Type[*] = [element, element] in default;
+        let parameters: Type[*] in default = [element, element];
         coerce(call.args[0], noted(functionTypeOf(parameters, T_INT32, false)), P_TEMP, "Comparator of sort()");
     } else {
         return wrong(call.line, "sort() takes nothing, or one comparator: (a, b) -> int32.");
@@ -679,7 +679,7 @@ function checkMapFilter(call: Call in default, obj: Expr in default, isMap: bool
         }
         resultElem = exp.elem!;
     }
-    let paramTypes: Type[*] = [at.elem!] in default;
+    let paramTypes: Type[*] in default = [at.elem!];
     let functionType: Type = noted(functionTypeOf(paramTypes, isMap ? resultElem : T_BOOL, false));
     coerce(call.args[0], functionType, P_TEMP, "Argument of ${isMap ? "map" : "filter"}()");
     let dataRegion: Region = meet(regionOf(obj), regionOf(call.args[0]));
@@ -715,7 +715,7 @@ function checkStringMethod(call: Call in default, member: Member in default, pla
     let name: String = member.name;
     let forms: String = stringForms(name);
     if (forms == "") {
-        let counts: String[*] = [] in default;          // written in std, but with another number of arguments
+        let counts: String[*] in default = [];          // written in std, but with another number of arguments
         for (mi in declared.nativeMethods) {
             if (mi.owner == "String" && mi.name == name && mi.sig != null) { counts.push("${mi.sig!.params.length}"); }
         }
@@ -727,7 +727,7 @@ function checkStringMethod(call: Call in default, member: Member in default, pla
         return checkAllArgs(call);
     }
     let form: String = "?";
-    let counts: String[*] = [] in default;
+    let counts: String[*] in default = [];
     let shapes: String[*] = forms.split("|");
     for (f in shapes) {
         let shape: String = f == "-" ? "" : f;
@@ -816,7 +816,7 @@ function checkAnyMethod(call: Call in default, member: Member in default): Type 
         case "removeIf" -> {
             if (n == 1) {
                 let a: Expr = call.args[0];
-                let paramTypes: Type[*] = [] in default;
+                let paramTypes: Type[*] in default = [];
                 if (a is Lambda l && l.params.length == 2) { paramTypes.push(T_STRING); }
                 paramTypes.push(T_ANY);
                 coerce(a, noted(functionTypeOf(paramTypes, T_BOOL, false)), P_TEMP, "Argument of removeIf()");
@@ -853,7 +853,7 @@ function recordValueMutation(obj: Expr in default, line: int32): void {
     let root: Symbol? = rootSymbol(obj);
     if (root == null || !(root.kind == SymbolKind.Local || root.kind == SymbolKind.Param || root.kind == SymbolKind.Self)) { return; }
     if (isReference(typeOf(obj)) || throughRef(obj)) { return; }
-    analysis.mutations.push(Mutation { line, root, frame: analysis.frameTop - 1, kind: MutK.Push } in default);
+    analysis.mutations.push(Mutation { line, root, frame: analysis.frameTop - 1, kind: MutK.Push });
 }
 
 function throughRef(target: Expr): bool {

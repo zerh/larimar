@@ -29,10 +29,10 @@ public function checkCallbackArg(a: Expr in default, type: Type in default, plac
     if (a is Lambda written && written.lambda != null) {     // written there: it can have no this
         let info: LambdaInfo = written.lambda!;
         if (info.captures.length == 0) {
-            a.callback = CallbackInfo { kind: CallbackKind.Plain, type, lambda: info } in default;
+            a.callback = CallbackInfo { kind: CallbackKind.Plain, type, lambda: info };
             return;
         }
-        let names: String[*] = [] in default;
+        let names: String[*] in default = [];
         for (s in info.captures) { names.push("'${s.name}'"); }
         if (voids.length > 0) {
             error(a.line, "${what}: this lambda uses ${names.join(", ")}, and what it uses goes to C as its \"this\", the void*: give it a name (let f: ${type.text} = ...;) and pass it twice, as the function and as the void*.");
@@ -49,7 +49,7 @@ public function checkCallbackArg(a: Expr in default, type: Type in default, plac
         error(a.line, "${what}: the \"this\" of this function is a pointer to it, so it must have a name, to be passed as the void* too: keep it in a variable first.");
         return;
     }
-    a.callback = CallbackInfo { kind: CallbackKind.Closure, type, thisIndex: voids[0] } in default;      // the first void*
+    a.callback = CallbackInfo { kind: CallbackKind.Closure, type, thisIndex: voids[0] };      // the first void*
 }
 
 /** Before ::, a value (self, a variable): a method of an object. A module or a type is not one. */
@@ -88,7 +88,7 @@ public function checkThisArg(a: Expr in default, type: Type in default, what: St
  * CURLOPT_WRITEFUNCTION and CURLOPT_WRITEDATA), the compiler cannot see the pair.
  */
 public function checkPairs(call: Call in default, params: Type[*] in default, name: String): void {
-    let thisParams: int32[*] = [] in default;
+    let thisParams: int32[*] in default = [];
     for (i, p in params) {
         if (isVoidPointer(p) && i < call.args.length) { thisParams.push(i); }
     }

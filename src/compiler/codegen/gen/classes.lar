@@ -20,7 +20,7 @@ function errParam(throwsOut: bool): String {
 public function returnsData(ret: Type): bool { return hasRefs(ret); }
 
 public function params(paramSymbols: Symbol[*], memParams: bool[*]): String {
-    let out: String[*] = [] in default;
+    let out: String[*] in default = [];
     for (i, s in paramSymbols) {
         if (isMemParam(memParams, i)) { out.push("LarMemory* ${s.cName}"); } else { out.push("${cType(s.type)} ${s.cName}"); }
     }
@@ -105,7 +105,7 @@ public function vtableStruct(out: StringBuilder, classInfo: ClassInfo in default
 }
 
 public function vtableInit(concrete: ClassInfo in default, level: ClassInfo): String {
-    let parts: String[*] = [] in default;
+    let parts: String[*] in default = [];
     if (level.superName == "") {
         parts.push(".header_ = { &lar_class_${concrete.name}, ${concrete.name}__clone }");
     } else {
@@ -122,14 +122,14 @@ public function vtableInit(concrete: ClassInfo in default, level: ClassInfo): St
 public function dispatchName(intro: String, method: MethodInfo): String { return "${intro}_${cSuffix(method)}__dispatch"; }
 
 function argsDecl(paramTypes: String[*], throwsOut: bool): String {
-    let builder: StringBuilder = {} in default;
+    let builder: StringBuilder in default = {};
     for (i, p in paramTypes) { builder.add(", ${p} a${i}"); }
     if (throwsOut) { builder.add(", LarError* err_out"); }
     return builder.toString();
 }
 
 function argsPass(n: int32, throwsOut: bool): String {
-    let builder: StringBuilder = {} in default;
+    let builder: StringBuilder in default = {};
     let i: int32 = 0;
     while (i < n) {
         builder.add(", a${i}");
@@ -257,7 +257,7 @@ public function collectionHelpers(out: StringBuilder, type: Type): void {
 
 public function initGlobals(): String {
     generation.writing = newFunctionCode();
-    pushBlock(Block {} in default);
+    pushBlock(Block {});
     for (v in declared.globals) {
         let s: Symbol = v.symbol!;
         if (s.memKind == MemoryKind.FixedStatic) {
@@ -285,7 +285,7 @@ public function mainWrapper(): String {
     if (mo == null || mo.isExtern) { return ""; }
     let main: FunctionInfo = mo;
     let withArgs: bool = main.sig!.params.length > 0;
-    let builder: StringBuilder = {} in default;
+    let builder: StringBuilder in default = {};
     if (withArgs) { builder.add("int main(int argc, char** argv) {\n"); } else { builder.add("int main(void) {\n"); }
     if (generation.hasInit) { builder.add("    init_globals();\n"); }
     if (withArgs) {     // the program's arguments, without its own name, as a String[]
@@ -321,7 +321,7 @@ public function mainWrapper(): String {
 // =====================================================================================
 
 public function clonePrototypes(): String {
-    let builder: StringBuilder = {} in default;
+    let builder: StringBuilder in default = {};
     for (t in cloneTypeList()) { builder.add("${cloneHeader(t)};\n"); }
     return builder.toString();
 }

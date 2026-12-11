@@ -33,13 +33,13 @@ public function checkLambda(l: Lambda in default, expected: Type? in default, pl
     if (l.ref != null && l.params.length == 0) {              // Module::function: a lambda with the expected parameters
         let call: Call = l.ref!;
         for (i in 0..functionType.params.length) {
-            l.params.push(Param { line: l.line, name: "__ref${i}" } in default);
-            call.args.push(Ident { line: l.line, name: "__ref${i}" } in default);
+            l.params.push(Param { line: l.line, name: "__ref${i}" });
+            call.args.push(Ident { line: l.line, name: "__ref${i}" });
         }
-        if (functionType.elem! == T_VOID) { l.body = [ExprStmt { line: l.line, expr: call } in default] in default; }
+        if (functionType.elem! == T_VOID) { l.body = [ExprStmt { line: l.line, expr: call }]; }
     }
     if (l.expression && functionType.elem! == T_VOID && l.body.length == 1 && l.body[0] is ReturnStmt rs && rs.value != null) {
-        l.body = [ExprStmt { line: rs.line, expr: rs.value! } in default] in default;     // (x) -> log(x): a statement
+        l.body = [ExprStmt { line: rs.line, expr: rs.value! }];     // (x) -> log(x): a statement
     }
     if (l.params.length != functionType.params.length) { return wrong(l.line, "This lambda has ${l.params.length} parameter(s) but ${functionType.text} expects ${functionType.params.length}."); }
     for (i, p in l.params) {
@@ -49,7 +49,7 @@ public function checkLambda(l: Lambda in default, expected: Type? in default, pl
             error(p.line, "Lambda parameter '${p.name}' is declared as ${paramType.text} but the function type expects ${functionType.params[i].text}.");
         }
     }
-    let info: LambdaInfo = LambdaInfo { id: declared.lambdaList.length, type: functionType, node: l, owner: newOwner() } in default;
+    let info: LambdaInfo in default = LambdaInfo { id: declared.lambdaList.length, type: functionType, node: l, owner: newOwner() };
     declared.lambdaList.push(info);
     l.lambda = info;
     let saved: Scope = analysis.scope;
@@ -214,7 +214,7 @@ public function checkObjectLit(literal: ObjectLit in default, expected: Type? in
 function checkAnyLit(literal: ObjectLit in default, place: Place in default): Type {
     literal.place = place;
     let placed: Region = placeRegion(place);
-    let seen: Table = {} in default;
+    let seen: Table in default = {};
     for (fi in literal.fields) {
         let positional: bool = fi.name == "" || fi.shorthand;
         if (!positional) {
@@ -231,7 +231,7 @@ function checkAnyLit(literal: ObjectLit in default, place: Place in default): Ty
 
 /** objRegion != null: a class object, whose fields must not reference shorter-lived data. */
 function checkFieldInits(literal: ObjectLit in default, fields: FieldInfo[*] in default, typeName: String, place: Place in default, objRegion: Region? in default): void {
-    let seen: Table = {} in default;
+    let seen: Table in default = {};
     for (fi in literal.fields) {
         let f: FieldInfo? = null;
         for (x in fields) {
@@ -252,7 +252,7 @@ function checkFieldInits(literal: ObjectLit in default, fields: FieldInfo[*] in 
             lifetimeOf(fi.value, objRegion, fi.line, "Field '${fi.name}' gets data from {v}, but the object lives in {st}, which lives longer. Use .clone(){hint}.", "field ${fi.name}");
         }
     }
-    let missing: String[*] = [] in default;
+    let missing: String[*] in default = [];
     let structInfo: StructInfo? = structOf(typeName);
     let cStructLit: bool = structInfo != null && structInfo.decl.cName != "";      // a C struct: what is not given is zero, as in C
     for (f in fields) {

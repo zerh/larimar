@@ -1494,7 +1494,7 @@ A C library opened while the program runs: its functions are bound to native int
 What a program does before main for each native interface that comes `from` a library: opens it and binds the interface. When it cannot, an optional interface is left unloaded (false); any other is a panic that says which library and what was tried.
 
 `function fileNames(library: String): String[*]`  
-The files a library is looked for in, in order. A file (with a folder, or .so, .dylib or .dll) is that file, and a relative one is next to the program, not where it was started from: "libs/libSDL2.so" is in the folder libs beside the program. A name is looked for as each system names its files.
+The files a library is looked for in, in order. A file (with a folder, or .so, .dylib or .dll) is that file, and a relative one is next to the program, not where it was started from: "libs/libSDL2.so" is in the folder libs beside the program. A name is looked for first next to the program and in its folder libs, then as each system names its files.
 
 ---
 
@@ -1624,7 +1624,7 @@ one that runs (with --target, the compiler chooses it). This module imports noth
 The systems Larimar runs on (Unix: another Unix, a BSD).
 
 ### interface `Platform`
-The system: Platform.current() and Platform.name().
+The system: Platform.current(), Platform.name() and Platform.arch().
 
 ---
 

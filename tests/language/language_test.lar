@@ -114,7 +114,7 @@ test function bigCaptures(): void {
 test function lambdaKeptWithoutIn(): void {
     failsWith(raw"""
         class Route { let handler: (int32) -> void; }
-        let routes: Route[*] = [] in default;
+        let routes: Route[*] in default = [];
         function add(handler: (int32) -> void): void { routes.push(Route { handler: handler }); }
         function main(): int32 { return 0; }
         """, "A function cannot be copied with clone(): make 'handler' live there (declare the parameter as 'handler: (int32) -> void in default')");

@@ -36,9 +36,9 @@ class Lines {
     let starts: int32[*] = [];
 }
 
-let lineCache: Lines[*] = [] in default;
+let lineCache: Lines[*] = [];
 
-function linesOf(index: int32): Lines {
+function linesOf(index: int32): Lines in default {
     while (lineCache.length < linking.fileSources.length) {
         let i: int32 = lineCache.length;
         lineCache.push(Lines { text: linking.fileSources[i] });
@@ -48,7 +48,7 @@ function linesOf(index: int32): Lines {
             if (c == '\n') { l.starts.push(k + 1); }
         }
     }
-    if (index < 0 || index >= lineCache.length) { return Lines { text: "" } in default; }
+    if (index < 0 || index >= lineCache.length) { return Lines { text: "" }; }
     return lineCache[index];
 }
 
@@ -105,7 +105,7 @@ function nameByte(c: byte): bool { return isIdentifierPart(c) || c >= 128; }
 
 /** The byte columns where `word` is written as a whole name; dotted: 1 after a '.', 0 not after one, -1 any. */
 function wordColumns(text: String, word: String, dotted: int32): int32[*] {
-    let out: int32[*] = [] in default;
+    let out: int32[*] in default = [];
     if (word == "") { return out; }
     let from: int32 = 0;
     while (true) {
@@ -135,8 +135,8 @@ function wordAt(line: String, col: int32): Word {
     while (from > 0 && nameByte(line[from - 1])) { from -= 1; }
     let to: int32 = col;
     while (to < line.length && nameByte(line[to])) { to += 1; }
-    let w: Word = Word {} in default;
-    w.text = line.substring(from, to).clone() in default;
+    let w: Word in default = Word {};
+    w.text = line.substring(from, to).clone();
     w.from = from;
     w.to = to;
     w.dotted = from > 0 && line[from - 1] == '.';
@@ -144,11 +144,11 @@ function wordAt(line: String, col: int32): Word {
 }
 
 /** A range of the editor, as JSON, for bytes from..to of a line (from 1) of a file. */
-function rangeJson(index: int32, line: int32, from: int32, to: int32): String {
+function rangeJson(index: int32, line: int32, from: int32, to: int32): String in default {
     let t: String = lineText(index, line);
     let a: int32 = utf16Col(t, from);
     let b: int32 = utf16Col(t, to);
-    return "{\"start\":{\"line\":${line - 1},\"character\":${a}},\"end\":{\"line\":${line - 1},\"character\":${b}}}" in default;
+    return "{\"start\":{\"line\":${line - 1},\"character\":${a}},\"end\":{\"line\":${line - 1},\"character\":${b}}}";
 }
 
 /** The range of a whole line, without its indentation. */
@@ -238,9 +238,9 @@ function typeText(t: Type?): String { return t == null ? "?" : decode(t!.text); 
 // Everything the program declares and every expression it has
 // =====================================================================================
 
-let exprs: Expr[*] = [] in default;             // every expression (lambda bodies too)
-let locals: Symbol[*] = [] in default;          // every local variable and parameter
-let paramSyms: Symbol[*] = [] in default;       // the parameters among them
+let exprs: Expr[*] = [];             // every expression (lambda bodies too)
+let locals: Symbol[*] = [];          // every local variable and parameter
+let paramSyms: Symbol[*] = [];       // the parameters among them
 let collected: bool = false;
 
 function collect(): void {
@@ -295,8 +295,8 @@ function body(b: Stmt[*] in default): void {
     statements(b);
 }
 
-function statements(b: Stmt[*] in default): void {
-    let all: Stmt[*] = [] in default;
+function statements(b: Stmt[*] in default): void in default {
+    let all: Stmt[*] in default = [];
     allStmts(b, all);
     for (s in all) {
         if (s is VarDecl v && v.symbol != null) { locals.push(v.symbol!); }
@@ -342,40 +342,40 @@ class Target {
     let decl: Node? = null;         // a global or a constant
 }
 
-function none(): Target { return Target {} in default; }
+function none(): Target in default { return Target {}; }
 
-function ofSymbol(s: Symbol in default): Target {
+function ofSymbol(s: Symbol in default): Target in default {
     if (s.kind == SymbolKind.Function && s.func != null) { return ofFunc(s.func!); }
-    let target: Target = Target { name: s.name.clone() in default, line: s.line, symbol: s } in default;
+    let target: Target in default = Target { name: s.name.clone(), line: s.line, symbol: s };
     target.kind = s.kind == SymbolKind.Global || s.kind == SymbolKind.Const ? K_GLOBAL : K_LOCAL;
     if (target.kind == K_GLOBAL) {
         for (d in program.decls) {
             if (d is VarDecl v && v.name == s.name) { target.decl = v; target.line = v.line; }
             if (d is ConstDecl c && c.name == s.name) { target.decl = c; target.line = c.line; }
         }
-        target.name = shortName(s.name).clone() in default;
+        target.name = shortName(s.name).clone();
     }
     return target;
 }
 
-function ofFunc(functionInfo: FunctionInfo in default): Target {
-    return Target { kind: K_FUNC, name: shortName(functionInfo.name).clone() in default, line: functionInfo.line, func: functionInfo } in default;
+function ofFunc(functionInfo: FunctionInfo in default): Target in default {
+    return Target { kind: K_FUNC, name: shortName(functionInfo.name).clone(), line: functionInfo.line, func: functionInfo };
 }
 
-function ofMethod(m: MethodInfo in default): Target {
-    return Target { kind: K_METHOD, name: m.name.clone() in default, line: m.decl.line, method: m } in default;
+function ofMethod(m: MethodInfo in default): Target in default {
+    return Target { kind: K_METHOD, name: m.name.clone(), line: m.decl.line, method: m };
 }
 
-function ofField(f: FieldInfo in default): Target {
-    return Target { kind: K_FIELD, name: f.name.clone() in default, line: f.line, field: f } in default;
+function ofField(f: FieldInfo in default): Target in default {
+    return Target { kind: K_FIELD, name: f.name.clone(), line: f.line, field: f };
 }
 
-function ofVariant(enumInfo: EnumInfo in default, v: VariantInfo in default): Target {
-    return Target { kind: K_VARIANT, name: v.name.clone() in default, line: v.line, variant: v, enumName: enumInfo.name.clone() in default } in default;
+function ofVariant(enumInfo: EnumInfo in default, v: VariantInfo in default): Target in default {
+    return Target { kind: K_VARIANT, name: v.name.clone(), line: v.line, variant: v, enumName: enumInfo.name.clone() };
 }
 
 /** A type by its name after linking, or K_NONE. */
-function ofType(linked: String): Target {
+function ofType(linked: String): Target in default {
     let line: int32 = 0;
     let structInfo: StructInfo? = structOf(linked);
     if (structInfo != null) { line = structInfo.line; }
@@ -393,11 +393,11 @@ function ofType(linked: String): Target {
         }
     }
     if (line == 0 && linked != "String" && linked != "Any" && linked != "Table") { return none(); }
-    return Target { kind: K_TYPE, name: shortName(linked).clone() in default, line, typeName: linked.clone() in default } in default;
+    return Target { kind: K_TYPE, name: shortName(linked).clone(), line, typeName: linked.clone() };
 }
 
 /** A declaration by its name after linking (geo__shapes__area). */
-function ofLinked(linked: String): Target {
+function ofLinked(linked: String): Target in default {
     let target: Target = ofType(linked);
     if (target.kind != K_NONE) { return target; }
     let functionInfo: FunctionInfo? = functionOf(linked);
@@ -405,14 +405,14 @@ function ofLinked(linked: String): Target {
     for (d in program.decls) {
         if (d is VarDecl v && v.name == linked && v.symbol != null) { return ofSymbol(v.symbol!); }
         if (d is ConstDecl c && c.name == linked) {
-            return Target { kind: K_GLOBAL, name: shortName(linked).clone() in default, line: c.line, decl: c } in default;
+            return Target { kind: K_GLOBAL, name: shortName(linked).clone(), line: c.line, decl: c };
         }
     }
     return none();
 }
 
 /** What the name under the cursor refers to. */
-function targetAt(index: int32, line: int32, w: Word): Target {
+function targetAt(index: int32, line: int32, w: Word): Target in default {
     collect();
     let enc: int32 = index * FILE_LINES + line;
     let word: String = w.text;
@@ -446,7 +446,7 @@ function targetAt(index: int32, line: int32, w: Word): Target {
     for (d in program.decls) {
         if (d is VarDecl v && v.line == enc && shortName(v.name) == word && v.symbol != null) { return ofSymbol(v.symbol!); }
         if (d is ConstDecl c && c.line == enc && shortName(c.name) == word) {
-            let target: Target = Target { kind: K_GLOBAL, name: word.clone() in default, line: c.line, decl: c } in default;
+            let target: Target in default = Target { kind: K_GLOBAL, name: word.clone(), line: c.line, decl: c };
             return target;
         }
         if (d is NativeTypeDecl n && n.line == enc && n.name == word) { return ofType(n.name); }
@@ -475,7 +475,7 @@ function targetAt(index: int32, line: int32, w: Word): Target {
                         if (callInfo!.method != null) { return ofMethod(callInfo!.method!); }
                         if (callInfo!.func != null) { return ofFunc(callInfo!.func!); }
                         if (callInfo!.kind == CallK.Builtin) {
-                            return Target { kind: K_BUILTIN, name: word.clone() in default } in default;
+                            return Target { kind: K_BUILTIN, name: word.clone() };
                         }
                     }
                 }
@@ -486,7 +486,7 @@ function targetAt(index: int32, line: int32, w: Word): Target {
                     if (mi.kind == MemberKind.Field && mi.field != null) { return ofField(mi.field!); }
                     if (mi.kind == MemberKind.EnumConst && mi.enumInfo != null && mi.variant != null) { return ofVariant(mi.enumInfo!, mi.variant!); }
                     if (mi.kind == MemberKind.StaticMethod && mi.method != null) { return ofMethod(mi.method!); }
-                    return Target { kind: K_BUILTIN, name: word.clone() in default } in default;
+                    return Target { kind: K_BUILTIN, name: word.clone() };
                 }
             }
             default -> {}
@@ -511,7 +511,7 @@ function targetAt(index: int32, line: int32, w: Word): Target {
     }
     let alias: String? = (aliasesOfFile(index)[word] is String v_ ? v_ : null);
     if (alias != null) {
-        return Target { kind: K_MODULE, name: word.clone() in default, module: alias!.clone() in default } in default;
+        return Target { kind: K_MODULE, name: word.clone(), module: alias!.clone() };
     }
     if (word == "String" || word == "Any") { return ofType(word); }
     if (word == "Table") { return ofType("Any"); }
@@ -522,29 +522,29 @@ function targetAt(index: int32, line: int32, w: Word): Target {
 // What to show about it
 // =====================================================================================
 
-function signature(name: String, params: String[*], ret: String, throwsText: String): String {
+function signature(name: String, params: String[*], ret: String, throwsText: String): String in default {
     let r: String = ret == "void" ? ": void" : ": ${ret}";
     let t: String = throwsText != "" ? " throws ${throwsText}" : "";
-    return "${name}(${params.join(", ")})${r}${t}" in default;
+    return "${name}(${params.join(", ")})${r}${t}";
 }
 
 function funcParams(functionInfo: FunctionInfo): String[*] {
-    let out: String[*] = [] in default;
+    let out: String[*] in default = [];
     let signature: Type? = functionInfo.sig;
     for (i, p in functionInfo.params) {
         let tt: String = signature != null && i < signature!.params.length ? typeText(signature!.params[i]) : "?";
-        out.push("${p.name}: ${tt}" in default);
+        out.push("${p.name}: ${tt}");
     }
     if (functionInfo.varargs) { out.push("..."); }
     return out;
 }
 
 function methodParams(method: MethodInfo): String[*] {
-    let out: String[*] = [] in default;
+    let out: String[*] in default = [];
     let signature: Type? = method.sig;
     for (i, p in method.decl.params) {
         let tt: String = signature != null && i < signature!.params.length ? typeText(signature!.params[i]) : "?";
-        out.push("${p.name}: ${tt}" in default);
+        out.push("${p.name}: ${tt}");
     }
     return out;
 }
@@ -723,7 +723,7 @@ class Place {
 }
 
 function placeOf(target: Target): Place {
-    let p: Place = Place {} in default;
+    let p: Place in default = Place {};
     if (target.kind == K_MODULE) {
         let f: String = fileOfModule(target.module);
         p.index = fileIndex(f);
@@ -741,9 +741,9 @@ function placeOf(target: Target): Place {
     return p;
 }
 
-function locationJson(p: Place): String {
+function locationJson(p: Place): String in default {
     if (p.index < 0 || p.index >= linking.filePaths.length) { return "null"; }
-    return "{\"uri\":${Json.quote(uriOfPath(linking.filePaths[p.index]))},\"range\":${rangeJson(p.index, p.line, p.from, p.to)}}" in default;
+    return "{\"uri\":${Json.quote(uriOfPath(linking.filePaths[p.index]))},\"range\":${rangeJson(p.index, p.line, p.from, p.to)}}";
 }
 
 // =====================================================================================
@@ -758,7 +758,7 @@ class Cursor {
 }
 
 function cursorOf(path: String, line0: int32, char16: int32): Cursor {
-    let c: Cursor = Cursor {} in default;
+    let c: Cursor in default = Cursor {};
     c.index = fileIndex(path);
     c.line = line0 + 1;
     if (c.index >= 0) { c.col = byteCol(lineText(c.index, c.line), char16); }
@@ -766,7 +766,7 @@ function cursorOf(path: String, line0: int32, char16: int32): Cursor {
 }
 
 /** Hover: the declaration, as code, and its comment. */
-public function hoverJson(path: String, line0: int32, char16: int32): String {
+public function hoverJson(path: String, line0: int32, char16: int32): String in default {
     let c: Cursor = cursorOf(path, line0, char16);
     if (c.index < 0) { return "null"; }
     let w: Word = wordAt(lineText(c.index, c.line), c.col);
@@ -780,7 +780,7 @@ public function hoverJson(path: String, line0: int32, char16: int32): String {
     let md: String = "```larimar\n${code}\n```";
     if (owner != "") { md = "${md}\n\n${owner}"; }
     if (doc != "") { md = "${md}\n\n${doc}"; }
-    return "{\"contents\":{\"kind\":\"markdown\",\"value\":${Json.quote(md)}},\"range\":${rangeJson(c.index, c.line, w.from, w.to)}}" in default;
+    return "{\"contents\":{\"kind\":\"markdown\",\"value\":${Json.quote(md)}},\"range\":${rangeJson(c.index, c.line, w.from, w.to)}}";
 }
 
 function ownerNote(target: Target): String {
@@ -852,7 +852,7 @@ public function referencesJson(path: String, line0: int32, char16: int32, withDe
             seen[key] = true;
             if (!first) { builder.add(","); }
             first = false;
-            let p: Place = Place { index, line, from: col, to: col + target.name.length } in default;
+            let p: Place in default = Place { index, line, from: col, to: col + target.name.length };
             builder.add(locationJson(p));
         }
     }
@@ -906,7 +906,7 @@ const SK_STRUCT: int32 = 23;
 const SK_OPERATOR: int32 = 25;
 
 /** The symbols of a file: its declarations, with the members of its types inside. */
-public function symbolsJson(path: String): String {
+public function symbolsJson(path: String): String in default {
     let index: int32 = fileIndex(path);
     if (index < 0) { return "[]"; }
     let items: String[*] = [];
@@ -916,54 +916,54 @@ public function symbolsJson(path: String): String {
         switch (d) {
             case FunctionDecl f -> {
                 let n: String = f.typeName != "" ? "${shortName(f.typeName)}.${f.name}" : shortName(f.name);
-                items.push(symbolJson(n, SK_FUNCTION, f.line, shortName(f.name), [] in default));
+                items.push(symbolJson(n, SK_FUNCTION, f.line, shortName(f.name), []));
             }
             case StructDecl s -> {
-                let kids: String[*] = [] in default;
-                for (fd in s.fields) { kids.push(symbolJson(fd.name, SK_FIELD, fd.line, fd.name, [] in default)); }
-                for (m in s.methods) { kids.push(symbolJson(m.name, m.isOperator ? SK_OPERATOR : SK_METHOD, m.line, m.name, [] in default)); }
+                let kids: String[*] in default = [];
+                for (fd in s.fields) { kids.push(symbolJson(fd.name, SK_FIELD, fd.line, fd.name, [])); }
+                for (m in s.methods) { kids.push(symbolJson(m.name, m.isOperator ? SK_OPERATOR : SK_METHOD, m.line, m.name, [])); }
                 items.push(symbolJson(shortName(s.name), SK_STRUCT, s.line, shortName(s.name), kids));
             }
             case ClassDecl c -> {
-                let kids: String[*] = [] in default;
-                for (fd in c.fields) { kids.push(symbolJson(fd.name, SK_FIELD, fd.line, fd.name, [] in default)); }
-                for (m in c.methods) { kids.push(symbolJson(m.name, m.isOperator ? SK_OPERATOR : SK_METHOD, m.line, m.name, [] in default)); }
+                let kids: String[*] in default = [];
+                for (fd in c.fields) { kids.push(symbolJson(fd.name, SK_FIELD, fd.line, fd.name, [])); }
+                for (m in c.methods) { kids.push(symbolJson(m.name, m.isOperator ? SK_OPERATOR : SK_METHOD, m.line, m.name, [])); }
                 items.push(symbolJson(shortName(c.name), SK_CLASS, c.line, shortName(c.name), kids));
             }
             case InterfaceDecl i -> {
-                let kids: String[*] = [] in default;
-                for (m in i.methods) { kids.push(symbolJson(m.name, SK_METHOD, m.line, m.name, [] in default)); }
+                let kids: String[*] in default = [];
+                for (m in i.methods) { kids.push(symbolJson(m.name, SK_METHOD, m.line, m.name, [])); }
                 items.push(symbolJson(shortName(i.name), SK_INTERFACE, i.line, shortName(i.name), kids));
             }
             case NativeTypeDecl n -> {
                 if (externInfoOf(n.name) != null) { continue; }          // a C type's members: listed with the type
-                let kids: String[*] = [] in default;
-                for (m in n.methods) { kids.push(symbolJson(m.name, SK_METHOD, m.line, m.name, [] in default)); }
+                let kids: String[*] in default = [];
+                for (m in n.methods) { kids.push(symbolJson(m.name, SK_METHOD, m.line, m.name, [])); }
                 items.push(symbolJson(n.name, SK_CLASS, n.line, n.name, kids));
             }
             case EnumDecl e -> {
-                let kids: String[*] = [] in default;
-                for (v in e.variants) { kids.push(symbolJson(v.name, SK_ENUM_MEMBER, v.line, v.name, [] in default)); }
+                let kids: String[*] in default = [];
+                for (v in e.variants) { kids.push(symbolJson(v.name, SK_ENUM_MEMBER, v.line, v.name, [])); }
                 items.push(symbolJson(shortName(e.name), SK_ENUM, e.line, shortName(e.name), kids));
             }
-            case VarDecl v -> { items.push(symbolJson(shortName(v.name), SK_VARIABLE, v.line, shortName(v.name), [] in default)); }
-            case ConstDecl c -> { items.push(symbolJson(shortName(c.name), SK_CONSTANT, c.line, shortName(c.name), [] in default)); }
+            case VarDecl v -> { items.push(symbolJson(shortName(v.name), SK_VARIABLE, v.line, shortName(v.name), [])); }
+            case ConstDecl c -> { items.push(symbolJson(shortName(c.name), SK_CONSTANT, c.line, shortName(c.name), [])); }
             case ExternTypeDecl x -> {
-                let kids: String[*] = [] in default;          // native type X = T { ... }: its members
+                let kids: String[*] in default = [];          // native type X = T { ... }: its members
                 for (m in declared.nativeMethods) {
-                    if (m.owner == x.name) { kids.push(symbolJson(m.name, SK_METHOD, m.decl.line, m.name, [] in default)); }
+                    if (m.owner == x.name) { kids.push(symbolJson(m.name, SK_METHOD, m.decl.line, m.name, [])); }
                 }
                 items.push(symbolJson(shortName(x.name), SK_CLASS, x.line, shortName(x.name), kids));
             }
-            case ExternFunctionDecl x -> { items.push(symbolJson(shortName(x.name), SK_FUNCTION, x.line, shortName(x.name), [] in default)); }
-            case ExternValueDecl x -> { items.push(symbolJson(shortName(x.name), x.isConst ? SK_CONSTANT : SK_VARIABLE, x.line, shortName(x.name), [] in default)); }
+            case ExternFunctionDecl x -> { items.push(symbolJson(shortName(x.name), SK_FUNCTION, x.line, shortName(x.name), [])); }
+            case ExternValueDecl x -> { items.push(symbolJson(shortName(x.name), x.isConst ? SK_CONSTANT : SK_VARIABLE, x.line, shortName(x.name), [])); }
             default -> {}
         }
     }
-    return "[${items.join(",")}]" in default;
+    return "[${items.join(",")}]";
 }
 
-function symbolJson(name: String, kind: int32, encoded: int32, word: String, kids: String[*]): String {
+function symbolJson(name: String, kind: int32, encoded: int32, word: String, kids: String[*]): String in default {
     let index: int32 = fileOf(encoded);
     let line: int32 = lineOf(encoded);
     let cols: int32[*] = wordColumns(lineText(index, line), word, -1);
@@ -972,7 +972,7 @@ function symbolJson(name: String, kind: int32, encoded: int32, word: String, kid
     let endText: String = lineText(index, end);
     let full: String = "{\"start\":{\"line\":${line - 1},\"character\":0},\"end\":{\"line\":${end - 1},\"character\":${utf16Col(endText, endText.length)}}}";
     let kidText: String = kids.length > 0 ? ",\"children\":[${kids.join(",")}]" : "";
-    return "{\"name\":${Json.quote(name)},\"kind\":${kind},\"range\":${full},\"selectionRange\":${rangeJson(index, line, from, from + word.length)}${kidText}}" in default;
+    return "{\"name\":${Json.quote(name)},\"kind\":${kind},\"range\":${full},\"selectionRange\":${rangeJson(index, line, from, from + word.length)}${kidText}}";
 }
 
 /** The line where the block a declaration opens on `line` closes (the same line when it has none). */
@@ -1042,19 +1042,19 @@ public function prepareCompletion(path: String, line0: int32, char16: int32, sig
         if (open < 0) { return; }
         probeArg = commasAfter(before, open);
         let name: Word = wordAt(before, open);
-        probeCall = name.text.clone() in default;
+        probeCall = name.text.clone();
         let dotted: bool = name.from > 0 && before[name.from - 1] == '.';
         if (dotted) {
-            probeChain = chainBefore(before, name.from - 1).clone() in default;
+            probeChain = chainBefore(before, name.from - 1).clone();
             probeMember = true;
             replacement = probeStatement(text!, before, name.from - 1 - probeChain.length, indent);
         }
     } else {
         let w: Word = wordAt(before, before.length);
-        probePrefix = w.text.clone() in default;
+        probePrefix = w.text.clone();
         if (w.dotted) {
             probeMember = true;
-            probeChain = chainBefore(before, w.from - 1).clone() in default;
+            probeChain = chainBefore(before, w.from - 1).clone();
             replacement = after.trim() == "" || needsNoProbe(text!, probeChain)
                 ? probeStatement(text!, before, w.from - 1 - probeChain.length, indent)
                 : "${before.substring(0, w.from)}${PROBE}${after}";
@@ -1183,13 +1183,13 @@ function add(items: Items, label: String, kind: int32, detailText: String, doc: 
     items.seen[label] = true;
     let d: String = detailText != "" ? ",\"detail\":${Json.quote(detailText)}" : "";
     let m: String = doc != "" ? ",\"documentation\":{\"kind\":\"markdown\",\"value\":${Json.quote(doc)}}" : "";
-    items.parts.push("{\"label\":${Json.quote(label)},\"kind\":${kind}${d}${m}}" in default);
+    items.parts.push("{\"label\":${Json.quote(label)},\"kind\":${kind}${d}${m}}");
 }
 
 /** Completion, after prepareCompletion and the analysis. */
-public function completionJson(path: String, line0: int32, char16: int32): String {
+public function completionJson(path: String, line0: int32, char16: int32): String in default {
     let index: int32 = fileIndex(path);
-    let items: Items = Items {} in default;
+    let items: Items in default = Items {};
     if (index < 0) { return "{\"isIncomplete\":false,\"items\":[]}"; }
     collect();
     if (probeMember) {
@@ -1197,7 +1197,7 @@ public function completionJson(path: String, line0: int32, char16: int32): Strin
     } else {
         nameItems(items, index);
     }
-    return "{\"isIncomplete\":false,\"items\":[${items.parts.join(",")}]}" in default;
+    return "{\"isIncomplete\":false,\"items\":[${items.parts.join(",")}]}";
 }
 
 /** The probe left by prepareCompletion: the object before the '.'. */
@@ -1293,8 +1293,8 @@ function typeMembers(items: Items, t: Type): void {
         return;
     }
     if (classOf(t.name) != null) {
-        for (f in allFields(t.name.clone() in default)) { add(items, f.name, CK_FIELD, "let ${f.name}: ${typeText(f.type)}", docOf(f.line)); }
-        let ch: ClassInfo[*] = chain(t.name.clone() in default);
+        for (f in allFields(t.name.clone())) { add(items, f.name, CK_FIELD, "let ${f.name}: ${typeText(f.type)}", docOf(f.line)); }
+        let ch: ClassInfo[*] in default = chain(t.name.clone());
         let i: int32 = ch.length - 1;
         while (i >= 0) {            // the class first, then its parents
             for (m in ch[i].methods) {
@@ -1387,7 +1387,7 @@ function closer(best: int32, index: int32, start: int32, line: int32): int32 {
 // ---- signature help -------------------------------------------------------------------------
 
 /** The signature of the call being written, after prepareCompletion(..., true) and the analysis. */
-public function signatureJson(path: String): String {
+public function signatureJson(path: String): String in default {
     let index: int32 = fileIndex(path);
     if (index < 0 || probeCall == "") { return "null"; }
     collect();
@@ -1439,10 +1439,10 @@ public function signatureJson(path: String): String {
     let paramTexts: String[*] = [];
     for (p in params) { paramTexts.push("{\"label\":${Json.quote(p)}}"); }
     let d: String = doc != "" ? ",\"documentation\":{\"kind\":\"markdown\",\"value\":${Json.quote(doc)}}" : "";
-    return "{\"signatures\":[{\"label\":${Json.quote(label)},\"parameters\":[${paramTexts.join(",")}]${d}}],\"activeSignature\":0,\"activeParameter\":${probeArg}}" in default;
+    return "{\"signatures\":[{\"label\":${Json.quote(label)},\"parameters\":[${paramTexts.join(",")}]${d}}],\"activeSignature\":0,\"activeParameter\":${probeArg}}";
 }
 
-function methodOf(firstType: Type, name: String): MethodInfo? {
+function methodOf(firstType: Type, name: String): MethodInfo? in default {
     let type: Type = firstType.kind == TypeKind.Opt && firstType.elem != null ? firstType.elem! : firstType;
     if (type.kind == TypeKind.Prim) {
         for (m in declared.nativeMethods) {
@@ -1458,7 +1458,7 @@ function methodOf(firstType: Type, name: String): MethodInfo? {
         }
         return null;
     }
-    if (classOf(type.name) != null) { return findMethod(type.name.clone() in default, name, false, -1); }
+    if (classOf(type.name) != null) { return findMethod(type.name.clone(), name, false, -1); }
     let io: InterfaceInfo? = interfaceOf(type.name);
     if (io != null) {
         for (m in io.methods) {

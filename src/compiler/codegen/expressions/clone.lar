@@ -10,8 +10,8 @@ import codegen.gen { line, tmp };
 import codegen.expressions { cType, mangle, memoryRef, placeMem, structName, value };
 import codegen.expressions.calls { receiver };
 
-let cloneTypes: Type[*] = [] in default;
-let cloneSeen: Table = {} in default;
+let cloneTypes: Type[*] = [];
+let cloneSeen: Table = {};
 
 public function cloneTypeList(): Type[*] { return cloneTypes; }
 
@@ -96,7 +96,7 @@ public function cloneCall(call: Call in default, b: CallInfo in default): String
 }
 
 public function cloneFunctions(): String {
-    let out: StringBuilder = {} in default;
+    let out: StringBuilder in default = {};
     // Generating a function may require more: go on until there are no new ones.
     let i: int32 = 0;
     while (i < cloneTypes.length) {
@@ -135,7 +135,7 @@ function cloneBody(out: StringBuilder, t: Type in default): void {
     if (isEnumT(t)) {
         let enumInfo: EnumInfo = enumOf(t.name)!;
         for (vr in enumInfo.variants) {
-            let deep: FieldInfo[*] = [] in default;
+            let deep: FieldInfo[*] in default = [];
             for (f in vr.fields) {
                 if (needsDeepClone(f.type)) { deep.push(f); }
             }

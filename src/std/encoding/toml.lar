@@ -85,7 +85,7 @@ public function stringify(root: Table): String {
 // =========================================================================================
 
 function fail(line: int32, why: String): void throws TomlError {
-    throw TomlError.Invalid { line: line, why: why.clone() in default };
+    throw TomlError.Invalid { line: line, why: why.clone() };
 }
 
 /** Makes the table of a section ("a.b": the table b inside a) when it is not there yet. */

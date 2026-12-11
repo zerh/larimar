@@ -246,11 +246,11 @@ public let lazyPre: String = "";
 /** Generates `e` (its value) into a separate buffer: its statements go to lazyPre. */
 public function lazy(e: Expr in default): String {
     let saved: StringBuilder = generation.writing.out;
-    let buf: StringBuilder = {} in default;
+    let buf: StringBuilder in default = {};
     generation.writing.out = buf;
     let v: String = value(e);
     generation.writing.out = saved;
-    lazyPre = buf.toString() in default;
+    lazyPre = buf.toString();
     return v;
 }
 
@@ -362,16 +362,16 @@ function convert(v: String, conversion: Conversion in default, e: Expr? in defau
 }
 
 /** The inner conversion of WRAP_OPTIONAL (upcast or interface), if any. */
-function innerConversion(from: Type in default, to: Type in default, outer: Conversion in default): Conversion? {
+function innerConversion(from: Type in default, to: Type in default, outer: Conversion in default): Conversion? in default {
     if (from == to) { return null; }
-    if (isClass(from) && isClass(to)) { return Conversion { kind: ConversionKind.Upcast, from, to } in default; }
-    if (isClass(from) && isInterface(to)) { return Conversion { kind: ConversionKind.ClassToInterface, from, to, implClass: outer.implClass, iface: outer.iface } in default; }
-    if (from.kind == TypeKind.Array && to.kind == TypeKind.Array) { return Conversion { kind: ConversionKind.ResizeFixed, from, to } in default; }
+    if (isClass(from) && isClass(to)) { return Conversion { kind: ConversionKind.Upcast, from, to }; }
+    if (isClass(from) && isInterface(to)) { return Conversion { kind: ConversionKind.ClassToInterface, from, to, implClass: outer.implClass, iface: outer.iface }; }
+    if (from.kind == TypeKind.Array && to.kind == TypeKind.Array) { return Conversion { kind: ConversionKind.ResizeFixed, from, to }; }
     return null;
 }
 
-let boxTypes: Type[*] = [] in default;
-let boxSeen: Table = {} in default;
+let boxTypes: Type[*] = [];
+let boxSeen: Table = {};
 
 /** The descriptor of a struct or enum stored in a Table (its name and how to clone it). */
 public function boxType(type: Type in default): String {
@@ -383,7 +383,7 @@ public function boxType(type: Type in default): String {
 }
 
 public function boxDescriptors(): String {
-    let builder: StringBuilder = {} in default;
+    let builder: StringBuilder in default = {};
     for (t in boxTypes) {
         let cTypeText: String = cType(t);
         let m: String = mangle(t);
@@ -608,7 +608,7 @@ public function fieldC(field: FieldInfo): String {
 }
 
 public function classFieldPath(cls: String, field: FieldInfo): String {
-    let builder: StringBuilder = {} in default;
+    let builder: StringBuilder in default = {};
     let classInfo: ClassInfo = classOf(cls)!;
     while (classInfo.name != field.owner) {
         builder.add("_super.");

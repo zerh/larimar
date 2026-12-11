@@ -23,7 +23,7 @@ per kind of node, and the errors of syntax. Nothing here knows about other files
   - `class Stmt extends Node`
   - `enum TypeRefKind`
   - `class TypeRef extends Node`
-  - `function typeNamed(name: String in default, line: int32): TypeRef`
+  - `function typeNamed(name: String in default, line: int32): TypeRef in default`
   - `class Program extends Node`
   - `class ImportDecl extends Node`: import a.b; import a.b as x; import a.b { n1, n2 };
   - `class CIncludeDecl extends Node`: A header of a native interface
@@ -101,7 +101,7 @@ per kind of node, and the errors of syntax. Nothing here knows about other files
   - `function looseList(parser: Parser in default, close: TokenType, readItem: () -> void): void`: Like strictList, but a comma may also end the list
   - `function lives(parser: Parser in default): String`: in ( default | self | NAME ): where a parameter or a result lives
 - **`syntax.parser.declarations`**: what a file declares (functions, structs, classes, interfaces, enums, constants)
-  - `function topLevelDeclaration(parser: Parser in default): Node`: native 
+  - `function topLevelDeclaration(parser: Parser in default): Node in default`: native 
   - `function parameter(parser: Parser in default, typeRequired: bool): Param`: NAME : Type [ in lives ] (in a lambda: NAME [ : Type ])
   - `function parameters(parser: Parser in default): Param[*]`: ( [ parameter ( , parameter )* ] )
   - `function functionDeclaration(parser: Parser in default, isOverride: bool, withBody: bool): FunctionDecl`
@@ -110,22 +110,22 @@ per kind of node, and the errors of syntax. Nothing here knows about other files
   - `function staticFunction(parser: Parser in default, owner: String in default): void`: (after `static`, inside the type `owner`) function 
   - `function field(parser: Parser in default): FieldDecl`: let NAME : Type [ = expression ] ;
 - **`syntax.parser.expressions`**: expressions, from the lowest precedence to the highest
-  - `function expression(parser: Parser in default): Expr`: ternary [ in ( heap | default | expression ) ]: where a created value lives
+  - `function expression(parser: Parser in default): Expr`: ternary
   - `function coalesce(parser: Parser in default): Expr`: binary operators [ ?? coalesce ]
   - `function level(kind: TokenType): int32`: The level of a binary operator, from the loosest (1) to the tightest; 0: not one
   - `function switchExpression(parser: Parser in default, line: int32): SwitchExpr`: (after `switch`) ( expression ) { case* } case: ( case pattern ( , pattern )* | default ) [ when expression ] -> ( block | throw expression ; | expression ; )
   - `function waitFirst(line: int32, condition: Expr in default, body: Stmt[*] in default): Stmt[*]`: wait until (cond): the body starts with `while (!(cond)) { self.__wait(); }`
   - `function optionalFollows(next: TokenType): bool`: After `as T`, a '?' makes T optional only when what follows can come after a type (x as int64? ?? 0, (x as T?), x as T?;)
 - **`syntax.parser.natives`**: what comes from C (native functions, types, structs and values; cinclude and ccode)
-  - `function nativeDeclaration(parser: Parser in default, line: int32): Node`
+  - `function nativeDeclaration(parser: Parser in default, line: int32): Node in default`
   - `function nativeInterface(parser: Parser in default, owner: String in default, unused: bool, isOptional: bool): NativeInterfaceDecl`: (after `native interface`) NAME STRING ( , STRING )* [ extends NAME ( , NAME )* ] { ( function 
   - `function languageType(parser: Parser in default, line: int32): NativeTypeDecl`: (after `type`) NAME { ( static 
   - `function nativeFunction(parser: Parser in default, line: int32): FunctionDecl`: (after `native function`) NAME parameters [ : Type ] [ in lives ] [ throws Type ] [ = expression ] ;
   - `function nativeProperty(parser: Parser in default, line: int32): FunctionDecl`: (after `native let`) NAME : Type [ = expression ] ; A value read without parentheses and never assigned (s.length)
 - **`syntax.parser.statements`**: statements and blocks
-  - `function variable(parser: Parser in default): VarDecl`: let NAME : Type [ = expression ] ;
+  - `function variable(parser: Parser in default): VarDecl`: let NAME : Type [ in ( heap | default | NAME ) ] [ = expression ] ;
   - `function block(parser: Parser in default, what: String): Stmt[*]`: { statement* }
 - **`syntax.parser.types`**: types as they are written (int32, String?, T[*], (A) -> R thread safe)
-  - `function type(parser: Parser in default): TypeRef`: ( qualified NAME | ( Type ) | ( [ Type ( , Type )* ] ) -> Type ) suffix* suffix: [ ] | [ ] | [ expression ] | ? | and after a function type: [ thread safe ]
+  - `function type(parser: Parser in default): TypeRef in default`: ( qualified NAME | ( Type ) | ( [ Type ( , Type )* ] ) -> Type ) suffix* suffix: [ ] | [ ] | [ expression ] | ? | and after a function type: [ thread safe ]
 
 <!-- /api -->

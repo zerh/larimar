@@ -4,8 +4,8 @@ native interface CCreatesInCallMemoryC "c_creates_in_call_memory.c" {
 
 native function shout(m: byte[*], text: String): String;
 function main(): int32 {
-    let memory: byte[*] = [] in heap;
-    let kept: String = shout("kept") in memory;
+    let memory: byte[*] in heap = [];
+    let kept: String in memory = shout("kept");
     println("${shout("hello")} ${kept}");
     return 0;
 }

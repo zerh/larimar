@@ -4,7 +4,7 @@ import tests.support.compiler { failsWith };
 test function fieldGetsALocal(): void {
     failsWith(raw"""
         class Order { let customer: String; }
-        let orders: Order[*] = [] in default;
+        let orders: Order[*] in default = [];
         function main(): int32 {
             let name: String = "ana".toUpperCase();
             orders.push(Order { customer: name });
@@ -32,7 +32,7 @@ test function loopValueIntoOuterList(): void {
 test function objectFieldFromBlock(): void {
     failsWith(raw"""
         class Box { let text: String = ""; }
-        let box: Box = Box {} in default;
+        let box: Box in default = Box {};
         function main(): int32 {
             let t: String = "y".toUpperCase();
             box.text = t;
@@ -44,7 +44,7 @@ test function objectFieldFromBlock(): void {
 // Guardar en una lista de todo el programa algo que muere al final del bloque.
 test function storeBlockValueGlobally(): void {
     failsWith(raw"""
-        let names: String[*] = [] in default;
+        let names: String[*] in default = [];
         function main(): int32 {
             let local: String = "x".toUpperCase();
             names.push(local);
@@ -61,5 +61,5 @@ test function thrownErrorLocalData(): void {
             throw ParseError.Bad { why: message };
         }
         function main(): int32 { return 0; }
-        """, "An error can travel up to main, so 'message' must live the whole program: why: message.clone() in default");
+        """, "An error can travel up to main, so 'message' must live the whole program: why: message.clone()");
 }

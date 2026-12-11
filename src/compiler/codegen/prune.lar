@@ -55,7 +55,7 @@ public function prune(program: CProgram, roots: String[*]): String {
             let text: String = f.text.trimEnd();
             pieces.push(Piece { text: text.clone(), blankAfter: f.text.endsWith("\n\n") });
             describe(pieces[pieces.length - 1]);
-            for (u in pieces[pieces.length - 1].uses) { f.uses.push(u.clone() in default); }
+            for (u in pieces[pieces.length - 1].uses) { f.uses.push(u.clone()); }
             continue;
         }
         let lines: String[*] = part.text.split("\n");
@@ -136,7 +136,7 @@ function runtimeSource(): String {
             text = "${text}#error \"Larimar's runtime was not found: ${path} (set LARIMAR_HOME to the folder that has std/ and runtime/)\"\n";
         }
     }
-    runtimeRead = text.clone() in default;
+    runtimeRead = text.clone();
     return text;
 }
 

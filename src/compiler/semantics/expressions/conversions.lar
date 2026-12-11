@@ -27,7 +27,7 @@ public function placeRegion(p: Place in default): Region {
         case Block -> {
             let b: Scope = p.scope!;
             if (b.memory == "") {               // the block gets a memory: its first statement says so
-                b.memory = "mem_${blockMemories}" in default;
+                b.memory = "mem_${blockMemories}";
                 blockMemories += 1;
                 b.body![0].blockMemory = b.memory;
             }
@@ -37,7 +37,7 @@ public function placeRegion(p: Place in default): Region {
             let frameOf: Frame = frame();
             if (frameOf.result == null) {
                 frameOf.result = Symbol { name: "result", kind: SymbolKind.Local, type: T_VOID, line: 0, frame: frameOf, scope: frameOf.root!, id: -1,
-                    cName: "result", region: R_STATIC, argsOutlive: frameOf.returnsArgs } in default;
+                    cName: "result", region: R_STATIC, argsOutlive: frameOf.returnsArgs };
             }
             return rResult(frameOf.result!);
         }
@@ -81,7 +81,7 @@ function hasRefsIn(type: Type, visiting: Table): bool {
     };
 }
 
-function namedRefsIn(name: String, namedKind: NamedKind, visiting: Table): bool {
+function namedRefsIn(name: String, namedKind: NamedKind, visiting: Table): bool in default {
     if (visiting.contains(name)) { return false; }
     visiting[name] = true;
     if (namedKind == NamedKind.Struct) {
@@ -104,8 +104,8 @@ function namedRefsIn(name: String, namedKind: NamedKind, visiting: Table): bool 
     return false;
 }
 
-public function conversionOf(kind: ConversionKind, from: Type in default, to: Type in default): Conversion {
-    return Conversion { kind, from, to } in default;
+public function conversionOf(kind: ConversionKind, from: Type in default, to: Type in default): Conversion in default {
+    return Conversion { kind, from, to };
 }
 
 // =====================================================================================

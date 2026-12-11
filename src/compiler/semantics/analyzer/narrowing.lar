@@ -18,7 +18,7 @@ import semantics.analyzer.statements { alwaysExits, analyzeBlock, analyzeStmts }
 
 /** The optional locals that are not null when `c` evaluates to `onTrue` (and the names after `is`). */
 public function nonNull(c: Expr in default, onTrue: bool): Symbol[*] {
-    let out: Symbol[*] = [] in default;
+    let out: Symbol[*] in default = [];
     facts(c, onTrue, out);
     return out;
 }
@@ -76,8 +76,8 @@ public function narrow(syms: Symbol[*] in default): void {
 
 public function unnarrow(syms: Symbol[*]): void {
     if (syms.length == 0) { return; }
-    let keepS: Symbol[*] = [] in default;
-    let keepT: Type[*] = [] in default;
+    let keepS: Symbol[*] in default = [];
+    let keepT: Type[*] in default = [];
     for (i, s in analysis.scope.narrowSyms) {
         if (!hasSymbol(syms, s)) {
             keepS.push(s);
@@ -101,8 +101,8 @@ public function leaves(body: Stmt[*]): bool {
 
 /** The variables a body assigns somewhere (not inside lambdas). */
 public function reassignedNames(body: Stmt[*] in default): Table {
-    let out: Table = {} in default;
-    let ss: Stmt[*] = [] in default;
+    let out: Table in default = {};
+    let ss: Stmt[*] in default = [];
     allStmts(body, ss);
     for (s in ss) {
         if (s is AssignStmt a && a.target is Ident id) { out[id.name] = 1; }
@@ -111,7 +111,7 @@ public function reassignedNames(body: Stmt[*] in default): Table {
 }
 
 public function assigns(body: Stmt[*] in default, name: String): bool {
-    let ss: Stmt[*] = [] in default;
+    let ss: Stmt[*] in default = [];
     allStmts(body, ss);
     for (s in ss) {
         if (s is AssignStmt a && a.target is Ident id && id.name == name) { return true; }
@@ -120,7 +120,7 @@ public function assigns(body: Stmt[*] in default, name: String): bool {
 }
 
 public function analyzeFor(f: ForStmt in default): void {
-    let info: ForInfo = ForInfo {} in default;
+    let info: ForInfo in default = ForInfo {};
     f.forInfo = info;
     let end: Expr? = f.rangeEnd;
     if (end != null) {
@@ -223,8 +223,8 @@ public function requireHandled(enumInfo: EnumInfo, line: int32, what: String): v
 }
 
 public function analyzeTry(t: TryStmt in default): void {
-    let caught: HandledSet = HandledSet {} in default;
-    let resolved: EnumInfo?[*] = [] in default;
+    let caught: HandledSet in default = HandledSet {};
+    let resolved: EnumInfo?[*] in default = [];
     for (c in t.catches) {
         let enumInfo: EnumInfo? = enumOf(c.typeName);
         if (enumInfo == null) {
@@ -241,7 +241,7 @@ public function analyzeTry(t: TryStmt in default): void {
     analyzeBlock(t.body);
     state().handled.pop();
     for (i, c in t.catches) {
-        let ci: CatchInfo = CatchInfo { error: resolved[i] } in default;
+        let ci: CatchInfo in default = CatchInfo { error: resolved[i] };
         c.catchInfo = ci;
         pushScope();
         let v: Symbol = declare(c.varName, SymbolKind.Local, resolved[i] != null ? named(resolved[i]!.name, NamedKind.Enum) : T_ERROR, c.line);

@@ -573,9 +573,9 @@ public class TcpServer {
         queue.setLimit(self.maxQueue);
         let returns: Returns = {};
         {
-            let workers: byte[*] = [] in heap;            // freed at the '}': it waits for the threads
+            let workers: byte[*] in heap = [];            // freed at the '}': it waits for the threads
             for (i in 0..(self.threads > 1 ? self.threads : 1)) {
-                let t: Thread = { run: () -> { serveConnections(queue, returns, limits, provider, handler); } } in workers;
+                let t: Thread in workers = { run: () -> { serveConnections(queue, returns, limits, provider, handler); } };
                 t.start();
             }
             acceptInto(listener, signal, queue, returns, limits);
@@ -880,10 +880,10 @@ public class UdpServer {
         let signal: StopSignal = signalOf(self.stop);
         let family: int32 = socket.family;
         let maxSize: int32 = self.maxSize;
-        let workers: byte[*] = [] in heap;                // freed when run returns: it waits for the threads
+        let workers: byte[*] in heap = [];                // freed when run returns: it waits for the threads
         for (i in 0..(self.threads > 1 ? self.threads : 1)) {
             let n: int64 = lar_net_dup(socket.socket!);
-            let t: Thread = { run: () -> { serveDatagrams(n, family, maxSize, signal, handler); } } in workers;
+            let t: Thread in workers = { run: () -> { serveDatagrams(n, family, maxSize, signal, handler); } };
             t.start();
         }
     }

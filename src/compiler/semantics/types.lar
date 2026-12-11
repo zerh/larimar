@@ -29,7 +29,7 @@ public class Type {
     let plain: Type? = null;          // Func thread safe: the same type without it (the same C type)
 }
 
-let typeIndex: Table = {} in default;
+let typeIndex: Table = {};
 
 /** What a program declares, gathered by the analysis: its types, functions, globals and lambdas, and what its C needs (includes, ccode, files). */
 public class Declarations {
@@ -65,12 +65,12 @@ public class Declarations {
 }
 
 /** The Declarations of the compilation being done (pipeline: Compilation). */
-public let declared: Declarations = Declarations {} in default;
+public let declared: Declarations = Declarations {};
 
 /** Makes `state` the one the compiler works on. */
 public function useDeclarations(state: Declarations in default): void { declared = state; }
 
-public let allTypes: Type[*] = [] in default;
+public let allTypes: Type[*] = [];
 
 function intern(type: Type in default): Type {
     let i: int32 = ((typeIndex[type.text] is int32 v_ ? v_ : -1));
@@ -80,8 +80,8 @@ function intern(type: Type in default): Type {
     return type;
 }
 
-function primitive(name: String in default): Type {
-    return intern(Type { kind: TypeKind.Prim, name, text: name } in default);
+function primitive(name: String in default): Type in default {
+    return intern(Type { kind: TypeKind.Prim, name, text: name });
 }
 
 public let T_INT8: Type = primitive("int8");
@@ -98,11 +98,11 @@ public let T_BOOL: Type = primitive("bool");
 public let T_STRING: Type = primitive("String");
 public let T_VOID: Type = primitive("void");
 /** The table of the language: written Table (std.lang still calls its type Table). */
-public let T_ANY: Type = intern(Type { kind: TypeKind.Prim, name: "Any", text: "Table" } in default);
+public let T_ANY: Type = intern(Type { kind: TypeKind.Prim, name: "Any", text: "Table" });
 /** Any object: every class is one; `is` gives back its class. */
 public let T_OBJECT: Type = primitive("Object");
-public let T_ERROR: Type = intern(Type { kind: TypeKind.Err, text: "<error>" } in default);
-public let T_NULL: Type = intern(Type { kind: TypeKind.Null, text: "null" } in default);
+public let T_ERROR: Type = intern(Type { kind: TypeKind.Err, text: "<error>" });
+public let T_NULL: Type = intern(Type { kind: TypeKind.Null, text: "null" });
 
 /** A built-in type by name (uint8 is byte), or null. */
 public function primByName(name: String): Type? {
@@ -120,22 +120,22 @@ public function primByName(name: String): Type? {
 
 public function isPrimName(name: String): bool { return primByName(name) != null; }
 
-public function named(name: String in default, namedKind: NamedKind): Type {
-    return intern(Type { kind: TypeKind.Named, name, namedKind, text: name } in default);
+public function named(name: String in default, namedKind: NamedKind): Type in default {
+    return intern(Type { kind: TypeKind.Named, name, namedKind, text: name });
 }
 
 public function functionTypeOf(params: Type[*] in default, ret: Type in default, safe: bool): Type {
-    let builder: StringBuilder = {} in default;
+    let builder: StringBuilder in default = {};
     builder.add("(");
     for (i, p in params) {
         if (i > 0) { builder.add(", "); }
         builder.add(p.text);
     }
     builder.add(") -> ${ret.text}");
-    let plain: Type = intern(Type { kind: TypeKind.Func, params, elem: ret, text: builder.toString() } in default);
+    let plain: Type in default = intern(Type { kind: TypeKind.Func, params, elem: ret, text: builder.toString() });
     if (!safe) { return plain; }
     builder.add(" thread safe");
-    let type: Type = intern(Type { kind: TypeKind.Func, params, elem: ret, safe: true, text: builder.toString() } in default);
+    let type: Type in default = intern(Type { kind: TypeKind.Func, params, elem: ret, safe: true, text: builder.toString() });
     type.plain = plain;
     return type;
 }
@@ -155,26 +155,26 @@ public function cTypeOf(type: Type in default): Type {
     return type;
 }
 
-public function arrayTypeOf(elem: Type in default, arrayKind: ArrayKind, size: int64): Type {
+public function arrayTypeOf(elem: Type in default, arrayKind: ArrayKind, size: int64): Type in default {
     let e: String = elem.text;
     if (elem.kind == TypeKind.Func || elem.kind == TypeKind.Opt) { e = "(${e})"; }
-    let text: String = switch (arrayKind) {
+    let text: String in default = switch (arrayKind) {
         case Fixed -> "${e}[${size}]";
         case Slice -> "${e}[]";
         case Growable -> "${e}[*]";
-    } in default;
-    return intern(Type { kind: TypeKind.Array, elem, arrayKind, size, text } in default);
+    };
+    return intern(Type { kind: TypeKind.Array, elem, arrayKind, size, text });
 }
 
-public function optionalOf(inner: Type in default): Type {
+public function optionalOf(inner: Type in default): Type in default {
     let e: String = inner.text;
     if (inner.kind == TypeKind.Func) { e = "(${e})"; }
-    return intern(Type { kind: TypeKind.Opt, elem: inner, text: "${e}?" } in default);
+    return intern(Type { kind: TypeKind.Opt, elem: inner, text: "${e}?" });
 }
 
 /** T*: a C pointer (only to numbers, C structs, extern types and other pointers). */
-public function pointerTo(inner: Type in default): Type {
-    return intern(Type { kind: TypeKind.Ptr, elem: inner, text: "${inner.text}*" } in default);
+public function pointerTo(inner: Type in default): Type in default {
+    return intern(Type { kind: TypeKind.Ptr, elem: inner, text: "${inner.text}*" });
 }
 
 public function isPtr(type: Type): bool { return type.kind == TypeKind.Ptr; }
@@ -239,7 +239,7 @@ public function maxOf(type: Type): int64 {
 }
 
 /** "the largest value" as text, for messages. */
-public function maxText(type: Type): String {
+public function maxText(type: Type): String in default {
     return type == T_UINT64 ? "18446744073709551615" : "${maxOf(type)}";
 }
 
@@ -258,20 +258,20 @@ public class Region {
     let memory: Symbol? = null;     // a memory with a name (global or local): which one
 }
 
-public let R_STATIC: Region = Region { kind: RegionKind.Static } in default;
+public let R_STATIC: Region = Region { kind: RegionKind.Static };
 /** The region of a global memory: static like R_STATIC, but it keeps the memory's name for messages. */
-public function rStaticMemory(symbol: Symbol in default): Region { return Region { kind: RegionKind.Static, label: "memory '${symbol.name}'", memory: symbol } in default; }
+public function rStaticMemory(symbol: Symbol in default): Region in default { return Region { kind: RegionKind.Static, label: "memory '${symbol.name}'", memory: symbol }; }
 /** The region of a local memory with a name. */
-public function rMemory(symbol: Symbol in default): Region { return Region { kind: RegionKind.Local, scope: symbol.scope, label: "memory '${symbol.name}'", memory: symbol } in default; }
-public let R_CALLER_ANY: Region = Region { kind: RegionKind.CallerAny } in default;
+public function rMemory(symbol: Symbol in default): Region in default { return Region { kind: RegionKind.Local, scope: symbol.scope, label: "memory '${symbol.name}'", memory: symbol }; }
+public let R_CALLER_ANY: Region = Region { kind: RegionKind.CallerAny };
 
-public function rCaller(p: Symbol in default): Region { return Region { kind: RegionKind.Caller, param: p } in default; }
+public function rCaller(p: Symbol in default): Region in default { return Region { kind: RegionKind.Caller, param: p }; }
 /** The memory a caller gives for the result of a function (or method, or lambda). */
-public function rResult(r: Symbol in default): Region {
-    return Region { kind: RegionKind.Caller, param: r, label: "the memory of the call (the caller decides where the result lives)" } in default;
+public function rResult(r: Symbol in default): Region in default {
+    return Region { kind: RegionKind.Caller, param: r, label: "the memory of the call (the caller decides where the result lives)" };
 }
-public function rLocal(s: Scope in default, label: String in default): Region { return Region { kind: RegionKind.Local, scope: s, label } in default; }
-public function variableRegion(v: Symbol in default): Region { return Region { kind: RegionKind.Var, param: v } in default; }
+public function rLocal(s: Scope in default, label: String in default): Region in default { return Region { kind: RegionKind.Local, scope: s, label }; }
+public function variableRegion(v: Symbol in default): Region in default { return Region { kind: RegionKind.Var, param: v }; }
 
 public function symbolic(region: Region): bool {
     if (region.kind == RegionKind.Var) { return true; }
@@ -312,14 +312,14 @@ public function outlives(a: Region, b: Region): bool {
 }
 
 /** The shorter-lived of two regions. */
-public function meet(a: Region in default, b: Region in default): Region {
+public function meet(a: Region in default, b: Region in default): Region in default {
     if (a.kind == RegionKind.Static) { return b; }
     if (b.kind == RegionKind.Static) { return a; }
     if (symbolic(a) || symbolic(b)) {
-        let ps: Region[*] = [] in default;
+        let ps: Region[*] in default = [];
         if (a.kind == RegionKind.Meet) { for (p in a.parts) { ps.push(p); } } else { ps.push(a); }
         if (b.kind == RegionKind.Meet) { for (p in b.parts) { ps.push(p); } } else { ps.push(b); }
-        return Region { kind: RegionKind.Meet, parts: ps } in default;
+        return Region { kind: RegionKind.Meet, parts: ps };
     }
     // data of two memories of the same block (one with a name): what it is made of is not known, so it is
     // the block's own memory
@@ -378,12 +378,12 @@ public class Scope {
     let memory: String = "";
 }
 
-public function newScope(parent: Scope? in default, frame: Frame in default): Scope {
+public function newScope(parent: Scope? in default, frame: Frame in default): Scope in default {
     let d: int32 = parent != null ? parent.depth + 1 : 0;
-    return Scope { parent, frame, depth: d, names: {} in default } in default;
+    return Scope { parent, frame, depth: d, names: {} };
 }
 
-public function isAncestorOrSelf(a: Scope, s: Scope): bool {
+public function isAncestorOrSelf(a: Scope, s: Scope): bool in default {
     let c: Scope? = s;
     while (c != null) {
         if (c == a) { return true; }
@@ -402,7 +402,7 @@ public class Owner {
     let mark: int32 = 0;
 }
 
-public function newOwner(): Owner { return Owner {} in default; }
+public function newOwner(): Owner in default { return Owner {}; }
 
 public class Frame {
     let kind: FrameKind;
@@ -417,6 +417,8 @@ public class Frame {
     let result: Symbol? = null;
     /** The body's result may point to its arguments (FunctionInfo.returnsArgs). */
     let returnsArgs: bool = true;
+    /** function f(): T in default: what it returns is created in (or lives in) the default memory. */
+    let returnsDefault: bool = false;
 }
 
 public enum SymbolKind { Global, Local, Param, Self, Function, Const }
@@ -424,6 +426,8 @@ public enum MemoryKind { None, FixedLocal, FixedStatic, HeapFixed, HeapGrowable,
 public enum ConstantKind { None, Int, Float, Bool, Str }
 
 public class Symbol {
+    /** let x: T in m = ...: what is assigned to x later is created there too. */
+    let placedIn: Place? = null;
     let name: String;
     let kind: SymbolKind;
     let type: Type;
@@ -469,7 +473,7 @@ public function isMemory(symbol: Symbol): bool { return symbol.memKind != Memory
 const C_RESERVED: String = " header _super LINE auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while bool true false NULL main env env_ self_ err err_out errno stdin stdout stderr FILE fpos_t size_t ptrdiff_t wchar_t div_t ldiv_t lldiv_t time_t clock_t tm jmp_buf va_list sig_atomic_t intptr_t uintptr_t intmax_t uintmax_t ssize_t pid_t off_t int8_t int16_t int32_t int64_t uint8_t uint16_t uint32_t uint64_t printf fprintf sprintf snprintf vprintf vfprintf vsprintf vsnprintf scanf fscanf sscanf puts fputs gets fgets putchar putc fputc getchar getc fgetc ungetc fopen freopen fclose fflush fread fwrite fseek ftell rewind fgetpos fsetpos feof ferror clearerr perror remove rename tmpfile tmpnam setbuf setvbuf malloc calloc realloc free abort exit atexit _Exit quick_exit getenv system abs labs llabs div ldiv lldiv atoi atol atoll atof strtol strtoll strtoul strtoull strtod strtof strtold rand srand qsort bsearch mblen mbtowc wctomb memcpy memmove memset memcmp memchr strcpy strncpy strcat strncat strcmp strncmp strcoll strxfrm strchr strrchr strstr strspn strcspn strpbrk strtok strlen strerror strdup strndup index rindex bzero bcopy isalnum isalpha isblank iscntrl isdigit isgraph islower isprint ispunct isspace isupper isxdigit tolower toupper acos asin atan atan2 cos sin tan acosh asinh atanh cosh sinh tanh exp exp2 expm1 frexp ldexp log log10 log1p log2 logb modf pow sqrt cbrt hypot ceil floor round lround llround trunc fmod remainder fabs fmin fmax fma nan isnan isinf isfinite signbit copysign nearbyint rint lrint erf erfc tgamma lgamma time clock difftime mktime asctime ctime gmtime localtime strftime setjmp longjmp signal raise assert read write open close fork pipe dup dup2 alarm sleep usleep poll select getpid getppid kill wait waitpid execv execvp unlink access chdir getcwd isatty _exit unix linux ";
 
 /** The words of C_RESERVED, as a table: asked for every name the generator writes. */
-let reserved: Table = {} in default;
+let reserved: Table = {};
 let reservedReady: bool = false;
 
 public function isCReserved(name: String): bool {
@@ -485,7 +489,7 @@ public function isCReserved(name: String): bool {
 /** C99 identifiers are ASCII: año -> a_u00f1o. */
 public function ascii(name: String): String {
     if (isAscii(name)) { return name; }
-    let builder: StringBuilder = {} in default;
+    let builder: StringBuilder in default = {};
     for (c in name.codePoints()) {
         if (c < 128) { builder.add(asciiChar(c)); } else { builder.add("_u${hex4Digits(c)}"); }
     }
@@ -693,7 +697,7 @@ public function hasBigCaptures(lambdaInfo: LambdaInfo): bool {
     return total > BIG_CAPTURES;
 }
 
-public function hasCapture(lambdaInfo: LambdaInfo, symbol: Symbol): bool {
+public function hasCapture(lambdaInfo: LambdaInfo, symbol: Symbol): bool in default {
     for (c in lambdaInfo.captures) {
         if (c == symbol) { return true; }
     }
@@ -715,11 +719,11 @@ public class Place {
     let scope: Scope? = null;          // Block
 }
 
-public let P_TEMP: Place = Place { kind: PlaceKind.Temp } in default;
-public let P_GLOBAL: Place = Place { kind: PlaceKind.Global } in default;
-public let P_RESULT: Place = Place { kind: PlaceKind.Result } in default;
+public let P_TEMP: Place = Place { kind: PlaceKind.Temp };
+public let P_GLOBAL: Place = Place { kind: PlaceKind.Global };
+public let P_RESULT: Place = Place { kind: PlaceKind.Result };
 
-public function placeOf(kind: PlaceKind, expr: Expr? in default): Place { return Place { kind, expr } in default; }
+public function placeOf(kind: PlaceKind, expr: Expr? in default): Place in default { return Place { kind, expr }; }
 
 public enum ConversionKind { Upcast, ClassToInterface, SamLambda, WrapOptional, NullToOptional, ResizeFixed, ToSlice, ToAny, ToPointer, None }
 
@@ -883,11 +887,11 @@ public function platformWithin(inner: String, outer: String): bool {
 }
 
 /** The type whose methods a native type declares: one the compiler knows (String), or one of C. */
-public function nativeOwner(owner: String): Type {
+public function nativeOwner(owner: String): Type in default {
     let p: Type? = primByName(owner);
     if (p != null) { return p!; }
     let i: int32 = ((typeIndex[owner] is int32 v_ ? v_ : -1));
-    return i >= 0 ? allTypes[i] : named(owner.clone() in default, NamedKind.Extern);
+    return i >= 0 ? allTypes[i] : named(owner.clone(), NamedKind.Extern);
 }
 
 public function externInfoOf(name: String): ExternTypeInfo? {
@@ -967,8 +971,8 @@ public function syncField(classInfo: ClassInfo in default): String {
 
 /** Root first; safe on broken hierarchies. */
 public function chain(name: String in default): ClassInfo[*] {
-    let rev: ClassInfo[*] = [] in default;
-    let seen: Table = {} in default;
+    let rev: ClassInfo[*] in default = [];
+    let seen: Table in default = {};
     let c: ClassInfo? = classOf(name);
     while (c != null) {
         let classInfo: ClassInfo = c;
@@ -977,7 +981,7 @@ public function chain(name: String in default): ClassInfo[*] {
         rev.push(classInfo);
         c = parentOf(classInfo);
     }
-    let out: ClassInfo[*] = [] in default;
+    let out: ClassInfo[*] in default = [];
     let i: int32 = rev.length - 1;
     while (i >= 0) {
         out.push(rev[i]);
@@ -1009,7 +1013,7 @@ public function findMethod(cls: String in default, name: String, op: bool, arity
 }
 
 public function allFields(cls: String in default): FieldInfo[*] {
-    let out: FieldInfo[*] = [] in default;
+    let out: FieldInfo[*] in default = [];
     for (c in chain(cls)) {
         for (f in c.fields) { out.push(f); }
     }

@@ -38,12 +38,12 @@ public class Module {
     let natives: Table;           // native interface (as seen here) -> { member: its mangled name }
 }
 
-function newModule(path: String in default, index: int32): Module {
-    let prefix: String = path != "" ? ("${path.replace(".", "__")}__" in default) : "";
+function newModule(path: String in default, index: int32): Module in default {
+    let prefix: String in default = path != "" ? ("${path.replace(".", "__")}__") : "";
     return Module {
-        path, prefix, index, ownValues: {} in default, ownTypes: {} in default, publics: {} in default,
-        values: {} in default, types: {} in default, aliases: {} in default, natives: {} in default
-    } in default;
+        path, prefix, index, ownValues: {}, ownTypes: {}, publics: {},
+        values: {}, types: {}, aliases: {}, natives: {}
+    };
 }
 
 /** The state of linking: the settings it was given (target, std, libraries, --unsafe-c), every module read and its order, the files of the program, and the errors. */
@@ -79,7 +79,7 @@ public class Linking {
 }
 
 /** The Linking of the compilation being done (pipeline: Compilation). */
-public let linking: Linking = Linking {} in default;
+public let linking: Linking = Linking {};
 
 /** Makes `state` the one the compiler works on. */
 public function useLinking(state: Linking in default): void { linking = state; }
@@ -101,10 +101,10 @@ public function inTarget(platform: String): bool {
  * editor, of a copy that is not the installed one): its modules are then the ones of that copy, so
  * that `import std.crypto` in its parts is the file being read, not another.
  */
-function ownStd(mainPath: String in default): String? {
+function ownStd(mainPath: String in default): String? in default {
     let dir: String = Paths.parent(Paths.normalize(Paths.absolute(mainPath)));
     while (dir != "") {
-        if (Paths.fileName(dir) == "std" && readSource(Paths.join(dir, "lang.lar")) != null) { return dir.clone() in default; }
+        if (Paths.fileName(dir) == "std" && readSource(Paths.join(dir, "lang.lar")) != null) { return dir.clone(); }
         let up: String = Paths.parent(dir);
         if (up == dir) { break; }
         dir = up;
@@ -165,7 +165,7 @@ public function ruleError(line: int32, rule: String, msg: String): void {
 public function assemble(): Program {
     let mainPath: String = linking.linkedMain;
     let langItself: bool = Paths.normalize(Paths.absolute(mainPath)) == Paths.normalize(Paths.absolute(moduleFile("std.lang")));
-    let prog: Program = Program { line: 1 } in default;
+    let prog: Program in default = Program { line: 1 };
     if (linking.lang != null) {
         for (d in linking.lang!.program!.decls) {
             rewriteDecl(linking.lang!, d);
@@ -173,12 +173,12 @@ public function assemble(): Program {
             prog.decls.push(d);
         }
     }
-    let seen: Table = {} in default;
+    let seen: Table in default = {};
     for (m in linking.order) {
         for (d in m.program!.decls) {
             if (langItself && m == linking.root) { d.builtin = true; }       // its declarations are the language's
             if (d is CIncludeDecl c) {
-                let key: String = "${c.header}|${modulePlatform(m.path)}|${c.gives}" in default;      // once for each system
+                let key: String in default = "${c.header}|${modulePlatform(m.path)}|${c.gives}";      // once for each system
                 if (seen[key] != null) { continue; }
                 seen[key] = 1;
             }
@@ -215,14 +215,14 @@ function loadLang(): void {
         return;
     }
     readCFiles(p, moduleFile("std.lang"));
-    let lines: String[*] = source.split("\n") in default;
+    let lines: String[*] in default = source.split("\n");
     // String and Table have methods written here: every program may call them without naming the type
     // (\"ab\".repeat(2)). What it does not call leaves the C later (prune).
     linking.words["String"] = true;
     linking.words["Any"] = true;
     linking.words["Table"] = true;
     let all: Node[*] = p.decls;
-    let kept: bool[*] = [] in default;
+    let kept: bool[*] in default = [];
     for (d in all) { kept.push(false); }
     let changed: bool = true;
     while (changed) {
@@ -239,7 +239,7 @@ function loadLang(): void {
             for (k in d.line % FILE_LINES - 1..(i + 1 < all.length ? all[i + 1].line % FILE_LINES - 1 : lines.length)) { addWords(lines[k]); }
         }
     }
-    let cSymbols: Table = {} in default;
+    let cSymbols: Table in default = {};
     for (i, d in all) {                         // what the kept C names: its ccode stays
         if (!kept[i]) { continue; }
         switch (d) {
@@ -254,7 +254,7 @@ function loadLang(): void {
     for (i, d in all) {
         if (d is CCodeDecl c && cCodeUses(c.code, cSymbols)) { kept[i] = true; }
     }
-    let decls: Node[*] = [] in default;
+    let decls: Node[*] in default = [];
     for (i, d in all) {
         if (!kept[i]) { continue; }
         decls.push(d);
@@ -262,7 +262,7 @@ function loadLang(): void {
     }
     if (decls.length == 0) { return; }
     linking.fileNames.push(shownName("std.lang"));
-    linking.filePaths.push(Paths.absolute(moduleFile("std.lang")).clone() in default);
+    linking.filePaths.push(Paths.absolute(moduleFile("std.lang")).clone());
     linking.fileSources.push(source!);
     p.decls = decls;
     module.program = p;
@@ -284,28 +284,28 @@ function loadLang(): void {
 function writeLibraries(): void {
     for (m in linking.mods) {
         if (m.program == null || isStd(m.path)) { continue; }
-        let made: Node[*] = [] in default;
+        let made: Node[*] in default = [];
         for (d in m.program!.decls) {
             if (!(d is NativeInterfaceDecl ni) || ni.library == "" || ni.owner != "") { continue; }
             let line: int32 = ni.line;
             ni.members.push("loaded");
-            let load: Call = Call {
+            let load: Call in default = Call {
                 line,
-                callee: Member { line, object: Ident { line, name: "LarimarLibrary" } in default, name: "load" } in default,
+                callee: Member { line, object: Ident { line, name: "LarimarLibrary" }, name: "load" },
                 args: [
-                    Ident { line, name: ni.name } in default,
-                    StringLit { line, texts: [ni.library] in default } in default,
-                    BoolLit { line, value: ni.libraryIsFile } in default,
-                    BoolLit { line, value: ni.isOptional } in default
-                ] in default
-            } in default;
-            made.push(VarDecl { line, name: "${ni.name}__loaded" in default, type: typeNamed("bool", line), init: load } in default);
+                    Ident { line, name: ni.name },
+                    StringLit { line, texts: [ni.library] },
+                    BoolLit { line, value: ni.libraryIsFile },
+                    BoolLit { line, value: ni.isOptional }
+                ]
+            };
+            made.push(VarDecl { line, name: "${ni.name}__loaded", type: typeNamed("bool", line), init: load });
             m.ownValues["${ni.name}__loaded"] = 1;
             linking.words["load"] = true;
             linking.words["LarimarLibrary"] = true;
         }
         if (made.length == 0) { continue; }
-        m.program!.imports.push(ImportDecl { line: 1, path: "std.os.library", alias: "LarimarLibrary" } in default);
+        m.program!.imports.push(ImportDecl { line: 1, path: "std.os.library", alias: "LarimarLibrary" });
         linkFirst("std.os.library");
         for (d in m.program!.decls) { made.push(d); }
         m.program!.decls.clear();
@@ -317,15 +317,15 @@ function writeLibraries(): void {
 function linkFirst(path: String in default): void {
     if (linking.modIndex[path] != null) { return; }
     let probe: Module = newModule("", linking.fileNames.length);
-    probe.program = Program { line: 1 } in default;
-    probe.program!.imports.push(ImportDecl { line: 1, path } in default);
+    probe.program = Program { line: 1 };
+    probe.program!.imports.push(ImportDecl { line: 1, path });
     let before: int32 = linking.order.length;
     visit(probe);
-    let added: Module[*] = [] in default;
+    let added: Module[*] in default = [];
     for (i in before..linking.order.length) {
         if (linking.order[i] != probe) { added.push(linking.order[i]); }
     }
-    let kept: Module[*] = [] in default;
+    let kept: Module[*] in default = [];
     for (i in 0..before) { kept.push(linking.order[i]); }
     linking.order.clear();
     for (x in added) { linking.order.push(x); }
@@ -361,7 +361,7 @@ function cWords(code: String in default, names: Table in default): void {
         if (isIdentifierPart(code[i]) && !isDigit(code[i])) {
             let start: int32 = i;
             while (i < code.length && isIdentifierPart(code[i])) { i += 1; }
-            names[code.substring(start, i).clone() in default] = true;
+            names[code.substring(start, i).clone()] = true;
         } else {
             i += 1;
         }
@@ -395,7 +395,7 @@ function parse(module: Module in default, source: String in default): void {
         return;
     }
     if (linking.testsKept != "all" && !(linking.testsKept == "main" && module == linking.root)) {
-        let kept: Node[*] = [] in default;
+        let kept: Node[*] in default = [];
         for (d in p.decls) {
             if (!(d is FunctionDecl f && f.isTest)) { kept.push(d); }
         }
@@ -403,7 +403,7 @@ function parse(module: Module in default, source: String in default): void {
     }
     for (i, d in p.decls) {                   // std.memory: limit is written by the compiler, not C
         if (d is ExternFunctionDecl e && nativeKnown(module, e.name)) {
-            p.decls[i] = FunctionDecl { line: e.line, name: e.name, params: e.params, ret: e.ret, isNative: true } in default;
+            p.decls[i] = FunctionDecl { line: e.line, name: e.name, params: e.params, ret: e.ret, isNative: true };
         } else if (d is FunctionDecl f && !f.hasBody && !f.isTest && nativeKnown(module, f.name)) {
             f.isNative = true;                // the others without a body: the rule body-needed
         }
@@ -419,14 +419,18 @@ function parse(module: Module in default, source: String in default): void {
 }
 
 /** The files read: sources live as long as the compiler. */
-let texts: byte[*] = [] in heap;
+let texts: byte[*] in heap = [];
 
 /** The text of a file, or null if it cannot be read. */
 public function readSource(path: String): String? {
     let open: String? = openDocument(Paths.normalize(Paths.absolute(path)));     // the editor's text, if it is open there
-    if (open != null) { return open!.clone() in texts; }
+    if (open != null) {
+        let copy: String in texts = open!.clone();
+        return copy;
+    }
     try {
-        return Files.readString(path) in texts;
+        let text: String in texts = Files.readString(path);
+        return text;
     } catch (IoError e) {
         return null;
     }
@@ -503,7 +507,7 @@ function visit(module: Module in default): void {
         let text: String = source!;
         let dep: Module = newModule(imp.path, linking.fileNames.length);
         linking.fileNames.push(shownName(imp.path));
-        linking.filePaths.push(Paths.absolute(moduleFile(imp.path)).clone() in default);
+        linking.filePaths.push(Paths.absolute(moduleFile(imp.path)).clone());
         linking.fileSources.push(text);
         linking.mods.push(dep);
         linking.modIndex[dep.path] = linking.mods.length - 1;
@@ -532,8 +536,8 @@ function tables(module: Module in default): void {
     dictFromSet(module.types, module.ownTypes, module.prefix);
     for (d in module.program!.decls) {              // its native interfaces: Name.f is the C function f
         if (!(d is NativeInterfaceDecl nativeInterface)) { continue; }
-        let members: Table = {} in default;
-        for (n in nativeInterface.members) { members[n] = "${module.prefix}${nativeInterface.name}__${n}" in default; }
+        let members: Table in default = {};
+        for (n in nativeInterface.members) { members[n] = "${module.prefix}${nativeInterface.name}__${n}"; }
         module.natives[nativeInterface.name] = members;
     }
     for (imp in module.program!.imports) {
@@ -558,14 +562,14 @@ function tables(module: Module in default): void {
             let found: bool = false;
             if (target.ownValues[n] != null) {
                 found = true;
-                bring(module, module.values, n, target, "${target.prefix}${n}" in default, imp.line);
+                bring(module, module.values, n, target, "${target.prefix}${n}", imp.line);
             }
             if (target.ownTypes[n] != null) {
                 found = true;
-                bring(module, module.types, n, target, "${target.prefix}${n}" in default, imp.line);
+                bring(module, module.types, n, target, "${target.prefix}${n}", imp.line);
             }
             if (!found) { error(imp.line, "Module '${target.path}' has no '${n}'."); }
-            if (found && target.natives[n] != null) { module.natives[n] = target.natives[n].clone() in default; }
+            if (found && target.natives[n] != null) { module.natives[n] = target.natives[n].clone(); }
         }
     }
     for (d in module.program!.decls) {              // and what the native interfaces they extend give
@@ -576,7 +580,7 @@ function tables(module: Module in default): void {
                 continue;
             }
             for (k, v in module.natives[parent].fields) {
-                if (module.natives[nativeInterface.name][k] == null) { module.natives[nativeInterface.name][k] = v.clone() in default; }
+                if (module.natives[nativeInterface.name][k] == null) { module.natives[nativeInterface.name][k] = v.clone(); }
             }
         }
     }
@@ -597,11 +601,11 @@ function bring(module: Module, into: Table, n: String, from: Module, mangled: St
 // Declarations are renamed in place; an expression may be replaced (alias.name becomes the name).
 
 let rm: Module = linking.root;                          // the module being rewritten
-let scopes: Table[*] = [] in default;
+let scopes: Table[*] = [];
 let scopeDepth: int32 = 0;
 
 function push(): void {
-    if (scopeDepth < scopes.length) { scopes[scopeDepth] = {} in default; } else { scopes.push({} in default); }
+    if (scopeDepth < scopes.length) { scopes[scopeDepth] = {}; } else { scopes.push({}); }
     scopeDepth += 1;
 }
 
@@ -687,7 +691,7 @@ function rewriteDecl(module: Module in default, d: Node in default): void {
     scopeDepth = 0;
     let dn: String = declName(d);
     let mapped: String = ((isTypeDecl(d) ? module.types[dn] : module.values[dn]) is String v_ ? v_ : "");
-    let own: String = (linking.lang != null && module == linking.lang! && mapped != "" ? mapped : "${module.prefix}${dn}") in default;
+    let own: String in default = (linking.lang != null && module == linking.lang! && mapped != "" ? mapped : "${module.prefix}${dn}");
     switch (d) {
         case FunctionDecl f -> {
             f.platform = modulePlatform(module.path);       // a function of a module for one system: only there
@@ -719,7 +723,7 @@ function rewriteDecl(module: Module in default, d: Node in default): void {
         case ClassDecl c -> {
             c.name = own;
             if (c.superName != "") { c.superName = typeName(c.superName, c.line); }
-            let ifs: String[*] = [] in default;
+            let ifs: String[*] in default = [];
             for (i in c.interfaces) { ifs.push(typeName(i, c.line)); }
             c.interfaces = ifs;
             fields(c.fields);
@@ -727,7 +731,7 @@ function rewriteDecl(module: Module in default, d: Node in default): void {
         }
         case InterfaceDecl i -> {
             i.name = own;
-            let parents: String[*] = [] in default;
+            let parents: String[*] in default = [];
             for (p in i.parents) { parents.push(typeName(p, i.line)); }
             i.parents = parents;
             for (f in i.methods) { function_(f, f.name); }
@@ -748,7 +752,7 @@ function rewriteDecl(module: Module in default, d: Node in default): void {
         case CIncludeDecl c -> { c.platform = modulePlatform(module.path); }
         case ExternTypeDecl t -> {
             t.name = own;
-            if (t.fieldsStruct != "") { t.fieldsStruct = ((rm.types[t.fieldsStruct] is String v_ ? v_ : t.fieldsStruct)).clone() in default; }
+            if (t.fieldsStruct != "") { t.fieldsStruct = ((rm.types[t.fieldsStruct] is String v_ ? v_ : t.fieldsStruct)).clone(); }
             if (t.releasedBy != "") {            // the function that releases it: a name of this module (or one it sees)
                 let v: String = (rm.values[t.releasedBy] is String v_ ? v_ : "");
                 if (v != "") { t.releasedBy = v; }
@@ -802,7 +806,7 @@ function readCFiles(p: Program in default, moduleFile: String): void {
             error(c.line, "The C file '${c.file}' of native interface '${c.owner}' was not found (looked for ${path}).");
             continue;
         }
-        c.code = text!.clone() in default;
+        c.code = text!.clone();
     }
 }
 
@@ -857,24 +861,24 @@ function typeRef(t: TypeRef? in default): void {
 }
 
 /** Shape, geo.Shape, Shape.Circle (enum variant), geo.Shape.Circle. */
-function typeName(name: String in default, line: int32): String {
+function typeName(name: String in default, line: int32): String in default {
     let dot: int32? = name.indexOf(".");
     let head: String = dot != null ? name.substring(0, dot) : name;
     let rest: String = dot != null ? name.substring(dot) : "";
-    if (rm.types[head] != null) { return "${((rm.types[head] is String v_ ? v_ : ""))}${rest}" in default; }
+    if (rm.types[head] != null) { return "${((rm.types[head] is String v_ ? v_ : ""))}${rest}"; }
     if (dot != null && rm.aliases[head] != null) {
         let r: String = rest.substring(1);
         let dot2: int32? = r.indexOf(".");
         let member: String = dot2 != null ? r.substring(0, dot2) : r;
         let mangled: String = exported(linking.mods[((rm.aliases[head] is int32 v_ ? v_ : -1))], member, false, line);
-        return mangled == "" ? name : ("${mangled}${dot2 != null ? r.substring(dot2) : ""}" in default);
+        return mangled == "" ? name : ("${mangled}${dot2 != null ? r.substring(dot2) : ""}");
     }
     hidden(head, line);
     return name;
 }
 
 /** A public name of another module: values first, then types ("" after an error). */
-function exported(from: Module, n: String, values: bool, line: int32): String {
+function exported(from: Module, n: String, values: bool, line: int32): String in default {
     let found: bool = (values && from.ownValues[n] != null) || from.ownTypes[n] != null;
     if (!found) {
         error(line, "Module '${from.path}' has no '${n}'.");
@@ -884,7 +888,7 @@ function exported(from: Module, n: String, values: bool, line: int32): String {
         error(line, "'${n}' is private to module '${from.path}'; mark it 'public' there to use it here.");
         return "";
     }
-    return "${from.prefix}${n}" in default;
+    return "${from.prefix}${n}";
 }
 
 /** Modules do not see the main file's declarations (nobody imports the main file). */
@@ -964,13 +968,13 @@ function expr(e: Expr in default): Expr {
             if (m.object is Ident io && !local(io.name) && rm.natives[io.name] != null) {    // Native.f is the C function f
                 let found: String = (rm.natives[io.name][m.name] is String v_ ? v_ : "");
                 if (found == "") { error(m.line, "Native interface '${io.name}' has no '${m.name}'."); }
-                let id: Ident = Ident { line: m.line, name: found == "" ? m.name : found, rewritten: true } in default;
+                let id: Ident in default = Ident { line: m.line, name: found == "" ? m.name : found, rewritten: true };
                 m.replaced = id;
                 return id;
             }
             if (m.object is Ident obj && isAlias(obj.name)) {          // alias.name is the name itself
                 let name: String = exported(linking.mods[((rm.aliases[obj.name] is int32 v_ ? v_ : -1))], m.name, true, m.line);
-                let id: Ident = Ident { line: m.line, name: name == "" ? m.name : name, rewritten: true } in default;
+                let id: Ident in default = Ident { line: m.line, name: name == "" ? m.name : name, rewritten: true };
                 m.replaced = id;
                 return id;
             }
@@ -996,7 +1000,7 @@ function expr(e: Expr in default): Expr {
         }
         case Call c -> {
             c.callee = expr(c.callee);
-            let args: Expr[*] = [] in default;
+            let args: Expr[*] in default = [];
             for (a in c.args) { args.push(expr(a)); }
             c.args = args;
         }
@@ -1018,12 +1022,12 @@ function expr(e: Expr in default): Expr {
             for (f in o.fields) { f.value = expr(f.value); }
         }
         case ArrayLit a -> {
-            let elems: Expr[*] = [] in default;
+            let elems: Expr[*] in default = [];
             for (x in a.elems) { elems.push(expr(x)); }
             a.elems = elems;
         }
         case StringLit s -> {
-            let exprs: Expr[*] = [] in default;
+            let exprs: Expr[*] in default = [];
             for (x in s.exprs) { exprs.push(expr(x)); }
             s.exprs = exprs;
         }
@@ -1065,8 +1069,8 @@ function choosePlatform(switchExpr: SwitchExpr in default): void {
         for (p in c.patterns) { named = named || p.name == variant || p.name.endsWith(".${variant}"); }
         if (c.guard != null || !(c.isDefault || named)) { continue; }
         c.isDefault = true;
-        c.patterns = [] in default;
-        switchExpr.cases = [c] in default;
+        c.patterns = [];
+        switchExpr.cases = [c];
         return;
     }
 }
@@ -1093,7 +1097,7 @@ function identName(id: Ident in default): void {
     let n: String = id.name;
     if (local(n)) { return; }
     if (rm.natives[n] != null && rm.natives[n][OPENED_BINDING] != null) {     // an UnsafeTask's interface, as a value: what binds it
-        id.name = ((rm.natives[n][OPENED_BINDING] is String v_ ? v_ : n)).clone() in default;
+        id.name = ((rm.natives[n][OPENED_BINDING] is String v_ ? v_ : n)).clone();
         return;
     }
     let v: String = (rm.values[n] is String v_ ? v_ : (rm.types[n] is String w_ ? w_ : ""));
@@ -1138,7 +1142,7 @@ public function decode(msg: String): String {
 }
 
 function replaceLines(msg: String, key: String, bracket: bool): String {
-    let builder: StringBuilder = {} in default;
+    let builder: StringBuilder in default = {};
     let i: int32 = 0;
     let done: int32 = 0;
     while (true) {
@@ -1187,11 +1191,11 @@ function moduleOfFile(index: int32): Module? {
 
 /** What a file can name: name -> its name after linking (its own, imported and the language's). */
 public function namesOfFile(index: int32): Table {
-    let out: Table = {} in default;
+    let out: Table in default = {};
     let module: Module? = moduleOfFile(index);
     if (module == null) { return out; }
-    for (k, v in module!.values.fields) { out[k] = ((v is String v_ ? v_ : k)).clone() in default; }
-    for (k, v in module!.types.fields) { out[k] = ((v is String v_ ? v_ : k)).clone() in default; }
+    for (k, v in module!.values.fields) { out[k] = ((v is String v_ ? v_ : k)).clone(); }
+    for (k, v in module!.types.fields) { out[k] = ((v is String v_ ? v_ : k)).clone(); }
     return out;
 }
 
@@ -1204,23 +1208,23 @@ public function isLangHelper(name: String): bool {
 
 /** The modules a file imports with a name: alias -> module path ("geo.shapes"). */
 public function aliasesOfFile(index: int32): Table {
-    let out: Table = {} in default;
+    let out: Table in default = {};
     let module: Module? = moduleOfFile(index);
     if (module == null) { return out; }
     for (k, v in module!.aliases.fields) {
         let i: int32 = (v is int32 v_ ? v_ : -1);
-        if (i >= 0 && i < linking.mods.length) { out[k] = linking.mods[i].path.clone() in default; }
+        if (i >= 0 && i < linking.mods.length) { out[k] = linking.mods[i].path.clone(); }
     }
     return out;
 }
 
 /** The public names of a module, each with its name after linking. */
 public function publicsOfModule(path: String): Table {
-    let out: Table = {} in default;
+    let out: Table in default = {};
     let i: int32 = (linking.modIndex[path] is int32 v_ ? v_ : -1);
     if (i < 0 || i >= linking.mods.length) { return out; }
     let module: Module = linking.mods[i];
-    for (k, v in module.publics.fields) { out[k] = "${module.prefix}${k}" in default; }
+    for (k, v in module.publics.fields) { out[k] = "${module.prefix}${k}"; }
     return out;
 }
 

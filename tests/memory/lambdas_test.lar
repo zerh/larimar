@@ -4,7 +4,7 @@ import tests.support.compiler { failsWith, runs };
 test function lambdaCaptureLivesLess(): void {
     failsWith(raw"""
         class Button { let onClick: () -> void = () -> { }; }
-        let button: Button = {} in default;
+        let button: Button in default = {};
         function main(): int32 {
             let title: String = "x".toUpperCase();
             button.onClick = () -> { println(title); };
@@ -15,7 +15,7 @@ test function lambdaCaptureLivesLess(): void {
 
 test function lambdaClonesTooLate(): void {
     failsWith(raw"""
-        let actions: (() -> String)[*] = [] in default;
+        let actions: (() -> String)[*] in default = [];
         function main(): int32 {
             let label: String = "x".toUpperCase();
             actions.push(() -> { return label.clone(); });
@@ -26,35 +26,35 @@ test function lambdaClonesTooLate(): void {
 
 test function lambdaCopyInGlobalMemory(): void {
     failsWith(raw"""
-        let mem: byte[*] = [] in heap;
-        let actions: (() -> String)[*] = [] in mem;
+        let mem: byte[*] in heap = [];
+        let actions: (() -> String)[*] in mem = [];
 
         function main(): int32 {
             let label: String = "x".toUpperCase();
             actions.push(() -> { return label; });
             return 0;
         }
-        """, "the array lives for the whole program (in memory 'mem'). Capture a copy made in the memory where the array lives: let kept: String = label.clone() in mem;");
+        """, "the array lives for the whole program (in memory 'mem'). Capture a copy made in the memory where the array lives: let kept: String in mem = label.clone();");
 }
 
 test function lambdaCopyInItsMemory(): void {
     failsWith(raw"""
         function main(): int32 {
-            let scratch: byte[*] = [] in heap;
-            let actions: (() -> String)[*] = [] in scratch;
+            let scratch: byte[*] in heap = [];
+            let actions: (() -> String)[*] in scratch = [];
             {
                 let label: String = "x".toUpperCase();
                 actions.push(() -> { return label; });
             }
             return 0;
         }
-        """, "Capture a copy made in the memory where the array lives: let kept: String = label.clone() in scratch;");
+        """, "Capture a copy made in the memory where the array lives: let kept: String in scratch = label.clone();");
 }
 
 // Una lambda que vive todo el programa no puede capturar algo del bloque.
 test function lambdaOutlivesCapture(): void {
     failsWith(raw"""
-        let actions: (() -> String)[*] = [] in default;
+        let actions: (() -> String)[*] in default = [];
         function main(): int32 {
             let label: String = "x".toUpperCase();
             actions.push(() -> { return label; });

@@ -234,7 +234,7 @@ en algo que vive más exige decirlo:
 ```ts
 import textkit;
 
-let titles: String[*] = [] in default;
+let titles: String[*] = [];
 
 function main(): int32 {
     let t: String = textkit.title("hola");
@@ -252,11 +252,11 @@ Con `in default` (o `.clone() in default`) se crea donde va a vivir:
 ```ts
 import textkit;
 
-let titles: String[*] = [] in default;
+let titles: String[*] = [];
 
 function main(): int32 {
-    titles.push(textkit.title("hola") in default);
-    titles.push(textkit.title("mundo").clone() in default);
+    titles.push(textkit.title("hola"));
+    titles.push(textkit.title("mundo").clone());
     println(titles.join(" "));
     return 0;
 }
@@ -535,9 +535,9 @@ synchronized class Total {
 
 /** Suma los saldos en dos hilos de la biblioteca. */
 public function audit(a: int64, b: int64): int64 {
-    let total: Total = { } in default;
-    let t1: Thread = { task: () -> { total.add(a); } } in default;
-    let t2: Thread = { task: () -> { total.add(b); } } in default;
+    let total: Total in default = { };
+    let t1: Thread in default = { task: () -> { total.add(a); } };
+    let t2: Thread in default = { task: () -> { total.add(b); } };
     t1.start();
     t2.start();
     t1.join();
@@ -563,7 +563,7 @@ flowchart TB
 import bank;
 import bank { Account };
 
-let accounts: Account[*] = [] in default;
+let accounts: Account[*] = [];
 
 function main(): int32 {
     {
@@ -572,7 +572,7 @@ function main(): int32 {
         a.deposit(20, "regalo");
         println("${a.owner}: ${a.balance} (${a.history()})");
     }                                               // aquí se libera, con sus movimientos
-    let b: Account = bank.open("Luis") in default;  // vive todo el programa
+    let b: Account in default = bank.open("Luis");  // vive todo el programa
     b.deposit(10, "inicio");
     accounts.push(b);
     println("${bank.audit(70, accounts[0].balance)}");
@@ -595,7 +595,7 @@ Guardar en una lista global un objeto que vive en un bloque:
 import bank;
 import bank { Account };
 
-let accounts: Account[*] = [] in default;
+let accounts: Account[*] = [];
 
 function main(): int32 {
     let a: Account = bank.open("Ana");

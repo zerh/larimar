@@ -114,7 +114,7 @@ public class Lexer {
 
     /** Records the first error and stops. */
     function fail(at: int32, msg: String): void {
-        if (self.error == "") { self.error = "Lexical Error [Line ${at}]: ${msg}" in default; }
+        if (self.error == "") { self.error = "Lexical Error [Line ${at}]: ${msg}"; }
         self.pos = self.src.length;
     }
 

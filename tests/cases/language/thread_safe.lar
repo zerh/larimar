@@ -12,10 +12,10 @@ class Pool {
     function run(): void {
         let w: (int32) -> void thread safe = self.work;
         {
-            let ts: byte[*] = [] in heap;
+            let ts: byte[*] in heap = [];
             for (i in 0..self.threads) {
                 let id: int32 = i;
-                let t: Thread = { run: () -> { w(id); } } in ts;
+                let t: Thread in ts = { run: () -> { w(id); } };
                 t.start();
             }
         }

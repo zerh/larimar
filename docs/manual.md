@@ -622,8 +622,8 @@ are freed when it closes. It is useful to bound memories and threads ([section 2
 
 ```ts
 {
-    let scratch: byte[*] = [] in heap;
-    let text: String = "temporary ${1}" in scratch;
+    let scratch: byte[*] in heap = [];
+    let text: String in scratch = "temporary ${1}";
     println(text);
 }   // 'scratch' is freed here
 ```
@@ -1496,14 +1496,24 @@ function parts(text: String): String[*] {
 
 ### The default memory: `in default`
 
-There is a memory that lives the whole program: the **default memory**. Nothing ends up there
-without it being seen in the code: it is used only when asked for with `in default`.
+There is a memory that lives the whole program: the **default memory**. It is never freed.
 
-- The initial values of global variables are created there on their own.
-- Giving a global a **new** value asks for it: `config = load(path) in default;`. If it is missing,
-  the error says so: `This value lives in the memory of this block, but 'config' lives for the whole program: create it with 'in default'.`
+- Global variables live there without writing it: their block is the whole program. Giving a global a
+  new value creates it there: `config = load(path);`.
+- A declaration or a result asks for it with `in default`: `let kept: String in default = ...;`,
+  `function load(): Config in default`.
 - A parameter `p: T in default` (see [section 17](#17-the-lifetime-rule-and-clone)) receives its
   argument created there, without writing anything else in the call.
+
+**Careful:** what is assigned to a global stays in the default memory, and the value before is not freed.
+A global that gets new texts or objects in a loop, or in a function called often, makes memory grow
+without end. For state that changes often:
+
+- **recycle**: a list emptied with `clear()` keeps its space; a `T[N]` never asks for more; a number, a
+  `bool` or a plain struct is overwritten in place;
+- **keep data, not texts**: an `enum` or a number, and build the text where it is shown;
+- or keep it in an **object** or a **memory of your own** in the right block, which are freed;
+- and use **braces** to let go of what is temporary in a long block sooner: `{ ... }`.
 
 ### Memories of your own
 
@@ -1512,8 +1522,8 @@ to a task), memories are created. A memory is a block of bytes, `byte[...]`:
 
 ```ts
 let a: byte[4096] = [];             // 4 KB on the stack (or static, if it is global)
-let b: byte[1024] = [] in heap;     // a block asked from the system
-let c: byte[*] = [] in heap;        // it grows by asking the system for more blocks
+let b: byte[1024] in heap = [];     // a block asked from the system
+let c: byte[*] in heap = [];        // it grows by asking the system for more blocks
 ```
 
 - **`in heap`** asks the operating system for the memory. With `byte[N]`, the size can depend on a variable.
@@ -1521,13 +1531,13 @@ let c: byte[*] = [] in heap;        // it grows by asking the system for more bl
   A local memory without heap is limited to 64 KB.
 - `byte[*]` (which grows) always needs `in heap`.
 
-And they are used with `in`:
+And they are used with `in`, which goes **next to the type**, where the place is declared (never after a value):
 
 ```ts
-let text: String = "hello ${name}" in c;
-let pet: Animal = Animal { name: "Kitty" } in c;
-let numbers: int32[*] = [] in c;
-let order: Order = createOrder("Ana", 3) in c;    // the result of a call, too
+let text: String in c = "hello ${name}";
+let pet: Animal in c = Animal { name: "Kitty" };
+let numbers: int32[*] in c = [];
+let order: Order in c = createOrder("Ana", 3);    // the result of a call, too
 ```
 
 | Where | How long it lives |
@@ -1536,6 +1546,18 @@ let order: Order = createOrder("Ana", 3) in c;    // the result of a call, too
 | `in m`, with `m` local | until the end of the block where `m` was declared |
 | `in m`, with `m` global | the whole program |
 | `in default` | the whole program |
+
+**Where each value lives**, in short:
+
+- Without `in`, everything lives in its block: a variable, in its own; a parameter, only during the call;
+  the result of a function, in the caller's block.
+- With `in`, where it says: `let x: T in m = ...`, a parameter `p: T in self` (to keep it in the object) or
+  a result `function f(): T in default`.
+- A value is created where it goes: what is assigned to a variable, in its memory; an argument, where its
+  parameter says; what is returned, where the result says. So no `clone()` is needed when it is born in the
+  right place; `clone()` is for copying what already exists in a memory that lives less.
+- In an interface, `function name(): String in default;` binds every implementation, and the caller keeps
+  the result without copying it.
 
 Also:
 - A block `{ ... }` inside a function has its own memory: what is created in it is freed when it closes.
@@ -1556,7 +1578,7 @@ where it goes. `std.memory` can put a ceiling on a memory that grows:
 import std.memory as Memory;
 
 function play(): void {
-    let world: byte[*] = [] in heap;
+    let world: byte[*] in heap = [];
     Memory.limit(world, 256 * 1024 * 1024);      // past 256 MB: a panic that names 'world'
     ...
 }
@@ -1616,8 +1638,8 @@ For example:
 class Card { let name: String = ""; }
 
 function rename(c: Card): void {
-    let draft: byte[*] = [] in heap;
-    let fresh: String = "temporary ${1}" in draft;
+    let draft: byte[*] in heap = [];
+    let fresh: String in draft = "temporary ${1}";
     c.name = fresh;          // ERROR: 'draft' is freed on the way out and c.name would point there
 }
 ```
@@ -1639,7 +1661,7 @@ c.name = fresh.clone();      // fine: it is copied to c's memory
 - It creates a **complete, independent copy**: an object with everything it contains, a list with its
   elements, a text. If there are cycles between objects, the copy respects them.
 - The copy goes to the place of the destination (the memory of an object, of a list, of the block) or
-  to where you say with `in`: `let p: Person = ana.clone() in otherMemory;`.
+  to where you say with `in`: `let p: Person in otherMemory = ana.clone();`.
 - It exists for every type. In the ones that have no memory (numbers, simple structs) it is the same as assigning.
 - It is not available for interfaces, lambdas or `T[]` parameters.
 
@@ -1693,7 +1715,7 @@ class Node {
     let kids: Node[*] = [];
 }
 
-let names: String[*] = [] in default;
+let names: String[*] = [];
 
 function addKid(parent: Node, kid: Node in parent): void {
     parent.kids.push(kid);                 // fine: kid lives as long as parent
@@ -1704,10 +1726,10 @@ function remember(name: String in default): void {
 }
 
 function main(): int32 {
-    let memory: byte[*] = [] in heap;
-    let root: Node = Node { name: "root" } in memory;
-    addKid(root, Node { name: "a" } in memory);
-    addKid(root, Node { name: "b" } in memory);
+    let memory: byte[*] in heap = [];
+    let root: Node in memory = Node { name: "root" };
+    addKid(root, Node { name: "a" });
+    addKid(root, Node { name: "b" });
     remember("first");
     println("${root.kids.length} ${root.kids[1].name} ${names.length}");
     return 0;
@@ -1794,7 +1816,7 @@ and `T[*]` lists can be modified, because the lambda shares the same reference.
 
 - A lambda can be returned or kept in fields without a problem: it carries its copies with it. What it
   captures must live as long as the place where the lambda is kept: to keep a lambda in a global list,
-  clone what it captures **before** creating it (`let kept: String = label.clone() in default;`, and
+  clone what it captures **before** creating it (`let kept: String in default = label.clone();`, and
   capture `kept`). A `label.clone()` inside the lambda runs only when the lambda is called: by then
   `label` may no longer exist, and the compiler says so.
 - In class methods, a lambda can use `self`. In struct methods it cannot, because the struct could be copied or disappear.
@@ -1802,7 +1824,7 @@ and `T[*]` lists can be modified, because the lambda shares the same reference.
 - A lambda cannot capture another lambda **of its own type** (the compiler detects it).
 - A lambda that captures more than 64 bytes (an `int64[25000]`, a big struct) keeps its copies in the
   memory where it lives, like a `String`: the other lambdas of its type stay small. To keep it longer,
-  create it there: `fs.push((() -> { ... }) in kept);`.
+  create it there: `let f: () -> void in kept = () -> { ... }; fs.push(f);`.
 
 ### Function references: `::`
 
@@ -2185,17 +2207,17 @@ synchronized class Counter {
 }
 
 function main(): int32 {
-    let shared: byte[*] = [] in heap;
-    let counter: Counter = {} in shared;
+    let shared: byte[*] in heap = [];
+    let counter: Counter in shared = {};
     {
-        let workers: byte[*] = [] in heap;     // the threads live here (in the memory of the turn,
+        let workers: byte[*] in heap = [];     // the threads live here (in the memory of the turn,
                                                // each one would be waited for at the end of its turn)
         for (w in 0..4) {
-            let t: Thread = {
+            let t: Thread in workers = {
                 run: () -> {
                     for (k in 0..1000) { counter.add(k as int64); }
                 }
-            } in workers;
+            };
             t.start();
         }
     }   // when 'workers' is freed, the 4 threads are waited for
@@ -2471,8 +2493,9 @@ function main(): int32 {
 - **`from "name"`**: `"sqlite3"` is `libsqlite3.so`, `libsqlite3.dylib` or `sqlite3.dll`. **`from file`**:
   a path, next to the program when relative. When it is not found, the program does not start and says
   why; with **`optional`** it starts anyway, and `Name.loaded` is `false`.
-- **Without `from`**, the library is linked with the program: it goes in `[static]` of `larimar.toml`
-  (`libraries`, `sources` for C files, `include` for folders of headers).
+- **Without `from`**, the library is linked with the program: it goes in `[c]` of `larimar.toml`
+  (`link` for `.a` files, `system` for the system's libraries, `compile` for C files, `include` for
+  folders of headers). With `from`, it is looked for first next to the program and in its folder `libs`.
 - **Plugins**: `Library.open(path)` and `lib.bind(Gpu)` (`std.os.library`) load a library chosen while
   the program runs.
 - A C type that is a pointer may have fields, and say at the end what releases it:
@@ -2687,7 +2710,7 @@ memory in the loop:
 ```ts
 while (true) {
     let scratch: byte[4096] = [];
-    let line: String? = lines.readLine() in scratch;   // the line lives in scratch, until the end of the turn
+    let line: String? in scratch = lines.readLine();   // the line lives in scratch, until the end of the turn
     if (line == null) { break; }
     ...
 }
@@ -2720,7 +2743,7 @@ function count(input: InputStream, name: String): void throws IoError {
     let text: Reader = { from: input };
     while (true) {
         let scratch: byte[4096] = [];
-        let line: String? = text.readLine() in scratch;   // one line at a time, asking for no memory
+        let line: String? in scratch = text.readLine();   // one line at a time, asking for no memory
         if (line == null) { break; }
         lines += 1;
         bytes += line.length + 1;
@@ -2903,7 +2926,7 @@ function main(): int32 {
                 let request: Reader = { from: client };
                 while (true) {
                     let scratch: byte[4096] = [];
-                    let line: String? = request.readLine() in scratch;   // no malloc per line
+                    let line: String? in scratch = request.readLine();   // no malloc per line
                     if (line == null || line! == "") { break; }          // end of the headers
                 }
                 client.writeText("HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\n\r\nhola\n");
@@ -2990,7 +3013,7 @@ function main(): int32 {
 - `handler` makes the handler of each thread (a `TcpHandler`: a lambda `(client) -> { ... }` is one, and so is
   an object of a class that implements it); the server calls it once in each thread, so an object with state
   of its own needs no lock. What the threads share goes in a `synchronized` object created in the default
-  memory (`let hits: Hits = {} in default;`), the one every thread reaches. The handler receives a `Connection`: `read`, `write`, `writeText`, `close`, and `input()`/`output()`
+  memory (`let hits: Hits in default = {};`), the one every thread reaches. The handler receives a `Connection`: `read`, `write`, `writeText`, `close`, and `input()`/`output()`
   to use it as a stream (`Reader { from: client.input() }`, `copy`). With TLS it is the same type.
 - A `StopSignal` is a `synchronized` object with `stop()`: it is given to the literal (`stop: quit`) and
   called from anywhere, the handler included. The server notices it in less than a fifth of a second and
@@ -3178,18 +3201,18 @@ synchronized class Results {
 
 function main(): int32 {
     let paths: String[] = ["/a", "/b", "/c"];
-    let shared: byte[*] = [] in heap;
-    let results: Results = {} in shared;
+    let shared: byte[*] in heap = [];
+    let results: Results in shared = {};
     {
-        let threads: byte[*] = [] in heap;
+        let threads: byte[*] in heap = [];
         for (path in paths) {
-            let url: String = "http://127.0.0.1:8080${path}" in threads;   // it lives as long as the threads
-            let t: Thread = {
+            let url: String in threads = "http://127.0.0.1:8080${path}";   // it lives as long as the threads
+            let t: Thread in threads = {
                 run: () -> {
                     try { results.add("${url}: ${get(url).text().length} bytes"); }
                     catch (HttpError e) { results.add("${url}: ${message(e)}"); }
                 }
-            } in threads;
+            };
             t.start();
         }
     }   // here it waits for the three threads
@@ -3412,6 +3435,18 @@ output = "dist/melody"       # by default build/<name> (build/<name>.exe on Wind
 [c]
 compiler = "gcc"             # by default the system's (cc, gcc, clang) or the bundled tcc
 flags = ["-O2", "-Wall"]     # by default ["-O2"]
+include = ["vendor/stb"]     # folders of headers (-I)
+compile = ["vendor/stb/stb_image.c"]   # C compiled with the program
+
+[c.linux]                    # adds to [c] only on Linux (also [c.macos], [c.windows], [c.unix])
+link = ["lib/libraylib.a"]   # files that go inside the executable
+system = ["GL", "X11", "m"]  # the system's libraries: -lGL, -lX11...
+
+[c.macos]
+system = ["Cocoa.framework", "IOKit.framework"]   # on macOS, X.framework is -framework X
+
+[c.windows.arm64]            # only Windows on ARM (also x86_64, in each system)
+ship = ["lib/winarm64"]      # copied next to the executable when it is built
 
 [dependencies]                   # the libraries written in Larimar that it uses
 textkit = "../textkit"
@@ -3420,8 +3455,14 @@ textkit = "../textkit"
 Paths are relative to the project folder. An unknown key or section is an error, so that a typo does
 not go unnoticed.
 
-`[c]` sets how the C is compiled; the C of a program comes through its native interfaces (their headers
-and `.c` files), and `[static]` adds what is linked with it ([chapter 23](#23-other-programs-and-c)).
+`[c]` sets how the C is compiled and which C goes into the program ([chapter 23](#23-other-programs-and-c)).
+The keys say what the compiler does: `include` (headers), `compile` (`.c` files), `link` (`.a`
+libraries that go inside the executable), `system` (the system's libraries, by name) and `ship` (what is
+copied next to the executable). `[c]` applies everywhere; `[c.<system>]` and `[c.<system>.x86_64]` or
+`[c.<system>.arm64]` add their own, and only `compiler` replaces. A library of `[dependencies]` brings its
+own `[c]` (all but `compiler` and `flags`), and can say in `[project]` what it covers:
+`targets = ["linux.x86_64", "macos"]`; built for something it does not cover, the error says so before
+any C is generated.
 What the C of the standard library needs (the math library, threads, OpenSSL) the compiler finds in the
 C it generates, and links.
 
@@ -4240,9 +4281,9 @@ let fn: (int32) -> int32 = (n) -> { return n + x; };
 
 // Memory (automatic: temporaries of the statement, memory of the block, the caller's)
 let text: String = "hello ${x}";                // in the memory of the block
-let kept: String = "for ever ${x}" in default;  // the whole program
-let memory: byte[*] = [] in heap;               // a memory of your own
-let made: String = build(x) in memory;          // the result of a call, there
+let kept: String = "for ever ${x}";  // the whole program
+let memory: byte[*] in heap = [];               // a memory of your own
+let made: String in memory = build(x);          // the result of a call, there
 let copy: String = text.clone();
 
 // Control

@@ -27,13 +27,13 @@ Larimar's names. No line of C: what it starts, it starts with `std.os.process`.
   - `function byteCol(line: String, units: int32): int32`: The byte of a line where the editor's UTF-16 column falls
   - `function uriOfPath(path: String): String`: file:///a/b%20c.lar
   - `function pathOfUri(uri: String): String`: The path of a file:// URI
-  - `function hoverJson(path: String, line0: int32, char16: int32): String`: Hover: the declaration, as code, and its comment
+  - `function hoverJson(path: String, line0: int32, char16: int32): String in default`: Hover: the declaration, as code, and its comment
   - `function definitionJson(path: String, line0: int32, char16: int32): String`: Go to definition
   - `function referencesJson(path: String, line0: int32, char16: int32, withDecl: bool): String`: Every place that names the same thing (with its declaration when `withDecl`)
-  - `function symbolsJson(path: String): String`: The symbols of a file: its declarations, with the members of its types inside
+  - `function symbolsJson(path: String): String in default`: The symbols of a file: its declarations, with the members of its types inside
   - `function prepareCompletion(path: String, line0: int32, char16: int32, signatureHelp: bool): void`: Before analyzing for completion or signature help: the line being written does not compile yet, so in this process the document gets a line that does (the rest of the program stays as it is)
-  - `function completionJson(path: String, line0: int32, char16: int32): String`: Completion, after prepareCompletion and the analysis
-  - `function signatureJson(path: String): String`: The signature of the call being written, after prepareCompletion(..., true) and the analysis
+  - `function completionJson(path: String, line0: int32, char16: int32): String in default`: Completion, after prepareCompletion and the analysis
+  - `function signatureJson(path: String): String in default`: The signature of the call being written, after prepareCompletion(..., true) and the analysis
   - `function diagnosticsJson(requested: String): String`: The errors of the analysis, per file: one { uri, diagnostics } per line, for every file of the program that is not part of std (so a file whose errors are fixed gets an empty list), and for any file with errors
 - **`editor.lsp`**: larimar lsp, the language server editors start (Language Server Protocol, JSON-RPC on stdin and stdout, each message after a "Content-Length: N" header)
   - `function serve(): int32`: larimar lsp

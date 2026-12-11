@@ -106,7 +106,7 @@ runtime it uses.
   - `class TryCtx`
   - `class FunctionCode`
   - `class Temp`: A statement's temporary memory, declared before the statement only if something used it
-  - `function newFunctionCode(): FunctionCode`
+  - `function newFunctionCode(): FunctionCode in default`
   - `class Generation`: The state of the generator: the function being written, the pieces of C made on the way (lambdas, literals, helpers) and its errors
   - `function useGeneration(state: Generation in default): void`: Makes `state` the one the compiler works on
   - `function internalError(line: int32, msg: String): void`

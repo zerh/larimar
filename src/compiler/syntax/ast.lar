@@ -69,7 +69,7 @@ public class TypeRef extends Node {
     let threadSafe: bool = false;       // Func: `(T) -> R thread safe`
 }
 
-public function typeNamed(name: String in default, line: int32): TypeRef { return TypeRef { line, kind: TypeRefKind.Named, name } in default; }
+public function typeNamed(name: String in default, line: int32): TypeRef in default { return TypeRef { line, kind: TypeRefKind.Named, name }; }
 
 // ---- declarations ----------------------------------------------------------------------
 

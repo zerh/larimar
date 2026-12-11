@@ -65,7 +65,7 @@ public class Temp {
     let line: int32 = 0;
 }
 
-public function newFunctionCode(): FunctionCode { return FunctionCode { out: {} in default, ret: T_VOID } in default; }
+public function newFunctionCode(): FunctionCode in default { return FunctionCode { out: {}, ret: T_VOID }; }
 
 /** The state of the generator: the function being written, the pieces of C made on the way (lambdas, literals, helpers) and its errors. */
 public class Generation {
@@ -96,7 +96,7 @@ public class Generation {
 }
 
 /** The Generation of the compilation being done (pipeline: Compilation). */
-public let generation: Generation = Generation {} in default;
+public let generation: Generation = Generation {};
 
 /** Makes `state` the one the compiler works on. */
 public function useGeneration(state: Generation in default): void { generation = state; }
@@ -104,7 +104,7 @@ public function useGeneration(state: Generation in default): void { generation =
 
 
 public function internalError(line: int32, msg: String): void {
-    generation.generatorErrors.push("Internal Error [Line ${line}]: ${msg} This is a bug of the compiler, not of your program: please report it." in default);
+    generation.generatorErrors.push("Internal Error [Line ${line}]: ${msg} This is a bug of the compiler, not of your program: please report it.");
 }
 
 
@@ -202,7 +202,7 @@ public function tmp(role: String): String { return localName(role); }
 /** Adds four spaces to every line (like String.indent(4) in Java). */
 public function indent4(text: String in default): String {
     if (text.isEmpty()) { return ""; }
-    let builder: StringBuilder = {} in default;
+    let builder: StringBuilder in default = {};
     let lines: String[*] = text.split("\n");
     for (i, l in lines) {
         if (i == lines.length - 1 && l.isEmpty()) { break; }
@@ -215,7 +215,7 @@ public function indent4(text: String in default): String {
 public function pushBlock(blockCode: Block in default): void { generation.writing.blocks.push(blockCode); }
 
 public function popBlock(): void {
-    let rest: Block[*] = [] in default;
+    let rest: Block[*] in default = [];
     let i: int32 = 0;
     while (i < generation.writing.blocks.length - 1) {
         rest.push(generation.writing.blocks[i]);
@@ -245,7 +245,7 @@ public function generate(): String {
  */
 public function nameC(program: CProgram): void {
     for (p in program.parts) {
-        if (p.cFunction == null) { p.text = nameLocals(p.text).clone() in default; }
+        if (p.cFunction == null) { p.text = nameLocals(p.text).clone(); }
     }
 }
 
@@ -259,11 +259,11 @@ public function emitC(): CProgram {
         generation.lambdaDone.push(false);
     }
     // Bodies first: they discover lambdas, literal objects and helpers.
-    let functionTexts: String[*] = [] in default;
-    let functionNames: String[*] = [] in default;
+    let functionTexts: String[*] in default = [];
+    let functionNames: String[*] in default = [];
     for (f in declared.functions) {
         if (f.isExtern || f.decl!.isNative) { continue; }     // native: every call is written in place
-        let one: StringBuilder = {} in default;
+        let one: StringBuilder in default = {};
         one.add(functionHeader(f));
         one.addLine(" {");
         one.add(body(f.decl!.body, f.sig!.elem!, f.throwsType != null, null, f.paramSymbols, "", f.line));
@@ -271,7 +271,7 @@ public function emitC(): CProgram {
         functionTexts.push(one.toString());
         functionNames.push(f.cName);
     }
-    let methods: StringBuilder = {} in default;
+    let methods: StringBuilder in default = {};
     for (s in declared.structs) {
         for (m in s.methods) {
             methods.add(methodHeader(m, true));
@@ -342,10 +342,10 @@ public function emitC(): CProgram {
     let boxes: String = boxDescriptors();     // may need clone functions: before generating them
     let clones: String = cloneFunctions();
 
-    let out: StringBuilder = {} in default;     // the text being written; it goes into `program` before each function
-    let program: CProgram = {} in default;      // the program; the runtime it needs goes before it
-    let incSeen: Table = {} in default;
-    let headers: StringBuilder = {} in default;     // of native interfaces: each kept only when what it gives is used
+    let out: StringBuilder in default = {};     // the text being written; it goes into `program` before each function
+    let program: CProgram in default = {};      // the program; the runtime it needs goes before it
+    let incSeen: Table in default = {};
+    let headers: StringBuilder in default = {};     // of native interfaces: each kept only when what it gives is used
     for (ii, inc in declared.includes) {
         let platformName: String = declared.includeWhens[ii];
         let gives: String = declared.includeGives[ii];
@@ -367,7 +367,7 @@ public function emitC(): CProgram {
         out.add(headers.toString());
     }
 
-    let named: StringBuilder = {} in default;      // what ccode names with lar"...": prototypes first
+    let named: StringBuilder in default = {};      // what ccode names with lar"...": prototypes first
     for (code in declared.cCode) {
         if (code.contains("lar\"")) { larPrototypes(code, named); }
     }
@@ -381,7 +381,7 @@ public function emitC(): CProgram {
         out.add("\n");
     }
 
-    let part: StringBuilder = {} in default;
+    let part: StringBuilder in default = {};
     let anyResource: bool = false;
     for (e in declared.externInfos) {
         part.add("typedef ${e.decl.cType != "" ? e.decl.cType : "void*"} LarNative_${e.name};\n");
@@ -395,7 +395,7 @@ public function emitC(): CProgram {
     }
     for (t in declared.typeOrder) { forward(part, t); }
     sectionOf(out, "Forward declarations", part);
-    part = {} in default;
+    part = {};
     for (t in declared.typeOrder) { define(part, t); }
     sectionOf(out, "Types", part);
 
@@ -423,12 +423,12 @@ public function emitC(): CProgram {
     }
 
     section(out, "Prototypes");
-    let written: Table = {} in default;
+    let written: Table in default = {};
     for (f in declared.functions) {                      // native function f(...): T { C }: its C function, here
         if (f.isExtern && f.ext!.cBody != "" && !written.contains(f.cName)) {
             written[f.cName] = true;
             let platformName: String = f.ext!.platform;
-            let body: String = (f.ext!.cBody.contains("lar\"") ? larInC(f.ext!.cBody) : f.ext!.cBody).clone() in default;
+            let body: String in default = (f.ext!.cBody.contains("lar\"") ? larInC(f.ext!.cBody) : f.ext!.cBody).clone();
             let text: String = "static ${externDefinition(f)} {\n${bodyText(body)}\n}";
             out.add(platformName == "" ? "${text}\n" : "#if ${platformCondition(platformName)}\n${text}\n#endif\n");
         }
@@ -495,7 +495,7 @@ public function emitC(): CProgram {
         for (ft in declared.funcTypes) { closureCallHelper(out, ft); }
     }
 
-    part = {} in default;
+    part = {};
     for (t in declared.typeOrder) { collectionHelpers(part, t); }
     part.add(boxes);
     for (r in generation.resizeHelpers) { part.add(r); }
@@ -569,17 +569,17 @@ public function emitC(): CProgram {
 
 /** Prune: only what main and the ccode reach, after the runtime it needs. */
 public function pruneC(emitted: CProgram): String {
-    let roots: String[*] = ["main"] in default;
+    let roots: String[*] in default = ["main"];
     for (part in emitted.parts) {                    // names of any alphabet, as C writes them
         if (part.cFunction != null) {
-            part.cFunction!.text = asciiC(part.cFunction!.text) in default;
-            part.cFunction!.name = asciiC(part.cFunction!.name) in default;
+            part.cFunction!.text = asciiC(part.cFunction!.text);
+            part.cFunction!.name = asciiC(part.cFunction!.name);
         } else {
-            part.text = asciiC(part.text) in default;
+            part.text = asciiC(part.text);
         }
     }
     let program: String = prune(emitted, roots);
-    let head: StringBuilder = {} in default;
+    let head: StringBuilder in default = {};
     head.add("/* Generated by the transpiler. Runtime first, then the program. */\n");
     let ownC: bool = declared.cCode.length > 0 || declared.includes.length > 0;
     for (f in declared.functions) {
@@ -690,7 +690,7 @@ function stripIndent(code: String in default): String {
         if (n < minIndent) { minIndent = n; }
     }
     if (minIndent == 1000000) { minIndent = 0; }
-    let builder: StringBuilder = {} in default;
+    let builder: StringBuilder in default = {};
     for (i, l in lines) {
         let s: String = l.trimEnd();
         s = s.length >= minIndent ? s.substring(minIndent) : "";
@@ -701,7 +701,7 @@ function stripIndent(code: String in default): String {
 }
 
 public function classesByDepth(): ClassInfo[*] {
-    let list: ClassInfo[*] = [] in default;
+    let list: ClassInfo[*] in default = [];
     for (c in declared.classes) {
         let d: int32 = classDepth(c.name);
         let i: int32 = list.length;

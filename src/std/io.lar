@@ -50,11 +50,11 @@ public function message(e: IoError): String {
 public function raise(code: int32, path: String): void throws IoError {
     switch (code) {
         case 0 -> {}
-        case 1 -> throw IoError.NotFound(path.clone() in default);
-        case 2 -> throw IoError.Denied(path.clone() in default);
+        case 1 -> throw IoError.NotFound(path.clone());
+        case 2 -> throw IoError.Denied(path.clone());
         case 4 -> throw IoError.Closed;
         case 5 -> throw IoError.TimedOut;
-        default -> throw IoError.Failed(path.clone() in default);
+        default -> throw IoError.Failed(path.clone());
     }
 }
 

@@ -19,7 +19,7 @@ public function lambdaValue(l: Lambda in default): String {
     genLambda(lambdaInfo);
     let fid: int32 = lambdaInfo.type.funcId;
     if (lambdaInfo.captures.length == 0) { return "((Closure_${fid}){ .fn = lambda_${lambdaInfo.id} })"; }
-    let env: String[*] = [] in default;
+    let env: String[*] in default = [];
     for (s in lambdaInfo.captures) { env.push(".${envField(s)} = ${captureValue(s)}"); }
     if (hasBigCaptures(lambdaInfo)) {                // in the memory where the lambda lives, not in every closure of its type
         let captures: String = tmp("captures");
@@ -41,7 +41,7 @@ function genLambda(lambdaInfo: LambdaInfo in default): void {
     generation.lambdaDone[lambdaInfo.id] = true;
     let savedLoop: Block? = generation.loopBlock;
     generation.loopBlock = null;
-    let builder: StringBuilder = {} in default;
+    let builder: StringBuilder in default = {};
     builder.add(lambdaHeader(lambdaInfo));
     builder.add(" {\n");
     if (lambdaInfo.captures.length == 0) {
@@ -113,14 +113,14 @@ public function objectLit(literal: ObjectLit in default, type: Type in default):
         return "((${sn}){ ${inits == "" ? "0" : inits} })";            // {0}: a C struct with nothing given
     }
     let classInfo: ClassInfo = classOf(type.name)!;
-    let mem: String = hoistAs("LarMemory*", placeMem(literal), "place") in default;      // (field defaults are created there)
+    let mem: String in default = hoistAs("LarMemory*", placeMem(literal), "place");      // (field defaults are created there)
     let obj: String = tmp("new_${typeCName(classInfo.name)}");
     line("${classInfo.name}* ${obj} = (${classInfo.name}*)lar_memory_alloc(${mem}, sizeof(${classInfo.name}), LINE(${literal.line}));");
     let sync: String = "";
     if (classInfo.sync) {       // its fields live in its own memory, used only under its lock
         sync = tmp("sync");
         line("LarSync* ${sync} = lar_sync_new(${mem}, LINE(${literal.line}));");
-        mem = "(&${sync}->own)" in default;
+        mem = "(&${sync}->own)";
     }
     let held: Expr[*] = inOrder(writtenValues(literal));
     let init: String = classInit(classInfo, classInfo.name, literal, mem);
@@ -131,7 +131,7 @@ public function objectLit(literal: ObjectLit in default, type: Type in default):
 }
 
 function fieldInits(fields: FieldInfo[*] in default, literal: ObjectLit in default, mem: String in default): String {
-    let out: String[*] = [] in default;
+    let out: String[*] in default = [];
     for (f in fields) {
         let g: Expr? = givenValue(literal, f.name);
         let v: String = "";
@@ -151,7 +151,7 @@ function fieldInits(fields: FieldInfo[*] in default, literal: ObjectLit in defau
 }
 
 function classInit(level: ClassInfo in default, concrete: String, literal: ObjectLit in default, mem: String in default): String {
-    let parts: String[*] = [] in default;
+    let parts: String[*] in default = [];
     if (level.superName == "") {
         parts.push(".header = { (const void*)&methods_${concrete}, ${mem} }");
     } else {
@@ -171,7 +171,7 @@ public function arrayLit(a: ArrayLit in default, type: Type): String {
     }
     if (a.elems.length == 0) { return "((${cType(type)}){ .length = 0 })"; }
     let held: Expr[*] = inOrder(a.elems);
-    let vs: String[*] = [] in default;
+    let vs: String[*] in default = [];
     for (x in a.elems) { vs.push(value(x)); }
     forget(held);
     return "((${cType(type)}){ .length = ${a.elems.length}, .items = { ${vs.join(", ")} } })";

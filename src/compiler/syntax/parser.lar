@@ -24,16 +24,16 @@ public function parseProgram(source: String in default, startLine: int32): Progr
  * their functions found in a library when an UnsafeTask runs, as those declared in its class.
  */
 public function parseModule(source: String in default, startLine: int32, openInterfaces: bool): Program {
-    let lexer: Lexer = { src: source, line: startLine } in default;
+    let lexer: Lexer in default = { src: source, line: startLine };
     lexer.run();
-    let parser: Parser = Parser { tokens: lexer.toks, failed: lexer.error, openInterfaces } in default;
+    let parser: Parser in default = Parser { tokens: lexer.toks, failed: lexer.error, openInterfaces };
     let tree: Program = program(parser, startLine);
     tree.error = parser.failed;
     return tree;
 }
 
 /** What the parser reads past the last token. */
-let endOfFile: Token = Token { kind: TokenType.Eof, text: "", line: 0 } in default;
+let endOfFile: Token = Token { kind: TokenType.Eof, text: "", line: 0 };
 
 /** The tokens of a source text, read one by one. */
 public class Parser {
@@ -48,7 +48,7 @@ public class Parser {
     let openInterfaces: bool = false;           // a module of a program: its native interfaces are opened (an UnsafeTask's)
 
     function error(line: int32, message: String): void {
-        if (self.failed == "") { self.failed = "Syntax Error [Line ${line}]: ${message}" in default; }
+        if (self.failed == "") { self.failed = "Syntax Error [Line ${line}]: ${message}"; }
     }
 
     function hasFailed(): bool { return self.failed != ""; }
@@ -119,10 +119,10 @@ public function endedBySemicolon(parser: Parser in default, node: Node, what: St
 
 /** NAME ( . NAME )* */
 public function qualifiedName(parser: Parser in default, message: String): String {
-    let name: String = parser.expect(TokenType.Ident, message).text;
+    let name: String in default = parser.expect(TokenType.Ident, message).text;
     while (parser.at(TokenType.Dot) && parser.next().kind == TokenType.Ident) {
         parser.advance();
-        name = "${name}.${parser.advance().text}" in default;
+        name = "${name}.${parser.advance().text}";
     }
     return name;
 }
@@ -153,7 +153,7 @@ public function lives(parser: Parser in default): String {
 
 /** import* ( [public] declaration )* */
 function program(parser: Parser in default, startLine: int32): Program {
-    let program: Program = Program { line: startLine } in default;
+    let program: Program in default = Program { line: startLine };
     while (!parser.atEnd()) {
         if (parser.at(TokenType.Import)) {
             if (program.decls.length > 0) { parser.error(parser.current().line, "Imports go at the beginning of the file, before any declaration"); }
@@ -188,12 +188,12 @@ function program(parser: Parser in default, startLine: int32): Program {
 function importDeclaration(parser: Parser in default): ImportDecl {
     let line: int32 = parser.expect(TokenType.Import, "Expected 'import'").line;
     let last: String = parser.expect(TokenType.Ident, "Expected a module name after 'import'").text;
-    let path: String = last;
+    let path: String in default = last;
     while (parser.optional(TokenType.Dot)) {
         last = parser.expect(TokenType.Ident, "Expected a name after '.' in the module path").text;
-        path = "${path}.${last}" in default;
+        path = "${path}.${last}";
     }
-    let declaration: ImportDecl = ImportDecl { line, path, alias: last } in default;
+    let declaration: ImportDecl in default = ImportDecl { line, path, alias: last };
     if (parser.optional(TokenType.As)) {
         declaration.alias = parser.expect(TokenType.Ident, "Expected a name after 'as'").text;
     } else if (parser.optional(TokenType.LBrace)) {

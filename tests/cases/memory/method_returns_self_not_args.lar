@@ -8,9 +8,9 @@ class Words {
         return self.missing;
     }
 }
-let kept: String[*] = [] in default;
+let kept: String[*] = [];
 function main(): int32 {
-    let w: Words = Words { items: ["uno", "dos"], missing: "-" } in default;
+    let w: Words in default = Words { items: ["uno", "dos"], missing: "-" };
     for (i in 0..3) {
         let found: String = w.find(i, "no hay ${i}");       // lives where w lives, not in this block
         kept.push(found);

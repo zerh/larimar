@@ -2,13 +2,13 @@
 
 import syntax.ast {
     ArrayLit, AssignStmt, BlockStmt, BoolLit, BreakStmt, Call, ContinueStmt, Expr, ExprStmt, ForStmt, Ident, IfStmt,
-    Index, Member, Param, PL_HEAP, Placed, ReturnStmt, Stmt, SwitchStmt, ThrowStmt, TypeRefKind, TryStmt, TypeRef, VarDecl,
+    Index, Member, Param, PL_DEFAULT, PL_HEAP, PL_MEMORY, Placed, ReturnStmt, Stmt, SwitchStmt, ThrowStmt, TypeRefKind, TryStmt, TypeRef, VarDecl,
     SelfExpr, WhileStmt
 };
 import semantics.types {
     ArrayKind, arrayTypeOf, BuiltinKind, CallInfo, CallK, ClassInfo, classOf, declared, FieldInfo,
     FrameKind, FunctionInfo, isArray, isClass, isError, isInteger, isMemory, isMemParam, isPtr, meet,
-    MemberInfo, MemberKind, MemoryKind, MethodInfo, newScope, P_RESULT, P_TEMP, Place, PlaceKind, R_STATIC,
+    MemberInfo, MemberKind, MemoryKind, MethodInfo, newScope, P_GLOBAL, P_RESULT, P_TEMP, Place, PlaceKind, R_STATIC,
     rCaller, Region, RegionKind, rLocal, rMemory, rStaticMemory, Scope, StructInfo, structOf, SwitchInfo,
     Symbol, SymbolKind, T_ANY, T_BOOL, T_BYTE, T_ERROR, T_INT64, T_STRING, T_VOID, Type, TypeKind,
     variableRegion
@@ -42,6 +42,7 @@ public function analyzeFunction(functionInfo: FunctionInfo in default): void {
     let saved: Scope = analysis.scope;
     let body: Stmt[*] = functionInfo.decl!.body;
     pushFrame(FrameKind.Function, functionInfo.sig!.elem, functionInfo.throwsType, null, null, analysis.globalScope, functionInfo.owner).returnsArgs = functionInfo.returnsArgs;
+    frame().returnsDefault = functionInfo.decl!.returnLives == "default";
     state().reassigned = reassignedNames(body);
     state().returned = returnedNames(body);
     for (i, p in functionInfo.params) { functionInfo.paramSymbols.push(declareParam(p, functionInfo.sig!.params[i], isMemParam(functionInfo.memParams, i))); }
@@ -57,6 +58,7 @@ public function analyzeFunction(functionInfo: FunctionInfo in default): void {
 public function analyzeMethod(method: MethodInfo in default, selfType: Type in default): void {
     let saved: Scope = analysis.scope;
     pushFrame(FrameKind.Method, method.sig!.elem, method.throwsType, null, selfType, analysis.globalScope, method.own).returnsArgs = method.returnsArgs;
+    frame().returnsDefault = method.decl.returnLives == "default";
     state().reassigned = reassignedNames(method.decl.body);
     state().returned = returnedNames(method.decl.body);
     let symbol: Symbol = declare("self", SymbolKind.Self, selfType, method.decl.line);
@@ -104,7 +106,7 @@ function applyLives(params: Param[*] in default, syms: Symbol[*] in default, mem
 }
 
 function livesRegion(params: Param[*] in default, syms: Symbol[*] in default, mem: bool[*], selfSym: Symbol? in default, start: int32, line: int32): Region? {
-    let seen: int32[*] = [] in default;
+    let seen: int32[*] in default = [];
     let i: int32 = start;
     while (!seen.contains(i)) {
         seen.push(i);
@@ -243,8 +245,8 @@ public function analyzeStmts(body: Stmt[*] in default): void {
     for (s in body) {
         // A statement that assigns a narrowed variable ends the narrowing: before it, or after it
         // for `x = value` (the value can still use x as not null).
-        let ends: Symbol[*] = [] in default;
-        let one: Stmt[*] = [s] in default;
+        let ends: Symbol[*] in default = [];
+        let one: Stmt[*] in default = [s];
         for (n in analysis.scope.narrowSyms) {
             if (assigns(one, n.name)) { ends.push(n); }
         }
@@ -353,11 +355,18 @@ public function analyzeVarDecl(v: VarDecl in default): void {
         s.region = variableRegion(s);
     }
     v.symbol = s;
+    if (hasRefs(t) && init is Placed pl) {
+        if (pl.mode == PL_DEFAULT) {
+            s.placedIn = P_GLOBAL;
+        } else if (pl.mode == PL_MEMORY && pl.memory != null && pl.memory!.symbol != null) {
+            s.placedIn = Place { kind: PlaceKind.Memory, memory: pl.memory!.symbol! };
+        }
+    }
     if (t.kind == TypeKind.Array && t.elem! == T_BYTE && t.arrayKind == ArrayKind.Fixed && init is ArrayLit a && a.elems.length == 0) { s.memoryCandidate = true; }
 }
 
 function declareHeapMemory(v: VarDecl in default, p: Placed in default, kind: SymbolKind, global: bool): void {
-    if (!(p.expr is ArrayLit a) || a.elems.length > 0) { error(v.line, "A memory in the heap starts empty: let m: byte[*] = [] in heap;"); }
+    if (!(p.expr is ArrayLit a) || a.elems.length > 0) { error(v.line, "A memory in the heap starts empty: let m: byte[*] in heap = [];"); }
     let tr: TypeRef = v.type;
     let mk: MemoryKind = MemoryKind.None;
     let t: Type = T_ERROR;
@@ -385,7 +394,7 @@ function analyzeAssign(asg: AssignStmt in default): void {
     let target: Expr = asg.target;
     let tt: Type = T_ERROR;
     let storage: Region = R_STATIC;
-    let place: Place = P_TEMP;
+    let place: Place in default = P_TEMP;
     let root: Symbol? = null;
     let mk: MutK = MutK.Field;
     if (target is Ident id) {
@@ -408,8 +417,12 @@ function analyzeAssign(asg: AssignStmt in default): void {
                 tt = s.type;
                 storage = s.kind == SymbolKind.Global ? R_STATIC : s.region;
                 if (s.region.kind == RegionKind.Var) { storage = rLocal(s.scope, "variable '${s.name}'"); }
-                if ((s.kind == SymbolKind.Local || s.kind == SymbolKind.Param) && hasRefs(tt)) {
-                    place = s.frame == frame() && state().returned.contains(s.name) ? P_RESULT : (Place { kind: PlaceKind.Block, scope: s.scope } in default);
+                if (s.placedIn != null && hasRefs(tt)) {
+                    place = s.placedIn!;                // declared with 'in': what it gets is created there
+                } else if ((s.kind == SymbolKind.Local || s.kind == SymbolKind.Param) && hasRefs(tt)) {
+                    place = s.frame == frame() && state().returned.contains(s.name) ? (frame().returnsDefault ? P_GLOBAL : P_RESULT) : (Place { kind: PlaceKind.Block, scope: s.scope });
+                } else if (s.kind == SymbolKind.Global && hasRefs(tt)) {
+                    place = P_GLOBAL;                  // what is assigned to a global is created in the default memory
                 }
                 root = s;
                 mk = MutK.Reassign;
@@ -419,7 +432,7 @@ function analyzeAssign(asg: AssignStmt in default): void {
     } else if (target is Member m && memberIsAnyKey(m)) {
         tt = T_ANY;
         storage = regionOf(m.object);
-        place = Place { kind: PlaceKind.OfAny, expr: m.object } in default;
+        place = Place { kind: PlaceKind.OfAny, expr: m.object };
         root = rootSymbol(m);
     } else if (target is Member m) {
         tt = typeOf(m);
@@ -448,9 +461,9 @@ function analyzeAssign(asg: AssignStmt in default): void {
         storage = storageRegion(x.object);
         if (ot == T_STRING) { error(asg.line, "A String cannot be changed; build a new one (replace, substring, a StringBuilder or interpolation)."); }
         if (ot == T_ANY) {
-            place = Place { kind: PlaceKind.OfAny, expr: x.object } in default;
+            place = Place { kind: PlaceKind.OfAny, expr: x.object };
         } else if (isArray(ot, ArrayKind.Growable)) {
-            place = Place { kind: PlaceKind.OfList, expr: x.object } in default;
+            place = Place { kind: PlaceKind.OfList, expr: x.object };
         } else {
             place = placeFor(x.object);
         }
@@ -467,7 +480,7 @@ function analyzeAssign(asg: AssignStmt in default): void {
     if (root != null && (root.kind == SymbolKind.Local || root.kind == SymbolKind.Param || root.kind == SymbolKind.Self)) {
         // Fields of objects behind a reference are shared, not copied: only values count.
         let viaReference: bool = mk != MutK.Reassign && throughReference(target);
-        if (!viaReference) { analysis.mutations.push(Mutation { line: asg.line, root, frame: analysis.frameTop - 1, kind: mk } in default); }
+        if (!viaReference) { analysis.mutations.push(Mutation { line: asg.line, root, frame: analysis.frameTop - 1, kind: mk }); }
     }
 }
 

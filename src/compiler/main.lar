@@ -44,7 +44,7 @@ const LANGUAGE: String = "2.0";
 let toolError: String = "";
 
 /** Compile errors (already in their final form), printed one per line. */
-let compileErrors: String[*] = [] in default;
+let compileErrors: String[*] = [];
 
 function main(args: String[]): int32 {
     if (args.length == 0) {
@@ -99,12 +99,12 @@ function command(args: String[]): int32 {
             case "--debug" -> { debugBuild = true; }
             case "--unsafe-c" -> { linking.unsafeC = true; }
             case "--cc" when next != null -> {
-                compilerOverride = next!.clone() in default;
+                compilerOverride = next!.clone();
                 i += 1;
             }
             case "--target" when next != null -> {
                 if (!isPlatform(next!)) { return fail("--target ${next!}: the platforms are linux, macos, windows and unix"); }
-                linking.target = next!.clone() in default;
+                linking.target = next!.clone();
                 i += 1;
             }
             default -> rest.push(a);
@@ -153,9 +153,9 @@ function buildProject(run: bool, rest: String[*], programArgs: String[*]): int32
 }
 
 /** larimar test [file|folder]... */
-function test(rest: String[*]): int32 {
+function test(rest: String[*]): int32 in default {
     let s: TestSettings? = testSettings();
-    return s != null ? runTests(rest, s!.clone() in default) : 1;
+    return s != null ? runTests(rest, s!.clone()) : 1;
 }
 
 /** larimar file.lar -o out.c: its C; larimar file.lar [args]: build it and run it */
@@ -323,11 +323,11 @@ function plugins(problems: String[*]): Plugin[*] {
 }
 
 /** Runs the program of a plugin with its arguments and the user's, on this console; its exit code is larimar's. */
-function runPlugin(plugin: Plugin, args: String[]): int32 {
+function runPlugin(plugin: Plugin, args: String[]): int32 in default {
     let home: String = larimarHome();
     let exe: String = Paths.join(Paths.join(home, "bin"), windows() ? "${plugin.program}.exe" : plugin.program);
     if (!Files.isFile(exe)) {
-        return fail("'larimar ${plugin.command}' is answered by ${plugin.program} (${plugin.file}), but ${Paths.join("bin", Paths.fileName(exe))} does not exist in ${home}".clone() in default);
+        return fail("'larimar ${plugin.command}' is answered by ${plugin.program} (${plugin.file}), but ${Paths.join("bin", Paths.fileName(exe))} does not exist in ${home}".clone());
     }
     let all: String[*] = [];
     for (a in plugin.args) { all.push(a); }
@@ -336,7 +336,7 @@ function runPlugin(plugin: Plugin, args: String[]): int32 {
     try {
         p.start();
     } catch (ProcessError e) {
-        return fail("cannot start ${exe}".clone() in default);
+        return fail("cannot start ${exe}".clone());
     }
     while (true) {
         let code: int32? = p.wait(60000);
@@ -354,8 +354,8 @@ function runPlugin(plugin: Plugin, args: String[]): int32 {
 function compileFile(main: String, shownFrom: String): String {
     let unit: Compilation = compilationOf(main, shownFrom);
     let ok: bool = run(unit, compilerPasses());
-    if (unit.unread != "") { compileErrors.push(unit.unread.clone() in default); }
-    for (e in unit.problems) { compileErrors.push(decode(e).clone() in default); }
+    if (unit.unread != "") { compileErrors.push(unit.unread.clone()); }
+    for (e in unit.problems) { compileErrors.push(decode(e).clone()); }
     if (!ok) { return ""; }
     let c: String = unit.c;
     return c;
@@ -369,7 +369,7 @@ function compileFile(main: String, shownFrom: String): String {
 function testCompiler(wanted: String): CCompiler? {
     let problem: String[*] = [];
     let cc: CCompiler? = chooseCompiler(larimarHome(), wanted, false, false, problem);
-    if (cc == null) { toolError = problem[0].clone() in default; }
+    if (cc == null) { toolError = problem[0].clone(); }
     return cc;
 }
 
@@ -426,7 +426,7 @@ function testMain(rest: String[*]): int32 {
     let full: String = withMain(source!, tests);
     setOpenDocument(Paths.normalize(Paths.absolute(file)), full);
     linking.testsKept = "main";
-    if (root != "") { sourceRoot = Paths.normalize(Paths.absolute(root)).clone() in default; }
+    if (root != "") { sourceRoot = Paths.normalize(Paths.absolute(root)).clone(); }
     let base: String = output.endsWith(".c") ? output.substring(0, output.length - 2) : output;
     let names: String[*] = [];
     for (t in tests) { names.push(t.name); }
@@ -460,8 +460,9 @@ class Project {
     let buildDir: String;
     let compiler: String;
     let flags: String[*];
-    let staticBefore: String[*] = [];   // [static]: the folders of headers (-I)
-    let staticAfter: String[*] = [];    // [static]: C files compiled with the program, and libraries linked into it
+    let staticBefore: String[*] = [];   // [c] include: the folders of headers (-I)
+    let staticAfter: String[*] = [];    // [c] compile, link and system: C compiled with the program, and libraries linked into it
+    let ship: String[*] = [];           // [c] ship: files and folders copied next to the executable
     let larimarLibraries: LarimarLibrary[*];     // the libraries written in Larimar that it uses: those of [dependencies]
 }
 
@@ -469,7 +470,7 @@ function load(dir: String): Project? {
     let source: String? = readSource(Paths.join(dir, "larimar.toml"));
     if (source == null) {                  // no larimar.toml: the folder says it (its name, src/<name>.lar)
         if (!Files.isDirectory(Paths.join(dir, "src"))) {
-            toolError = "no larimar.toml and no src/ in ${dir}. Create a project with 'larimar new <name>'." in default;
+            toolError = "no larimar.toml and no src/ in ${dir}. Create a project with 'larimar new <name>'.";
             return null;
         }
         return project(dir, {});
@@ -484,14 +485,13 @@ function load(dir: String): Project? {
     return project(dir, config);
 }
 
-let problems: String[*] = [] in default;
+let problems: String[*] = [];
 
-const PROJECT_KEYS: String = "[build_dir, kind, main, name, output]";
-const C_KEYS: String = "[compiler, flags]";
-const STATIC_KEYS: String = "[include, libraries, sources]";
+const PROJECT_KEYS: String = "[build_dir, kind, main, name, output, targets]";
+const C_KEYS: String = "[compiler, flags, include, compile, link, system, ship]";
 
 function keysOf(section: String): String {
-    return section == "project" ? PROJECT_KEYS : section == "static" ? STATIC_KEYS : C_KEYS;
+    return section == "project" ? PROJECT_KEYS : C_KEYS;
 }
 
 function allowedKey(section: String, key: String): bool {
@@ -507,20 +507,32 @@ function project(dir: String, config: Table): Project? {
         }
         if (sectionName == "dependencies") { continue; }          // name = "folder": project.libraries reads them
         // [c]: which C compiler builds the program, and its flags (the C itself is the standard library's)
-        if (sectionName != "project" && sectionName != "c" && sectionName != "static") {
-            problems.push("unknown section [${sectionName}] (sections: [project], [dependencies], [static], [c])");
+        if (sectionName == "static") {
+            problems.push("[static] is now [c]: include stays, sources is compile, libraries is link (files) and system (names of the system's libraries)");
+            continue;
+        }
+        if (sectionName != "project" && sectionName != "c") {
+            problems.push("unknown section [${sectionName}] (sections: [project], [dependencies], [c])");
             continue;
         }
         let allowed: String = keysOf(sectionName);
         for (key, value in section.fields) {
-            // [c.linux], [c.macos], [c.windows], [c.unix]: a table with names (an empty [] is a list, as in libraries = [])
+            // [c.linux], [c.macos], [c.windows], [c.unix], and in each [c.<system>.x86_64], [c.<system>.arm64]
             if (sectionName == "c" && isSection(value) && (isPlatform(key) || hasNames(value))) {
                 if (!isPlatform(key)) {
-                    problems.push("unknown section [c.${key}] (platforms: [c.linux], [c.macos], [c.windows], [c.unix])");
+                    problems.push("unknown section [c.${key}] (systems: [c.linux], [c.macos], [c.windows], [c.unix])");
                     continue;
                 }
                 for (platformKey, platformValue in value.fields) {
-                    if (!allowedKey("c", platformKey)) {
+                    if (isSection(platformValue) && (isArch(platformKey) || hasNames(platformValue))) {
+                        if (!isArch(platformKey)) {
+                            problems.push("unknown section [c.${key}.${platformKey}] (processors: x86_64, arm64)");
+                            continue;
+                        }
+                        for (archKey, _ in platformValue.fields) {
+                            if (!allowedKey("c", archKey)) { problems.push("unknown key '${archKey}' in [c.${key}.${platformKey}] (keys: ${C_KEYS})"); }
+                        }
+                    } else if (!allowedKey("c", platformKey)) {
                         problems.push("unknown key '${platformKey}' in [c.${key}] (keys: ${C_KEYS})");
                     }
                 }
@@ -533,7 +545,7 @@ function project(dir: String, config: Table): Project? {
             }
         }
     }
-    if (topKeys.length > 0) { problems.push("keys must go inside [project], [dependencies], [static] or [c]: [${topKeys.join(", ")}]"); }
+    if (topKeys.length > 0) { problems.push("keys must go inside [project], [dependencies] or [c]: [${topKeys.join(", ")}]"); }
     let p: Table = config.project;
     let c: Table = config.c;
     let name: String = text(p, "name", Paths.fileName(Paths.normalize(Paths.absolute(dir))));
@@ -555,34 +567,113 @@ function project(dir: String, config: Table): Project? {
     let exeSuffix: String = windows() ? ".exe" : "";
     let output: String = text(p, "output", kind == "library" ? "${buildDir}/${name}" : "${buildDir}/${name}${exeSuffix}");
     let cc: String = (os.env("CC") ?? "").trim();     // what was asked for; "" chooses (chooseCompiler)
-    // [c] for every platform, then [c.unix] (Linux and macOS) and [c.<this platform>]: their lists are added
-    // to [c]'s, and a compiler there replaces [c]'s
-    let unix: Table = windows() ? null : c.unix;
-    let here: Table = c[Platform.name()];
-    let compiler: String = text(here, "compiler", text(unix, "compiler", text(c, "compiler", cc)));
-    let flags: String[*] = list(c, "flags", ["-O2"]);
-    let platformSections: Table[] = [unix, here];
-    for (platform in platformSections) {
-        for (x in list(platform, "flags", [])) { flags.push(x.clone()); }
+    // [c], then [c.unix] (Linux and macOS), [c.<this system>] and [c.<this system>.<processor>]: each adds
+    // its lists to the ones before, and a compiler there replaces the one before
+    let sections: Table[*] = cSections(c);
+    let compiler: String = cc;
+    let flags: String[*] = [];
+    let flagsGiven: bool = false;
+    for (section in sections) {
+        compiler = text(section, "compiler", compiler);
+        if (section != null && section.containsKey("flags")) { flagsGiven = true; }
+        for (x in list(section, "flags", [])) { flags.push(x.clone()); }
     }
-    // [static]: C linked into the program (no `from` in its native interfaces)
-    let st: Table = config["static"];
-    let staticBefore: String[*] = [];
-    let staticAfter: String[*] = [];
-    for (folder in list(st, "include", [])) { staticBefore.push("-I${Paths.join(dir, folder)}"); }
-    for (file in list(st, "sources", [])) { staticAfter.push(Paths.join(dir, file)); }
-    for (lib in list(st, "libraries", [])) {
-        let file: bool = lib.contains("/") || lib.endsWith(".a") || lib.endsWith(".lib") || lib.endsWith(".so") || lib.endsWith(".dylib");
-        staticAfter.push(file ? Paths.join(dir, lib) : "-l${lib}");
-    }
+    if (!flagsGiven) { flags.push("-O2"); }
+    let parts: CParts = {};
+    addC(dir, sections, "", parts);
     let larimarLibs: LarimarLibrary[*] = larimarLibraries(dir, config, problems);
+    for (lib in larimarLibs) { libraryC(lib, parts); }      // what each library needs of C comes with it
     if (problems.length > 0) {
         for (m in problems) { compileErrors.push("Project Error [larimar.toml]: ${m}"); }
         return null;
     }
+    let staticBefore: String[*] = parts.before;
+    let staticAfter: String[*] = parts.after;
+    let ship: String[*] = parts.ship;
     return Project {
-        dir, name, version, kind, main, output, buildDir, compiler, flags, staticBefore, staticAfter, larimarLibraries: larimarLibs
+        dir, name, version, kind, main, output, buildDir, compiler, flags, staticBefore, staticAfter, ship, larimarLibraries: larimarLibs
     };
+}
+
+/** What the C of a project and its libraries adds to the build: -I, files and libraries, what is shipped. */
+class CParts {
+    let before: String[*] = [];
+    let after: String[*] = [];
+    let ship: String[*] = [];
+}
+
+/** The [c] sections that apply here, in order: [c], [c.unix], [c.<system>], [c.<system>.<processor>]. */
+function cSections(c: Table): Table[*] {
+    let out: Table[*] = [c];
+    let system: String = buildSystem();
+    if (system != "windows" && c != null) { out.push(c.unix); }
+    let here: Table = c != null ? c[system] : null;
+    out.push(here);
+    let arch: String = Platform.arch();
+    if (here != null && arch != "") { out.push(here[arch]); }
+    return out;
+}
+
+/** The system the program is built for: --target, or this one. */
+function buildSystem(): String { return linking.target != "" ? linking.target : Platform.name(); }
+
+function isArch(name: String): bool { return name == "x86_64" || name == "arm64"; }
+
+/** include, compile, link, system and ship of these sections, with their paths relative to `dir`. */
+function addC(dir: String, sections: Table[*], who: String, parts: CParts): void {
+    let from: String = who == "" ? "" : " (dependency '${who}')";
+    for (section in sections) {
+        for (folder in list(section, "include", [])) { parts.before.push("-I${Paths.join(dir, folder)}"); }
+        for (file in list(section, "compile", [])) { parts.after.push(Paths.join(dir, file).clone()); }
+        for (lib in list(section, "link", [])) {
+            if (!lib.contains("/") && !lib.contains("\\") && !lib.contains(".")) {
+                problems.push("link = [\"${lib}\"]${from}: link takes files (lib/libx.a); a library of the system goes in system = [\"${lib}\"]");
+                continue;
+            }
+            parts.after.push(Paths.join(dir, lib).clone());
+        }
+        for (lib in list(section, "system", [])) {
+            if (lib.endsWith(".framework")) {
+                if (buildSystem() != "macos") {
+                    problems.push("system = [\"${lib}\"]${from}: a .framework exists only on macOS; put it in [c.macos]");
+                    continue;
+                }
+                parts.after.push("-framework");
+                parts.after.push(lib.substring(0, lib.length - 10).clone());
+            } else {
+                parts.after.push("-l${lib}");
+            }
+        }
+        for (item in list(section, "ship", [])) { parts.ship.push(Paths.join(dir, item).clone()); }
+    }
+}
+
+/** The C a library brings: its [c] (without compiler and flags), and whether it covers this system. */
+function libraryC(lib: LarimarLibrary, parts: CParts): void {
+    let source: String? = readSource(Paths.join(lib.project, "larimar.toml"));
+    if (source == null) { return; }
+    let config: Table = null;
+    try {
+        config = Toml.parse(source!);
+    } catch (TomlError e) {
+        return;                    // its own problems are reported when it is read as a library
+    }
+    let p: Table = config.project;
+    if (p != null && p.containsKey("targets")) {
+        let system: String = buildSystem();
+        let arch: String = Platform.arch();
+        let covered: bool = false;
+        let names: String[*] = list(p, "targets", []);
+        for (t in names) {
+            if (t == system || t == "${system}.${arch}") { covered = true; }
+        }
+        if (!covered) {
+            let here: String = arch != "" ? "${system}.${arch}" : system;
+            problems.push("the dependency '${lib.name}' has nothing for ${here}. It covers: ${names.join(", ")}.");
+            return;
+        }
+    }
+    addC(lib.project, cSections(config.c), lib.name, parts);
 }
 
 /** A name of a module: letters, digits and '_', not starting with a digit. */
@@ -664,7 +755,7 @@ function resolve(dir: String, p: String): String { return Paths.normalize(Paths.
 function build(p: Project, debug: bool): String {
     let main: String = resolve(p.dir, p.main);
     if (!Files.isFile(main)) {
-        toolError = "the main file ${p.main} does not exist (set it with main = \"...\" in [project])" in default;
+        toolError = "the main file ${p.main} does not exist (set it with main = \"...\" in [project])";
         return "";
     }
     return buildFrom(p, main, debug);
@@ -685,13 +776,13 @@ function buildFrom(p: Project, main: String, debug: bool): String {
         Files.writeString(cFile, c);
         if (debug) { Files.writeString(debugMapPath(cFile), debugMap()); }
     } catch (IoError e) {
-        toolError = "cannot write ${cFile}" in default;
+        toolError = "cannot write ${cFile}";
         return "";
     }
     let problem: String[*] = [];
     let chosen: CCompiler? = chooseCompiler(larimarHome(), compilerOverride != "" ? compilerOverride : p.compiler, false, generated.contains("#define LAR_NET_TLS"), problem);
     if (chosen == null) {
-        toolError = problem[0].clone() in default;
+        toolError = problem[0].clone();
         return "";
     }
     let cc: CCompiler = chosen;
@@ -713,18 +804,42 @@ function buildFrom(p: Project, main: String, debug: bool): String {
     for (l in systemLibraries(c)) { cmd.push(l.clone()); }
     let code: int32 = os.runCommand(commandLine(cmd));
     if (code == 127) {
-        toolError = "cannot run the C compiler '${cc.program}'. Install one (${installHint()}), or set compiler = \"...\" in [c]." in default;
+        toolError = "cannot run the C compiler '${cc.program}'. Install one (${installHint()}), or set compiler = \"...\" in [c].";
         return "";
     }
     if (code != 0) {
-        toolError = "the C compiler failed (exit ${code}). Command: ${cmd.join(" ")}\nThe generated C is in ${Paths.relative(dir, cFile)}" in default;
+        toolError = "the C compiler failed (exit ${code}). Command: ${cmd.join(" ")}\nThe generated C is in ${Paths.relative(dir, cFile)}";
         return "";
     }
     if (cc.fallback) {
         Console.printError("note: no C compiler found, so the bundled tcc built it (fast to build, not optimized). For faster programs: ${installHint()}");
     }
+    if (!shipNextTo(p.ship, Paths.parent(exe))) { return ""; }
     Console.printError(debug ? "built ${Paths.relative(dir, exe)} (debug)" : "built ${Paths.relative(dir, exe)}");
     return exe;
+}
+
+/** [c] ship: each file, and what each folder holds, is copied next to the executable. */
+function shipNextTo(items: String[*], to: String): bool {
+    for (item in items) {
+        try {
+            if (Files.isDirectory(item)) {
+                for (name in Files.list(item)) {
+                    let from: String = Paths.join(item, name);
+                    if (Files.isFile(from)) { Files.copy(from, Paths.join(to, name)); }
+                }
+            } else if (Files.isFile(item)) {
+                Files.copy(item, Paths.join(to, Paths.fileName(item)));
+            } else {
+                toolError = "ship: ${item} does not exist";
+                return false;
+            }
+        } catch (IoError e) {
+            toolError = "ship: cannot copy ${item} to ${to}";
+            return false;
+        }
+    }
+    return true;
 }
 
 /**
@@ -734,7 +849,7 @@ function buildFrom(p: Project, main: String, debug: bool): String {
 function checkLibrary(p: Project): bool {
     let main: String = resolve(p.dir, p.main);
     if (!Files.isFile(main)) {
-        toolError = "the main file ${p.main} does not exist (set it with main = \"...\" in [project])" in default;
+        toolError = "the main file ${p.main} does not exist (set it with main = \"...\" in [project])";
         return false;
     }
     declared.buildingLibrary = true;
@@ -752,13 +867,13 @@ function checkLibrary(p: Project): bool {
  * first: it starts fast) and run with the arguments; its exit code is larimar's. Nothing is printed but
  * what the program prints, so scripts can be piped.
  */
-function runScript(file: String, args: String[*]): int32 {
+function runScript(file: String, args: String[*]): int32 in default {
     let generated: String = compileFile(file, ".");
     if (compileErrors.length > 0) { return 1; }
     let problem: String[*] = [];
     let wanted: String = compilerOverride != "" ? compilerOverride : (os.env("CC") ?? "").trim();
     let chosen: CCompiler? = chooseCompiler(larimarHome(), wanted, true, generated.contains("#define LAR_NET_TLS"), problem);
-    if (chosen == null) { return fail(problem[0].clone() in default); }
+    if (chosen == null) { return fail(problem[0].clone()); }
     let cc: CCompiler = chosen;
     let temp: String = os.env(windows() ? "TEMP" : "TMPDIR") ?? "";
     if (temp.isBlank()) { temp = windows() ? "." : "/tmp"; }
@@ -771,7 +886,7 @@ function runScript(file: String, args: String[*]): int32 {
         Files.createDirectories(dir);
         Files.writeString(cFile, generated);
     } catch (IoError e) {
-        return fail("cannot write ${cFile}".clone() in default);
+        return fail("cannot write ${cFile}".clone());
     }
     let cmd: String[*] = [cc.program];
     for (a in cc.first) { cmd.push(a); }
@@ -784,7 +899,7 @@ function runScript(file: String, args: String[*]): int32 {
     if (code != 0) {
         let said: String = "";
         try { said = Files.readString(log); } catch (IoError e) {}
-        return fail("the C compiler failed (exit ${code}): ${said.trim()}\nThe generated C is in ${cFile}".clone() in default);
+        return fail("the C compiler failed (exit ${code}): ${said.trim()}\nThe generated C is in ${cFile}".clone());
     }
     let result: int32 = execute(exe, args);
     let made: String[] = [cFile, exe, log];

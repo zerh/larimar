@@ -4,9 +4,9 @@ import tests.support.compiler { failsInAProgram, panics, caseFile };
 import std.memory as Memory;
 
 test function limitLetsAMemoryGrowUpToIt(): void {
-    let cache: byte[*] = [] in heap;
+    let cache: byte[*] in heap = [];
     Memory.limit(cache, 1024 * 1024);
-    let items: String[*] = [] in cache;
+    let items: String[*] in cache = [];
     for (i in 0..1000) { items.push("item ${i}".clone()); }
     check(cache.capacity <= 1024 * 1024, "within the limit");
 }

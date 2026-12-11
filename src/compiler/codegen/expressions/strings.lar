@@ -47,8 +47,8 @@ public function printDirect(s: StringLit in default, newline: bool): String? {
     for (i, x in s.exprs) {
         if (!isPure(x)) { lastCall = i; }
     }
-    let format: StringBuilder = {} in default;
-    let args: String[*] = [] in default;
+    let format: StringBuilder in default = {};
+    let args: String[*] in default = [];
     for (i, text in texts) {
         format.add(text.replace("%", "%%"));
         if (i == s.exprs.length) { break; }
@@ -80,7 +80,7 @@ public function printDirect(s: StringLit in default, newline: bool): String? {
 
 /** The bytes of a raw literal text (escapes interpreted; an unknown escape keeps its backslash). */
 function decodeRaw(raw: String in default): String {
-    let builder: StringBuilder = {} in default;
+    let builder: StringBuilder in default = {};
     let i: int32 = 0;
     while (i < raw.length) {
         let c: byte = raw[i];
@@ -110,7 +110,7 @@ function decodeRaw(raw: String in default): String {
 
 /** The C literal of some bytes. */
 function cLiteral(text: String): String {
-    let builder: StringBuilder = {} in default;
+    let builder: StringBuilder in default = {};
     builder.add("\"");
     for (i, b in text) { cByte(builder, b, text.substring(i, i + 1)); }
     builder.add("\"");
@@ -157,7 +157,7 @@ let cLength: int32 = 0;
 const OCT: String = "01234567";
 
 function cBytes(raw: String): String {
-    let builder: StringBuilder = {} in default;
+    let builder: StringBuilder in default = {};
     builder.add("\"");
     let n: int32 = 0;
     let i: int32 = 0;

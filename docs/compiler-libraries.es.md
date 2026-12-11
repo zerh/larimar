@@ -27,7 +27,7 @@ módulo. El C que hace falta (los procesos, cargar librerías) está en std.
 
 ```mermaid
 flowchart TB
-    toml["main.lar: project<br/>larimar.toml opcional, [static]"]
+    toml["main.lar: project<br/>larimar.toml opcional, [c]"]
     libs["project/libraries.lar<br/>larimarLibraries, libraryConfig"]
     linker["semantics/linker.lar<br/>visit, moduleFile"]
     loads["linker.lar: writeLibraries<br/>Nombre__loaded antes de main"]
@@ -39,7 +39,7 @@ flowchart TB
 
 | Archivo | Qué hace |
 |---|---|
-| `src/compiler/main.lar` | `load` y `project`: sin `larimar.toml`, la carpeta lo dice (nombre, `src/<nombre>.lar`); `kind` se deduce de `main`; `[static]` da `staticBefore` y `staticAfter` al comando de C |
+| `src/compiler/main.lar` | `load` y `project`: sin `larimar.toml`, la carpeta lo dice (nombre, `src/<nombre>.lar`); `kind` se deduce de `main`; `[c]` (con las secciones por sistema y procesador, y el `[c]` de cada dependencia) da `staticBefore`, `staticAfter` y `ship` al comando de C |
 | `src/compiler/project/libraries.lar` | `larimarLibraries` y `libraryConfig`: una biblioteca puede no tener toml; es biblioteca si su archivo principal no tiene `main` |
 | `src/compiler/semantics/linker.lar` | `writeLibraries` (librerías de C), `linkFirst`, `inLanguageFile` |
 | `src/compiler/semantics/analyzer/threads.lar` | `checkThreadRun` (`Thread { run: ... }`), `checkThreads`, `sendable`, las reglas de las clases sincronizadas |
@@ -78,7 +78,7 @@ una biblioteca (`visit`). Sin `larimar.toml`, el nombre es el de la carpeta y el
   cuerpo de C. `writeLibraries` agrega al principio del módulo un global
   `X__loaded: bool = LarimarLibrary.load(X, "lib", esArchivo, opcional)`, y `loaded` como miembro de `X`:
   los globales se inicializan antes de `main`, así que la librería se carga entonces.
-- **Sin `from`**, la interfaz es estática: llamadas directas, y la librería va en `[static]`.
+- **Sin `from`**, la interfaz es estática: llamadas directas, y la librería va en `[c]` (`link`, `system`).
 - `NoCOutsideStd` (`semantics/rules.lar`) deja native interfaces arriba de un módulo de un programa; lo
   demás de C sigue siendo de std.
 - `type T = c_t* { campos } released by f;`: `nativeCType` acepta `released by` después de los campos;
@@ -95,7 +95,7 @@ una biblioteca (`visit`). Sin `larimar.toml`, el nombre es el de la carpeta y el
 | Qué puede usar un hilo | `sendableIn`, `checkThreads` (`analyzer/threads.lar`) |
 | Cómo arranca un hilo | `Thread__entry`, `start`, `join` (`codegen/gen.lar`), `src/runtime/thread.c` |
 | Cómo se carga una librería de C | `writeLibraries` (`semantics/linker.lar`), `load` (`src/std/os/library.lar`) |
-| El proyecto sin toml, `[static]` | `load`, `project` (`main.lar`), `libraryConfig` (`project/libraries.lar`) |
+| El proyecto sin toml, `[c]` | `load`, `project` (`main.lar`), `libraryConfig` (`project/libraries.lar`) |
 
 Después de cualquier cambio en `src/compiler`:
 

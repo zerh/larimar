@@ -3,20 +3,44 @@
 
 import syntax.ast {
     AssignStmt, Binary, BlockStmt, BreakStmt, CatchClause, ContinueStmt, Expr, ExprStmt, ForStmt, Ident, IfStmt,
-    ReturnStmt, Stmt, SwitchExpr, SwitchStmt, ThrowStmt, TryStmt, VarDecl, WhileStmt
+    PL_DEFAULT, PL_HEAP, PL_MEMORY, Placed, ReturnStmt, Stmt, SwitchExpr, SwitchStmt, ThrowStmt, TryStmt, VarDecl, WhileStmt
 };
 import syntax.lexer { Token, TokenType };
 import syntax.parser { Parser, qualifiedName };
 import syntax.parser.expressions { coalesce, expression, switchExpression };
 import syntax.parser.types { type };
 
-/** let NAME : Type [ = expression ] ; */
+/** let NAME : Type [ in ( heap | default | NAME ) ] [ = expression ] ; */
 public function variable(parser: Parser in default): VarDecl {
     let keyword: Token = parser.expect(TokenType.Let, "Expected 'let'");
     let name: Token = parser.expect(TokenType.Ident, "Expected variable name");
     parser.expect(TokenType.Colon, "Expected ':' and a type after variable '${name.text}'");
-    let declaration: VarDecl = VarDecl { line: keyword.line, name: name.text, type: type(parser) } in default;
-    if (parser.optional(TokenType.Assign)) { declaration.init = expression(parser); }
+    let declaration: VarDecl in default = VarDecl { line: keyword.line, name: name.text, type: type(parser) };
+    let mode: int32 = -1;
+    let memory: Expr? in default = null;
+    let inLine: int32 = 0;
+    if (parser.optional(TokenType.In)) {
+        inLine = parser.previous().line;
+        if (parser.optional(TokenType.Heap)) {
+            mode = PL_HEAP;
+        } else if (parser.optional(TokenType.Default)) {
+            mode = PL_DEFAULT;
+        } else {
+            let m: Token = parser.expect(TokenType.Ident, "Expected 'heap', 'default' or a memory after 'in'");
+            mode = PL_MEMORY;
+            memory = Ident { line: m.line, name: m.text };
+        }
+    }
+    if (parser.optional(TokenType.Assign)) {
+        let value: Expr in default = expression(parser);
+        if (mode >= 0) {
+            if (value is Placed) { parser.error(value.line, "Write 'in' once, next to the type: let ${name.text}: T in m = ...;"); }
+            value = Placed { line: inLine, expr: value, mode, memory };
+        }
+        declaration.init = value;
+    } else if (mode >= 0) {
+        parser.error(keyword.line, "Variable '${name.text}' says where it lives but has no value: let ${name.text}: T in m = ...;");
+    }
     parser.expect(TokenType.Semi, "Expected ';' after variable declaration");
     return declaration;
 }
@@ -24,7 +48,7 @@ public function variable(parser: Parser in default): VarDecl {
 /** { statement* } */
 public function block(parser: Parser in default, what: String): Stmt[*] {
     parser.expect(TokenType.LBrace, "Expected '{' to open ${what}");
-    let statements: Stmt[*] = [] in default;
+    let statements: Stmt[*] in default = [];
     while (!parser.at(TokenType.RBrace) && !parser.atEnd()) { statements.push(statement(parser)); }
     parser.expect(TokenType.RBrace, "Expected '}' to close ${what}");
     return statements;
@@ -34,7 +58,7 @@ public function block(parser: Parser in default, what: String): Stmt[*] {
  * let ... | return [ expression ] ; | if ... | while ( expression ) block | for ... | break ; | continue ; |
  * throw expression ; | try ... | block | switch ... | assignment or call
  */
-function statement(parser: Parser in default): Stmt {
+function statement(parser: Parser in default): Stmt in default {
     let start: Token = parser.current();
     let line: int32 = start.line;
     switch (start.kind) {
@@ -43,7 +67,7 @@ function statement(parser: Parser in default): Stmt {
         case Function -> { return misplaced(parser, start, "Functions are declared at top level or in a class; use a lambda inside a body"); }
         case Return -> {
             parser.advance();
-            let statement: ReturnStmt = ReturnStmt { line } in default;
+            let statement: ReturnStmt in default = ReturnStmt { line };
             if (!parser.at(TokenType.Semi)) { statement.value = expression(parser); }
             parser.expect(TokenType.Semi, "Expected ';' after return");
             return statement;
@@ -57,7 +81,7 @@ function statement(parser: Parser in default): Stmt {
             parser.expect(TokenType.LParen, "Expected '(' after 'while'");
             let condition: Expr = expression(parser);
             parser.expect(TokenType.RParen, "Expected ')' after while condition");
-            return WhileStmt { line, cond: condition, body: block(parser, "while body") } in default;
+            return WhileStmt { line, cond: condition, body: block(parser, "while body") };
         }
         case For -> {
             parser.advance();
@@ -66,24 +90,24 @@ function statement(parser: Parser in default): Stmt {
         case Break, Continue -> {
             parser.advance();
             parser.expect(TokenType.Semi, "Expected ';' after ${start.text}");
-            return start.kind == TokenType.Break ? (BreakStmt { line } in default) : (ContinueStmt { line } in default);
+            return start.kind == TokenType.Break ? (BreakStmt { line }) : (ContinueStmt { line });
         }
         case Throw -> {
             parser.advance();
             let value: Expr = expression(parser);
             parser.expect(TokenType.Semi, "Expected ';' after throw");
-            return ThrowStmt { line, value } in default;
+            return ThrowStmt { line, value };
         }
         case Try -> {
             parser.advance();
             return tryStatement(parser, line);
         }
-        case LBrace -> { return BlockStmt { line, body: block(parser, "block") } in default; }
+        case LBrace -> { return BlockStmt { line, body: block(parser, "block") }; }
         case Switch -> {
             parser.advance();
             let switchExpression: SwitchExpr = switchExpression(parser, line);
             parser.optional(TokenType.Semi);
-            return SwitchStmt { line, switchExpr: switchExpression } in default;
+            return SwitchStmt { line, switchExpr: switchExpression };
         }
         default -> { return assignmentOrCall(parser, line); }
     }
@@ -92,15 +116,15 @@ function statement(parser: Parser in default): Stmt {
 /** expression [ ( = | += | -= | ... ) expression ] ;      (a += b is a = a + b) */
 function assignmentOrCall(parser: Parser in default, line: int32): Stmt {
     let target: Expr = expression(parser);
-    let statement: Stmt = ExprStmt { line, expr: target } in default;
+    let statement: Stmt in default = ExprStmt { line, expr: target };
     let what: String = "expression";
     if (parser.optional(TokenType.Assign)) {
-        statement = AssignStmt { line, target, value: expression(parser) } in default;
+        statement = AssignStmt { line, target, value: expression(parser) };
         what = "assignment";
     } else if (parser.optional(TokenType.OpAssign)) {
         let operatorToken: Token = parser.previous();
-        let value: Expr = Binary { line: operatorToken.line, op: operatorToken.text, left: target, right: expression(parser) } in default;
-        statement = AssignStmt { line, target, value } in default;
+        let value: Expr in default = Binary { line: operatorToken.line, op: operatorToken.text, left: target, right: expression(parser) };
+        statement = AssignStmt { line, target, value };
         what = "assignment";
     }
     parser.expect(TokenType.Semi, "Expected ';' after ${what}");
@@ -108,9 +132,9 @@ function assignmentOrCall(parser: Parser in default, line: int32): Stmt {
 }
 
 /** Something that does not go here: the error, and an empty statement. */
-function misplaced(parser: Parser in default, token: Token, message: String): Stmt {
+function misplaced(parser: Parser in default, token: Token, message: String): Stmt in default {
     parser.error(token.line, message);
-    return BlockStmt { line: token.line } in default;
+    return BlockStmt { line: token.line };
 }
 
 /** (after `if`) ( expression ) block [ else ( if ... | block ) ] */
@@ -118,7 +142,7 @@ function ifStatement(parser: Parser in default, line: int32): IfStmt {
     parser.expect(TokenType.LParen, "Expected '(' after 'if'");
     let condition: Expr = expression(parser);
     parser.expect(TokenType.RParen, "Expected ')' after if condition");
-    let statement: IfStmt = IfStmt { line, cond: condition, thenBody: block(parser, "if body") } in default;
+    let statement: IfStmt in default = IfStmt { line, cond: condition, thenBody: block(parser, "if body") };
     if (parser.optional(TokenType.Else)) {
         statement.hasElse = true;
         if (parser.at(TokenType.If)) {
@@ -141,7 +165,7 @@ function forStatement(parser: Parser in default, line: int32): ForStmt {
         valueName = parser.expect(TokenType.Ident, "Expected value variable after ','").text;
     }
     parser.expect(TokenType.In, "Expected 'in' in for loop");
-    let loop: ForStmt = ForStmt { line, indexName, varName: valueName, iterable: expression(parser) } in default;
+    let loop: ForStmt in default = ForStmt { line, indexName, varName: valueName, iterable: expression(parser) };
     if (parser.optional(TokenType.DotDot)) { loop.rangeEnd = coalesce(parser); }
     parser.expect(TokenType.RParen, "Expected ')' after for header");
     loop.body = block(parser, "for body");
@@ -151,14 +175,14 @@ function forStatement(parser: Parser in default, line: int32): ForStmt {
 
 /** (after `try`) block ( catch ( qualified NAME NAME ) block )+ */
 function tryStatement(parser: Parser in default, line: int32): TryStmt {
-    let statement: TryStmt = TryStmt { line, body: block(parser, "try body") } in default;
+    let statement: TryStmt in default = TryStmt { line, body: block(parser, "try body") };
     while (parser.at(TokenType.Catch)) {
         let catchToken: Token = parser.advance();
         parser.expect(TokenType.LParen, "Expected '(' after 'catch'");
         let typeName: String = qualifiedName(parser, "Expected the error type in catch");
         let variableName: String = parser.expect(TokenType.Ident, "Expected a variable name after the error type").text;
         parser.expect(TokenType.RParen, "Expected ')' after catch");
-        statement.catches.push(CatchClause { line: catchToken.line, typeName, varName: variableName, body: block(parser, "catch body") } in default);
+        statement.catches.push(CatchClause { line: catchToken.line, typeName, varName: variableName, body: block(parser, "catch body") });
     }
     if (statement.catches.length == 0) { parser.error(line, "A 'try' needs at least one 'catch'"); }
     return statement;

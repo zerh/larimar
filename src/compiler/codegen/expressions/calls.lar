@@ -34,7 +34,7 @@ public function call(c: Call in default): String {
         let e: EnumInfo = callInfo.enumInfo!;
         let v: VariantInfo = callInfo.variant!;
         if (v.fields.length == 0) { return "((${typeCName(e.name)}){ .tag = ${e.name}_${v.name} })"; }
-        let inits: String[*] = [] in default;
+        let inits: String[*] in default = [];
         for (i, a in c.args) { inits.push(".${escapeName(v.fields[i].name)} = ${value(a)}"); }
         return "((${typeCName(e.name)}){ .tag = ${e.name}_${v.name}, .as.${v.name} = { ${inits.join(", ")} } })";
     }
@@ -143,7 +143,7 @@ function isBuilderAdd(call: Call, callInfo: CallInfo): bool {
 }
 
 public function args(asg: Expr[*] in default, memParams: bool[*]): String[*] {
-    let out: String[*] = [] in default;
+    let out: String[*] in default = [];
     for (a in asg) {
         let m: Symbol? = a.memArg;
         out.push(m != null ? memoryRef(m) : value(a));
@@ -207,14 +207,14 @@ function externArgsAs(asg: Expr[*] in default, varargs: bool, params: Type[*]?):
 }
 
 /** The elements of an array as C: items and length. */
-function itemsOf(at: Type, obj: Expr in default): String[*] {
+function itemsOf(at: Type, obj: Expr in default): String[*] in default {
     if (at.arrayKind == ArrayKind.Fixed) {
         let p: String = addrOf(obj);
-        return ["${paren(p)}->items", "${paren(p)}->length"] in default;
+        return ["${paren(p)}->items", "${paren(p)}->length"];
     }
     let v: String = hoist(cType(at), expr(obj));
     let dot: String = at.arrayKind == ArrayKind.Slice ? "." : "->";
-    return ["${v}${dot}items", "${v}${dot}length"] in default;
+    return ["${v}${dot}items", "${v}${dot}length"];
 }
 
 /** The last element; the length goes down by one. */
@@ -345,7 +345,7 @@ function printCall(call: Call in default, newline: bool): String {
 function stringMethod(call: Call in default): String {
     let name: String = calleeName(call);
     let s: String = hoist("LarString", expr(receiver(call)));
-    let a: String[*] = [] in default;
+    let a: String[*] in default = [];
     for (x in call.args) { a.push(x.ty! == T_STRING ? value(x) : "(int64_t)(${value(x)})"); }
     let ln: int32 = call.line;
     return switch (name) {

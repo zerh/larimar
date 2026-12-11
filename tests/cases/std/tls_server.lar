@@ -62,7 +62,7 @@ function main(): int32 {
     }
 
     let result: Result = {};
-    let served: Counter = {} in default;            // shared by the handlers of the threads
+    let served: Counter in default = {};            // shared by the handlers of the threads
     let quit: StopSignal = {};
     let t: Thread = {
         run: () -> {

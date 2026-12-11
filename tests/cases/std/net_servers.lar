@@ -57,8 +57,8 @@ function clients(result: Result, quitTcp: StopSignal, quitUdp: StopSignal): void
 
 function main(): int32 {
     let result: Result = {};
-    let tcpCount: Counter = {} in default;          // shared by the handlers of the threads
-    let udpCount: Counter = {} in default;
+    let tcpCount: Counter in default = {};          // shared by the handlers of the threads
+    let udpCount: Counter in default = {};
     let quitTcp: StopSignal = {};
     let quitUdp: StopSignal = {};
     let t: Thread = {

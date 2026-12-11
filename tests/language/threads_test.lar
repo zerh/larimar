@@ -192,9 +192,9 @@ test function aSynchronizedObjectIsNotCreatedAroundSharedData(): void {
             function add(n: int32): void { self.items.push(n); }
         }
         function main(): int32 {
-            let shared: int32[*] = [] in default;
-            let b: Bag = { items: shared } in default;
-            let t: Thread = { run: () -> { b.add(1); } } in default;
+            let shared: int32[*] in default = [];
+            let b: Bag in default = { items: shared };
+            let t: Thread in default = { run: () -> { b.add(1); } };
             t.start();
             shared.push(2);
             t.join();
@@ -210,10 +210,10 @@ test function aFunctionOfASynchronizedObjectIsThreadSafe(): void {
             let tick: (int32) -> int32;
             function fire(i: int32): int32 { return self.tick(i); }
         }
-        let seen: int32[*] = [] in default;
+        let seen: int32[*] in default = [];
         function main(): int32 {
-            let h: Holder = { tick: (n: int32) -> { seen.push(n); return n; } } in default;
-            let t: Thread = { run: () -> { h.fire(1); } } in default;
+            let h: Holder in default = { tick: (n: int32) -> { seen.push(n); return n; } };
+            let t: Thread in default = { run: () -> { h.fire(1); } };
             t.start();
             seen.push(2);
             t.join();
@@ -225,9 +225,9 @@ test function aFunctionOfASynchronizedObjectIsThreadSafe(): void {
             let tick: (int32) -> int32 thread safe;
             function fire(i: int32): int32 { return self.tick(i); }
         }
-        let seen: int32[*] = [] in default;
+        let seen: int32[*] in default = [];
         function main(): int32 {
-            let h: Holder = { tick: (n: int32) -> { seen.push(n); return n; } } in default;
+            let h: Holder in default = { tick: (n: int32) -> { seen.push(n); return n; } };
             return 0;
         }
         """, "This 'thread safe' lambda can reach global 'seen'");

@@ -31,7 +31,7 @@ and its symbol; or the errors that say why not.
 - **`semantics.analyzer`**: semantic analysis (Analyzer.java), part 1: declarations, statements, regions and the final passes
   - `class Diag`
   - `class Analysis`: The state of the analysis: its scopes and frames, every symbol, what it checks once the bodies are read (lifetimes, mutations, threads), and its errors
-  - `function newAnalysis(): Analysis`: An analysis that has read nothing: its global frame and scope
+  - `function newAnalysis(): Analysis in default`: An analysis that has read nothing: its global frame and scope
   - `function useAnalysis(state: Analysis in default): void`: Makes `state` the one the compiler works on
   - `function error(line: int32, msg: String): void`
   - `function wrong(line: int32, msg: String): Type`: Reports an error where a type is expected: the result is the error type
@@ -74,7 +74,7 @@ and its symbol; or the errors that say why not.
   - `function creatingMethod(name: String): bool`: Some method of that name may create its result
   - `function callMemory(functionInfo: FunctionInfo): bool`: An extern whose first parameter is a memory: it creates in the memory of the call, which is not written
   - `function returnsArgs(params: Param[*] in default, body: Stmt[*], method: bool): bool`: May the result point to data of a parameter (or of self)? On the safe side: the regions still check every return
-  - `function valuePlace(name: String, global: bool): Place`: Where a variable's value is created: the caller's memory if it is returned, else its block's (globals: forever)
+  - `function valuePlace(name: String, global: bool): Place in default`: Where a variable's value is created: the caller's memory if it is returned, else its block's (globals: forever)
   - `function blockRegion(b: Scope in default): Region`: The memory of a block (created the first time something lives in it)
   - `function returnedNames(body: Stmt[*]): Table`: The locals whose data may end up in the result: they are created where the caller says
   - `function requireOutlives(value: Expr in default, storage: Region in default, line: int32, target: String): void`
@@ -103,10 +103,10 @@ and its symbol; or the errors that say why not.
   - `function throughReference(target: Expr): bool`: Is the target reached through a class object or list (shared, not a captured copy)?
   - `function isReference(type: Type): bool`
   - `function storageRegion(obj: Expr in default): Region`: Where the fields or elements of `obj` are stored
-  - `function placeFor(obj: Expr in default): Place`: The memory new data should go to when stored inside `obj`
+  - `function placeFor(obj: Expr in default): Place in default`: The memory new data should go to when stored inside `obj`
   - `function rootSymbol(e: Expr in default): Symbol?`
   - `function isLValue(e: Expr): bool`
-  - `function analyzeReturn(r: ReturnStmt in default): void`
+  - `function analyzeReturn(r: ReturnStmt in default): void in default`
   - `function analyzeIf(ifStmt: IfStmt in default): void`
 - **`semantics.analyzer.statements`**: the bodies of functions and methods, statement by statement.
   - `function analyzeFunction(functionInfo: FunctionInfo in default): void`
@@ -148,7 +148,7 @@ and its symbol; or the errors that say why not.
   - `function fieldOf(type: Type in default, name: String): FieldInfo?`
   - `function methodOf(type: Type in default, name: String): MethodInfo?`: A method of a struct, class or interface (not an operator)
   - `function describeExpr(e: Expr): String`
-  - `function resolvePlacement(p: Placed in default): Place?`: The Place written after `in`, or null after reporting an error
+  - `function resolvePlacement(p: Placed in default): Place? in default`: The Place written after `in`, or null after reporting an error
   - `function resolveMemory(e: Expr in default): Symbol?`: `in m`: m must be a memory (a heap memory, or an empty byte[N] that becomes one)
 - **`semantics.expressions.callbacks`**: callbacks given to C (spec §D.10)
   - `function checkCallbackArg(a: Expr in default, type: Type in default, place: Place in default, what: String in default): void`: An argument given where C takes a function (`type`, the parameter's function type)
@@ -165,7 +165,7 @@ and its symbol; or the errors that say why not.
   - `class ConstVal`
   - `function literalValue(n: IntLit in default, negate: bool): ConstVal`: The value of an integer literal, negated or not
   - `function intFits(i: int64, big: bool, huge: bool, type: Type): bool`: Integer values: does it fit in t?
-  - `function evalConst(e: Expr in default): ConstVal?`: int64, float64, bool or String (raw text), or null after reporting an error
+  - `function evalConst(e: Expr in default): ConstVal? in default`: int64, float64, bool or String (raw text), or null after reporting an error
   - `function evalSize(e: Expr in default): int64`
 - **`semantics.expressions.conversions`**: when a value of one type can be used as another: coercion and conversions.
   - `function typeOf(e: Node): Type`
@@ -174,7 +174,7 @@ and its symbol; or the errors that say why not.
   - `function placeRegion(p: Place in default): Region`
   - `function hasRefs(type: Type): bool`
   - `function namedHasRefs(name: String, namedKind: NamedKind): bool`: Has a struct or an enum (by name) references to memory?
-  - `function conversionOf(kind: ConversionKind, from: Type in default, to: Type in default): Conversion`
+  - `function conversionOf(kind: ConversionKind, from: Type in default, to: Type in default): Conversion in default`
   - `function coerce(e: Expr in default, target: Type in default, place: Place in default, ctx: String in default): Type`: Checks `e` where a value of type `target` is needed, applying implicit conversions
   - `function conversion(from: Type in default, to: Type in default): Conversion?`
 - **`semantics.expressions.literals`**: lambdas, objects, lists, tables and casts.
@@ -239,13 +239,13 @@ and its symbol; or the errors that say why not.
   - `function useDeclarations(state: Declarations in default): void`: Makes `state` the one the compiler works on
   - `function primByName(name: String): Type?`: A built-in type by name (uint8 is byte), or null
   - `function isPrimName(name: String): bool`
-  - `function named(name: String in default, namedKind: NamedKind): Type`
+  - `function named(name: String in default, namedKind: NamedKind): Type in default`
   - `function functionTypeOf(params: Type[*] in default, ret: Type in default, safe: bool): Type`
   - `function hasThreadSafe(type: Type in default): bool`: Is there a `thread safe` function type in t (itself, or the element of an optional or an array)?
   - `function cTypeOf(type: Type in default): Type`: The type C sees: t without `thread safe` (the same closure type), also inside optionals and arrays
-  - `function arrayTypeOf(elem: Type in default, arrayKind: ArrayKind, size: int64): Type`
-  - `function optionalOf(inner: Type in default): Type`
-  - `function pointerTo(inner: Type in default): Type`: T*: a C pointer (only to numbers, C structs, extern types and other pointers)
+  - `function arrayTypeOf(elem: Type in default, arrayKind: ArrayKind, size: int64): Type in default`
+  - `function optionalOf(inner: Type in default): Type in default`
+  - `function pointerTo(inner: Type in default): Type in default`: T*: a C pointer (only to numbers, C structs, extern types and other pointers)
   - `function isPtr(type: Type): bool`
   - `function bits(type: Type): int32`
   - `function isFloat(type: Type): bool`
@@ -264,27 +264,27 @@ and its symbol; or the errors that say why not.
   - `function optIsPointer(o: Type): bool`: An optional that is a pointer in C (null is NULL): classes, extern types, T[*]
   - `function minOf(type: Type): int64`: The smallest and largest value of an integer type; for uint64 the largest is kept apart
   - `function maxOf(type: Type): int64`
-  - `function maxText(type: Type): String`: "the largest value" as text, for messages
+  - `function maxText(type: Type): String in default`: "the largest value" as text, for messages
   - `enum RegionKind`
   - `class Region`
-  - `function rStaticMemory(symbol: Symbol in default): Region`: The region of a global memory: static like R_STATIC, but it keeps the memory's name for messages
-  - `function rMemory(symbol: Symbol in default): Region`: The region of a local memory with a name
-  - `function rCaller(p: Symbol in default): Region`
-  - `function rResult(r: Symbol in default): Region`: The memory a caller gives for the result of a function (or method, or lambda)
-  - `function rLocal(s: Scope in default, label: String in default): Region`
-  - `function variableRegion(v: Symbol in default): Region`
+  - `function rStaticMemory(symbol: Symbol in default): Region in default`: The region of a global memory: static like R_STATIC, but it keeps the memory's name for messages
+  - `function rMemory(symbol: Symbol in default): Region in default`: The region of a local memory with a name
+  - `function rCaller(p: Symbol in default): Region in default`
+  - `function rResult(r: Symbol in default): Region in default`: The memory a caller gives for the result of a function (or method, or lambda)
+  - `function rLocal(s: Scope in default, label: String in default): Region in default`
+  - `function variableRegion(v: Symbol in default): Region in default`
   - `function symbolic(region: Region): bool`
   - `function resolveRegion(region: Region in default): Region`: Replaces Var parts with the regions computed for those variables (Symbol.resolved)
   - `function outlives(a: Region, b: Region): bool`: Does data in `a` live at least as long as data in `b`? (both concrete)
-  - `function meet(a: Region in default, b: Region in default): Region`: The shorter-lived of two regions
+  - `function meet(a: Region in default, b: Region in default): Region in default`: The shorter-lived of two regions
   - `function sameRegion(a: Region, b: Region): bool`
   - `function describe(region: Region): String`
   - `class Scope`
-  - `function newScope(parent: Scope? in default, frame: Frame in default): Scope`
-  - `function isAncestorOrSelf(a: Scope, s: Scope): bool`
+  - `function newScope(parent: Scope? in default, frame: Frame in default): Scope in default`
+  - `function isAncestorOrSelf(a: Scope, s: Scope): bool in default`
   - `enum FrameKind`
   - `class Owner`: What a body can reach, for the thread checks: the globals it uses and what it calls
-  - `function newOwner(): Owner`
+  - `function newOwner(): Owner in default`
   - `class Frame`
   - `enum SymbolKind`
   - `enum MemoryKind`
@@ -308,10 +308,10 @@ and its symbol; or the errors that say why not.
   - `class LambdaInfo`
   - `function bytesOf(t: Type): int64`: How many bytes a value of the type takes in C, roughly (enough to tell a small value from a big one)
   - `function hasBigCaptures(lambdaInfo: LambdaInfo): bool`: A lambda whose captures are too big to carry in every closure of its type
-  - `function hasCapture(lambdaInfo: LambdaInfo, symbol: Symbol): bool`
+  - `function hasCapture(lambdaInfo: LambdaInfo, symbol: Symbol): bool in default`
   - `enum PlaceKind`: Where an allocating expression puts its data
   - `class Place`
-  - `function placeOf(kind: PlaceKind, expr: Expr? in default): Place`
+  - `function placeOf(kind: PlaceKind, expr: Expr? in default): Place in default`
   - `enum ConversionKind`
   - `class Conversion`
   - `enum CallK`
@@ -337,7 +337,7 @@ and its symbol; or the errors that say why not.
   - `function isResource(type: Type): bool`: An extern type declared `released by`: a resource that lives in a memory
   - `function platformCondition(p: String): String`: The C condition of a platform, for #if
   - `function platformWithin(inner: String, outer: String): bool`: Code that runs only on `inner` also runs where `outer` holds? (macos and linux are unix)
-  - `function nativeOwner(owner: String): Type`: The type whose methods a native type declares: one the compiler knows (String), or one of C
+  - `function nativeOwner(owner: String): Type in default`: The type whose methods a native type declares: one the compiler knows (String), or one of C
   - `function externInfoOf(name: String): ExternTypeInfo?`
   - `function externStructC(type: Type): String`: The C struct a `native struct X { 
   - `function isExternStruct(type: Type): bool`

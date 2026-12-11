@@ -12,9 +12,9 @@ import semantics.expressions.conversions { coerce };
 import semantics.analyzer { declare, error, lookup };
 
 public function validateClasses(): void {
-    let inCycle: Table = {} in default;
+    let inCycle: Table in default = {};
     for (start in declared.classes) {
-        let path: String[*] = [] in default;
+        let path: String[*] in default = [];
         let cur: String = start.name;
         while (cur != "" && classOf(cur) != null) {
             let idx: int32 = -1;
@@ -29,7 +29,7 @@ public function validateClasses(): void {
                     i += 1;
                 }
                 if (disjoint) {
-                    let shown: StringBuilder = {} in default;
+                    let shown: StringBuilder in default = {};
                     i = idx;
                     while (i < path.length) {
                         shown.add("${path[i]} -> ");
@@ -58,7 +58,7 @@ public function validateClasses(): void {
             c.valid = false;
         }
     }
-    let done: Table = {} in default;
+    let done: Table in default = {};
     for (c in declared.classes) { processClass(c, done); }
 }
 
@@ -70,7 +70,7 @@ function processClass(classInfo: ClassInfo in default, done: Table): void {
         processClass(parent, done);
         if (!parent.valid) { classInfo.valid = false; }
     }
-    let own: Table = {} in default;
+    let own: Table in default = {};
     for (f in classInfo.fields) {
         if (own.contains(f.name)) {
             error(f.line, "Field '${f.name}' is declared twice in class '${classInfo.name}'.");
@@ -82,7 +82,7 @@ function processClass(classInfo: ClassInfo in default, done: Table): void {
             if (pf != null) { error(f.line, "Field '${f.name}' in class '${classInfo.name}' is already defined in superclass '${pf.owner}'."); }
         }
     }
-    let seen: MethodInfo[*] = [] in default;
+    let seen: MethodInfo[*] in default = [];
     for (m in classInfo.methods) {
         let line: int32 = m.decl.line;
         if (!m.decl.hasBody && !(classInfo.thread && (m.name == "start" || m.name == "join"))) {
@@ -159,11 +159,16 @@ function checkSameSig(classInfo: ClassInfo, method: MethodInfo, parentMethod: Me
     if (!sameLives(method.decl.params, parentMethod.decl.params)) {
         error(line, "Method '${classInfo.name}.${method.name}' must say 'in ...' on the same parameters as '${parentMethod.owner}.${method.name}'.");
     }
+    if (method.decl.returnLives != parentMethod.decl.returnLives) {
+        error(line, "Method '${classInfo.name}.${method.name}' must say where its result lives as '${parentMethod.owner}.${method.name}' does${resultLivesText(parentMethod.decl.returnLives)}.");
+    }
 }
+
+function resultLivesText(lives: String): String { return lives == "" ? " (without 'in')" : ": '): ... in ${lives}'"; }
 
 public function validateInterfaces(): void {
     for (c in declared.classes) {
-        let seen: Table = {} in default;
+        let seen: Table in default = {};
         for (iname in c.interfaces) {
             if (seen.contains(iname)) {
                 error(c.line, "Class '${c.name}' lists interface '${iname}' twice.");
@@ -183,6 +188,8 @@ public function validateInterfaces(): void {
                     error(c.line, "Class '${c.name}' implements '${iname}' but has no method '${interfaceMethodInfo.name}${interfaceMethodInfo.sig!.text}'.");
                 } else if (method.sig! != interfaceMethodInfo.sig! || !sameThrows(method.throwsType, interfaceMethodInfo.throwsType) || !sameLives(method.decl.params, interfaceMethodInfo.decl.params)) {
                     error(method.decl.line, "Method '${method.owner}.${method.name}' does not match '${iname}.${interfaceMethodInfo.name}': expected ${interfaceMethodInfo.sig!.text}${throwsText(interfaceMethodInfo.throwsType)}.");
+                } else if (method.decl.returnLives != interfaceMethodInfo.decl.returnLives) {
+                    error(method.decl.line, "Method '${method.owner}.${method.name}' must say where its result lives as '${iname}.${interfaceMethodInfo.name}' does${resultLivesText(interfaceMethodInfo.decl.returnLives)}.");
                 }
             }
         }
@@ -190,7 +197,7 @@ public function validateInterfaces(): void {
 }
 
 public function checkFieldDefaults(): void {
-    let all: FieldInfo[*] = [] in default;
+    let all: FieldInfo[*] in default = [];
     for (s in declared.structs) {
         for (f in s.fields) { all.push(f); }
     }

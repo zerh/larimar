@@ -222,7 +222,7 @@ public function anyAs(v: String, type: Type in default, objectType: Type): Strin
         }
         return "${name}(${v})";
     }
-    let h: StringBuilder = {} in default;
+    let h: StringBuilder in default = {};
     h.add("static inline ${o} ${name}(LarAny a) {\n    ${o} r;\n    memset(&r, 0, sizeof r);\n");
     if (type.kind == TypeKind.Named) {
         h.add("    if (lar_any_is_val(a, &${boxType(type)})) { r.has = true; r.value = ${anyPayload(type, "a")}; }\n");

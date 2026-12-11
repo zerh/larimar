@@ -679,12 +679,12 @@ export PATH="$PWD/larimar/bin:$PATH"</div>
 }
 
 <span class="tok-kw">function</span> <span class="tok-fn">fill</span>(r: Report, rows: <span class="tok-type">int32</span>): <span class="tok-kw">void</span> {
-    <span class="tok-kw">let</span> scratch: <span class="tok-kw">byte</span>[*] = [] <span class="tok-kw">in</span> heap;  <span class="tok-com">// an arena</span>
-    <span class="tok-kw">let</span> lines: <span class="tok-type">String</span>[*] = [] <span class="tok-kw">in</span> scratch;
+    <span class="tok-kw">let</span> scratch: <span class="tok-kw">byte</span>[*] <span class="tok-kw">in</span> heap = [];  <span class="tok-com">// an arena</span>
+    <span class="tok-kw">let</span> lines: <span class="tok-type">String</span>[*] <span class="tok-kw">in</span> scratch = [];
     <span class="tok-kw">for</span> (i <span class="tok-kw">in</span> <span class="tok-num">0</span>..rows) {
         lines.<span class="tok-fn">push</span>(<span class="tok-str">"row ${i}"</span>);         <span class="tok-com">// in scratch</span>
     }
-    <span class="tok-kw">let</span> text: <span class="tok-type">String</span> = lines.<span class="tok-fn">join</span>(<span class="tok-str">", "</span>) <span class="tok-kw">in</span> scratch;
+    <span class="tok-kw">let</span> text: <span class="tok-type">String</span> <span class="tok-kw">in</span> scratch = lines.<span class="tok-fn">join</span>(<span class="tok-str">", "</span>);
     r.summary = text.<span class="tok-fn">clone</span>();      <span class="tok-com">// only this stays</span>
 }                                     <span class="tok-com">// scratch: freed whole</span></pre>
             </div>
@@ -700,7 +700,7 @@ export PATH="$PWD/larimar/bin:$PATH"</div>
           </div>
           <div class="card" style="padding: 1.25rem;">
             <h4 class="card-h4" data-i18n="m2.title">The default memory</h4>
-            <p class="card-small" data-i18n-html="m2.body.html"><code style="color:var(--larimar-light);">in default</code> lives for the whole program: configuration, caches, global data. Nothing ends up there without it showing in the code.</p>
+            <p class="card-small" data-i18n-html="m2.body.html"><code style="color:var(--larimar-light);">in default</code> lives for the whole program: configuration, caches, global data. Globals live there, and what a declaration or a result says <code style="color:var(--larimar-light);">in default</code>.</p>
           </div>
           <div class="card" style="padding: 1.25rem;">
             <h4 class="card-h4" data-i18n="m3.title">Memory on the stack</h4>

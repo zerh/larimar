@@ -45,7 +45,7 @@ function main(): int32 {
     println("trim: [${"  x y  ".trim()}] [${"  x".trimStart()}] [${"x  ".trimEnd()}] ${"   ".isBlank()} ${"".isEmpty()}");
     println("starts/ends: ${s.startsWith("Hola")} ${s.endsWith("hola")} ${s.startsWith("")} ${"a".endsWith("ab")}");
     println("equalsIgnoreCase: ${"HoLa".equalsIgnoreCase("hOlA")} ${"a".equalsIgnoreCase("b")}");
-    let up: String = "abc".toUpperCase() in default;
+    let up: String in default = "abc".toUpperCase();
     let sub: String = s.substring(5, 10);
     println("kept: ${up} ${sub} ${sub.toUpperCase().length}");
     return 0;

@@ -30,15 +30,15 @@ public class CProgram {
         if (text == "") { return; }
         let n: int32 = self.parts.length;
         if (n > 0 && self.parts[n - 1].cFunction == null) {
-            self.parts[n - 1].text = "${self.parts[n - 1].text}${text}".clone() in default;
+            self.parts[n - 1].text = "${self.parts[n - 1].text}${text}".clone();
             return;
         }
-        self.parts.push(CPart { text: text.clone() } in default);
+        self.parts.push(CPart { text: text.clone() });
     }
 
     /** A whole function. */
     function addFunction(name: String, text: String): void {
-        self.parts.push(CPart { cFunction: CFunction { name: name.clone(), text: text.clone() } in default } in default);
+        self.parts.push(CPart { cFunction: CFunction { name: name.clone(), text: text.clone() } });
     }
 
     /** The C as one text. */

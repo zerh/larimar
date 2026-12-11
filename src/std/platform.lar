@@ -10,7 +10,7 @@
 /** The systems Larimar runs on (Unix: another Unix, a BSD). */
 public enum OS { Linux, MacOS, Windows, Unix }
 
-/** The system: Platform.current() and Platform.name(). */
+/** The system: Platform.current(), Platform.name() and Platform.arch(). */
 public interface Platform {
 }
 
@@ -32,6 +32,26 @@ function Platform.name(): String {
         case Windows -> "windows";
         case Unix -> "unix";
     };
+}
+
+/** The processor: "x86_64", "arm64", or "" for another one. */
+function Platform.arch(): String {
+    return switch (archNumber()) {
+        case 1 -> "x86_64";
+        case 2 -> "arm64";
+        default -> "";
+    };
+}
+
+/** The processor, from the C compiler's own macros. */
+native function archNumber(): int32 {
+    #if defined(__x86_64__) || defined(_M_X64) || defined(_M_AMD64)
+    return 1;
+    #elif defined(__aarch64__) || defined(_M_ARM64)
+    return 2;
+    #else
+    return 0;
+    #endif
 }
 
 /** Where Larimar learns the system: the C compiler's own macros (with --target, the compiler writes it). */

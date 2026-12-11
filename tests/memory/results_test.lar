@@ -18,8 +18,8 @@ test function cloneIntoOuterList(): void {
 test function returnFromOwnMemory(): void {
     failsWith(raw"""
         function title(name: String): String {
-            let scratch: byte[*] = [] in heap;
-            let t: String = "hola ${name}" in scratch;
+            let scratch: byte[*] in heap = [];
+            let t: String in scratch = "hola ${name}";
             return t;
         }
         function main(): int32 { println(title("a")); return 0; }
@@ -30,8 +30,8 @@ test function returnFromOwnMemory(): void {
 test function returnOwnMemory(): void {
     failsWith(raw"""
         function make(): String {
-            let memory: byte[*] = [] in heap;
-            let s: String = "hola".toUpperCase() in memory;
+            let memory: byte[*] in heap = [];
+            let s: String in memory = "hola".toUpperCase();
             return s;
         }
         function main(): int32 { println(make()); return 0; }
@@ -40,7 +40,7 @@ test function returnOwnMemory(): void {
 
 test function viewKeptTooLong(): void {
     failsWith(raw"""
-        let names: String[*] = [] in default;
+        let names: String[*] in default = [];
         function main(): int32 {
             let line: String = "  ana  ".toUpperCase();
             names.push(line.trim());
@@ -55,8 +55,8 @@ test function viewOfDeadMemory(): void {
         function main(): int32 {
             let keep: String = "";
             {
-                let memory: byte[*] = [] in heap;
-                let s: String = "abcdef".toUpperCase() in memory;
+                let memory: byte[*] in heap = [];
+                let s: String in memory = "abcdef".toUpperCase();
                 keep = s.substring(0, 2);
             }
             println(keep);
@@ -135,9 +135,9 @@ test function anOverrideMayReturnItsArgument(): void {
         class Sub extends Base {
             override function pick(a: String): String { return a; }
         }
-        let kept: String[*] = [] in default;
+        let kept: String[*] in default = [];
         function main(): int32 {
-            let b: Base = Sub { } in default;
+            let b: Base in default = Sub { };
             for (i in 0..3) {
                 let t: String = "temp ${i}";
                 let s: String = b.pick(t);

@@ -3,7 +3,7 @@
 import syntax.ast { Call, Expr, Ident, IfStmt, Index, Member, Param, ReturnStmt, SelfExpr, Stmt };
 import semantics.types { T_OBJECT,
     ArrayKind, declared, describe, enumOf, FieldInfo, Frame, isAncestorOrSelf, isArray, isClass, isError,
-    isInterface, isMemory, isSubclass, meet, named, NamedKind, P_RESULT, P_TEMP, Place, PlaceKind,
+    isInterface, isMemory, isSubclass, meet, named, NamedKind, P_GLOBAL, P_RESULT, P_TEMP, Place, PlaceKind,
     R_STATIC, Region, RegionKind, resolveRegion, sameRegion, Scope, structOf, Symbol, symbolic, SymbolKind,
     T_ANY, T_VOID, Type, TypeKind
 };
@@ -11,7 +11,7 @@ import semantics.linker { linking };
 import semantics.expressions { check };
 import semantics.expressions.conversions { coerce, hasRefs, regionOf, typeOf };
 import semantics.analyzer { analysis, block, declare, Deferred, DefK, error, frame, popScope, pushScope, state };
-import semantics.analyzer.flow { runCheck };
+import semantics.analyzer.flow { mustLiveForever, runCheck };
 import semantics.analyzer.narrowing { narrow, nonNull };
 import semantics.analyzer.statements { analyzeStmts, requireBool };
 
@@ -68,10 +68,10 @@ public function storageRegion(obj: Expr in default): Region {
 }
 
 /** The memory new data should go to when stored inside `obj`. */
-public function placeFor(obj: Expr in default): Place {
+public function placeFor(obj: Expr in default): Place in default {
     let type: Type = typeOf(obj);
-    if (isClass(type)) { return Place { kind: PlaceKind.OfObject, expr: obj } in default; }
-    if (isArray(type, ArrayKind.Growable)) { return Place { kind: PlaceKind.OfList, expr: obj } in default; }
+    if (isClass(type)) { return Place { kind: PlaceKind.OfObject, expr: obj }; }
+    if (isArray(type, ArrayKind.Growable)) { return Place { kind: PlaceKind.OfList, expr: obj }; }
     let o: Expr? = objectOf(obj);
     return o != null ? placeFor(o) : P_TEMP;
 }
@@ -92,7 +92,7 @@ public function isLValue(e: Expr): bool {
     return o != null && (isLValue(o) || isReference(typeOf(o)));
 }
 
-public function analyzeReturn(r: ReturnStmt in default): void {
+public function analyzeReturn(r: ReturnStmt in default): void in default {
     let frameOf: Frame = frame();
     let rt: Type = frameOf.returnType ?? T_VOID;
     let value: Expr? = r.value;
@@ -105,10 +105,14 @@ public function analyzeReturn(r: ReturnStmt in default): void {
         check(value, null, P_TEMP);
         return;
     }
-    coerce(value, rt, hasRefs(rt) ? P_RESULT : P_TEMP, "Return value");
+    coerce(value, rt, !hasRefs(rt) ? P_TEMP : frameOf.returnsDefault ? P_GLOBAL : P_RESULT, "Return value");
     let reg: Region = regionOf(value);
+    if (hasRefs(rt) && frameOf.returnsDefault) {
+        mustLiveForever(reg, r.line, "This function says its result lives in default, but this value lives in {v}. Create it here, or use .clone().");
+        return;
+    }
     if (hasRefs(rt)) {
-        let d: Deferred = Deferred { line: r.line, kind: DefK.ReturnLocal, value: reg, storage: R_STATIC, msg: "", frame: frameOf, expr: value, role: "return" } in default;
+        let d: Deferred in default = Deferred { line: r.line, kind: DefK.ReturnLocal, value: reg, storage: R_STATIC, msg: "", frame: frameOf, expr: value, role: "return" };
         if (symbolic(reg)) { analysis.deferred.push(d); } else { runCheck(d, false); }
     }
 }
@@ -126,9 +130,9 @@ function analyzeWhen(ifStmt: IfStmt in default): void {
     let stmtScope: Scope = analysis.scope;
     let blockScope: Scope = block();
     analysis.scope = blockScope;
-    let syms: int32[*] = [] in default;              // what the branches declare (indexes in allSymbols)
-    let branchOf: int32[*] = [] in default;          // and which branch
-    let seen: String[*] = [] in default;
+    let syms: int32[*] in default = [];              // what the branches declare (indexes in allSymbols)
+    let branchOf: int32[*] in default = [];          // and which branch
+    let seen: String[*] in default = [];
     let covered: bool = false;
     let cur: IfStmt = ifStmt;
     while (true) {
@@ -163,7 +167,7 @@ function analyzeWhen(ifStmt: IfStmt in default): void {
         for (x, k in syms) {
             if (branchOf[x] != 0) { continue; }
             let f: Symbol = analysis.allSymbols[k];
-            let same: int32[*] = [] in default;
+            let same: int32[*] in default = [];
             for (y, j in syms) {
                 if (branchOf[y] != 0 && analysis.allSymbols[j].name == f.name && analysis.allSymbols[j].type.text == f.type.text) { same.push(j); }
             }
@@ -196,7 +200,7 @@ function whenBranch(body: Stmt[*] in default, platform: String in default, branc
         branchOf.push(branch);
         blockScope.names[symbol.name] = -1;                     // the next branch may declare it again
         // unique in C (the block may declare the name again after it); once: a nested one already did
-        if (!symbol.cName.contains("__w")) { symbol.cName = "${symbol.cName}__w${symbol.id}" in default; }
+        if (!symbol.cName.contains("__w")) { symbol.cName = "${symbol.cName}__w${symbol.id}"; }
     }
 }
 

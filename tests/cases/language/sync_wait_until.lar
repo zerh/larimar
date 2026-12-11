@@ -76,13 +76,13 @@ function main(): int32 {
     let box: Bounded = {};
     let got: Total = {};
     {
-        let workers: byte[*] = [] in heap;
+        let workers: byte[*] in heap = [];
         for (p in 0..2) {
-            let producer: Thread = { run: () -> { for (k in 1..101) { box.put(k); } } } in workers;
+            let producer: Thread in workers = { run: () -> { for (k in 1..101) { box.put(k); } } };
             producer.start();
         }
         for (c in 0..2) {
-            let taker: Thread = { run: () -> { for (k in 0..100) { got.add(box.take() as int64); } } } in workers;
+            let taker: Thread in workers = { run: () -> { for (k in 0..100) { got.add(box.take() as int64); } } };
             taker.start();
         }
     }

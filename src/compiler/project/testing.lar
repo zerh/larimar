@@ -130,15 +130,15 @@ public function withMain(source: String, tests: TestFunction[*]): String {
 let passed: int32 = 0;
 let failedCount: int32 = 0;
 let skipped: int32 = 0;
-let failedNames: String[*] = [] in default;
+let failedNames: String[*] = [];
 
 let settings: TestSettings? = null;
 let sanitize: bool = true;
 let only: String = "";
 let json: bool = false;                         // --json: one JSON object per line
 let listing: bool = false;                      // --list: what would run, without running it
-let exact: String[*] = [] in default;           // --test <name>: only the tests with these names
-let lines: Table = {} in default;                 // the line of each test of the file that runs
+let exact: String[*] = [];           // --test <name>: only the tests with these names
+let lines: Table = {};                 // the line of each test of the file that runs
 
 public function runTests(args: String[*], s: TestSettings in default): int32 {
     settings = s;
@@ -157,14 +157,14 @@ public function runTests(args: String[*], s: TestSettings in default): int32 {
                 println("larimar: --test needs the name of a test: larimar test tests/a_test.lar --test adds");
                 return 2;
             }
-            exact.push(args[i + 1].clone() in default);
+            exact.push(args[i + 1].clone());
             i += 1;
         } else if (args[i] == "--only") {
             if (i + 1 >= args.length) {
                 println("larimar: --only needs a text: larimar test --only parse");
                 return 2;
             }
-            only = args[i + 1].clone() in default;
+            only = args[i + 1].clone();
             i += 1;
         } else {
             paths.push(args[i]);
@@ -200,7 +200,7 @@ public function runTests(args: String[*], s: TestSettings in default): int32 {
         let shown: String = Paths.relative(os.cwd(), Paths.absolute(f));
         if (!hasTestFunctions(source!)) { continue; }
         lines.clear();
-        let tests: TestFunction[*] = testFunctions(source!.clone() in default);
+        let tests: TestFunction[*] in default = testFunctions(source!.clone());
         for (t in tests) { lines[t.name] = t.line; }
         if (listing) {
             list(shown, tests);

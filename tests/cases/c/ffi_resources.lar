@@ -29,11 +29,11 @@ function main(): int32 {
         h.thing = open_thing(1);
     }
     println("in an object: closed ${count_closed()} after its memory");
-    let scratch: byte[*] = [] in heap;
+    let scratch: byte[*] in heap = [];
     {
-        let s: Thing? = open_thing(1) in scratch;
+        let s: Thing? in scratch = open_thing(1);
     }
-    release(open_thing(1) in scratch);
+    release(open_thing(1));
     println("memory scratch: closed ${count_closed()}");
     return 0;
 }

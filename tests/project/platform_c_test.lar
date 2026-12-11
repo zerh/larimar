@@ -83,6 +83,6 @@ test function anUnknownPlatformIsAnError(): void throws ProcessError {
     let output: String[*] = [];
     checkInt(1, larimarc(["build", dir], output));
     let text: String = output.join("");
-    check(text.contains("unknown section [c.solaris] (platforms: [c.linux], [c.macos], [c.windows], [c.unix])"), "the platform is unknown: ${text}");
+    check(text.contains("unknown section [c.solaris] (systems: [c.linux], [c.macos], [c.windows], [c.unix])"), "the platform is unknown: ${text}");
     check(text.contains("unknown key 'mystery' in [c.linux]"), "the key is checked inside [c.linux] too: ${text}");
 }

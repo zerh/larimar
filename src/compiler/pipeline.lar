@@ -74,16 +74,16 @@ public function compilerPasses(): Pass[*] {
 }
 
 /** The program of the last Assemble: it lives as long as the compiler (the analysis points into it). */
-let program: Program = Program { line: 1 } in default;
+let program: Program = Program { line: 1 };
 
 public function assembledProgram(): Program { return program; }
 
 /** A compilation of a main file with the state the compiler has now (and the settings given to it). */
-public function compilationWith(main: String, shownFrom: String, std: String, sourceRoot: String): Compilation {
+public function compilationWith(main: String, shownFrom: String, std: String, sourceRoot: String): Compilation in default {
     return Compilation {
         main: main.clone(), shownFrom: shownFrom.clone(), std: std.clone(), sourceRoot: sourceRoot.clone(),
         linking, declared, analysis, generation
-    } in default;
+    };
 }
 
 /**
@@ -120,12 +120,12 @@ class LinkPass implements Pass {
             unit.unread = "Cannot read ${mainName}: no such file".clone();
             return;
         }
-        linking.showFrom = Paths.absolute(unit.shownFrom).clone() in default;
+        linking.showFrom = Paths.absolute(unit.shownFrom).clone();
         let mainPath: String = Paths.normalize(Paths.absolute(unit.main));
         let root: String = unit.sourceRoot != "" ? unit.sourceRoot : Paths.parent(Paths.absolute(unit.main));
         findLibraryRoots(mainPath);
         let start: int32 = unit.linking.linkErrors.length;
-        link(mainName.clone() in default, source!, root.clone() in default, unit.std.clone() in default, mainPath.clone() in default);
+        link(mainName.clone(), source!, root.clone(), unit.std.clone(), mainPath.clone());
         gather(unit, unit.linking.linkErrors, start);
     }
 }
@@ -162,13 +162,13 @@ class AnalyzePass implements Pass {
 }
 
 /** The C between EmitC and Prune: text, and each function whole (codegen.cprogram). */
-let emitted: CProgram = {} in default;
+let emitted: CProgram = {};
 
 class EmitCPass implements Pass {
     override function name(): String { return "EmitC"; }
     override function run(unit: Compilation): void {
         let start: int32 = unit.generation.generatorErrors.length;
-        emitted = emitC() in default;
+        emitted = emitC();
         gather(unit, unit.generation.generatorErrors, start);
     }
 }
@@ -202,8 +202,8 @@ function findLibraryRoots(main: String): void {
                 let config: Table = Toml.parse(source!);
                 let ignored: String[*] = [];
                 for (l in larimarLibraries(dir, config, ignored)) {
-                    linking.libraryNames.push(l.name.clone() in default);
-                    linking.libraryRoots.push(l.dir.clone() in default);
+                    linking.libraryNames.push(l.name.clone());
+                    linking.libraryRoots.push(l.dir.clone());
                 }
             } catch (TomlError e) {}
             return;

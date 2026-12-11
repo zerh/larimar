@@ -12,7 +12,7 @@ class Users {
     let names: String[*] = [];
     let freed: int32 = 0;
     function onRow(data: void*, count: int32, values: String[], columns: String?[]): int32 {
-        self.names.push("${values[0]}/${values[1]}".clone() in default);
+        self.names.push("${values[0]}/${values[1]}".clone());
         return 0;
     }
     function load(): void {
@@ -31,7 +31,7 @@ function main(): int32 {
     println("${users.names.join(",")} freed ${users.freed}");
     let seen: String[*] = [];
     let row: (void*, int32, String[], String?[]) -> int32 = (data, count, values, columns) -> {
-        seen.push("${columns[0] ?? "?"}=${values[0]}".clone() in default);
+        seen.push("${columns[0] ?? "?"}=${values[0]}".clone());
         return seen.length >= 2 ? 1 : 0;
     };
     println("${Rows.each_row("x", row, row)} ${seen.join(" ")}");

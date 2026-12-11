@@ -119,14 +119,14 @@ class Documents {
 public function serve(): int32 {
     Console.binaryMode();
     Console.unbufferInput();
-    let kept: byte[*] = [] in heap;             // the paths of the documents (their texts are in files)
-    let folder: String = Paths.join(os.env("TEMP") ?? os.env("TMPDIR") ?? "/tmp", "larimar-lsp-${os.processId()}") in kept;
+    let kept: byte[*] in heap = [];             // the paths of the documents (their texts are in files)
+    let folder: String in kept = Paths.join(os.env("TEMP") ?? os.env("TMPDIR") ?? "/tmp", "larimar-lsp-${os.processId()}");
     try {
         Files.createDirectories(folder);
     } catch (IoError e) {
         log("cannot create ${folder}");
     }
-    let docs: Documents = { folder } in kept;
+    let docs: Documents in kept = { folder };
     while (true) {
         // the errors, once the editor stops typing
         if (docs.pending >= 0 && !Console.waitForInput(QUIET_MS)) {

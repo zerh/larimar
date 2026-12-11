@@ -57,10 +57,10 @@ public class Analysis {
 }
 
 /** An analysis that has read nothing: its global frame and scope. */
-public function newAnalysis(): Analysis {
-    let frame: Frame = Frame { kind: FrameKind.Global } in default;
+public function newAnalysis(): Analysis in default {
+    let frame: Frame in default = Frame { kind: FrameKind.Global };
     let top: Scope = newScope(null, frame);
-    return Analysis { globalFrame: frame, scope: top, globalScope: top } in default;
+    return Analysis { globalFrame: frame, scope: top, globalScope: top };
 }
 
 /** The Analysis of the compilation being done (pipeline: Compilation). */
@@ -71,7 +71,7 @@ public function useAnalysis(state: Analysis in default): void { analysis = state
 
 
 public function error(line: int32, msg: String): void {
-    analysis.diags.push(Diag { line, msg: "Semantic Error [Line ${line}]: ${msg}" } in default);
+    analysis.diags.push(Diag { line, msg: "Semantic Error [Line ${line}]: ${msg}" });
 }
 
 /** Reports an error where a type is expected: the result is the error type. */
@@ -82,7 +82,7 @@ public function wrong(line: int32, msg: String): Type {
 
 /** A symbol for the name after `is`, declared later where the test is true (see narrow). */
 public function bindingSymbol(name: String in default, type: Type in default, line: int32, region: Region in default): Symbol {
-    let symbol: Symbol = Symbol { name, kind: SymbolKind.Local, type, line, frame: frame(), scope: analysis.scope, id: analysis.symbolIds, cName: "${escapeName(name)}_${analysis.symbolIds}", region } in default;
+    let symbol: Symbol in default = Symbol { name, kind: SymbolKind.Local, type, line, frame: frame(), scope: analysis.scope, id: analysis.symbolIds, cName: "${escapeName(name)}_${analysis.symbolIds}", region };
     analysis.symbolIds += 1;
     analysis.allSymbols.push(symbol);
     symbol.immutable = true;
@@ -149,7 +149,7 @@ public function analyze(program: Program in default): void {
     analysis.frames.push(analysis.globalFrame);
     analysis.frameTop = 1;
     analysis.globalFrame.root = analysis.scope;
-    analysis.states.push(FrameState { reassigned: {} in default, returned: {} in default } in default);
+    analysis.states.push(FrameState { reassigned: {}, returned: {} });
     analysis.stateTop = 1;
 
     collect(program);
@@ -161,7 +161,7 @@ public function analyze(program: Program in default): void {
     flowSummaries();          // before the field defaults: a call there must know if it creates its result
     checkFieldDefaults();
 
-    let initializers: Owner[*] = [] in default;       // what the initial value of each global calls and reads
+    let initializers: Owner[*] in default = [];       // what the initial value of each global calls and reads
     for (d in program.decls) {
         if (d is VarDecl v) {
             declared.globals.push(v);
@@ -198,7 +198,7 @@ public function analyze(program: Program in default): void {
     computeTypeOrder();
 
     // sorted by line (stable), each message once
-    let sorted: Diag[*] = [] in default;
+    let sorted: Diag[*] in default = [];
     for (d in analysis.diags) {
         let i: int32 = sorted.length;
         sorted.push(d);
@@ -208,7 +208,7 @@ public function analyze(program: Program in default): void {
         }
         sorted[i] = d;
     }
-    let seen: Table = {} in default;
+    let seen: Table in default = {};
     for (d in sorted) {
         if (!seen.contains(d.msg)) {
             seen[d.msg] = true;
@@ -223,12 +223,12 @@ public function analyze(program: Program in default): void {
 
 public function pushFrame(kind: FrameKind, ret: Type? in default, throwsType: Type? in default, lambda: LambdaInfo? in default,
                           selfType: Type? in default, parent: Scope in default, owner: Owner? in default): Frame {
-    let frameOf: Frame = Frame { kind, owner, returnType: ret, throwsType, lambda, selfType, index: analysis.frameTop } in default;
+    let frameOf: Frame in default = Frame { kind, owner, returnType: ret, throwsType, lambda, selfType, index: analysis.frameTop };
     if (analysis.frameTop < analysis.frames.length) { analysis.frames[analysis.frameTop] = frameOf; } else { analysis.frames.push(frameOf); }
     analysis.frameTop += 1;
     analysis.scope = newScope(parent, frameOf);
     frameOf.root = analysis.scope;
-    let state: FrameState = FrameState { reassigned: {} in default, returned: {} in default } in default;
+    let state: FrameState in default = FrameState { reassigned: {}, returned: {} };
     if (analysis.stateTop < analysis.states.length) { analysis.states[analysis.stateTop] = state; } else { analysis.states.push(state); }
     analysis.stateTop += 1;
     if (lambda != null) { lambda.frame = frameOf; }
@@ -250,7 +250,7 @@ public function block(): Scope { return analysis.scope.statement ? analysis.scop
 
 public function declare(name: String in default, kind: SymbolKind, type: Type in default, line: int32): Symbol {
     let target: Scope = block();
-    let symbol: Symbol = Symbol { name, kind, type, line, frame: frame(), scope: target, id: analysis.symbolIds, cName: escapeName(name), region: R_STATIC } in default;
+    let symbol: Symbol in default = Symbol { name, kind, type, line, frame: frame(), scope: target, id: analysis.symbolIds, cName: escapeName(name), region: R_STATIC };
     analysis.symbolIds += 1;
     analysis.allSymbols.push(symbol);
     let ei: int32 = (target.names[name] is int32 v_ ? v_ : -1);

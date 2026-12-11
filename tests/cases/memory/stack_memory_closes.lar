@@ -8,12 +8,12 @@ function main(): int32 throws IoError {
     let path: String = "stack_memory_closes.tmp";
     {
         let scratch: byte[2048] = [];
-        let f: File = create(path) in scratch;
+        let f: File in scratch = create(path);
         f.writeText("uno ");
     }
     {
         let small: byte[512] = [];
-        let f: File = create("stack_memory_closes2.tmp") in small;
+        let f: File in small = create("stack_memory_closes2.tmp");
         f.writeText("dos");
     }
     println("closed: ${Files.readString(path)}${Files.readString("stack_memory_closes2.tmp")}");

@@ -17,10 +17,10 @@ import std.encoding.toml as Toml;
 import std.encoding.toml { TomlError };
 
 /** The program of the last analysis (empty when it could not be linked). */
-public let program: Program = Program { line: 1 } in default;
+public let program: Program = Program { line: 1 };
 
 /** Errors found before analyzing (a file that cannot be read). */
-public let readErrors: String[*] = [] in default;
+public let readErrors: String[*] = [];
 
 /** Where `import a.b` looks for a/b.lar: "" means next to the main file (larimar test sets the project's). */
 public let sourceRoot: String = "";
@@ -29,7 +29,7 @@ public let sourceRoot: String = "";
 public function analyzeFile(main: String, shownFrom: String): bool {
     let unit: Compilation = compilationOf(main, shownFrom);
     let ok: bool = run(unit, analysisPasses());
-    if (unit.unread != "") { readErrors.push(unit.unread.clone() in default); }
+    if (unit.unread != "") { readErrors.push(unit.unread.clone()); }
     if (unit.assembled) { program = assembledProgram(); }
     for (f in linking.fileNames) { declared.files.push(f); }
     return ok;

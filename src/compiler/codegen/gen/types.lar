@@ -12,7 +12,7 @@ import codegen.gen.classes { functionHeader, returnsData };
 
 /** C functions receive String as a NUL-terminated const char*. */
 public function externPrototype(functionInfo: FunctionInfo in default): String {
-    let paramTexts: String[*] = [] in default;
+    let paramTexts: String[*] in default = [];
     for (i, p in functionInfo.sig!.params) {
         if (isMemParam(functionInfo.memParams, i)) {
             paramTexts.push("LarMemory*");
@@ -33,7 +33,7 @@ public function externPrototype(functionInfo: FunctionInfo in default): String {
 
 /** The header of the C function of a C body, with its parameters named as in Larimar (a T[] is name and name_length). */
 public function externDefinition(functionInfo: FunctionInfo in default): String {
-    let paramTexts: String[*] = [] in default;
+    let paramTexts: String[*] in default = [];
     for (i, p in functionInfo.sig!.params) {
         let name: String = functionInfo.ext!.params[i].name;
         if (isMemParam(functionInfo.memParams, i)) {
@@ -191,7 +191,7 @@ public function define(out: StringBuilder, t: Type): void {
     }
     if (t.kind == TypeKind.Func) {
         let id: int32 = t.funcId;
-        let withEnv: LambdaInfo[*] = [] in default;
+        let withEnv: LambdaInfo[*] in default = [];
         for (l in declared.lambdaList) {
             if (l.type == t && l.captures.length > 0) { withEnv.push(l); }
         }

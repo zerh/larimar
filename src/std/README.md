@@ -181,7 +181,7 @@ std's own, imported only from std (the rule `std-own-import`).
   - `function findProgram(name: String): String?`: Where a program is found in the PATH (with .exe on Windows), or null
 - **`std.platform`**: the system the program is built for
   - `enum OS`: The systems Larimar runs on (Unix: another Unix, a BSD)
-  - `interface Platform`: The system: Platform.current() and Platform.name()
+  - `interface Platform`: The system: Platform.current(), Platform.name() and Platform.arch()
 - **`std.test`**: the checks that test functions use (larimar test runs them)
   - `function check(condition: bool, message: String): void`: Fails when the condition is false, with this message
   - `function checkText(expected: String, actual: String): void`: Fails when the two texts differ

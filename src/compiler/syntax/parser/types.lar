@@ -10,15 +10,15 @@ import syntax.parser.expressions { coalesce, optionalFollows };
  * ( qualified NAME | ( Type ) | ( [ Type ( , Type )* ] ) -> Type ) suffix*
  *     suffix: [ ] | [ * ] | [ expression ] | ? | *          and after a function type: [ thread safe ]
  */
-public function type(parser: Parser in default): TypeRef {
+public function type(parser: Parser in default): TypeRef in default {
     let start: Token = parser.current();
-    let base: TypeRef = TypeRef { line: start.line, kind: TypeRefKind.Named } in default;
+    let base: TypeRef in default = TypeRef { line: start.line, kind: TypeRefKind.Named };
     if (parser.optional(TokenType.LParen)) {
-        let parameterTypes: TypeRef[*] = [] in default;
+        let parameterTypes: TypeRef[*] in default = [];
         strictList(parser, TokenType.RParen, () -> { parameterTypes.push(type(parser)); });
         parser.expect(TokenType.RParen, "Expected ')' in type");
         if (parser.optional(TokenType.Arrow)) {              // suffixes after a function type belong to its return type
-            return threadSafe(parser, TypeRef { line: start.line, kind: TypeRefKind.Func, params: parameterTypes, inner: type(parser) } in default);
+            return threadSafe(parser, TypeRef { line: start.line, kind: TypeRefKind.Func, params: parameterTypes, inner: type(parser) });
         }
         if (parameterTypes.length != 1) {
             parser.error(start.line, "Expected '->' after the parameters of a function type");
@@ -33,21 +33,21 @@ public function type(parser: Parser in default): TypeRef {
         if (parser.optional(TokenType.LBracket)) {
             let line: int32 = parser.previous().line;
             if (parser.optional(TokenType.RBracket)) {
-                base = TypeRef { line, kind: TypeRefKind.Infer, inner: base } in default;
+                base = TypeRef { line, kind: TypeRefKind.Infer, inner: base };
             } else if (parser.at(TokenType.Star) && parser.next().kind == TokenType.RBracket) {
                 parser.advance();
                 parser.advance();
-                base = TypeRef { line, kind: TypeRefKind.Growable, inner: base } in default;
+                base = TypeRef { line, kind: TypeRefKind.Growable, inner: base };
             } else {
-                base = TypeRef { line, kind: TypeRefKind.Fixed, inner: base, size: coalesce(parser) } in default;
+                base = TypeRef { line, kind: TypeRefKind.Fixed, inner: base, size: coalesce(parser) };
                 parser.expect(TokenType.RBracket, "Expected ']' after array capacity");
             }
         } else if (parser.at(TokenType.Question) && (!parser.readingCastType || optionalFollows(parser.next().kind))) {
             parser.advance();
-            base = TypeRef { line: parser.previous().line, kind: TypeRefKind.Opt, inner: base } in default;
+            base = TypeRef { line: parser.previous().line, kind: TypeRefKind.Opt, inner: base };
         } else if (parser.at(TokenType.Star) && (!parser.readingCastType || optionalFollows(parser.next().kind) || parser.next().kind == TokenType.Star)) {
             parser.advance();                     // T*: a C pointer (after `as`, only where a type can end: x as T* ; not x as T * 2)
-            base = TypeRef { line: parser.previous().line, kind: TypeRefKind.Ptr, inner: base } in default;
+            base = TypeRef { line: parser.previous().line, kind: TypeRefKind.Ptr, inner: base };
         } else {
             return base.kind == TypeRefKind.Func ? threadSafe(parser, base) : base;      // ((A) -> B) thread safe
         }

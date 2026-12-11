@@ -69,8 +69,8 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
 - **Los errores de vida útil dicen exactamente qué escribir** (créalo dentro del `push`, `in m`,
   `clone()`).
 
-- **`in` solo donde se declara un lugar, siempre después del tipo** (decidido el 2026-12-09, sin
-  implementar): `let s: Session in conn = Session(client);`, `p: T in m` (como hoy) y
+- **`in` solo donde se declara un lugar, siempre después del tipo** (decidido el 2026-12-09,
+  implementado el 2026-12-10): `let s: Session in conn = Session(client);`, `p: T in m` (como hoy) y
   `function f(): T in default`. No hay `in` dentro de expresiones: ni en `return`, ni en argumentos,
   ni al asignar. El valor se crea donde va:
   - al asignar a una variable, campo o global, en la memoria de ese lugar (una global vive en
@@ -105,7 +105,7 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
 - **`larimar.toml` es opcional.** Sin él: el nombre es el de la carpeta y el archivo principal es
   `src/<nombre>.lar`. Programa o biblioteca se deduce: con `function main()` es un programa. `version`
   se elimina. El toml aparece solo para `[dependencies]`, C enlazado estático y flags de C.
-- **El C de un proyecto, en `[c]`** (acordado el 2026-12-08, sin implementar). `[static]` se une a `[c]`
+- **El C de un proyecto, en `[c]`** (acordado el 2026-12-08, implementado el 2026-12-10). `[static]` se une a `[c]`
   sin periodo de transición. Las claves dicen qué hace el compilador:
 
   | Clave | Lleva | Hace |

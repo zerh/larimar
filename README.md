@@ -81,7 +81,7 @@ native interface Sqlite "<sqlite3.h>" from "sqlite3" {      // loaded before mai
 optional native interface Gpu "gpu.h" from file "plugins/libgpu.so" { ... }   // Gpu.loaded
 ```
 
-Without `from`, the library is linked with the program (`[static]` in `larimar.toml`).
+Without `from`, the library is linked with the program (`[c]` in `larimar.toml`: `include`, `compile`, `link`, `system`).
 
 ## Libraries
 

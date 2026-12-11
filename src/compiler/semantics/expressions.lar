@@ -68,7 +68,7 @@ public function resolveType(typeRef: TypeRef in default): Type {
 }
 
 function resolveFunctionType(typeRef: TypeRef in default): Type {
-    let paramTypes: Type[*] = [] in default;
+    let paramTypes: Type[*] in default = [];
     let bad: bool = false;
     for (p in typeRef.params) {
         let paramType: Type = resolveTop(p, TC_PARAM, "A function parameter");      // T[]: a view, as in a parameter
@@ -126,7 +126,7 @@ function resolveNamed(typeRef: TypeRef in default): Type {
     let hint: String = switch (n) {
         case "Function" -> " Function types are written as (Params) -> Return, e.g. (int32) -> bool.";
         case "List", "ArrayList" -> " Growable lists are written T[*], e.g. int32[*].";
-        case "Arena" -> " Memories are byte arrays: let m: byte[*] = [] in heap;";
+        case "Arena" -> " Memories are byte arrays: let m: byte[*] in heap = [];";
         case "Int", "int" -> " Integer types are int8..int64 and uint8 (byte)..uint64.";
         case "string" -> " Text is String (with a capital S: it is not a primitive).";
         default -> isPrimName(n.toLowerCase()) ? " Primitive types are written in lowercase: ${n.toLowerCase()}." : "";
@@ -314,7 +314,7 @@ public function lookupIn(sc: Scope in default, name: String): Symbol? {
 }
 
 public function variantFieldNames(variant: VariantInfo in default): String {
-    let parts: String[*] = [] in default;
+    let parts: String[*] in default = [];
     for (f in variant.fields) { parts.push(f.name); }
     return parts.join(", ");
 }
@@ -346,7 +346,7 @@ function checkMember(m: Member in default, place: Place in default): Type {
         let v: VariantInfo? = variantOf(e, m.name);
         if (v == null) { return wrong(m.line, "Enum '${e.name}' has no variant '${m.name}'."); }
         if (v.hasPayload) { return wrong(m.line, "${e.name}.${v.name} carries data: create it with ${e.name}.${v.name}(${variantFieldNames(v)})."); }
-        m.member = MemberInfo { kind: MemberKind.EnumConst, enumInfo: e, variant: v } in default;
+        m.member = MemberInfo { kind: MemberKind.EnumConst, enumInfo: e, variant: v };
         return named(e.name, NamedKind.Enum);
     }
     // Memory statistics: m.length, m.capacity, m.peak
@@ -356,7 +356,7 @@ function checkMember(m: Member in default, place: Place in default): Type {
         if (!(m.name == "length" || m.name == "capacity" || m.name == "peak")) { return wrong(m.line, "A memory only has .length, .capacity and .peak (got '${m.name}')."); }
         s.used = true;
         noteCapture(s, obj.line);
-        m.member = MemberInfo { kind: MemberKind.MemoryStat, memory: s, stat: m.name } in default;
+        m.member = MemberInfo { kind: MemberKind.MemoryStat, memory: s, stat: m.name };
         return T_INT64;
     }
     let ot: Type = check(obj, null, P_TEMP);
@@ -365,7 +365,7 @@ function checkMember(m: Member in default, place: Place in default): Type {
     if (isOpt(ot)) { return wrong(m.line, "'${describeExpr(obj)}' may be null: check it with != null first, or use ! or ??."); }
     if (ot == T_ANY) {
         if (m.name == "length") {
-            m.member = MemberInfo { kind: MemberKind.Length, objectType: ot } in default;
+            m.member = MemberInfo { kind: MemberKind.Length, objectType: ot };
             setRegion(m, R_STATIC);
             return T_INT32;
         }
@@ -374,16 +374,16 @@ function checkMember(m: Member in default, place: Place in default): Type {
             return T_ANY;
         }
         if (m.name == "fields") { return wrong(m.line, "'fields' is used to go through the named entries: for (name, value in table.fields) { ... }. For an entry called 'fields', write table[\"fields\"]."); }
-        m.member = MemberInfo { kind: MemberKind.AnyKey, key: m.name } in default;
+        m.member = MemberInfo { kind: MemberKind.AnyKey, key: m.name };
         return T_ANY;
     }
     if (m.name == "length" && (ot.kind == TypeKind.Array || ot == T_STRING)) {
-        m.member = MemberInfo { kind: MemberKind.Length, objectType: ot } in default;
+        m.member = MemberInfo { kind: MemberKind.Length, objectType: ot };
         setRegion(m, R_STATIC);
         return T_INT32;
     }
     if (m.name == "last" && ot.kind == TypeKind.Array) {          // the last element (a panic when there is none)
-        m.member = MemberInfo { kind: MemberKind.Last, objectType: ot } in default;
+        m.member = MemberInfo { kind: MemberKind.Last, objectType: ot };
         setRegion(m, regionOf(m.object));
         return ot.elem!;
     }
@@ -392,7 +392,7 @@ function checkMember(m: Member in default, place: Place in default): Type {
         if (pf == null) {
             return wrong(m.line, isExternStruct(ot.elem!) ? "'${ot.elem!.text}' has no field '${m.name}'." : "A ${ot.text} points to a ${ot.elem!.text}, which has no fields.");
         }
-        m.member = MemberInfo { kind: MemberKind.Field, field: pf, objectType: ot } in default;
+        m.member = MemberInfo { kind: MemberKind.Field, field: pf, objectType: ot };
         setRegion(m, R_STATIC);
         return pf.type;
     }
@@ -402,7 +402,7 @@ function checkMember(m: Member in default, place: Place in default): Type {
         let pointee: Type = pointerTo(named(through, NamedKind.Struct));
         let cf: FieldInfo? = fieldOf(pointee.elem!, m.name);
         if (cf != null) {
-            m.member = MemberInfo { kind: MemberKind.Field, field: cf, objectType: pointee } in default;
+            m.member = MemberInfo { kind: MemberKind.Field, field: cf, objectType: pointee };
             setRegion(m, R_STATIC);
             return cf.type;
         }
@@ -414,7 +414,7 @@ function checkMember(m: Member in default, place: Place in default): Type {
         } else if (obj is SelfExpr && selfInLambda && ot.namedKind == NamedKind.Class && classOf(ot.name)!.sync) {
             error(m.line, "'self.${m.name}' of a synchronized class cannot be used inside a lambda: the lambda could run later, without the lock. Call a method instead, which takes the lock: self::method, or () -> { self.method(); }");
         }
-        m.member = MemberInfo { kind: MemberKind.Field, field: f, objectType: ot } in default;
+        m.member = MemberInfo { kind: MemberKind.Field, field: f, objectType: ot };
         if (!hasRefs(f.type)) { setRegion(m, R_STATIC); }
         return f.type;
     }
@@ -424,7 +424,7 @@ function checkMember(m: Member in default, place: Place in default): Type {
         let text: bool = paramType == T_STRING || paramType == optionalOf(T_STRING);
         if (hasRefs(paramType) && !text) { return wrong(m.line, "A native let gives a number, bool, String or String? ('${m.name}' is ${paramType.text})."); }
         for (t in callTargets(ot, parentMethod)) { edge(currentOwner(), t.own); }
-        m.member = MemberInfo { kind: MemberKind.Property, method: parentMethod, objectType: ot } in default;
+        m.member = MemberInfo { kind: MemberKind.Property, method: parentMethod, objectType: ot };
         if (text) {                          // a text: made where the value goes, like the result of a call
             m.place = place;
             setRegion(m, placedResult(m, paramType, place));
@@ -499,14 +499,14 @@ function checkIndex(indexExpr: Index in default): Type {
 }
 
 /** The Place written after `in`, or null after reporting an error. */
-public function resolvePlacement(p: Placed in default): Place? {
+public function resolvePlacement(p: Placed in default): Place? in default {
     if (p.mode == PL_HEAP) {
-        error(p.line, "'in heap' creates memories: let m: byte[*] = [] in heap; Values are then created 'in m'.");
+        error(p.line, "'in heap' creates memories: let m: byte[*] in heap = []; values then live in it: let x: T in m = ...;");
         return null;
     }
     if (p.mode == PL_DEFAULT) { return P_GLOBAL; }
     let mem: Symbol? = resolveMemory(p.memory!);
-    return mem == null ? null : (Place { kind: PlaceKind.Memory, memory: mem } in default);
+    return mem == null ? null : (Place { kind: PlaceKind.Memory, memory: mem });
 }
 
 function checkPlaced(p: Placed in default, expected: Type? in default): Type {
@@ -545,7 +545,7 @@ public function resolveMemory(e: Expr in default): Symbol? {
             s.memKind = global ? MemoryKind.FixedStatic : MemoryKind.FixedLocal;
             s.memRegion = global ? rStaticMemory(s) : rMemory(s);
         } else if (isByteArray(s.type)) {
-            error(e.line, "'${s.name}' is not a memory. Memories are created as let ${s.name}: byte[N] = []; or let ${s.name}: byte[*] = [] in heap;");
+            error(e.line, "'${s.name}' is not a memory. Memories are created as let ${s.name}: byte[N] = []; or let ${s.name}: byte[*] in heap = [];");
             return null;
         } else {
             error(e.line, "'${s.name}' is not a memory (it is ${s.type.text}).");

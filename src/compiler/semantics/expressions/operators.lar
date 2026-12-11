@@ -206,7 +206,7 @@ function checkAddress(unary: Unary in default): Type {
     if (symbol.kind == SymbolKind.Global) {
         symbol.mutatedGlobal = true;
     } else {
-        analysis.mutations.push(Mutation { line: unary.line, root: symbol, frame: analysis.frameTop - 1, kind: MutK.Reassign } in default);   // C may write into it
+        analysis.mutations.push(Mutation { line: unary.line, root: symbol, frame: analysis.frameTop - 1, kind: MutK.Reassign });   // C may write into it
     }
     setRegion(unary, R_STATIC);
     return noted(pointerTo(type));

@@ -16,7 +16,7 @@ test function methodReferenceCalled(): void {
 test function methodReferenceKeepsALocal(): void {
     failsWith(raw"""
         class Counter { let n: int32 = 0; function get(): int32 { return self.n; } }
-        let readers: (() -> int32)[*] = [] in default;
+        let readers: (() -> int32)[*] in default = [];
         function main(): int32 {
             let c: Counter = {};
             readers.push(c::get);

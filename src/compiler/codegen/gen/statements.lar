@@ -22,12 +22,12 @@ import codegen.localnames { localNameFor, nameLocals };
 
 function usesErrors(body: Stmt[*] in default): bool {
     if (!generation.hasErrors) { return false; }
-    let ss: Stmt[*] = [] in default;
+    let ss: Stmt[*] in default = [];
     allStmts(body, ss);
     for (s in ss) {
         if (s is ThrowStmt || s is TryStmt) { return true; }
     }
-    let es: Expr[*] = [] in default;
+    let es: Expr[*] in default = [];
     allExprs(body, false, es);
     for (e in es) {
         if (e is Call && e.throwing) { return true; }
@@ -48,7 +48,7 @@ public function body(stmts: Stmt[*] in default, ret: Type in default, throwsOut:
     generation.writing.ret = ret;
     generation.writing.throwsOut = throwsOut;
     generation.writing.lambda = lambda;
-    let root: Block = Block {} in default;
+    let root: Block in default = Block {};
     pushBlock(root);
     if (generation.debugLines) {                               // the start of the function is its declaration's line
         let mark: String = lineMark(declLine);
@@ -61,7 +61,7 @@ public function body(stmts: Stmt[*] in default, ret: Type in default, throwsOut:
     for (p in paramSymbols) {
         if (!p.used) { line("(void)${p.cName};"); }
     }
-    let all: Expr[*] = [] in default;           // the names bound by `is` live for the whole function
+    let all: Expr[*] in default = [];           // the names bound by `is` live for the whole function
     allExprs(stmts, false, all);
     for (e in all) {
         let b: Symbol? = e is IsExpr ? e.symbol : null;
@@ -89,7 +89,7 @@ public function body(stmts: Stmt[*] in default, ret: Type in default, throwsOut:
         if (ret != T_VOID) { line("return ${zero(ret)};"); }
     }
     let out: String = nameLocals(generation.writing.out.toString());
-    if (returnsData(ret) && !generation.writing.destUsed) { out = "    (void)lar_result_memory;\n${out}" in default; }
+    if (returnsData(ret) && !generation.writing.destUsed) { out = "    (void)lar_result_memory;\n${out}"; }
     generation.writing = saved;
     return out;
 }
@@ -109,7 +109,7 @@ function emitCleanups(blockCode: Block): void {
 }
 
 public function block(stmts: Stmt[*] in default): void {
-    let blockCode: Block = Block {} in default;
+    let blockCode: Block in default = Block {};
     pushBlock(blockCode);
     openMemory(stmts);
     for (s in stmts) { stmt(s); }
@@ -153,10 +153,10 @@ public function stmt(s: Stmt in default): void {
         if (mark != "") { line(mark); }
     }
     let saved: Temp? = generation.writing.temp;
-    let t: Temp = Temp { owner: topBlock(), line: s.line } in default;
+    let t: Temp in default = Temp { owner: topBlock(), line: s.line };
     generation.writing.temp = t;
     let outer: StringBuilder = generation.writing.out;
-    generation.writing.out = {} in default;                  // the statement, to put its memory before it if it used one
+    generation.writing.out = {};                  // the statement, to put its memory before it if it used one
     stmtInner(s);
     let text: String = generation.writing.out.toString();
     generation.writing.out = outer;
@@ -168,7 +168,7 @@ public function stmt(s: Stmt in default): void {
     line("LarMemory ${t.name} = lar_memory_growable();");
     generation.writing.out.add(text);
     let free: String = "lar_memory_free(&${t.name});";
-    let kept: String[*] = [] in default;
+    let kept: String[*] in default = [];
     let removed: bool = false;
     for (c in t.owner.cleanups) {
         if (!removed && c == free) { removed = true; } else { kept.push(c); }
@@ -224,9 +224,9 @@ function stmtInner(s: Stmt in default): void {
 
 function assign(s: AssignStmt in default): void {
     let target: Expr = s.target;
-    let parts: Expr[*] = [] in default;
+    let parts: Expr[*] in default = [];
     placeParts(target, parts);
-    let held: Expr[*] = [] in default;
+    let held: Expr[*] in default = [];
     if (s.value is Binary b && b.left == target) {      // a[i()] += v reads and writes the same place: i() runs once
         for (p in parts) {
             if (!isPure(p)) {
@@ -236,7 +236,7 @@ function assign(s: AssignStmt in default): void {
         }
     } else {                                            // the place, then the value (left to right)
         parts.push(s.value);
-        held = inOrder(parts) in default;
+        held = inOrder(parts);
     }
     assignTo(s, target);
     forget(held);
@@ -352,7 +352,7 @@ function ifStmt(i: IfStmt in default): void {
  * one); what a branch leaves to free at the end of the block is freed only where that branch is kept.
  */
 function whenStmt(ifStmt: IfStmt in default): void {
-    let above: String[*] = [] in default;            // the conditions of the branches above
+    let above: String[*] in default = [];            // the conditions of the branches above
     let cur: IfStmt = ifStmt;
     while (true) {
         let c: String = platformCondition(cur.platform);
@@ -382,13 +382,13 @@ function whenBranch(stmts: Stmt[*] in default, kept: String): void {
     let before: int32 = top.cleanups.length;
     for (s in stmts) { stmt(s); }
     for (k in before..top.cleanups.length) {
-        top.cleanups[k] = "#if ${kept}\n${top.cleanups[k]}\n#endif" in default;
+        top.cleanups[k] = "#if ${kept}\n${top.cleanups[k]}\n#endif";
     }
 }
 
 /** Opens the block of a loop body. */
 function loopBlockOpen(): Block {
-    let blockCode: Block = Block {} in default;
+    let blockCode: Block in default = Block {};
     pushBlock(blockCode);
     generation.loopBlock = blockCode;
     return blockCode;
@@ -430,7 +430,7 @@ function forStmt(f: ForStmt in default): void {
     let saved: Block? = generation.loopBlock;
     line("{");
     generation.writing.indent += 1;
-    let outer: Block = Block {} in default;
+    let outer: Block in default = Block {};
     pushBlock(outer);
     let v: Symbol = info.value!;
     if (info.range) {
@@ -532,13 +532,13 @@ public function propagate(): void {
 }
 
 function tryStmt(t: TryStmt in default): void {
-    let catchL: String = tmp("try_catch") in default;      // (kept in fn.tries while its body is generated)
+    let catchL: String in default = tmp("try_catch");      // (kept in fn.tries while its body is generated)
     let endL: String = tmp("try_end");
     line("{");
     generation.writing.indent += 1;
-    let blockCode: Block = Block {} in default;
+    let blockCode: Block in default = Block {};
     pushBlock(blockCode);
-    generation.writing.tries.push(TryCtx { catchLabel: catchL, block: blockCode } in default);
+    generation.writing.tries.push(TryCtx { catchLabel: catchL, block: blockCode });
     openMemory(t.body);
     for (s in t.body) { stmt(s); }
     generation.writing.tries.pop();
@@ -576,13 +576,13 @@ public function switchCode(switchExpr: SwitchExpr in default, isExpr: bool): Str
     let st: Type = switchInfo.subjectType;
     let subj: String = tmp("subject");
     line("${cType(st)} ${subj} = ${expr(switchExpr.subject)};");
-    let res: String = "";
+    let res: String in default = "";
     if (isExpr) {
-        res = tmp("value") in default;
+        res = tmp("value");
         line("${cType(switchInfo.resultType!)} ${res};");
         line("memset(&${res}, 0, sizeof ${res});");
     }
-    let end: String = tmp("switch_end") in default;
+    let end: String in default = tmp("switch_end");
     let jumped: bool = false;              // some goto to end was written
     let inner: Type = isOpt(st) ? st.elem! : st;
     let innerVal: String = isOpt(st) && !optIsPointer(st) ? "${subj}.value" : subj;
@@ -616,7 +616,7 @@ public function switchCode(switchExpr: SwitchExpr in default, isExpr: bool): Str
         } else {
             line("{");
             generation.writing.indent += 1;
-            let blockCode: Block = Block {} in default;
+            let blockCode: Block in default = Block {};
             pushBlock(blockCode);
             openMemory(c.block);
             for (s in c.block) { stmt(s); }

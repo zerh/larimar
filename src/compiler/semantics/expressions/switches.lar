@@ -19,7 +19,7 @@ import semantics.expressions.conversions { coerce, hasRefs, regionOf, setRegion 
 
 public function analyzeSwitch(switchExpr: SwitchExpr in default, isExpr: bool, expected: Type? in default, place: Place in default): Type {
     let st: Type = check(switchExpr.subject, null, P_TEMP);
-    let switchInfo: SwitchInfo = SwitchInfo { subjectType: st, isExpression: isExpr, region: R_STATIC, place } in default;
+    let switchInfo: SwitchInfo in default = SwitchInfo { subjectType: st, isExpression: isExpr, region: R_STATIC, place };
     switchExpr.sw = switchInfo;
     let inner: Type = isOpt(st) ? st.elem! : st;
 
@@ -43,7 +43,7 @@ public function analyzeSwitch(switchExpr: SwitchExpr in default, isExpr: bool, e
         note(switchInfo.resultType!);
     }
 
-    let covered: Table = {} in default;
+    let covered: Table in default = {};
     let hasDefault: bool = false;
     let coversNull: bool = false;
     let coversTrue: bool = false;
@@ -51,9 +51,9 @@ public function analyzeSwitch(switchExpr: SwitchExpr in default, isExpr: bool, e
     let coversAll: bool = false;
     for (c in switchExpr.cases) {
         pushScope();
-        let pis: PatternInfo[*] = [] in default;
+        let pis: PatternInfo[*] in default = [];
         if (c.isDefault) {
-            pis.push(PatternInfo { kind: PatK.Default } in default);
+            pis.push(PatternInfo { kind: PatK.Default });
             hasDefault = true;
         } else {
             if (c.patterns.length > 1) {
@@ -93,7 +93,7 @@ public function analyzeSwitch(switchExpr: SwitchExpr in default, isExpr: bool, e
     if (hasDefault) {
         exhaustive = true;
     } else if (isEnumT(inner)) {
-        let missing: String[*] = [] in default;
+        let missing: String[*] in default = [];
         for (v in enumOf(inner.name)!.variants) {
             if (covered[v.name] == null) { missing.push(v.name); }
         }
@@ -165,7 +165,7 @@ function bindPart(name: String in default, type: Type in default, line: int32, s
 }
 
 function resolvePattern(p: Pattern in default, st: Type in default, inner: Type in default, subject: Expr in default): PatternInfo? {
-    let patternInfo: PatternInfo = PatternInfo { kind: PatK.Default } in default;
+    let patternInfo: PatternInfo in default = PatternInfo { kind: PatK.Default };
     if (isError(st)) { return null; }
     if (st == T_ANY) { return anyPattern(p, subject, patternInfo); }
     if (p.kind == PT_NULL) {
@@ -202,7 +202,7 @@ function resolvePattern(p: Pattern in default, st: Type in default, inner: Type 
         }
         if (p.kind == PT_DESTRUCTURE) {
             for (f in v.fields) { patternInfo.bindings.push(null); }
-            let seen: Table = {} in default;
+            let seen: Table in default = {};
             for (i, fname in p.fields) {
                 let idx: int32 = -1;
                 for (k, f in v.fields) {
@@ -238,7 +238,7 @@ function resolvePattern(p: Pattern in default, st: Type in default, inner: Type 
     if (p.kind == PT_NAME) {
         let symbol: Symbol? = lookup(p.name);
         if (symbol != null && symbol.kind == SymbolKind.Const) {
-            let id: Ident = Ident { line: p.line, name: p.name } in default;
+            let id: Ident in default = Ident { line: p.line, name: p.name };
             if (isError(coerce(id, inner, P_TEMP, "Case value"))) { return null; }
             patternInfo.kind = PatK.Constant;
             patternInfo.constant = id;

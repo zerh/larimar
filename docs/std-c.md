@@ -14,7 +14,7 @@ Module Error [src/main.lar:1]: error[no-c-outside-std] native function at the to
 ```
 
 A native interface says where its library comes from (`from "sqlite3"`, loaded before `main`, or
-linked with `[static]`): [chapter 23 of the manual](manual.md#23-tasks-channels-and-c).
+linked with `[c]`): [chapter 23 of the manual](manual.md#23-tasks-channels-and-c).
 
 This document is for whoever writes or reads the standard library; the [manual](manual.md) of the
 language does not have it, because a program cannot use any of it. `larimarc --unsafe-c` lets a file
@@ -392,8 +392,8 @@ native function shout(m: byte[*], text: String): String;
 
 function main(): int32 {
     println(shout("hello larimar"));                      // in the temporary memory of the statement
-    let memory: byte[*] = [] in heap;
-    let kept: String = shout("kept") in memory;           // in a memory of its own
+    let memory: byte[*] in heap = [];
+    let kept: String in memory = shout("kept");           // in a memory of its own
     println(kept);
     return 0;
 }

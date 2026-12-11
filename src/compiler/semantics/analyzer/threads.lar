@@ -34,7 +34,7 @@ public function useGlobal(symbol: Symbol in default, line: int32): void {
 
 /** Every method a call can reach: overrides in subclasses, or the implementations of an interface method. */
 public function callTargets(receiver: Type, method: MethodInfo in default): MethodInfo[*] {
-    let out: MethodInfo[*] = [method] in default;
+    let out: MethodInfo[*] in default = [method];
     if (receiver.namedKind == NamedKind.Struct) { return out; }
     for (c in declared.classes) {
         let related: bool = receiver.namedKind == NamedKind.Class ? isSubclass(c.name, receiver.name) : implementor(c.name, receiver.name) != "";
@@ -48,7 +48,7 @@ public function callTargets(receiver: Type, method: MethodInfo in default): Meth
 
 /** Can a value of this type be used by two threads at once without a lock? */
 public function sendable(type: Type in default): bool {
-    let visiting: Table = {} in default;
+    let visiting: Table in default = {};
     return sendableIn(type, visiting);
 }
 
@@ -106,7 +106,7 @@ public function stateFields(name: String in default): String {
         if (!isSubclass(c.name, name)) { continue; }
         if (c.thread || c.builder) { return "the state of ${c.thread ? "a Thread" : "a StringBuilder"}"; }
         if (c.fields.length > 0) {
-            let names: String[*] = [] in default;
+            let names: String[*] in default = [];
             for (f in c.fields) { names.push("'${f.name}'"); }
             return c.name == name ? names.join(", ") : "${names.join(", ")} of its subclass '${c.name}'";
         }
@@ -151,7 +151,7 @@ public function checkSynchronizedClasses(): void {
 
 /** A lambda given where a `thread safe` function is expected: checked like the run of a Thread. */
 public function checkThreadSafeLambda(lambdaInfo: LambdaInfo in default, line: int32): void {
-    analysis.threadRuns.push(ThreadRun { lambda: lambdaInfo, line, safe: true } in default);
+    analysis.threadRuns.push(ThreadRun { lambda: lambdaInfo, line, safe: true });
 }
 
 /** Thread { run: ... }: a lambda written here, or an object of a synchronized class. */
@@ -160,7 +160,7 @@ public function checkThreadRun(literal: ObjectLit in default): void {
         if (fi.name != "run") { continue; }
         let v: Expr = fi.value is Placed p ? p.expr : fi.value;
         if (v is Lambda l && l.lambda != null) {
-            analysis.threadRuns.push(ThreadRun { lambda: l.lambda!, line: literal.line } in default);
+            analysis.threadRuns.push(ThreadRun { lambda: l.lambda!, line: literal.line });
             return;
         }
         let type: Type = typeOf(v);
@@ -189,8 +189,8 @@ public function checkThreads(): void {
                 : "This thread uses ${what} (${s.type.text})${which} could change while the thread runs. A thread can share only values (numbers, bool, String, and structs, enums and T[N] made of them), objects of synchronized classes or of classes without fields, and 'thread safe' functions.");
         }
         markRound += 1;
-        let todo: Owner[*] = [tr.lambda.owner] in default;
-        let reported: Table = {} in default;
+        let todo: Owner[*] in default = [tr.lambda.owner];
+        let reported: Table in default = {};
         let k: int32 = 0;
         while (k < todo.length) {
             let o: Owner = todo[k];

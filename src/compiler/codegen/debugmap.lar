@@ -17,8 +17,8 @@ import semantics.linker { decode, FILE_LINES, linking };
 import codegen.gen.classes { methodName };
 import codegen.gen.types { envField };
 
-let typesOut: String[*] = [] in default;     // "name": {...} entries of "types"
-let typesSeen: Table = {} in default;
+let typesOut: String[*] = [];     // "name": {...} entries of "types"
+let typesSeen: Table = {};
 
 /** The debug map of the program just generated, as JSON. */
 public function debugMap(): String {
@@ -181,7 +181,7 @@ function describe(name: String, namedKind: NamedKind): void {
         let cStruct: bool = structInfo.decl.cName != "";
         let fs: String[*] = [];
         for (f in structInfo.fields) { fs.push(fieldJson(f, cStruct ? f.name : escapeName(f.name))); }
-        typesOut.push("${Json.quote(name)}:{\"display\":${display},\"fields\":[${fs.join(",")}]}" in default);
+        typesOut.push("${Json.quote(name)}:{\"display\":${display},\"fields\":[${fs.join(",")}]}");
         return;
     }
     if (namedKind == NamedKind.Class) {
@@ -199,11 +199,11 @@ function describe(name: String, namedKind: NamedKind): void {
             for (f in levels[i].fields) { fs.push(fieldJson(f, "${prefix}${escapeName(f.name)}")); }
             i -= 1;
         }
-        typesOut.push("${Json.quote(name)}:{\"display\":${display},\"fields\":[${fs.join(",")}]}" in default);
+        typesOut.push("${Json.quote(name)}:{\"display\":${display},\"fields\":[${fs.join(",")}]}");
         return;
     }
     if (namedKind == NamedKind.Interface) {
-        typesOut.push("${Json.quote(name)}:{\"display\":${display}}" in default);
+        typesOut.push("${Json.quote(name)}:{\"display\":${display}}");
         return;
     }
     let enumInfo: EnumInfo? = enumOf(name);
@@ -214,7 +214,7 @@ function describe(name: String, namedKind: NamedKind): void {
         for (f in v.fields) { fs.push(fieldJson(f, escapeName(f.name))); }
         vs.push("{\"name\":${Json.quote(v.name)},\"index\":${v.index},\"fields\":[${fs.join(",")}]}");
     }
-    typesOut.push("${Json.quote(name)}:{\"display\":${display},\"variants\":[${vs.join(",")}]}" in default);
+    typesOut.push("${Json.quote(name)}:{\"display\":${display},\"variants\":[${vs.join(",")}]}");
 }
 
 function fieldJson(field: FieldInfo, path: String): String {

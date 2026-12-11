@@ -337,13 +337,13 @@ test function aLibraryAndItsProgramShareOneRuntime(): void throws IoError {
             function add(n: int32): void { self.sum += n; }
             function get(): int32 { return self.sum; }
         }
-        let seen: String[*] = [] in default;
+        let seen: String[*] in default = [];
 
         public function work(label: String): int32 {
-            seen.push(label.clone() in default);
-            let total: Total = { } in default;
+            seen.push(label.clone());
+            let total: Total in default = { };
             let count: int32 = seen.length;
-            let t: Thread = { run: () -> { total.add(count); } } in default;
+            let t: Thread in default = { run: () -> { total.add(count); } };
             t.start();
             t.join();
             return total.get();
@@ -351,10 +351,10 @@ test function aLibraryAndItsProgramShareOneRuntime(): void throws IoError {
         """, "");
     let app: String = writeProgram("lib-runtime-app", "[dependencies]\nbgkit = \"${lib}\"\n", raw"""
         import bgkit;
-        let seen: String[*] = [] in default;
+        let seen: String[*] in default = [];
         function main(): int32 {
             seen.push("a");
-            let t: Thread = { run: () -> { println("in a thread"); } } in default;
+            let t: Thread in default = { run: () -> { println("in a thread"); } };
             t.start();
             t.join();
             println("${bgkit.work("x")} ${bgkit.work("y")} ${seen.length}");
@@ -385,13 +385,13 @@ test function theTestsOfALibraryUseItsRules(): void throws IoError {
     check(text.contains("1 passed, 0 failed"), "the library's tests: ${text}");
 }
 
-// [c] says which C compiler builds the program, and its flags: the C itself is std's.
-test function cIsOnlyTheCompiler(): void throws IoError {
+// [c] has its keys (compiler, flags, include, compile, link, system, ship); others are an error.
+test function cHasItsKeys(): void throws IoError {
     let dir: String = writeProgram("lib-c-keys", "[c]\nflags = [\"-O2\"]\nsources = [\"x.c\"]\n\n[c.linux]\ninclude_paths = [\"i\"]\n", "function main(): int32 { return 0; }\n");
     let output: String[*] = [];
     checkInt(1, larimarc(["build", dir], output));
     let text: String = output.join("");
-    check(text.contains("unknown key 'sources' in [c] (keys: [compiler, flags])"), "sources: ${text}");
+    check(text.contains("unknown key 'sources' in [c] (keys: [compiler, flags, include, compile, link, system, ship])"), "sources: ${text}");
     check(text.contains("unknown key 'include_paths' in [c.linux]"), "include_paths: ${text}");
 }
 
@@ -458,7 +458,7 @@ test function aTextOfCIsCopiedAndReleased(): void {
             println(Texts.maybe_text(0) ?? "null");
             println(Texts.maybe_text(2) ?? "null");
             let buffer: byte[64] = [];
-            let b: String = Texts.make_text(5) in buffer;
+            let b: String in buffer = Texts.make_text(5);
             println(b);
             return 0;
         }
@@ -486,16 +486,57 @@ test function aProjectWithoutToml(): void throws IoError {
     check(ran.join("").contains("42"), "a library without larimar.toml is used by its folder: ${ran.join("")}");
 }
 
-// v2: [static] puts C into the program: sources compiled with it, folders of headers, libraries linked.
-test function staticCIsLinkedIntoTheProgram(): void throws IoError {
-    let dir: String = writeProgram("static-c", "[static]\nsources = [\"c/suma.c\"]\ninclude = [\"c\"]\n",
+// v2: [c] puts C into the program: files compiled with it (compile), folders of headers (include).
+test function cIsCompiledIntoTheProgram(): void throws IoError {
+    let dir: String = writeProgram("static-c", "[c]\ncompile = [\"c/suma.c\"]\ninclude = [\"c\"]\n",
         "native interface Suma \"suma.h\" {\n    function suma(a: int32, b: int32): int32;\n}\nfunction main(): int32 {\n    println(\"\${Suma.suma(2, 3)}\");\n    return 0;\n}\n");
     Files.createDirectories(Paths.join(dir, "c"));
     Files.writeString(Paths.join(dir, "c/suma.c"), "int suma(int a, int b) { return a + b; }\n");
     Files.writeString(Paths.join(dir, "c/suma.h"), "int suma(int a, int b);\n");
     let output: String[*] = [];
     checkInt(0, larimarc(["run", dir], output));
-    check(output.join("").contains("5"), "the static C ran: ${output.join("")}");
+    check(output.join("").contains("5"), "the C of [c] ran: ${output.join("")}");
+}
+
+// v2: a library brings its own C: its [c] (include, compile...) reaches the program that uses it.
+test function aLibraryBringsItsC(): void throws IoError {
+    let lib: String = writeNamedLibrary("c-lib", "doble", "public native interface Doble \"doble.h\" {\n    function doble(a: int32): int32;\n}\npublic function twice(a: int32): int32 { return Doble.doble(a); }\n",
+        "[c]\ncompile = [\"c/doble.c\"]\ninclude = [\"c\"]\n");
+    Files.createDirectories(Paths.join(lib, "c"));
+    Files.writeString(Paths.join(lib, "c/doble.c"), "int doble(int a) { return 2 * a; }\n");
+    Files.writeString(Paths.join(lib, "c/doble.h"), "int doble(int a);\n");
+    let app: String = writeProgram("c-lib-app", "[dependencies]\ndoble = \"${lib}\"\n",
+        "import doble { twice };\nfunction main(): int32 {\n    println(\"\${twice(21)}\");\n    return 0;\n}\n");
+    let output: String[*] = [];
+    checkInt(0, larimarc(["run", app], output));
+    check(output.join("").contains("42"), "the library's C ran: ${output.join("")}");
+}
+
+// v2: a library says what it covers (targets); built for something else, the error comes before the C.
+test function aLibraryThatDoesNotCoverThisSystemSaysSo(): void throws IoError {
+    let lib: String = writeNamedLibrary("c-targets", "lejos", "public function nada(): int32 { return 1; }\n",
+        "targets = [\"windows.arm64\"]\n");
+    let app: String = writeProgram("c-targets-app", "[dependencies]\nlejos = \"${lib}\"\n",
+        "import lejos { nada };\nfunction main(): int32 { return nada() - 1; }\n");
+    let output: String[*] = [];
+    check(larimarc(["build", app], output) != 0, "it does not build");
+    check(output.join("").contains("has nothing for") && output.join("").contains("windows.arm64"), "says what it covers: ${output.join("")}");
+}
+
+// v2: [static] is gone; the error says what it became.
+test function staticIsNowC(): void throws IoError {
+    let dir: String = writeProgram("static-gone", "[static]\nsources = [\"c/x.c\"]\n", "function main(): int32 { return 0; }\n");
+    let output: String[*] = [];
+    check(larimarc(["build", dir], output) != 0, "it does not build");
+    check(output.join("").contains("[static] is now [c]"), "says what it became: ${output.join("")}");
+}
+
+// v2: link takes files; a name of the system's libraries goes in system.
+test function aNameInLinkSaysToUseSystem(): void throws IoError {
+    let dir: String = writeProgram("link-name", "[c]\nlink = [\"m\"]\n", "function main(): int32 { return 0; }\n");
+    let output: String[*] = [];
+    check(larimarc(["build", dir], output) != 0, "it does not build");
+    check(output.join("").contains("system = [\"m\"]"), "says to use system: ${output.join("")}");
 }
 
 // v2: a C type that is a pointer can have fields, and say at the end what releases it.

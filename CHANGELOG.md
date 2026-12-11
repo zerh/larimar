@@ -7,6 +7,16 @@ Each version of the compiler (`larimar --version`) and the version of the langua
 A version that changes the language toward one way for each thing. The decisions, and what is still
 open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
 
+- **`in` goes next to the type.** `let s: Session in conn = Session(client);`, a parameter
+  `c: Cita in self`, a result `function load(): Config in default`. After a value (`e in m`) it is a syntax
+  error: a value is created where it goes (an assignment, in the place's memory; an argument, where its
+  parameter says; a `return`, where the result says). Globals live in default without writing it. In an
+  interface, the result's `in` binds every implementation, and the caller keeps it without `clone()`.
+- **`[c]` holds a project's C**, `[static]` is gone: `include`, `compile`, `link` (files inside the
+  executable), `system` (the system's libraries; `X.framework` on macOS) and `ship` (copied next to the
+  executable), in `[c]`, `[c.<system>]` and `[c.<system>.<processor>]`. A library brings its own `[c]` to the
+  program, and says what it covers with `targets`. `from "name"` looks next to the program first.
+  `Platform.arch()` says the processor.
 - **`as` converts, `is` asks.** `as` is only between numbers and between pointers, and never fails. A
   value of a table is read with `is`, now also an expression: `t.port is int32 p ? p : 80`. An integer
   that fits counts as a smaller integer type; a float pattern takes only floats.

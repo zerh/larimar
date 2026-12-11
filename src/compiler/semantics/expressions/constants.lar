@@ -15,9 +15,9 @@ public class ConstVal {
     let text: String = "";      // integers: as written (for messages)
 }
 
-function cInt(i: int64): ConstVal { return ConstVal { kind: ConstantKind.Int, i } in default; }
-function cFloat(f: float64): ConstVal { return ConstVal { kind: ConstantKind.Float, f } in default; }
-function cBool(b: bool): ConstVal { return ConstVal { kind: ConstantKind.Bool, b } in default; }
+function cInt(i: int64): ConstVal in default { return ConstVal { kind: ConstantKind.Int, i }; }
+function cFloat(f: float64): ConstVal in default { return ConstVal { kind: ConstantKind.Float, f }; }
+function cBool(b: bool): ConstVal in default { return ConstVal { kind: ConstantKind.Bool, b }; }
 
 function asDouble(v: ConstVal): float64 {
     if (v.kind == ConstantKind.Float) { return v.f; }
@@ -26,7 +26,7 @@ function asDouble(v: ConstVal): float64 {
 
 /** The value of an integer literal, negated or not. */
 public function literalValue(n: IntLit in default, negate: bool): ConstVal {
-    let v: ConstVal = ConstVal { kind: ConstantKind.Int, i: n.num, big: n.big, huge: n.huge, text: n.text } in default;
+    let v: ConstVal in default = ConstVal { kind: ConstantKind.Int, i: n.num, big: n.big, huge: n.huge, text: n.text };
     if (!negate) { return v; }
     if (v.huge) {
         v.text = "-${v.text}";
@@ -55,17 +55,17 @@ public function intFits(i: int64, big: bool, huge: bool, type: Type): bool {
 }
 
 /** int64, float64, bool or String (raw text), or null after reporting an error. */
-public function evalConst(e: Expr in default): ConstVal? {
+public function evalConst(e: Expr in default): ConstVal? in default {
     switch (e) {
         case IntLit n -> { return literalValue(n, false); }
         case FloatLit f -> { return cFloat(f.text.toFloat() ?? 0.0); }
         case BoolLit b -> { return cBool(b.value); }
         case StringLit s -> {
-            if (s.exprs.length == 0) { return ConstVal { kind: ConstantKind.Str, s: s.texts[0] } in default; }
+            if (s.exprs.length == 0) { return ConstVal { kind: ConstantKind.Str, s: s.texts[0] }; }
         }
         case Ident id -> {
             let c: Symbol? = lookup(id.name);
-            if (c != null && c.kind == SymbolKind.Const) { return ConstVal { kind: c.constantKind, i: c.constantInt, big: c.constantIsBig, f: c.constantFloat, b: c.constantBool, s: c.constantText } in default; }
+            if (c != null && c.kind == SymbolKind.Const) { return ConstVal { kind: c.constantKind, i: c.constantInt, big: c.constantIsBig, f: c.constantFloat, b: c.constantBool, s: c.constantText }; }
             error(e.line, "'${id.name}' is not a constant; only literals and other constants are allowed here.");
             return null;
         }

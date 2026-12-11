@@ -54,7 +54,7 @@ let skipped: String = "";
  * larimar test shows it as skipped, not passed. Then `return`.
  */
 public function skip(reason: String): void {
-    if (skipped == "") { skipped = reason.clone() in default; }
+    if (skipped == "") { skipped = reason.clone(); }
     println("skipped: ${reason}");
 }
 

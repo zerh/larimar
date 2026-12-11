@@ -14,7 +14,7 @@ import semantics.analyzer.threads { markRound };
 public function checkGlobalOrder(initializers: Owner[*] in default): void {
     for (k, v in declared.globals) {
         markRound += 1;
-        let todo: Owner[*] = [initializers[k]] in default;
+        let todo: Owner[*] in default = [initializers[k]];
         let found: bool = false;
         let i: int32 = 0;
         while (i < todo.length && !found) {
@@ -51,17 +51,17 @@ function initializedFrom(g: Symbol in default, k: int32): bool {
 // =====================================================================================
 
 public function computeTypeOrder(): void {
-    let nodes: Type[*] = [] in default;
+    let nodes: Type[*] in default = [];
     for (s in declared.structs) { nodes.push(named(s.name, NamedKind.Struct)); }
     for (e in declared.enums) { nodes.push(named(e.name, NamedKind.Enum)); }
     for (c in declared.classes) { nodes.push(named(c.name, NamedKind.Class)); }
     for (i in declared.interfaces) { nodes.push(named(i.name, NamedKind.Interface)); }
-    let snapshot: Type[*] = [] in default;
+    let snapshot: Type[*] in default = [];
     for (t in declared.usedTypes) { snapshot.push(t); }
     for (t in snapshot) {
         if (t.kind == TypeKind.Func || t.kind == TypeKind.Array || t.kind == TypeKind.Opt) { nodes.push(t); }
     }
-    let path: Type[*] = [] in default;
+    let path: Type[*] in default = [];
     for (t in nodes) { visitType(t, path); }
 }
 
@@ -72,7 +72,7 @@ function visitType(type: Type in default, path: Type[*] in default): void {
     }
     if (type.order == 2) { return; }
     if (type.order == 1) {
-        let cycle: StringBuilder = {} in default;
+        let cycle: StringBuilder in default = {};
         let on: bool = false;
         for (n in path) {
             if (n == type) { on = true; }
@@ -108,7 +108,7 @@ function typeLine(t: Type): int32 {
 
 /** Types that t's C definition embeds by value. */
 function valueDeps(t: Type in default): Type[*] {
-    let out: Type[*] = [] in default;
+    let out: Type[*] in default = [];
     if (t.kind == TypeKind.Named) {
         if (t.namedKind == NamedKind.Struct) {
             for (f in structOf(t.name)!.fields) { addValueDep(out, f.type); }

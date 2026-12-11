@@ -51,7 +51,7 @@ class JsonParser {
     }
 
     function fail(why: String): void throws JsonError {
-        throw JsonError.Invalid { at: self.pos, why: why.clone() in default };
+        throw JsonError.Invalid { at: self.pos, why: why.clone() };
     }
 
     function value(): Table throws JsonError {

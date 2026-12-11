@@ -1,7 +1,7 @@
 // Guardar en una lista global desde una función: con 'in default' vive todo el programa.
-let log: String[*] = [] in default;
+let log: String[*] = [];
 function note(i: int32): void {
-    log.push("log-${i}" in default);
+    log.push("log-${i}");
 }
 function main(): int32 {
     for (i in 0..3) { note(i); }
