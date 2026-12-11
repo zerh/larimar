@@ -1,0 +1,28 @@
+// An element of a T[N] field written with a computed index goes into the field, not into a copy of it.
+class FixedRing {
+    let items: int64[4] = [];
+    let head: int32 = 1;
+    let count: int32 = 2;
+    function fill(): void { for (i in 0..4) { self.items.push(0); } }
+    function put(v: int64): void { self.items[(self.head + self.count) % 4] = v; }
+}
+
+synchronized class SyncRing {
+    let items: int64[4] = [];
+    let head: int32 = 1;
+    let count: int32 = 2;
+    function fill(): void { for (i in 0..4) { self.items.push(0); } }
+    function put(v: int64): void wait until (self.count < 4) { self.items[(self.head + self.count) % 4] = v; }
+    function at(i: int32): int64 { return self.items[i]; }
+}
+
+function main(): int32 {
+    let r: FixedRing = {};
+    r.fill();
+    r.put(9);
+    let s: SyncRing in default = {};
+    s.fill();
+    s.put(9);
+    println("${r.items[3]} ${s.at(3)}");
+    return 0;
+}

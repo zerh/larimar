@@ -424,3 +424,8 @@ test function anyIsCalledTable(): void {
         }
         """, "Any is called Table in Larimar 2: write Table.");
 }
+
+// An element of a T[N] field written with a computed index goes into the field, not into a copy of it.
+test function fixedArrayFieldWithComputedIndex(): void {
+    runs("tests/cases/language/fixed_field_index.lar", ["9 9"]);
+}

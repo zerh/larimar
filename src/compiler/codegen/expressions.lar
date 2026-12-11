@@ -145,7 +145,12 @@ public function inOrder(parts: Expr[*] in default): Expr[*] {
         let p: Expr = parts[i];
         if (p.computed != "" || unchangeable(p) || p.memArg != null || p.ty == null) { continue; }
         let v: String = expr(p);
-        p.computed = hoist(cType(p.ty!), v);
+        let t: Type = p.ty!;
+        if ((isStruct(t) || t.kind == TypeKind.Array && t.arrayKind == ArrayKind.Fixed) && isLvalueExpr(p)) {
+            p.computed = "(*${hoist("${cType(t)}*", "&${paren(v)}")})";    // a value in a place: its address, not a copy
+        } else {
+            p.computed = hoist(cType(t), v);
+        }
         held.push(p);
     }
     return held;

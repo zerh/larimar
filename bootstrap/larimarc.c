@@ -5420,7 +5420,7 @@ LarString codegen__gen__spreadLines(LarMemory* lar_result_memory, LarString c, L
 LarString codegen__gen__firstMark(LarMemory* lar_result_memory, List_s* all, int32_t k);
 void codegen__gen__line(LarString s);
 LarString codegen__gen__tmp(LarMemory* lar_result_memory, LarString role);
-LarString codegen__gen__indent4(LarMemory* lar_result_memory, LarString text_6063);
+LarString codegen__gen__indent4(LarMemory* lar_result_memory, LarString text_6064);
 void codegen__gen__pushBlock(codegen__gen__Block* blockCode);
 void codegen__gen__popBlock(void);
 codegen__gen__Block* codegen__gen__topBlock(LarMemory* lar_result_memory);
@@ -5435,26 +5435,26 @@ void codegen__gen__section(StringBuilder* out, LarString title);
 LarString codegen__gen__bodyText(LarMemory* lar_result_memory, LarString body);
 LarString codegen__gen__stripIndent(LarMemory* lar_result_memory, LarString code);
 List_semantics__types__ClassInfo* codegen__gen__classesByDepth(LarMemory* lar_result_memory);
-List_project__libraries__LarimarLibrary* project__libraries__larimarLibraries(LarMemory* lar_result_memory, LarString dir, LarAny config, List_s* problems_6224);
-Opt_s project__libraries__git(LarMemory* lar_result_memory, List_s* args, List_s* problems_6228);
-Opt_s project__libraries__fetched(LarMemory* lar_result_memory, LarString name, LarString url, LarString tag, project__libraries__Lock* lock, List_s* problems_6237);
-void project__libraries__collect(LarString dir, LarAny config, LarString of, List_project__libraries__LarimarLibrary* out, List_s* problems_6249, project__libraries__Lock* lock);
-LarAny project__libraries__libraryConfig(LarMemory* lar_result_memory, LarString name, LarString folder, LarString from, List_s* problems_6269);
+List_project__libraries__LarimarLibrary* project__libraries__larimarLibraries(LarMemory* lar_result_memory, LarString dir, LarAny config, List_s* problems_6225);
+Opt_s project__libraries__git(LarMemory* lar_result_memory, List_s* args, List_s* problems_6229);
+Opt_s project__libraries__fetched(LarMemory* lar_result_memory, LarString name, LarString url, LarString tag, project__libraries__Lock* lock, List_s* problems_6238);
+void project__libraries__collect(LarString dir, LarAny config, LarString of, List_project__libraries__LarimarLibrary* out, List_s* problems_6250, project__libraries__Lock* lock);
+LarAny project__libraries__libraryConfig(LarMemory* lar_result_memory, LarString name, LarString folder, LarString from, List_s* problems_6270);
 project__libraries__LarimarLibrary* project__libraries__named(LarMemory* lar_result_memory, List_project__libraries__LarimarLibrary* libraries, LarString name);
 List_pipeline__Pass* pipeline__analysisPasses(LarMemory* lar_result_memory);
 List_pipeline__Pass* pipeline__compilerPasses(LarMemory* lar_result_memory);
 syntax__ast__Program* pipeline__assembledProgram(LarMemory* lar_result_memory);
-pipeline__Compilation* pipeline__compilationWith(LarMemory* lar_result_memory, LarString main__6286, LarString shownFrom, LarString std, LarString sourceRoot);
+pipeline__Compilation* pipeline__compilationWith(LarMemory* lar_result_memory, LarString main__6287, LarString shownFrom, LarString std, LarString sourceRoot);
 bool pipeline__run(pipeline__Compilation* unit, List_pipeline__Pass* passes);
 void pipeline__gather(pipeline__Compilation* unit, List_s* from, int32_t start);
-void pipeline__findLibraryRoots(LarString main__6298);
-bool editor__session__analyzeFile(LarString main__6307, LarString shownFrom);
-pipeline__Compilation* editor__session__compilationOf(LarMemory* lar_result_memory, LarString main__6312, LarString shownFrom);
+void pipeline__findLibraryRoots(LarString main__6299);
+bool editor__session__analyzeFile(LarString main__6308, LarString shownFrom);
+pipeline__Compilation* editor__session__compilationOf(LarMemory* lar_result_memory, LarString main__6313, LarString shownFrom);
 LarString editor__session__stdDir(LarMemory* lar_result_memory);
 Opt_s editor__session__stdIn(LarMemory* lar_result_memory, LarString home);
 List_editor__session__Diagnostic* editor__session__diagnostics(LarMemory* lar_result_memory);
 editor__session__Diagnostic* editor__session__diagnostic(LarMemory* lar_result_memory, LarString raw);
-LarString editor__session__projectMain(LarMemory* lar_result_memory, LarString file_6330);
+LarString editor__session__projectMain(LarMemory* lar_result_memory, LarString file_6331);
 LarString editor__session__tomlMain(LarMemory* lar_result_memory, LarString path);
 int32_t editor__session__checkCommand(List_s* rest);
 bool project__cc__windows(void);
@@ -5487,14 +5487,14 @@ void project__testing__failed(LarString shown, LarString name, LarString problem
 void project__testing__skip(LarString shown, LarString name, LarString why);
 void project__testing__fileFailed(LarString shown, LarString problem);
 LarString project__testing__read(LarMemory* lar_result_memory, LarString path);
-LarString project__testing__head(LarMemory* lar_result_memory, LarString text_6457, int32_t count);
+LarString project__testing__head(LarMemory* lar_result_memory, LarString text_6458, int32_t count);
 LarString project__testing__compileC(LarMemory* lar_result_memory, LarString cFile, LarString exe);
 int32_t project__testing__runProgram(LarString exe, List_s* args, LarString outFile, LarString errFile);
 bool project__testing__memoryError(LarString err_);
 LarString project__testing__memoryReport(LarMemory* lar_result_memory, LarString err_);
 LarString project__testing__skipText(LarMemory* lar_result_memory, LarString out);
 LarString project__testing__exeName(LarMemory* lar_result_memory, LarString b);
-void project__testing__runTestFile(LarString file_6492, LarString shown, LarString source);
+void project__testing__runTestFile(LarString file_6493, LarString shown, LarString source);
 editor__ide__Lines* editor__ide__linesOf(LarMemory* lar_result_memory, int32_t index_);
 LarString editor__ide__lineText(LarMemory* lar_result_memory, int32_t index_, int32_t line);
 int32_t editor__ide__lineCount(int32_t index_);
@@ -5504,7 +5504,7 @@ int32_t editor__ide__lineOf(int32_t encoded);
 int32_t editor__ide__utf16Col(LarString line, int32_t byteCol);
 int32_t editor__ide__byteCol(LarString line, int32_t units);
 bool editor__ide__nameByte(uint8_t c);
-List_i32* editor__ide__wordColumns(LarMemory* lar_result_memory, LarString text_6535, LarString word, int32_t dotted);
+List_i32* editor__ide__wordColumns(LarMemory* lar_result_memory, LarString text_6536, LarString word, int32_t dotted);
 editor__ide__Word* editor__ide__wordAt(LarMemory* lar_result_memory, LarString line, int32_t col);
 LarString editor__ide__rangeJson(LarMemory* lar_result_memory, int32_t index_, int32_t line, int32_t from, int32_t to);
 LarString editor__ide__lineRangeJson(LarMemory* lar_result_memory, int32_t index_, int32_t line);
@@ -5550,8 +5550,8 @@ LarString editor__ide__symbolsJson(LarMemory* lar_result_memory, LarString path)
 LarString editor__ide__symbolJson(LarMemory* lar_result_memory, LarString name, int32_t kind, int32_t encoded, LarString word, List_s* kids);
 int32_t editor__ide__blockEnd(int32_t index_, int32_t line);
 void editor__ide__prepareCompletion(LarString path, int32_t line0, int32_t char16, bool signatureHelp);
-LarString editor__ide__probeStatement(LarMemory* lar_result_memory, LarString text_6893, LarString before, int32_t chainStart, LarString indent);
-bool editor__ide__needsNoProbe(LarString text_6899, LarString chain);
+LarString editor__ide__probeStatement(LarMemory* lar_result_memory, LarString text_6894, LarString before, int32_t chainStart, LarString indent);
+bool editor__ide__needsNoProbe(LarString text_6900, LarString chain);
 int32_t editor__ide__openParen(LarString before);
 int32_t editor__ide__commasAfter(LarString before, int32_t open_);
 LarString editor__ide__chainBefore(LarMemory* lar_result_memory, LarString line, int32_t dot);
@@ -5574,16 +5574,16 @@ void editor__lsp__send(LarString body);
 void editor__lsp__respond(LarString id, LarString result);
 void editor__lsp__respondError(LarString id, int32_t code, LarString message);
 void editor__lsp__notify(LarString method, LarString params);
-void editor__lsp__log(LarString text_7065);
+void editor__lsp__log(LarString text_7066);
 LarString editor__lsp__capabilities(LarMemory* lar_result_memory);
 LarString editor__lsp__docPath(LarMemory* lar_result_memory, LarAny msg);
 int32_t editor__lsp__serve(void);
 int32_t editor__lsp__handle(LarString body, editor__lsp__Documents* docs);
-void editor__lsp__keep(editor__lsp__Documents* docs, LarString path, LarString text_7093);
+void editor__lsp__keep(editor__lsp__Documents* docs, LarString path, LarString text_7094);
 void editor__lsp__publish(LarString path, editor__lsp__Documents* docs);
 LarAny editor__lsp__parsed(LarMemory* lar_result_memory, LarString body);
 LarString editor__lsp__pathOf(LarMemory* lar_result_memory, LarAny msg);
-Opt_s editor__lsp__answer(LarMemory* lar_result_memory, LarAny msg, LarString path, LarString main__7107);
+Opt_s editor__lsp__answer(LarMemory* lar_result_memory, LarAny msg, LarString path, LarString main__7108);
 Opt_s editor__lsp__readFile(LarMemory* lar_result_memory, LarString path);
 LarString editor__lsp__ask(LarMemory* lar_result_memory, LarString body, editor__lsp__Documents* docs);
 int32_t editor__lsp__runWorker(LarString req, LarString resp);
@@ -5592,22 +5592,22 @@ int32_t editor__dap__contentLength(LarString line);
 Opt_s editor__dap__editorMessage(LarMemory* lar_result_memory, int32_t ms);
 Opt_s editor__dap__backendMessage(LarMemory* lar_result_memory, int32_t ms);
 void editor__dap__toBackendRaw(LarString body);
-void editor__dap__keep(LarString text_7172);
+void editor__dap__keep(LarString text_7173);
 int32_t editor__dap__newHandle(int32_t kind, int32_t frame, int32_t ref, LarString expr, LarString type);
 Opt_editor__dap__Handle editor__dap__handleAt(LarMemory* lar_result_memory, int32_t id);
-void editor__dap__log(LarString text_7184);
+void editor__dap__log(LarString text_7185);
 LarString editor__dap__withNumber(LarMemory* lar_result_memory, LarString json, LarString key, int32_t value);
 void editor__dap__toEditorRaw(LarString body);
 void editor__dap__emit(LarString body);
 void editor__dap__respond(LarAny req, LarString body);
 void editor__dap__respondError(LarAny req, LarString message);
-LarAny editor__dap__parse(LarMemory* lar_result_memory, LarString text_7212);
-int32_t editor__dap__sendBackend(LarString command_7214, LarString args);
-LarString editor__dap__call(LarMemory* lar_result_memory, LarString command_7218, LarString args);
+LarAny editor__dap__parse(LarMemory* lar_result_memory, LarString text_7213);
+int32_t editor__dap__sendBackend(LarString command_7215, LarString args);
+LarString editor__dap__call(LarMemory* lar_result_memory, LarString command_7219, LarString args);
 Opt_s editor__dap__eval(LarMemory* lar_result_memory, int32_t frame, LarString expr);
 Opt_i64 editor__dap__evalInt(int32_t frame, LarString expr);
 Opt_i64 editor__dap__evalAddress(int32_t frame, LarString expr);
-LarString editor__dap__command(LarMemory* lar_result_memory, int32_t frame, LarString text_7240);
+LarString editor__dap__command(LarMemory* lar_result_memory, int32_t frame, LarString text_7241);
 LarAny editor__dap__tableOf(LarMemory* lar_result_memory, LarAny v);
 int32_t editor__dap__atMost(int64_t n, int32_t limit);
 int64_t editor__dap__hexValue(LarString s);
@@ -5628,8 +5628,8 @@ bool editor__dap__hasFunction(LarString cName);
 LarAny editor__dap__functionEntry(LarMemory* lar_result_memory, LarString cName);
 List_s* editor__dap__localVariables(LarMemory* lar_result_memory, int32_t frame);
 List_s* editor__dap__globalVariables(LarMemory* lar_result_memory, int32_t frame);
-editor__dap__Resolved* editor__dap__resolvePath(LarMemory* lar_result_memory, int32_t frame, LarString text_7453);
-List_s* editor__dap__splitPath(LarMemory* lar_result_memory, LarString text_7474);
+editor__dap__Resolved* editor__dap__resolvePath(LarMemory* lar_result_memory, int32_t frame, LarString text_7454);
+List_s* editor__dap__splitPath(LarMemory* lar_result_memory, LarString text_7475);
 bool editor__dap__isNameByte(uint8_t c);
 bool editor__dap__step(int32_t frame, editor__dap__Resolved* r, LarString part);
 bool editor__dap__fromEditor(LarString body);
@@ -5666,15 +5666,15 @@ int32_t command(Slice_s args);
 int32_t newProject(List_s* rest);
 int32_t buildProject(bool run, List_s* rest, List_s* programArgs);
 int32_t test(List_s* rest);
-int32_t file(LarString main__7812, List_s* rest, List_s* programArgs);
-int32_t writeC(LarString main__7818, LarString output);
+int32_t file(LarString main__7813, List_s* rest, List_s* programArgs);
+int32_t writeC(LarString main__7819, LarString output);
 int32_t plugin(LarString cmd, Slice_s args);
 int32_t version(void);
 int32_t usage(void);
 LarString larimarHome(LarMemory* lar_result_memory);
-List_Plugin* plugins(LarMemory* lar_result_memory, List_s* problems_7834);
-int32_t runPlugin(Plugin* plugin_7854, Slice_s args);
-LarString compileFile(LarMemory* lar_result_memory, LarString main__7864, LarString shownFrom);
+List_Plugin* plugins(LarMemory* lar_result_memory, List_s* problems_7835);
+int32_t runPlugin(Plugin* plugin_7855, Slice_s args);
+LarString compileFile(LarMemory* lar_result_memory, LarString main__7865, LarString shownFrom);
 project__cc__CCompiler* testCompiler(LarMemory* lar_result_memory, LarString wanted);
 project__testing__TestSettings* testSettings(LarMemory* lar_result_memory);
 int32_t testMain(List_s* rest);
@@ -5696,18 +5696,18 @@ List_s* list(LarMemory* lar_result_memory, LarAny section, LarString key, List_s
 bool validName(LarString name);
 LarString resolve(LarMemory* lar_result_memory, LarString dir, LarString p);
 LarString build(LarMemory* lar_result_memory, Project* p, bool debug);
-LarString buildFrom(LarMemory* lar_result_memory, Project* p, LarString main__7999, bool debug);
+LarString buildFrom(LarMemory* lar_result_memory, Project* p, LarString main__8000, bool debug);
 bool shipNextTo(List_s* items, LarString to);
 bool checkLibrary(Project* p);
-int32_t runScript(LarString file_8029, List_s* args);
+int32_t runScript(LarString file_8030, List_s* args);
 int32_t execute(LarString exe, List_s* args);
 int32_t create(LarString path, bool library);
 int32_t createLibrary(LarString path, LarString name);
 std__platform__OS std__platform__Platform_current(void);
 LarString std__platform__Platform_name(LarMemory* lar_result_memory);
 LarString std__platform__Platform_arch(LarMemory* lar_result_memory);
-static void StringBuilder_add(StringBuilder* self_, LarString text_8069);
-static void StringBuilder_addLine(StringBuilder* self_, LarString text_8071);
+static void StringBuilder_add(StringBuilder* self_, LarString text_8070);
+static void StringBuilder_addLine(StringBuilder* self_, LarString text_8072);
 static int32_t StringBuilder_length(StringBuilder* self_);
 static LarString StringBuilder_toString(StringBuilder* self_, LarMemory* lar_result_memory);
 static void StringBuilder_clear(StringBuilder* self_);
@@ -5762,7 +5762,7 @@ static bool syntax__lexer__Lexer_inNativeHeader(syntax__lexer__Lexer* self_);
 static bool syntax__lexer__Lexer_inNativeInterface(syntax__lexer__Lexer* self_, int32_t at);
 static void syntax__lexer__Lexer_fail(syntax__lexer__Lexer* self_, int32_t at, LarString msg);
 static uint8_t syntax__lexer__Lexer_peek(syntax__lexer__Lexer* self_, int32_t k);
-static void syntax__lexer__Lexer_add(syntax__lexer__Lexer* self_, syntax__lexer__TokenType kind, LarString text_8163, int32_t length);
+static void syntax__lexer__Lexer_add(syntax__lexer__Lexer* self_, syntax__lexer__TokenType kind, LarString text_8164, int32_t length);
 static void syntax__lexer__Lexer_blockComment(syntax__lexer__Lexer* self_);
 static void syntax__lexer__Lexer_identifier(syntax__lexer__Lexer* self_);
 static void syntax__lexer__Lexer_cText(syntax__lexer__Lexer* self_);
@@ -5835,8 +5835,8 @@ static void semantics__rules__LanguageTypeOnlyInLang_check(semantics__rules__Lan
 static void* semantics__rules__LanguageTypeOnlyInLang__clone(void* self_, LarMemory* mem, LarCloneMap* cm);
 static void* codegen__cprogram__CFunction__clone(void* self_, LarMemory* mem, LarCloneMap* cm);
 static void* codegen__cprogram__CPart__clone(void* self_, LarMemory* mem, LarCloneMap* cm);
-static void codegen__cprogram__CProgram_add(codegen__cprogram__CProgram* self_, LarString text_8330);
-static void codegen__cprogram__CProgram_addFunction(codegen__cprogram__CProgram* self_, LarString name, LarString text_8334);
+static void codegen__cprogram__CProgram_add(codegen__cprogram__CProgram* self_, LarString text_8331);
+static void codegen__cprogram__CProgram_addFunction(codegen__cprogram__CProgram* self_, LarString name, LarString text_8335);
 static LarString codegen__cprogram__CProgram_text(codegen__cprogram__CProgram* self_, LarMemory* lar_result_memory);
 static void* codegen__cprogram__CProgram__clone(void* self_, LarMemory* mem, LarCloneMap* cm);
 static void* codegen__prune__Piece__clone(void* self_, LarMemory* mem, LarCloneMap* cm);
@@ -5864,10 +5864,10 @@ static void* std__os__process__ProcessInput__clone(void* self_, LarMemory* mem, 
 static int32_t std__os__process__ProcessOutput_read(std__os__process__ProcessOutput* self_, Slice_u8 buffer, LarError* err_out);
 static void* std__os__process__ProcessOutput__clone(void* self_, LarMemory* mem, LarCloneMap* cm);
 static void* project__libraries__LarimarLibrary__clone(void* self_, LarMemory* mem, LarCloneMap* cm);
-static void project__libraries__Lock_read(project__libraries__Lock* self_, List_s* problems_8390);
+static void project__libraries__Lock_read(project__libraries__Lock* self_, List_s* problems_8391);
 static LarString project__libraries__Lock_commitOf(project__libraries__Lock* self_, LarMemory* lar_result_memory, LarString name, LarString url, LarString tag);
 static void project__libraries__Lock_add(project__libraries__Lock* self_, LarString name, LarString url, LarString tag, LarString commit);
-static void project__libraries__Lock_write(project__libraries__Lock* self_, List_s* problems_8409);
+static void project__libraries__Lock_write(project__libraries__Lock* self_, List_s* problems_8410);
 static void* project__libraries__Lock__clone(void* self_, LarMemory* mem, LarCloneMap* cm);
 static bool pipeline__Compilation_failed(pipeline__Compilation* self_);
 static void* pipeline__Compilation__clone(void* self_, LarMemory* mem, LarCloneMap* cm);
@@ -43812,9 +43812,27 @@ List_syntax__ast__Expr* codegen__expressions__inOrder(LarMemory* lar_result_memo
                 continue;
             }
             LarString v = codegen__expressions__expr(&memory, p);
-            LarMemory line52000148_temps = lar_memory_growable();
-            (p)->_super.computed = codegen__expressions__hoist(lar_object_mem(p), codegen__expressions__cType(&line52000148_temps, ((semantics__types__Type*)lar_unwrap((void*)((p)->_super.ty), LINE(52000148)))), v);
-            lar_memory_free(&line52000148_temps);
+            semantics__types__Type* t = ((semantics__types__Type*)lar_unwrap((void*)((p)->_super.ty), LINE(52000148)));
+            if ((semantics__types__isStruct(t) || ((((t)->kind).tag == (((semantics__types__TypeKind){ .tag = semantics__types__TypeKind_Array })).tag) && (((t)->arrayKind).tag == (((semantics__types__ArrayKind){ .tag = semantics__types__ArrayKind_Fixed })).tag))) && codegen__expressions__isLvalueExpr(p)) {
+                LarMemory line52000150_temps = lar_memory_growable();
+                LarTextBuilder text = lar_text_builder_mem(lar_object_mem(p), LINE(52000150));
+                lar_text_builder_add(&text, "(*", 2);
+                LarTextBuilder text_2 = lar_text_builder_mem(&line52000150_temps, LINE(52000150));
+                lar_text_builder_str(&text_2, codegen__expressions__cType(&line52000150_temps, t));
+                lar_text_builder_add(&text_2, "*", 1);
+                LarString value = lar_text_builder_finish(&text_2);
+                LarTextBuilder text_3 = lar_text_builder_mem(&line52000150_temps, LINE(52000150));
+                lar_text_builder_add(&text_3, "&", 1);
+                lar_text_builder_str(&text_3, codegen__expressions__paren(&line52000150_temps, v));
+                lar_text_builder_str(&text, codegen__expressions__hoist(&line52000150_temps, value, lar_text_builder_finish(&text_3)));
+                lar_text_builder_add(&text, ")", 1);
+                (p)->_super.computed = lar_text_builder_finish(&text);
+                lar_memory_free(&line52000150_temps);
+            } else {
+                LarMemory line52000152_temps = lar_memory_growable();
+                (p)->_super.computed = codegen__expressions__hoist(lar_object_mem(p), codegen__expressions__cType(&line52000152_temps, t), v);
+                lar_memory_free(&line52000152_temps);
+            }
             List_syntax__ast__Expr_push(held, p);
             lar_memory_free(&memory);
         }
@@ -43883,7 +43901,7 @@ bool codegen__expressions__hasEffects(syntax__ast__Expr* e) {
             goto switch_end;
         }
     }
-    lar_panic("no case of the switch matched", LINE(52000161));
+    lar_panic("no case of the switch matched", LINE(52000166));
     switch_end: ;
     return value;
 }
@@ -43921,7 +43939,7 @@ bool codegen__expressions__unchangeable(syntax__ast__Expr* e) {
     {
         if (lar_is_a(lar_object_class(subject), &lar_class_syntax__ast__Ident)) {
             syntax__ast__Ident* id = (syntax__ast__Ident*)subject;
-            value = (((id)->_super._super.symbol == NULL) || (!(((((semantics__types__Symbol*)lar_unwrap((void*)((id)->_super._super.symbol), LINE(52000184))))->kind).tag == (((semantics__types__SymbolKind){ .tag = semantics__types__SymbolKind_Global })).tag)));
+            value = (((id)->_super._super.symbol == NULL) || (!(((((semantics__types__Symbol*)lar_unwrap((void*)((id)->_super._super.symbol), LINE(52000189))))->kind).tag == (((semantics__types__SymbolKind){ .tag = semantics__types__SymbolKind_Global })).tag)));
             goto switch_end;
         }
     }
@@ -43952,15 +43970,15 @@ bool codegen__expressions__unchangeable(syntax__ast__Expr* e) {
             goto switch_end;
         }
     }
-    lar_panic("no case of the switch matched", LINE(52000181));
+    lar_panic("no case of the switch matched", LINE(52000186));
     switch_end: ;
     return value;
 }
 
 List_syntax__ast__Expr* codegen__expressions__callParts(LarMemory* lar_result_memory, syntax__ast__Call* c) {
-    List_syntax__ast__Expr* list = List_syntax__ast__Expr_new(lar_result_memory, LINE(52000194));
+    List_syntax__ast__Expr* list = List_syntax__ast__Expr_new(lar_result_memory, LINE(52000199));
     List_syntax__ast__Expr* parts = list;
-    semantics__types__CallInfo* callInfo = ((semantics__types__CallInfo*)lar_unwrap((void*)((c)->_super._super.call), LINE(52000195)));
+    semantics__types__CallInfo* callInfo = ((semantics__types__CallInfo*)lar_unwrap((void*)((c)->_super._super.call), LINE(52000200)));
     if (((callInfo)->kind).tag == (((semantics__types__CallK){ .tag = semantics__types__CallK_Builtin })).tag) {
         return parts;
     }
@@ -43993,9 +44011,9 @@ LarString codegen__expressions__orderedCall(LarMemory* lar_result_memory, syntax
 
 LarString codegen__expressions__orderedIndex(LarMemory* lar_result_memory, syntax__ast__Index* x) {
     LarMemory memory = lar_memory_growable();
-    List_syntax__ast__Expr* list = List_syntax__ast__Expr_new(&lar_default_memory, LINE(52000214));
-    List_syntax__ast__Expr_add(list, (x)->object, LINE(52000214));
-    List_syntax__ast__Expr_add(list, (x)->index_, LINE(52000214));
+    List_syntax__ast__Expr* list = List_syntax__ast__Expr_new(&lar_default_memory, LINE(52000219));
+    List_syntax__ast__Expr_add(list, (x)->object, LINE(52000219));
+    List_syntax__ast__Expr_add(list, (x)->index_, LINE(52000219));
     List_syntax__ast__Expr* held = codegen__expressions__inOrder(&memory, list);
     LarString v = codegen__expressions__index(lar_result_memory, x);
     codegen__expressions__forget(held);
@@ -44011,9 +44029,9 @@ LarString codegen__expressions__orderedBinary(LarMemory* lar_result_memory, synt
         lar_memory_free(&memory);
         return result;
     }
-    List_syntax__ast__Expr* list = List_syntax__ast__Expr_new(&lar_default_memory, LINE(52000222));
-    List_syntax__ast__Expr_add(list, (b)->left, LINE(52000222));
-    List_syntax__ast__Expr_add(list, (b)->right, LINE(52000222));
+    List_syntax__ast__Expr* list = List_syntax__ast__Expr_new(&lar_default_memory, LINE(52000227));
+    List_syntax__ast__Expr_add(list, (b)->left, LINE(52000227));
+    List_syntax__ast__Expr_add(list, (b)->right, LINE(52000227));
     List_syntax__ast__Expr* held = codegen__expressions__inOrder(&memory, list);
     LarString v = codegen__expressions__operators__binary(lar_result_memory, b, type);
     codegen__expressions__forget(held);
@@ -44023,7 +44041,7 @@ LarString codegen__expressions__orderedBinary(LarMemory* lar_result_memory, synt
 }
 
 List_syntax__ast__Expr* codegen__expressions__writtenValues(LarMemory* lar_result_memory, syntax__ast__ObjectLit* literal) {
-    List_syntax__ast__Expr* list = List_syntax__ast__Expr_new(lar_result_memory, LINE(52000230));
+    List_syntax__ast__Expr* list = List_syntax__ast__Expr_new(lar_result_memory, LINE(52000235));
     List_syntax__ast__Expr* values = list;
     {
         List_syntax__ast__FieldInit* list_2 = (literal)->fields;
@@ -44058,7 +44076,7 @@ bool codegen__expressions__isPure(syntax__ast__Expr* e) {
             goto switch_end;
         }
     }
-    lar_panic("no case of the switch matched", LINE(52000236));
+    lar_panic("no case of the switch matched", LINE(52000241));
     switch_end: ;
     return value;
 }
@@ -44066,7 +44084,7 @@ bool codegen__expressions__isPure(syntax__ast__Expr* e) {
 LarString codegen__expressions__lazy(LarMemory* lar_result_memory, syntax__ast__Expr* e) {
     StringBuilder* saved = ((codegen__gen__generation)->writing)->out;
     LarMemory* place = &lar_default_memory;
-    StringBuilder* new_StringBuilder = (StringBuilder*)lar_memory_alloc(place, sizeof(StringBuilder), LINE(52000249));
+    StringBuilder* new_StringBuilder = (StringBuilder*)lar_memory_alloc(place, sizeof(StringBuilder), LINE(52000254));
     *new_StringBuilder = (StringBuilder){ .header = { (const void*)&methods_StringBuilder, place }, .buf = lar_text_buf_new(place) };
     StringBuilder* buf = new_StringBuilder;
     ((codegen__gen__generation)->writing)->out = buf;
@@ -44084,11 +44102,11 @@ LarString codegen__expressions__strip(LarMemory* lar_result_memory, LarString s)
     int32_t depth = 0;
     int32_t i = 0;
     while (i < (s).len) {
-        uint8_t ch = lar_string_byte(s, (int64_t)(i), LINE(52000263));
+        uint8_t ch = lar_string_byte(s, (int64_t)(i), LINE(52000268));
         if (ch == (uint8_t)34) {
             i = ((int32_t)((uint32_t)(i) + (uint32_t)(1)));
-            while ((i < (s).len) && (!(lar_string_byte(s, (int64_t)(i), LINE(52000266)) == (uint8_t)34))) {
-                if (lar_string_byte(s, (int64_t)(i), LINE(52000267)) == (uint8_t)92) {
+            while ((i < (s).len) && (!(lar_string_byte(s, (int64_t)(i), LINE(52000271)) == (uint8_t)34))) {
+                if (lar_string_byte(s, (int64_t)(i), LINE(52000272)) == (uint8_t)92) {
                     i = ((int32_t)((uint32_t)(i) + (uint32_t)(1)));
                 }
                 i = ((int32_t)((uint32_t)(i) + (uint32_t)(1)));
@@ -44109,14 +44127,14 @@ LarString codegen__expressions__strip(LarMemory* lar_result_memory, LarString s)
         i = ((int32_t)((uint32_t)(i) + (uint32_t)(1)));
     }
     LarString value = s;
-    return lar_string_sub(value, (int64_t)(1), (int64_t)(((int32_t)((uint32_t)((s).len) - (uint32_t)(1)))), 52000281);
+    return lar_string_sub(value, (int64_t)(1), (int64_t)(((int32_t)((uint32_t)((s).len) - (uint32_t)(1)))), 52000286);
 }
 
 LarString codegen__expressions__zero(LarMemory* lar_result_memory, semantics__types__Type* type) {
     LarMemory memory = lar_memory_growable();
     LarString cTypeText = codegen__expressions__cType(&memory, type);
     if (((((type)->kind).tag == (((semantics__types__TypeKind){ .tag = semantics__types__TypeKind_Prim })).tag) && (!((const void*)(type) == (const void*)(semantics__types__T_STRING)))) && (!((const void*)(type) == (const void*)(semantics__types__T_ANY)))) {
-        LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000286));
+        LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000291));
         lar_text_builder_add(&text, "(", 1);
         lar_text_builder_str(&text, cTypeText);
         lar_text_builder_add(&text, ")0", 2);
@@ -44130,23 +44148,23 @@ LarString codegen__expressions__zero(LarMemory* lar_result_memory, semantics__ty
         return result_2;
     }
     LarString z = codegen__gen__tmp(lar_result_memory, lar_string("zero_value", 10));
-    LarMemory line52000289_temps = lar_memory_growable();
-    LarTextBuilder text_2 = lar_text_builder_mem(&line52000289_temps, LINE(52000289));
+    LarMemory line52000294_temps = lar_memory_growable();
+    LarTextBuilder text_2 = lar_text_builder_mem(&line52000294_temps, LINE(52000294));
     lar_text_builder_str(&text_2, cTypeText);
     lar_text_builder_add(&text_2, " ", 1);
     lar_text_builder_str(&text_2, z);
     lar_text_builder_add(&text_2, ";", 1);
     codegen__gen__line(lar_text_builder_finish(&text_2));
-    lar_memory_free(&line52000289_temps);
-    LarMemory line52000290_temps = lar_memory_growable();
-    LarTextBuilder text_3 = lar_text_builder_mem(&line52000290_temps, LINE(52000290));
+    lar_memory_free(&line52000294_temps);
+    LarMemory line52000295_temps = lar_memory_growable();
+    LarTextBuilder text_3 = lar_text_builder_mem(&line52000295_temps, LINE(52000295));
     lar_text_builder_add(&text_3, "memset(&", 8);
     lar_text_builder_str(&text_3, z);
     lar_text_builder_add(&text_3, ", 0, sizeof ", 12);
     lar_text_builder_str(&text_3, z);
     lar_text_builder_add(&text_3, ");", 2);
     codegen__gen__line(lar_text_builder_finish(&text_3));
-    lar_memory_free(&line52000290_temps);
+    lar_memory_free(&line52000295_temps);
     LarString result_3 = z;
     lar_memory_free(&memory);
     return result_3;
@@ -44156,22 +44174,22 @@ void codegen__expressions__discard(LarString e) {
     if (String_isEmpty(e)) {
         return;
     }
-    LarMemory line52000298_temps = lar_memory_growable();
+    LarMemory line52000303_temps = lar_memory_growable();
     LarString value;
     if (codegen__expressions__isIdentifier(e) || String_endsWith(e, lar_string("]", 1))) {
-        LarTextBuilder text = lar_text_builder_mem(&line52000298_temps, LINE(52000298));
+        LarTextBuilder text = lar_text_builder_mem(&line52000303_temps, LINE(52000303));
         lar_text_builder_add(&text, "(void)", 6);
         lar_text_builder_str(&text, e);
         lar_text_builder_add(&text, ";", 1);
         value = lar_text_builder_finish(&text);
     } else {
-        LarTextBuilder text_2 = lar_text_builder_mem(&line52000298_temps, LINE(52000298));
+        LarTextBuilder text_2 = lar_text_builder_mem(&line52000303_temps, LINE(52000303));
         lar_text_builder_str(&text_2, e);
         lar_text_builder_add(&text_2, ";", 1);
         value = lar_text_builder_finish(&text_2);
     }
     codegen__gen__line(value);
-    lar_memory_free(&line52000298_temps);
+    lar_memory_free(&line52000303_temps);
 }
 
 bool codegen__expressions__isIdentifier(LarString s) {
@@ -44189,10 +44207,10 @@ bool codegen__expressions__isIdentifier(LarString s) {
 }
 
 LarString codegen__expressions__value(LarMemory* lar_result_memory, syntax__ast__Expr* e) {
-    syntax__ast__Lambda* l_5911 = NULL;
+    syntax__ast__Lambda* l_5912 = NULL;
     semantics__types__Conversion* conversion = (e)->_super.conversionOf;
-    if ((((l_5911 = (syntax__ast__Lambda*)lar_as_class((void*)(e), &lar_class_syntax__ast__Lambda)) != NULL) && (!(conversion == NULL))) && (((conversion)->kind).tag == (((semantics__types__ConversionKind){ .tag = semantics__types__ConversionKind_SamLambda })).tag)) {
-        return codegen__expressions__lambdas__singleMethodObject(lar_result_memory, l_5911, conversion);
+    if ((((l_5912 = (syntax__ast__Lambda*)lar_as_class((void*)(e), &lar_class_syntax__ast__Lambda)) != NULL) && (!(conversion == NULL))) && (((conversion)->kind).tag == (((semantics__types__ConversionKind){ .tag = semantics__types__ConversionKind_SamLambda })).tag)) {
+        return codegen__expressions__lambdas__singleMethodObject(lar_result_memory, l_5912, conversion);
     }
     LarString v = codegen__expressions__expr(lar_result_memory, e);
     return ((conversion == NULL) ? v : codegen__expressions__convert(lar_result_memory, v, conversion, e));
@@ -44211,15 +44229,15 @@ LarString codegen__expressions__convert(LarMemory* lar_result_memory, LarString 
     {
         if (subject.tag == semantics__types__ConversionKind_Upcast) {
             {
-                LarMemory line52000323_temps = lar_memory_growable();
-                LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000323));
+                LarMemory line52000328_temps = lar_memory_growable();
+                LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000328));
                 lar_text_builder_add(&text, "((", 2);
-                lar_text_builder_str(&text, codegen__expressions__cType(&line52000323_temps, (conversion)->to));
+                lar_text_builder_str(&text, codegen__expressions__cType(&line52000328_temps, (conversion)->to));
                 lar_text_builder_add(&text, ")(", 2);
                 lar_text_builder_str(&text, v);
                 lar_text_builder_add(&text, "))", 2);
                 LarString result = lar_text_builder_finish(&text);
-                lar_memory_free(&line52000323_temps);
+                lar_memory_free(&line52000328_temps);
                 return result;
             }
             goto switch_end;
@@ -44228,10 +44246,10 @@ LarString codegen__expressions__convert(LarMemory* lar_result_memory, LarString 
     {
         if (subject.tag == semantics__types__ConversionKind_ClassToInterface) {
             {
-                LarMemory line52000324_temps = lar_memory_growable();
-                LarTextBuilder text_2 = lar_text_builder_mem(lar_result_memory, LINE(52000324));
+                LarMemory line52000329_temps = lar_memory_growable();
+                LarTextBuilder text_2 = lar_text_builder_mem(lar_result_memory, LINE(52000329));
                 lar_text_builder_add(&text_2, "((", 2);
-                lar_text_builder_str(&text_2, codegen__expressions__cType(&line52000324_temps, (conversion)->to));
+                lar_text_builder_str(&text_2, codegen__expressions__cType(&line52000329_temps, (conversion)->to));
                 lar_text_builder_add(&text_2, "){ (void*)(", 11);
                 lar_text_builder_str(&text_2, v);
                 lar_text_builder_add(&text_2, "), &", 4);
@@ -44240,7 +44258,7 @@ LarString codegen__expressions__convert(LarMemory* lar_result_memory, LarString 
                 lar_text_builder_str(&text_2, ((conversion)->to)->name);
                 lar_text_builder_add(&text_2, "_table })", 9);
                 LarString result_2 = lar_text_builder_finish(&text_2);
-                lar_memory_free(&line52000324_temps);
+                lar_memory_free(&line52000329_temps);
                 return result_2;
             }
             goto switch_end;
@@ -44249,19 +44267,19 @@ LarString codegen__expressions__convert(LarMemory* lar_result_memory, LarString 
     {
         if (subject.tag == semantics__types__ConversionKind_NullToOptional) {
             {
-                LarMemory line52000325_temps = lar_memory_growable();
+                LarMemory line52000330_temps = lar_memory_growable();
                 LarString value_2;
                 if (semantics__types__optIsPointer((conversion)->to)) {
                     value_2 = lar_string("NULL", 4);
                 } else {
-                    LarTextBuilder text_3 = lar_text_builder_mem(lar_result_memory, LINE(52000325));
+                    LarTextBuilder text_3 = lar_text_builder_mem(lar_result_memory, LINE(52000330));
                     lar_text_builder_add(&text_3, "((", 2);
-                    lar_text_builder_str(&text_3, codegen__expressions__cType(&line52000325_temps, (conversion)->to));
+                    lar_text_builder_str(&text_3, codegen__expressions__cType(&line52000330_temps, (conversion)->to));
                     lar_text_builder_add(&text_3, "){ .has = false })", 18);
                     value_2 = lar_text_builder_finish(&text_3);
                 }
                 LarString result_3 = value_2;
-                lar_memory_free(&line52000325_temps);
+                lar_memory_free(&line52000330_temps);
                 return result_3;
             }
             goto switch_end;
@@ -44272,42 +44290,42 @@ LarString codegen__expressions__convert(LarMemory* lar_result_memory, LarString 
             {
                 semantics__types__Type* f = (conversion)->from;
                 if (((f)->arrayKind).tag == (((semantics__types__ArrayKind){ .tag = semantics__types__ArrayKind_Growable })).tag) {
-                    LarMemory line52000328_temps = lar_memory_growable();
-                    LarTextBuilder text_4 = lar_text_builder_mem(lar_result_memory, LINE(52000328));
+                    LarMemory line52000333_temps = lar_memory_growable();
+                    LarTextBuilder text_4 = lar_text_builder_mem(lar_result_memory, LINE(52000333));
                     lar_text_builder_add(&text_4, "((void*)", 8);
-                    lar_text_builder_str(&text_4, codegen__expressions__paren(&line52000328_temps, v));
+                    lar_text_builder_str(&text_4, codegen__expressions__paren(&line52000333_temps, v));
                     lar_text_builder_add(&text_4, "->items)", 8);
                     LarString result_4 = lar_text_builder_finish(&text_4);
-                    lar_memory_free(&line52000328_temps);
+                    lar_memory_free(&line52000333_temps);
                     return result_4;
                 }
                 if (((f)->arrayKind).tag == (((semantics__types__ArrayKind){ .tag = semantics__types__ArrayKind_Slice })).tag) {
-                    LarMemory line52000329_temps = lar_memory_growable();
-                    LarTextBuilder text_5 = lar_text_builder_mem(lar_result_memory, LINE(52000329));
+                    LarMemory line52000334_temps = lar_memory_growable();
+                    LarTextBuilder text_5 = lar_text_builder_mem(lar_result_memory, LINE(52000334));
                     lar_text_builder_add(&text_5, "((void*)", 8);
-                    lar_text_builder_str(&text_5, codegen__expressions__paren(&line52000329_temps, v));
+                    lar_text_builder_str(&text_5, codegen__expressions__paren(&line52000334_temps, v));
                     lar_text_builder_add(&text_5, ".items)", 7);
                     LarString result_5 = lar_text_builder_finish(&text_5);
-                    lar_memory_free(&line52000329_temps);
+                    lar_memory_free(&line52000334_temps);
                     return result_5;
                 }
-                LarMemory line52000330_temps = lar_memory_growable();
+                LarMemory line52000335_temps = lar_memory_growable();
                 LarString value_3;
                 if ((!(e == NULL)) && codegen__expressions__isLvalueExpr(e)) {
-                    LarTextBuilder text_6 = lar_text_builder_mem(lar_result_memory, LINE(52000330));
+                    LarTextBuilder text_6 = lar_text_builder_mem(lar_result_memory, LINE(52000335));
                     lar_text_builder_add(&text_6, "((void*)", 8);
-                    lar_text_builder_str(&text_6, codegen__expressions__paren(&line52000330_temps, v));
+                    lar_text_builder_str(&text_6, codegen__expressions__paren(&line52000335_temps, v));
                     lar_text_builder_add(&text_6, ".items)", 7);
                     value_3 = lar_text_builder_finish(&text_6);
                 } else {
-                    LarTextBuilder text_7 = lar_text_builder_mem(lar_result_memory, LINE(52000330));
+                    LarTextBuilder text_7 = lar_text_builder_mem(lar_result_memory, LINE(52000335));
                     lar_text_builder_add(&text_7, "((void*)", 8);
-                    lar_text_builder_str(&text_7, codegen__expressions__hoistAddr(&line52000330_temps, codegen__expressions__cType(&line52000330_temps, f), v));
+                    lar_text_builder_str(&text_7, codegen__expressions__hoistAddr(&line52000335_temps, codegen__expressions__cType(&line52000335_temps, f), v));
                     lar_text_builder_add(&text_7, "->items)", 8);
                     value_3 = lar_text_builder_finish(&text_7);
                 }
                 LarString result_6 = value_3;
-                lar_memory_free(&line52000330_temps);
+                lar_memory_free(&line52000335_temps);
                 return result_6;
             }
             goto switch_end;
@@ -44318,23 +44336,23 @@ LarString codegen__expressions__convert(LarMemory* lar_result_memory, LarString 
             {
                 semantics__types__Type* o = (conversion)->to;
                 semantics__types__Type* value_4 = (conversion)->from;
-                semantics__types__Conversion* inner = codegen__expressions__innerConversion(NULL, value_4, ((semantics__types__Type*)lar_unwrap((void*)((o)->elem), LINE(52000334))), conversion);
+                semantics__types__Conversion* inner = codegen__expressions__innerConversion(NULL, value_4, ((semantics__types__Type*)lar_unwrap((void*)((o)->elem), LINE(52000339))), conversion);
                 LarString iv = ((!(inner == NULL)) ? codegen__expressions__convert(lar_result_memory, v, inner, e) : v);
-                LarMemory line52000336_temps = lar_memory_growable();
+                LarMemory line52000341_temps = lar_memory_growable();
                 LarString value_5;
                 if (semantics__types__optIsPointer(o)) {
                     value_5 = iv;
                 } else {
-                    LarTextBuilder text_8 = lar_text_builder_mem(lar_result_memory, LINE(52000336));
+                    LarTextBuilder text_8 = lar_text_builder_mem(lar_result_memory, LINE(52000341));
                     lar_text_builder_add(&text_8, "((", 2);
-                    lar_text_builder_str(&text_8, codegen__expressions__cType(&line52000336_temps, o));
+                    lar_text_builder_str(&text_8, codegen__expressions__cType(&line52000341_temps, o));
                     lar_text_builder_add(&text_8, "){ .has = true, .value = ", 25);
                     lar_text_builder_str(&text_8, iv);
                     lar_text_builder_add(&text_8, " })", 3);
                     value_5 = lar_text_builder_finish(&text_8);
                 }
                 LarString result_7 = value_5;
-                lar_memory_free(&line52000336_temps);
+                lar_memory_free(&line52000341_temps);
                 return result_7;
             }
             goto switch_end;
@@ -44346,35 +44364,35 @@ LarString codegen__expressions__convert(LarMemory* lar_result_memory, LarString 
                 LarMemory memory = lar_memory_growable();
                 semantics__types__Type* from = (conversion)->from;
                 semantics__types__Type* to = (conversion)->to;
-                LarMemory line52000341_temps = lar_memory_growable();
-                LarTextBuilder text_9 = lar_text_builder_mem(&memory, LINE(52000341));
-                lar_text_builder_str(&text_9, codegen__expressions__structName(&line52000341_temps, from));
+                LarMemory line52000346_temps = lar_memory_growable();
+                LarTextBuilder text_9 = lar_text_builder_mem(&memory, LINE(52000346));
+                lar_text_builder_str(&text_9, codegen__expressions__structName(&line52000346_temps, from));
                 lar_text_builder_add(&text_9, "_to_", 4);
                 lar_text_builder_i64(&text_9, (int64_t)((to)->size));
                 LarString name = lar_text_builder_finish(&text_9);
-                lar_memory_free(&line52000341_temps);
-                LarMemory line52000342_temps = lar_memory_growable();
-                LarTextBuilder text_10 = lar_text_builder_mem(&memory, LINE(52000342));
+                lar_memory_free(&line52000346_temps);
+                LarMemory line52000347_temps = lar_memory_growable();
+                LarTextBuilder text_10 = lar_text_builder_mem(&memory, LINE(52000347));
                 lar_text_builder_add(&text_10, "static inline ", 14);
-                lar_text_builder_str(&text_10, codegen__expressions__cType(&line52000342_temps, to));
+                lar_text_builder_str(&text_10, codegen__expressions__cType(&line52000347_temps, to));
                 lar_text_builder_add(&text_10, " ", 1);
                 lar_text_builder_str(&text_10, name);
                 lar_text_builder_add(&text_10, "(", 1);
-                lar_text_builder_str(&text_10, codegen__expressions__cType(&line52000342_temps, from));
+                lar_text_builder_str(&text_10, codegen__expressions__cType(&line52000347_temps, from));
                 lar_text_builder_add(&text_10, " a) { ", 6);
-                lar_text_builder_str(&text_10, codegen__expressions__cType(&line52000342_temps, to));
+                lar_text_builder_str(&text_10, codegen__expressions__cType(&line52000347_temps, to));
                 lar_text_builder_add(&text_10, " r; memset(&r, 0, sizeof r); r.length = a.length; for (int32_t i = 0; i < a.length; i++) r.items[i] = a.items[i]; return r; }\n", 126);
                 LarString h = lar_text_builder_finish(&text_10);
-                lar_memory_free(&line52000342_temps);
+                lar_memory_free(&line52000347_temps);
                 if (!(lar_any_contains((codegen__gen__generation)->resizeSeen, lar_any_s(h)))) {
                     LarAny value_6 = (codegen__gen__generation)->resizeSeen;
-                    lar_any_set(value_6, h, lar_any_b(true), LINE(52000344));
+                    lar_any_set(value_6, h, lar_any_b(true), LINE(52000349));
                     LarCloneMap clones = lar_clone_map();
                     LarString copy = clone_s(h, ((codegen__gen__generation)->resizeHelpers)->mem, &clones);
                     lar_clone_done(&clones);
                     List_s_push((codegen__gen__generation)->resizeHelpers, copy);
                 }
-                LarTextBuilder text_11 = lar_text_builder_mem(lar_result_memory, LINE(52000347));
+                LarTextBuilder text_11 = lar_text_builder_mem(lar_result_memory, LINE(52000352));
                 lar_text_builder_str(&text_11, name);
                 lar_text_builder_add(&text_11, "(", 1);
                 lar_text_builder_str(&text_11, v);
@@ -44394,47 +44412,47 @@ LarString codegen__expressions__convert(LarMemory* lar_result_memory, LarString 
                 semantics__types__Type* to = (conversion)->to;
                 if (((from)->arrayKind).tag == (((semantics__types__ArrayKind){ .tag = semantics__types__ArrayKind_Fixed })).tag) {
                     LarMemory memory_3 = lar_memory_growable();
-                    LarMemory line52000353_temps = lar_memory_growable();
+                    LarMemory line52000358_temps = lar_memory_growable();
                     LarString value_7;
                     if ((!(e == NULL)) && codegen__expressions__isPure(e)) {
-                        LarTextBuilder text_12 = lar_text_builder_mem(&memory_3, LINE(52000353));
+                        LarTextBuilder text_12 = lar_text_builder_mem(&memory_3, LINE(52000358));
                         lar_text_builder_add(&text_12, "&", 1);
-                        lar_text_builder_str(&text_12, codegen__expressions__paren(&line52000353_temps, v));
+                        lar_text_builder_str(&text_12, codegen__expressions__paren(&line52000358_temps, v));
                         value_7 = lar_text_builder_finish(&text_12);
                     } else {
-                        value_7 = codegen__expressions__hoistAddr(&memory_3, codegen__expressions__cType(&line52000353_temps, from), v);
+                        value_7 = codegen__expressions__hoistAddr(&memory_3, codegen__expressions__cType(&line52000358_temps, from), v);
                     }
                     LarString p = value_7;
-                    lar_memory_free(&line52000353_temps);
-                    LarMemory line52000354_temps = lar_memory_growable();
-                    LarTextBuilder text_13 = lar_text_builder_mem(lar_result_memory, LINE(52000354));
+                    lar_memory_free(&line52000358_temps);
+                    LarMemory line52000359_temps = lar_memory_growable();
+                    LarTextBuilder text_13 = lar_text_builder_mem(lar_result_memory, LINE(52000359));
                     lar_text_builder_add(&text_13, "((", 2);
-                    lar_text_builder_str(&text_13, codegen__expressions__cType(&line52000354_temps, to));
+                    lar_text_builder_str(&text_13, codegen__expressions__cType(&line52000359_temps, to));
                     lar_text_builder_add(&text_13, "){ (", 4);
                     lar_text_builder_str(&text_13, p);
                     lar_text_builder_add(&text_13, ")->items, (", 11);
                     lar_text_builder_str(&text_13, p);
                     lar_text_builder_add(&text_13, ")->length })", 12);
                     LarString result_9 = lar_text_builder_finish(&text_13);
-                    lar_memory_free(&line52000354_temps);
+                    lar_memory_free(&line52000359_temps);
                     lar_memory_free(&memory_3);
                     lar_memory_free(&memory_2);
                     return result_9;
                 }
-                LarMemory line52000356_temps = lar_memory_growable();
-                LarString l = codegen__expressions__hoistIfNeeded(&memory_2, codegen__expressions__cType(&line52000356_temps, from), v, e);
-                lar_memory_free(&line52000356_temps);
-                LarMemory line52000357_temps = lar_memory_growable();
-                LarTextBuilder text_14 = lar_text_builder_mem(lar_result_memory, LINE(52000357));
+                LarMemory line52000361_temps = lar_memory_growable();
+                LarString l = codegen__expressions__hoistIfNeeded(&memory_2, codegen__expressions__cType(&line52000361_temps, from), v, e);
+                lar_memory_free(&line52000361_temps);
+                LarMemory line52000362_temps = lar_memory_growable();
+                LarTextBuilder text_14 = lar_text_builder_mem(lar_result_memory, LINE(52000362));
                 lar_text_builder_add(&text_14, "((", 2);
-                lar_text_builder_str(&text_14, codegen__expressions__cType(&line52000357_temps, to));
+                lar_text_builder_str(&text_14, codegen__expressions__cType(&line52000362_temps, to));
                 lar_text_builder_add(&text_14, "){ ", 3);
                 lar_text_builder_str(&text_14, l);
                 lar_text_builder_add(&text_14, "->items, ", 9);
                 lar_text_builder_str(&text_14, l);
                 lar_text_builder_add(&text_14, "->length })", 11);
                 LarString result_10 = lar_text_builder_finish(&text_14);
-                lar_memory_free(&line52000357_temps);
+                lar_memory_free(&line52000362_temps);
                 lar_memory_free(&memory_2);
                 return result_10;
             }
@@ -44445,7 +44463,7 @@ LarString codegen__expressions__convert(LarMemory* lar_result_memory, LarString 
         if (subject.tag == semantics__types__ConversionKind_ToAny) {
             {
                 semantics__types__Type* value_8 = (conversion)->from;
-                return codegen__expressions__toAny(lar_result_memory, v, value_8, ((syntax__ast__Expr*)lar_unwrap((void*)(e), LINE(52000359))));
+                return codegen__expressions__toAny(lar_result_memory, v, value_8, ((syntax__ast__Expr*)lar_unwrap((void*)(e), LINE(52000364))));
             }
             goto switch_end;
         }
@@ -44471,19 +44489,19 @@ semantics__types__Conversion* codegen__expressions__innerConversion(LarMemory* l
     }
     if (semantics__types__isClass(from) && semantics__types__isClass(to)) {
         LarMemory* place = &lar_default_memory;
-        semantics__types__Conversion* new_semantics__types__Conversion = (semantics__types__Conversion*)lar_memory_alloc(place, sizeof(semantics__types__Conversion), LINE(52000367));
+        semantics__types__Conversion* new_semantics__types__Conversion = (semantics__types__Conversion*)lar_memory_alloc(place, sizeof(semantics__types__Conversion), LINE(52000372));
         *new_semantics__types__Conversion = (semantics__types__Conversion){ .header = { (const void*)&methods_semantics__types__Conversion, place }, .kind = ((semantics__types__ConversionKind){ .tag = semantics__types__ConversionKind_Upcast }), .from = from, .to = to, .implClass = lar_string("", 0), .iface = NULL };
         return new_semantics__types__Conversion;
     }
     if (semantics__types__isClass(from) && semantics__types__isInterface(to)) {
         LarMemory* place_2 = &lar_default_memory;
-        semantics__types__Conversion* new_semantics__types__Conversion_2 = (semantics__types__Conversion*)lar_memory_alloc(place_2, sizeof(semantics__types__Conversion), LINE(52000368));
+        semantics__types__Conversion* new_semantics__types__Conversion_2 = (semantics__types__Conversion*)lar_memory_alloc(place_2, sizeof(semantics__types__Conversion), LINE(52000373));
         *new_semantics__types__Conversion_2 = (semantics__types__Conversion){ .header = { (const void*)&methods_semantics__types__Conversion, place_2 }, .kind = ((semantics__types__ConversionKind){ .tag = semantics__types__ConversionKind_ClassToInterface }), .from = from, .to = to, .implClass = (outer)->implClass, .iface = (outer)->iface };
         return new_semantics__types__Conversion_2;
     }
     if ((((from)->kind).tag == (((semantics__types__TypeKind){ .tag = semantics__types__TypeKind_Array })).tag) && (((to)->kind).tag == (((semantics__types__TypeKind){ .tag = semantics__types__TypeKind_Array })).tag)) {
         LarMemory* place_3 = &lar_default_memory;
-        semantics__types__Conversion* new_semantics__types__Conversion_3 = (semantics__types__Conversion*)lar_memory_alloc(place_3, sizeof(semantics__types__Conversion), LINE(52000369));
+        semantics__types__Conversion* new_semantics__types__Conversion_3 = (semantics__types__Conversion*)lar_memory_alloc(place_3, sizeof(semantics__types__Conversion), LINE(52000374));
         *new_semantics__types__Conversion_3 = (semantics__types__Conversion){ .header = { (const void*)&methods_semantics__types__Conversion, place_3 }, .kind = ((semantics__types__ConversionKind){ .tag = semantics__types__ConversionKind_ResizeFixed }), .from = from, .to = to, .implClass = lar_string("", 0), .iface = NULL };
         return new_semantics__types__Conversion_3;
     }
@@ -44493,21 +44511,21 @@ semantics__types__Conversion* codegen__expressions__innerConversion(LarMemory* l
 LarString codegen__expressions__boxType(LarMemory* lar_result_memory, semantics__types__Type* type) {
     if (!(lar_any_contains(codegen__expressions__boxSeen, lar_any_s((type)->text)))) {
         LarAny value = codegen__expressions__boxSeen;
-        lar_any_set(value, (type)->text, lar_any_b(true), LINE(52000379));
+        lar_any_set(value, (type)->text, lar_any_b(true), LINE(52000384));
         List_semantics__types__Type_push(codegen__expressions__boxTypes, type);
     }
-    LarMemory line52000382_temps = lar_memory_growable();
-    LarTextBuilder text_2 = lar_text_builder_mem(lar_result_memory, LINE(52000382));
+    LarMemory line52000387_temps = lar_memory_growable();
+    LarTextBuilder text_2 = lar_text_builder_mem(lar_result_memory, LINE(52000387));
     lar_text_builder_add(&text_2, "rttype_", 7);
-    lar_text_builder_str(&text_2, codegen__expressions__mangle(&line52000382_temps, type));
+    lar_text_builder_str(&text_2, codegen__expressions__mangle(&line52000387_temps, type));
     LarString result = lar_text_builder_finish(&text_2);
-    lar_memory_free(&line52000382_temps);
+    lar_memory_free(&line52000387_temps);
     return result;
 }
 
 LarString codegen__expressions__boxDescriptors(LarMemory* lar_result_memory) {
     LarMemory* place = &lar_default_memory;
-    StringBuilder* new_StringBuilder = (StringBuilder*)lar_memory_alloc(place, sizeof(StringBuilder), LINE(52000386));
+    StringBuilder* new_StringBuilder = (StringBuilder*)lar_memory_alloc(place, sizeof(StringBuilder), LINE(52000391));
     *new_StringBuilder = (StringBuilder){ .header = { (const void*)&methods_StringBuilder, place }, .buf = lar_text_buf_new(place) };
     StringBuilder* builder = new_StringBuilder;
     {
@@ -44517,15 +44535,15 @@ LarString codegen__expressions__boxDescriptors(LarMemory* lar_result_memory) {
             LarMemory memory = lar_memory_growable();
             LarString cTypeText = codegen__expressions__cType(&memory, t);
             LarString m = codegen__expressions__mangle(&memory, t);
-            LarMemory line52000390_temps = lar_memory_growable();
-            LarTextBuilder text_2 = lar_text_builder_mem(&line52000390_temps, LINE(52000390));
+            LarMemory line52000395_temps = lar_memory_growable();
+            LarTextBuilder text_2 = lar_text_builder_mem(&line52000395_temps, LINE(52000395));
             lar_text_builder_add(&text_2, "static void* rtbox_clone_", 25);
             lar_text_builder_str(&text_2, m);
             lar_text_builder_add(&text_2, "(const void* v, LarMemory* mem, LarCloneMap* cm) {\n", 51);
             StringBuilder_add__dispatch((StringBuilder*)builder, lar_text_builder_finish(&text_2));
-            lar_memory_free(&line52000390_temps);
-            LarMemory line52000391_temps = lar_memory_growable();
-            LarTextBuilder text_3 = lar_text_builder_mem(&line52000391_temps, LINE(52000391));
+            lar_memory_free(&line52000395_temps);
+            LarMemory line52000396_temps = lar_memory_growable();
+            LarTextBuilder text_3 = lar_text_builder_mem(&line52000396_temps, LINE(52000396));
             lar_text_builder_add(&text_3, "    ", 4);
             lar_text_builder_str(&text_3, cTypeText);
             lar_text_builder_add(&text_3, "* n = (", 7);
@@ -44534,21 +44552,21 @@ LarString codegen__expressions__boxDescriptors(LarMemory* lar_result_memory) {
             lar_text_builder_str(&text_3, cTypeText);
             lar_text_builder_add(&text_3, "), 0);\n", 7);
             StringBuilder_add__dispatch((StringBuilder*)builder, lar_text_builder_finish(&text_3));
-            lar_memory_free(&line52000391_temps);
+            lar_memory_free(&line52000396_temps);
             StringBuilder_add__dispatch((StringBuilder*)builder, lar_string("    (void)cm;\n", 14));
-            LarMemory line52000393_temps = lar_memory_growable();
-            LarTextBuilder text_4 = lar_text_builder_mem(&line52000393_temps, LINE(52000393));
+            LarMemory line52000398_temps = lar_memory_growable();
+            LarTextBuilder text_4 = lar_text_builder_mem(&line52000398_temps, LINE(52000398));
             lar_text_builder_add(&text_4, "    *n = ", 9);
-            LarTextBuilder text_5 = lar_text_builder_mem(&line52000393_temps, LINE(52000393));
+            LarTextBuilder text_5 = lar_text_builder_mem(&line52000398_temps, LINE(52000398));
             lar_text_builder_add(&text_5, "(*(const ", 9);
             lar_text_builder_str(&text_5, cTypeText);
             lar_text_builder_add(&text_5, "*)v)", 4);
-            lar_text_builder_str(&text_4, codegen__expressions__clone__cloneOf(&line52000393_temps, t, lar_text_builder_finish(&text_5)));
+            lar_text_builder_str(&text_4, codegen__expressions__clone__cloneOf(&line52000398_temps, t, lar_text_builder_finish(&text_5)));
             lar_text_builder_add(&text_4, ";\n    return n;\n}\n", 18);
             StringBuilder_add__dispatch((StringBuilder*)builder, lar_text_builder_finish(&text_4));
-            lar_memory_free(&line52000393_temps);
-            LarMemory line52000394_temps = lar_memory_growable();
-            LarTextBuilder text_6 = lar_text_builder_mem(&line52000394_temps, LINE(52000394));
+            lar_memory_free(&line52000398_temps);
+            LarMemory line52000399_temps = lar_memory_growable();
+            LarTextBuilder text_6 = lar_text_builder_mem(&line52000399_temps, LINE(52000399));
             lar_text_builder_add(&text_6, "const LarValueType rttype_", 26);
             lar_text_builder_str(&text_6, m);
             lar_text_builder_add(&text_6, " = { \"", 6);
@@ -44557,7 +44575,7 @@ LarString codegen__expressions__boxDescriptors(LarMemory* lar_result_memory) {
             lar_text_builder_str(&text_6, m);
             lar_text_builder_add(&text_6, " };\n", 4);
             StringBuilder_add__dispatch((StringBuilder*)builder, lar_text_builder_finish(&text_6));
-            lar_memory_free(&line52000394_temps);
+            lar_memory_free(&line52000399_temps);
             lar_memory_free(&memory);
         }
     }
@@ -44647,7 +44665,7 @@ LarString codegen__expressions__anyKind(LarMemory* lar_result_memory, semantics_
             goto switch_end;
         }
     }
-    lar_panic("no case of the switch matched", LINE(52000401));
+    lar_panic("no case of the switch matched", LINE(52000406));
     switch_end: ;
     return value;
 }
@@ -44657,74 +44675,74 @@ LarString codegen__expressions__anyPayload(LarMemory* lar_result_memory, semanti
         return v;
     }
     if (semantics__types__isClass(type)) {
-        LarMemory line52000421_temps = lar_memory_growable();
-        LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000421));
+        LarMemory line52000426_temps = lar_memory_growable();
+        LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000426));
         lar_text_builder_add(&text, "((", 2);
-        lar_text_builder_str(&text, codegen__expressions__cType(&line52000421_temps, type));
+        lar_text_builder_str(&text, codegen__expressions__cType(&line52000426_temps, type));
         lar_text_builder_add(&text, ")", 1);
         lar_text_builder_str(&text, v);
         lar_text_builder_add(&text, ".as.box.ptr)", 12);
         LarString result = lar_text_builder_finish(&text);
-        lar_memory_free(&line52000421_temps);
+        lar_memory_free(&line52000426_temps);
         return result;
     }
     if (((type)->kind).tag == (((semantics__types__TypeKind){ .tag = semantics__types__TypeKind_Named })).tag) {
-        LarMemory line52000422_temps = lar_memory_growable();
-        LarTextBuilder text_2 = lar_text_builder_mem(lar_result_memory, LINE(52000422));
+        LarMemory line52000427_temps = lar_memory_growable();
+        LarTextBuilder text_2 = lar_text_builder_mem(lar_result_memory, LINE(52000427));
         lar_text_builder_add(&text_2, "(*(", 3);
-        lar_text_builder_str(&text_2, codegen__expressions__cType(&line52000422_temps, type));
+        lar_text_builder_str(&text_2, codegen__expressions__cType(&line52000427_temps, type));
         lar_text_builder_add(&text_2, "*)", 2);
         lar_text_builder_str(&text_2, v);
         lar_text_builder_add(&text_2, ".as.box.ptr)", 12);
         LarString result_2 = lar_text_builder_finish(&text_2);
-        lar_memory_free(&line52000422_temps);
+        lar_memory_free(&line52000427_temps);
         return result_2;
     }
     if ((const void*)(type) == (const void*)(semantics__types__T_STRING)) {
-        LarTextBuilder text_3 = lar_text_builder_mem(lar_result_memory, LINE(52000423));
+        LarTextBuilder text_3 = lar_text_builder_mem(lar_result_memory, LINE(52000428));
         lar_text_builder_str(&text_3, v);
         lar_text_builder_add(&text_3, ".as.s", 5);
         return lar_text_builder_finish(&text_3);
     }
     if ((const void*)(type) == (const void*)(semantics__types__T_BOOL)) {
-        LarTextBuilder text_4 = lar_text_builder_mem(lar_result_memory, LINE(52000424));
+        LarTextBuilder text_4 = lar_text_builder_mem(lar_result_memory, LINE(52000429));
         lar_text_builder_str(&text_4, v);
         lar_text_builder_add(&text_4, ".as.b", 5);
         return lar_text_builder_finish(&text_4);
     }
     if (semantics__types__isFloat(type)) {
-        LarMemory line52000425_temps = lar_memory_growable();
-        LarTextBuilder text_5 = lar_text_builder_mem(lar_result_memory, LINE(52000425));
+        LarMemory line52000430_temps = lar_memory_growable();
+        LarTextBuilder text_5 = lar_text_builder_mem(lar_result_memory, LINE(52000430));
         lar_text_builder_add(&text_5, "((", 2);
-        lar_text_builder_str(&text_5, codegen__expressions__cType(&line52000425_temps, type));
+        lar_text_builder_str(&text_5, codegen__expressions__cType(&line52000430_temps, type));
         lar_text_builder_add(&text_5, ")", 1);
         lar_text_builder_str(&text_5, v);
         lar_text_builder_add(&text_5, ".as.f)", 6);
         LarString result_3 = lar_text_builder_finish(&text_5);
-        lar_memory_free(&line52000425_temps);
+        lar_memory_free(&line52000430_temps);
         return result_3;
     }
-    LarMemory line52000426_temps = lar_memory_growable();
+    LarMemory line52000431_temps = lar_memory_growable();
     LarString value;
     if (semantics__types__isSigned(type)) {
-        LarTextBuilder text_6 = lar_text_builder_mem(lar_result_memory, LINE(52000426));
+        LarTextBuilder text_6 = lar_text_builder_mem(lar_result_memory, LINE(52000431));
         lar_text_builder_add(&text_6, "((", 2);
-        lar_text_builder_str(&text_6, codegen__expressions__cType(&line52000426_temps, type));
+        lar_text_builder_str(&text_6, codegen__expressions__cType(&line52000431_temps, type));
         lar_text_builder_add(&text_6, ")", 1);
         lar_text_builder_str(&text_6, v);
         lar_text_builder_add(&text_6, ".as.i)", 6);
         value = lar_text_builder_finish(&text_6);
     } else {
-        LarTextBuilder text_7 = lar_text_builder_mem(lar_result_memory, LINE(52000426));
+        LarTextBuilder text_7 = lar_text_builder_mem(lar_result_memory, LINE(52000431));
         lar_text_builder_add(&text_7, "((", 2);
-        lar_text_builder_str(&text_7, codegen__expressions__cType(&line52000426_temps, type));
+        lar_text_builder_str(&text_7, codegen__expressions__cType(&line52000431_temps, type));
         lar_text_builder_add(&text_7, ")", 1);
         lar_text_builder_str(&text_7, v);
         lar_text_builder_add(&text_7, ".as.u)", 6);
         value = lar_text_builder_finish(&text_7);
     }
     LarString result_4 = value;
-    lar_memory_free(&line52000426_temps);
+    lar_memory_free(&line52000431_temps);
     return result_4;
 }
 
@@ -44732,8 +44750,8 @@ LarString codegen__expressions__toAny(LarMemory* lar_result_memory, LarString v,
     if (((from)->kind).tag == (((semantics__types__TypeKind){ .tag = semantics__types__TypeKind_Null })).tag) {
         return lar_string("lar_any_null()", 14);
     }
-    if ((semantics__types__isClass(from) || ((const void*)(from) == (const void*)(semantics__types__T_OBJECT))) || (semantics__types__isOpt(from) && (semantics__types__isClass(((semantics__types__Type*)lar_unwrap((void*)((from)->elem), LINE(52000431)))) || ((const void*)(((semantics__types__Type*)lar_unwrap((void*)((from)->elem), LINE(52000431)))) == (const void*)(semantics__types__T_OBJECT))))) {
-        LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000431));
+    if ((semantics__types__isClass(from) || ((const void*)(from) == (const void*)(semantics__types__T_OBJECT))) || (semantics__types__isOpt(from) && (semantics__types__isClass(((semantics__types__Type*)lar_unwrap((void*)((from)->elem), LINE(52000436)))) || ((const void*)(((semantics__types__Type*)lar_unwrap((void*)((from)->elem), LINE(52000436)))) == (const void*)(semantics__types__T_OBJECT))))) {
+        LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000436));
         lar_text_builder_add(&text, "lar_any_obj((void*)(", 20);
         lar_text_builder_str(&text, v);
         lar_text_builder_add(&text, "))", 2);
@@ -44743,60 +44761,60 @@ LarString codegen__expressions__toAny(LarMemory* lar_result_memory, LarString v,
         LarMemory memory = lar_memory_growable();
         LarString mem = codegen__expressions__placeMemOf(&memory, (e)->_super.boxPlace);
         LarString bx = codegen__gen__tmp(&memory, lar_string("box", 3));
-        LarMemory line52000435_temps = lar_memory_growable();
-        LarTextBuilder text_2 = lar_text_builder_mem(&line52000435_temps, LINE(52000435));
-        lar_text_builder_str(&text_2, codegen__expressions__cType(&line52000435_temps, from));
+        LarMemory line52000440_temps = lar_memory_growable();
+        LarTextBuilder text_2 = lar_text_builder_mem(&line52000440_temps, LINE(52000440));
+        lar_text_builder_str(&text_2, codegen__expressions__cType(&line52000440_temps, from));
         lar_text_builder_add(&text_2, "* ", 2);
         lar_text_builder_str(&text_2, bx);
         lar_text_builder_add(&text_2, " = (", 4);
-        lar_text_builder_str(&text_2, codegen__expressions__cType(&line52000435_temps, from));
+        lar_text_builder_str(&text_2, codegen__expressions__cType(&line52000440_temps, from));
         lar_text_builder_add(&text_2, "*)lar_memory_alloc(", 19);
         lar_text_builder_str(&text_2, mem);
         lar_text_builder_add(&text_2, ", sizeof(", 9);
-        lar_text_builder_str(&text_2, codegen__expressions__cType(&line52000435_temps, from));
+        lar_text_builder_str(&text_2, codegen__expressions__cType(&line52000440_temps, from));
         lar_text_builder_add(&text_2, "), LINE(", 8);
         lar_text_builder_i64(&text_2, (int64_t)((e)->_super.line));
         lar_text_builder_add(&text_2, "));", 3);
         codegen__gen__line(lar_text_builder_finish(&text_2));
-        lar_memory_free(&line52000435_temps);
-        LarMemory line52000436_temps = lar_memory_growable();
-        LarTextBuilder text_3 = lar_text_builder_mem(&line52000436_temps, LINE(52000436));
+        lar_memory_free(&line52000440_temps);
+        LarMemory line52000441_temps = lar_memory_growable();
+        LarTextBuilder text_3 = lar_text_builder_mem(&line52000441_temps, LINE(52000441));
         lar_text_builder_add(&text_3, "*", 1);
         lar_text_builder_str(&text_3, bx);
         lar_text_builder_add(&text_3, " = ", 3);
         lar_text_builder_str(&text_3, v);
         lar_text_builder_add(&text_3, ";", 1);
         codegen__gen__line(lar_text_builder_finish(&text_3));
-        lar_memory_free(&line52000436_temps);
-        LarMemory line52000437_temps = lar_memory_growable();
-        LarTextBuilder text_4 = lar_text_builder_mem(lar_result_memory, LINE(52000437));
+        lar_memory_free(&line52000441_temps);
+        LarMemory line52000442_temps = lar_memory_growable();
+        LarTextBuilder text_4 = lar_text_builder_mem(lar_result_memory, LINE(52000442));
         lar_text_builder_add(&text_4, "lar_any_val(", 12);
         lar_text_builder_str(&text_4, bx);
         lar_text_builder_add(&text_4, ", &", 3);
-        lar_text_builder_str(&text_4, codegen__expressions__boxType(&line52000437_temps, from));
+        lar_text_builder_str(&text_4, codegen__expressions__boxType(&line52000442_temps, from));
         lar_text_builder_add(&text_4, ")", 1);
         LarString result = lar_text_builder_finish(&text_4);
-        lar_memory_free(&line52000437_temps);
+        lar_memory_free(&line52000442_temps);
         lar_memory_free(&memory);
         return result;
     }
     if (semantics__types__isOpt(from)) {
         LarMemory memory_2 = lar_memory_growable();
-        LarMemory line52000440_temps = lar_memory_growable();
-        LarString h = codegen__expressions__hoist(&memory_2, codegen__expressions__cType(&line52000440_temps, from), v);
-        lar_memory_free(&line52000440_temps);
+        LarMemory line52000445_temps = lar_memory_growable();
+        LarString h = codegen__expressions__hoist(&memory_2, codegen__expressions__cType(&line52000445_temps, from), v);
+        lar_memory_free(&line52000445_temps);
         bool ptr = semantics__types__optIsPointer(from);
-        LarMemory line52000442_temps = lar_memory_growable();
-        LarTextBuilder text_5 = lar_text_builder_mem(lar_result_memory, LINE(52000442));
+        LarMemory line52000447_temps = lar_memory_growable();
+        LarTextBuilder text_5 = lar_text_builder_mem(lar_result_memory, LINE(52000447));
         lar_text_builder_add(&text_5, "(", 1);
         LarString value_2;
         if (ptr) {
-            LarTextBuilder text_6 = lar_text_builder_mem(&line52000442_temps, LINE(52000442));
+            LarTextBuilder text_6 = lar_text_builder_mem(&line52000447_temps, LINE(52000447));
             lar_text_builder_str(&text_6, h);
             lar_text_builder_add(&text_6, " != NULL", 8);
             value_2 = lar_text_builder_finish(&text_6);
         } else {
-            LarTextBuilder text_7 = lar_text_builder_mem(&line52000442_temps, LINE(52000442));
+            LarTextBuilder text_7 = lar_text_builder_mem(&line52000447_temps, LINE(52000447));
             lar_text_builder_str(&text_7, h);
             lar_text_builder_add(&text_7, ".has", 4);
             value_2 = lar_text_builder_finish(&text_7);
@@ -44807,35 +44825,35 @@ LarString codegen__expressions__toAny(LarMemory* lar_result_memory, LarString v,
         if (ptr) {
             value_3 = h;
         } else {
-            LarTextBuilder text_8 = lar_text_builder_mem(&line52000442_temps, LINE(52000442));
+            LarTextBuilder text_8 = lar_text_builder_mem(&line52000447_temps, LINE(52000447));
             lar_text_builder_str(&text_8, h);
             lar_text_builder_add(&text_8, ".value", 6);
             value_3 = lar_text_builder_finish(&text_8);
         }
         LarString value_4 = value_3;
-        lar_text_builder_str(&text_5, codegen__expressions__toAny(&line52000442_temps, value_4, ((semantics__types__Type*)lar_unwrap((void*)((from)->elem), LINE(52000442))), e));
+        lar_text_builder_str(&text_5, codegen__expressions__toAny(&line52000447_temps, value_4, ((semantics__types__Type*)lar_unwrap((void*)((from)->elem), LINE(52000447))), e));
         lar_text_builder_add(&text_5, " : lar_any_null())", 18);
         LarString result_2 = lar_text_builder_finish(&text_5);
-        lar_memory_free(&line52000442_temps);
+        lar_memory_free(&line52000447_temps);
         lar_memory_free(&memory_2);
         return result_2;
     }
     if ((const void*)(from) == (const void*)(semantics__types__T_STRING)) {
-        LarTextBuilder text_9 = lar_text_builder_mem(lar_result_memory, LINE(52000444));
+        LarTextBuilder text_9 = lar_text_builder_mem(lar_result_memory, LINE(52000449));
         lar_text_builder_add(&text_9, "lar_any_s(", 10);
         lar_text_builder_str(&text_9, v);
         lar_text_builder_add(&text_9, ")", 1);
         return lar_text_builder_finish(&text_9);
     }
     if ((const void*)(from) == (const void*)(semantics__types__T_BOOL)) {
-        LarTextBuilder text_10 = lar_text_builder_mem(lar_result_memory, LINE(52000445));
+        LarTextBuilder text_10 = lar_text_builder_mem(lar_result_memory, LINE(52000450));
         lar_text_builder_add(&text_10, "lar_any_b(", 10);
         lar_text_builder_str(&text_10, v);
         lar_text_builder_add(&text_10, ")", 1);
         return lar_text_builder_finish(&text_10);
     }
     if (semantics__types__isFloat(from)) {
-        LarTextBuilder text_11 = lar_text_builder_mem(lar_result_memory, LINE(52000446));
+        LarTextBuilder text_11 = lar_text_builder_mem(lar_result_memory, LINE(52000451));
         lar_text_builder_add(&text_11, "lar_any_f((double)(", 19);
         lar_text_builder_str(&text_11, v);
         lar_text_builder_add(&text_11, "), ", 3);
@@ -44845,7 +44863,7 @@ LarString codegen__expressions__toAny(LarMemory* lar_result_memory, LarString v,
     }
     LarString value_5;
     if (semantics__types__isSigned(from)) {
-        LarTextBuilder text_12 = lar_text_builder_mem(lar_result_memory, LINE(52000447));
+        LarTextBuilder text_12 = lar_text_builder_mem(lar_result_memory, LINE(52000452));
         lar_text_builder_add(&text_12, "lar_any_i((int64_t)(", 20);
         lar_text_builder_str(&text_12, v);
         lar_text_builder_add(&text_12, "), ", 3);
@@ -44853,7 +44871,7 @@ LarString codegen__expressions__toAny(LarMemory* lar_result_memory, LarString v,
         lar_text_builder_add(&text_12, ")", 1);
         value_5 = lar_text_builder_finish(&text_12);
     } else {
-        LarTextBuilder text_13 = lar_text_builder_mem(lar_result_memory, LINE(52000447));
+        LarTextBuilder text_13 = lar_text_builder_mem(lar_result_memory, LINE(52000452));
         lar_text_builder_add(&text_13, "lar_any_u((uint64_t)(", 21);
         lar_text_builder_str(&text_13, v);
         lar_text_builder_add(&text_13, "), ", 3);
@@ -44884,7 +44902,7 @@ LarString codegen__expressions__expr(LarMemory* lar_result_memory, syntax__ast__
             syntax__ast__FloatLit* f = (syntax__ast__FloatLit*)subject;
             LarString value_3;
             if ((!(t == NULL)) && ((const void*)(t) == (const void*)(semantics__types__T_FLOAT32))) {
-                LarTextBuilder text_2 = lar_text_builder_mem(lar_result_memory, LINE(52000459));
+                LarTextBuilder text_2 = lar_text_builder_mem(lar_result_memory, LINE(52000464));
                 lar_text_builder_str(&text_2, (f)->text);
                 lar_text_builder_add(&text_2, "f", 1);
                 value_3 = lar_text_builder_finish(&text_2);
@@ -44952,21 +44970,21 @@ LarString codegen__expressions__expr(LarMemory* lar_result_memory, syntax__ast__
     {
         if (lar_is_a(lar_object_class(subject), &lar_class_syntax__ast__Unary)) {
             syntax__ast__Unary* u = (syntax__ast__Unary*)subject;
-            value_2 = codegen__expressions__operators__unary(lar_result_memory, u, ((semantics__types__Type*)lar_unwrap((void*)(t), LINE(52000468))));
+            value_2 = codegen__expressions__operators__unary(lar_result_memory, u, ((semantics__types__Type*)lar_unwrap((void*)(t), LINE(52000473))));
             goto switch_end;
         }
     }
     {
         if (lar_is_a(lar_object_class(subject), &lar_class_syntax__ast__Binary)) {
             syntax__ast__Binary* b = (syntax__ast__Binary*)subject;
-            value_2 = codegen__expressions__orderedBinary(lar_result_memory, b, ((semantics__types__Type*)lar_unwrap((void*)(t), LINE(52000469))));
+            value_2 = codegen__expressions__orderedBinary(lar_result_memory, b, ((semantics__types__Type*)lar_unwrap((void*)(t), LINE(52000474))));
             goto switch_end;
         }
     }
     {
         if (lar_is_a(lar_object_class(subject), &lar_class_syntax__ast__Ternary)) {
             syntax__ast__Ternary* te = (syntax__ast__Ternary*)subject;
-            value_2 = codegen__expressions__operators__ternary(lar_result_memory, te, ((semantics__types__Type*)lar_unwrap((void*)(t), LINE(52000470))));
+            value_2 = codegen__expressions__operators__ternary(lar_result_memory, te, ((semantics__types__Type*)lar_unwrap((void*)(t), LINE(52000475))));
             goto switch_end;
         }
     }
@@ -44980,7 +44998,7 @@ LarString codegen__expressions__expr(LarMemory* lar_result_memory, syntax__ast__
     {
         if (lar_is_a(lar_object_class(subject), &lar_class_syntax__ast__Cast)) {
             syntax__ast__Cast* c = (syntax__ast__Cast*)subject;
-            value_2 = codegen__expressions__operators__cast(lar_result_memory, c, ((semantics__types__Type*)lar_unwrap((void*)(t), LINE(52000472))));
+            value_2 = codegen__expressions__operators__cast(lar_result_memory, c, ((semantics__types__Type*)lar_unwrap((void*)(t), LINE(52000477))));
             goto switch_end;
         }
     }
@@ -45001,14 +45019,14 @@ LarString codegen__expressions__expr(LarMemory* lar_result_memory, syntax__ast__
     {
         if (lar_is_a(lar_object_class(subject), &lar_class_syntax__ast__ObjectLit)) {
             syntax__ast__ObjectLit* o = (syntax__ast__ObjectLit*)subject;
-            value_2 = codegen__expressions__lambdas__objectLit(lar_result_memory, o, ((semantics__types__Type*)lar_unwrap((void*)(t), LINE(52000475))));
+            value_2 = codegen__expressions__lambdas__objectLit(lar_result_memory, o, ((semantics__types__Type*)lar_unwrap((void*)(t), LINE(52000480))));
             goto switch_end;
         }
     }
     {
         if (lar_is_a(lar_object_class(subject), &lar_class_syntax__ast__ArrayLit)) {
             syntax__ast__ArrayLit* a = (syntax__ast__ArrayLit*)subject;
-            value_2 = codegen__expressions__lambdas__arrayLit(lar_result_memory, a, ((semantics__types__Type*)lar_unwrap((void*)(t), LINE(52000476))));
+            value_2 = codegen__expressions__lambdas__arrayLit(lar_result_memory, a, ((semantics__types__Type*)lar_unwrap((void*)(t), LINE(52000481))));
             goto switch_end;
         }
     }
@@ -45032,23 +45050,23 @@ LarString codegen__expressions__expr(LarMemory* lar_result_memory, syntax__ast__
             goto switch_end;
         }
     }
-    lar_panic("no case of the switch matched", LINE(52000457));
+    lar_panic("no case of the switch matched", LINE(52000462));
     switch_end: ;
     return value_2;
 }
 
 LarString codegen__expressions__unwrap(LarMemory* lar_result_memory, syntax__ast__Unwrap* u) {
-    semantics__types__Type* o = ((semantics__types__Type*)lar_unwrap((void*)(((u)->expr)->_super.ty), LINE(52000484)));
+    semantics__types__Type* o = ((semantics__types__Type*)lar_unwrap((void*)(((u)->expr)->_super.ty), LINE(52000489)));
     LarString v = codegen__expressions__expr(lar_result_memory, (u)->expr);
     if (!(semantics__types__isOpt(o))) {
         return v;
     }
-    LarMemory line52000487_temps = lar_memory_growable();
+    LarMemory line52000492_temps = lar_memory_growable();
     LarString value;
     if (semantics__types__optIsPointer(o)) {
-        LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000487));
+        LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000492));
         lar_text_builder_add(&text, "((", 2);
-        lar_text_builder_str(&text, codegen__expressions__cType(&line52000487_temps, ((semantics__types__Type*)lar_unwrap((void*)((o)->elem), LINE(52000487)))));
+        lar_text_builder_str(&text, codegen__expressions__cType(&line52000492_temps, ((semantics__types__Type*)lar_unwrap((void*)((o)->elem), LINE(52000492)))));
         lar_text_builder_add(&text, ")lar_unwrap((void*)(", 20);
         lar_text_builder_str(&text, v);
         lar_text_builder_add(&text, "), LINE(", 8);
@@ -45056,8 +45074,8 @@ LarString codegen__expressions__unwrap(LarMemory* lar_result_memory, syntax__ast
         lar_text_builder_add(&text, ")))", 3);
         value = lar_text_builder_finish(&text);
     } else {
-        LarTextBuilder text_2 = lar_text_builder_mem(lar_result_memory, LINE(52000487));
-        lar_text_builder_str(&text_2, codegen__expressions__structName(&line52000487_temps, o));
+        LarTextBuilder text_2 = lar_text_builder_mem(lar_result_memory, LINE(52000492));
+        lar_text_builder_str(&text_2, codegen__expressions__structName(&line52000492_temps, o));
         lar_text_builder_add(&text_2, "_unwrap(", 8);
         lar_text_builder_str(&text_2, v);
         lar_text_builder_add(&text_2, ", LINE(", 7);
@@ -45066,36 +45084,36 @@ LarString codegen__expressions__unwrap(LarMemory* lar_result_memory, syntax__ast
         value = lar_text_builder_finish(&text_2);
     }
     LarString result = value;
-    lar_memory_free(&line52000487_temps);
+    lar_memory_free(&line52000492_temps);
     return result;
 }
 
 LarString codegen__expressions__placed(LarMemory* lar_result_memory, syntax__ast__Expr* inner) {
-    syntax__ast__Lambda* l_5972 = NULL;
+    syntax__ast__Lambda* l_5973 = NULL;
     semantics__types__Conversion* conversion = (inner)->_super.conversionOf;
-    return (((((l_5972 = (syntax__ast__Lambda*)lar_as_class((void*)(inner), &lar_class_syntax__ast__Lambda)) != NULL) && (!(conversion == NULL))) && (((conversion)->kind).tag == (((semantics__types__ConversionKind){ .tag = semantics__types__ConversionKind_SamLambda })).tag)) ? codegen__expressions__lambdas__singleMethodObject(lar_result_memory, l_5972, conversion) : codegen__expressions__expr(lar_result_memory, inner));
+    return (((((l_5973 = (syntax__ast__Lambda*)lar_as_class((void*)(inner), &lar_class_syntax__ast__Lambda)) != NULL) && (!(conversion == NULL))) && (((conversion)->kind).tag == (((semantics__types__ConversionKind){ .tag = semantics__types__ConversionKind_SamLambda })).tag)) ? codegen__expressions__lambdas__singleMethodObject(lar_result_memory, l_5973, conversion) : codegen__expressions__expr(lar_result_memory, inner));
 }
 
 LarString codegen__expressions__intLiteral(LarMemory* lar_result_memory, int64_t v, bool big, semantics__types__Type* t) {
     LarMemory memory = lar_memory_growable();
-    LarTextBuilder text = lar_text_builder_mem(&memory, LINE(52000498));
+    LarTextBuilder text = lar_text_builder_mem(&memory, LINE(52000503));
     lar_text_builder_i64(&text, (int64_t)(v));
-    LarString text_5976 = lar_text_builder_finish(&text);
+    LarString text_5977 = lar_text_builder_finish(&text);
     if (big) {
-        LarTextBuilder text_2 = lar_text_builder_mem(&memory, LINE(52000499));
+        LarTextBuilder text_2 = lar_text_builder_mem(&memory, LINE(52000504));
         lar_text_builder_u64(&text_2, (uint64_t)(((uint64_t)(v))));
-        text_5976 = lar_text_builder_finish(&text_2);
+        text_5977 = lar_text_builder_finish(&text_2);
     }
     if ((!(t == NULL)) && semantics__types__isFloat(t)) {
         LarString value;
         if ((const void*)(t) == (const void*)(semantics__types__T_FLOAT32)) {
-            LarTextBuilder text_3 = lar_text_builder_mem(lar_result_memory, LINE(52000500));
-            lar_text_builder_str(&text_3, text_5976);
+            LarTextBuilder text_3 = lar_text_builder_mem(lar_result_memory, LINE(52000505));
+            lar_text_builder_str(&text_3, text_5977);
             lar_text_builder_add(&text_3, ".0f", 3);
             value = lar_text_builder_finish(&text_3);
         } else {
-            LarTextBuilder text_4 = lar_text_builder_mem(lar_result_memory, LINE(52000500));
-            lar_text_builder_str(&text_4, text_5976);
+            LarTextBuilder text_4 = lar_text_builder_mem(lar_result_memory, LINE(52000505));
+            lar_text_builder_str(&text_4, text_5977);
             lar_text_builder_add(&text_4, ".0", 2);
             value = lar_text_builder_finish(&text_4);
         }
@@ -45123,23 +45141,23 @@ LarString codegen__expressions__intLiteral(LarMemory* lar_result_memory, int64_t
     if ((const void*)(p) == (const void*)(semantics__types__T_UINT64)) {
         suffix = lar_string("ULL", 3);
     }
-    LarTextBuilder text_5 = lar_text_builder_mem(lar_result_memory, LINE(52000509));
-    lar_text_builder_str(&text_5, text_5976);
+    LarTextBuilder text_5 = lar_text_builder_mem(lar_result_memory, LINE(52000514));
+    lar_text_builder_str(&text_5, text_5977);
     lar_text_builder_str(&text_5, suffix);
     LarString s = lar_text_builder_finish(&text_5);
     if (semantics__types__bits(p) < 32) {
-        LarMemory line52000510_temps = lar_memory_growable();
-        LarTextBuilder text_6 = lar_text_builder_mem(lar_result_memory, LINE(52000510));
+        LarMemory line52000515_temps = lar_memory_growable();
+        LarTextBuilder text_6 = lar_text_builder_mem(lar_result_memory, LINE(52000515));
         lar_text_builder_add(&text_6, "(", 1);
-        lar_text_builder_str(&text_6, codegen__expressions__cType(&line52000510_temps, p));
+        lar_text_builder_str(&text_6, codegen__expressions__cType(&line52000515_temps, p));
         lar_text_builder_add(&text_6, ")", 1);
         lar_text_builder_str(&text_6, s);
         s = lar_text_builder_finish(&text_6);
-        lar_memory_free(&line52000510_temps);
+        lar_memory_free(&line52000515_temps);
     }
     LarString value_2;
     if ((v < 0LL) && (!(big))) {
-        LarTextBuilder text_7 = lar_text_builder_mem(lar_result_memory, LINE(52000511));
+        LarTextBuilder text_7 = lar_text_builder_mem(lar_result_memory, LINE(52000516));
         lar_text_builder_add(&text_7, "(", 1);
         lar_text_builder_str(&text_7, s);
         lar_text_builder_add(&text_7, ")", 1);
@@ -45153,14 +45171,14 @@ LarString codegen__expressions__intLiteral(LarMemory* lar_result_memory, int64_t
 }
 
 LarString codegen__expressions__identExpr(LarMemory* lar_result_memory, syntax__ast__Ident* id) {
-    semantics__types__Symbol* s = ((semantics__types__Symbol*)lar_unwrap((void*)((id)->_super._super.symbol), LINE(52000515)));
+    semantics__types__Symbol* s = ((semantics__types__Symbol*)lar_unwrap((void*)((id)->_super._super.symbol), LINE(52000520)));
     if (((s)->kind).tag == (((semantics__types__SymbolKind){ .tag = semantics__types__SymbolKind_Const })).tag) {
         return codegen__expressions__constValue(lar_result_memory, s);
     }
     if (!((s)->externValue == NULL)) {
         LarString value_2;
         if ((const void*)((s)->type) == (const void*)(semantics__types__T_STRING)) {
-            LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000517));
+            LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000522));
             lar_text_builder_add(&text, "lar_string_of_c(", 16);
             lar_text_builder_str(&text, (s)->cName);
             lar_text_builder_add(&text, ")", 1);
@@ -45171,25 +45189,25 @@ LarString codegen__expressions__identExpr(LarMemory* lar_result_memory, syntax__
         return value_2;
     }
     if (((s)->kind).tag == (((semantics__types__SymbolKind){ .tag = semantics__types__SymbolKind_Function })).tag) {
-        semantics__types__FunctionInfo* functionInfo = ((semantics__types__FunctionInfo*)lar_unwrap((void*)((s)->func), LINE(52000519)));
+        semantics__types__FunctionInfo* functionInfo = ((semantics__types__FunctionInfo*)lar_unwrap((void*)((s)->func), LINE(52000524)));
         return (functionInfo)->cName;
     }
     semantics__types__LambdaInfo* lambdaInfo = ((codegen__gen__generation)->writing)->lambda;
-    LarMemory line52000523_temps = lar_memory_growable();
+    LarMemory line52000528_temps = lar_memory_growable();
     LarString value_3;
     if ((!(lambdaInfo == NULL)) && semantics__types__hasCapture(lambdaInfo, s)) {
-        LarTextBuilder text_2 = lar_text_builder_mem(lar_result_memory, LINE(52000523));
+        LarTextBuilder text_2 = lar_text_builder_mem(lar_result_memory, LINE(52000528));
         lar_text_builder_add(&text_2, "env->", 5);
-        lar_text_builder_str(&text_2, codegen__gen__types__envField(&line52000523_temps, s));
+        lar_text_builder_str(&text_2, codegen__gen__types__envField(&line52000528_temps, s));
         value_3 = lar_text_builder_finish(&text_2);
     } else {
         value_3 = (s)->cName;
     }
     LarString base = value_3;
-    lar_memory_free(&line52000523_temps);
+    lar_memory_free(&line52000528_temps);
     LarString value_4;
     if (((id)->_super._super.narrowed && semantics__types__isOpt((s)->type)) && (!(semantics__types__optIsPointer((s)->type)))) {
-        LarTextBuilder text_3 = lar_text_builder_mem(lar_result_memory, LINE(52000524));
+        LarTextBuilder text_3 = lar_text_builder_mem(lar_result_memory, LINE(52000529));
         lar_text_builder_str(&text_3, base);
         lar_text_builder_add(&text_3, ".value", 6);
         value_4 = lar_text_builder_finish(&text_3);
@@ -45207,7 +45225,7 @@ LarString codegen__expressions__constValue(LarMemory* lar_result_memory, semanti
         double d = (symbol)->constantFloat;
         LarString value;
         if ((d == d) && ((d - d) == 0.0)) {
-            LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000531));
+            LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000536));
             lar_text_builder_f64(&text, (double)(d));
             value = lar_text_builder_finish(&text);
         } else {
@@ -45216,7 +45234,7 @@ LarString codegen__expressions__constValue(LarMemory* lar_result_memory, semanti
         LarString txt = value;
         LarString value_2;
         if ((const void*)((symbol)->type) == (const void*)(semantics__types__T_FLOAT32)) {
-            LarTextBuilder text_2 = lar_text_builder_mem(lar_result_memory, LINE(52000532));
+            LarTextBuilder text_2 = lar_text_builder_mem(lar_result_memory, LINE(52000537));
             lar_text_builder_str(&text_2, txt);
             lar_text_builder_add(&text_2, "f", 1);
             value_2 = lar_text_builder_finish(&text_2);
@@ -45232,37 +45250,37 @@ LarString codegen__expressions__constValue(LarMemory* lar_result_memory, semanti
 }
 
 LarString codegen__expressions__selfExpr(LarMemory* lar_result_memory, syntax__ast__Expr* se) {
-    semantics__types__Symbol* s = ((semantics__types__Symbol*)lar_unwrap((void*)((se)->_super.symbol), LINE(52000539)));
+    semantics__types__Symbol* s = ((semantics__types__Symbol*)lar_unwrap((void*)((se)->_super.symbol), LINE(52000544)));
     semantics__types__LambdaInfo* lambdaInfo = ((codegen__gen__generation)->writing)->lambda;
     if ((!(lambdaInfo == NULL)) && semantics__types__hasCapture(lambdaInfo, s)) {
-        LarMemory line52000541_temps = lar_memory_growable();
-        LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000541));
+        LarMemory line52000546_temps = lar_memory_growable();
+        LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000546));
         lar_text_builder_add(&text, "env->", 5);
-        lar_text_builder_str(&text, codegen__gen__types__envField(&line52000541_temps, s));
+        lar_text_builder_str(&text, codegen__gen__types__envField(&line52000546_temps, s));
         LarString result = lar_text_builder_finish(&text);
-        lar_memory_free(&line52000541_temps);
+        lar_memory_free(&line52000546_temps);
         return result;
     }
     return (semantics__types__isStruct((s)->type) ? lar_string("(*self)", 7) : lar_string("self", 4));
 }
 
 LarString codegen__expressions__member(LarMemory* lar_result_memory, syntax__ast__Member* m) {
-    semantics__types__MemberInfo* mi = ((semantics__types__MemberInfo*)lar_unwrap((void*)((m)->_super._super.member), LINE(52000546)));
+    semantics__types__MemberInfo* mi = ((semantics__types__MemberInfo*)lar_unwrap((void*)((m)->_super._super.member), LINE(52000551)));
     semantics__types__MemberKind subject = (mi)->kind;
     {
         if (subject.tag == semantics__types__MemberKind_EnumConst) {
             {
-                LarMemory line52000548_temps = lar_memory_growable();
-                LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000548));
+                LarMemory line52000553_temps = lar_memory_growable();
+                LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000553));
                 lar_text_builder_add(&text, "((", 2);
-                lar_text_builder_str(&text, codegen__expressions__typeCName(&line52000548_temps, (((semantics__types__EnumInfo*)lar_unwrap((void*)((mi)->enumInfo), LINE(52000548))))->name));
+                lar_text_builder_str(&text, codegen__expressions__typeCName(&line52000553_temps, (((semantics__types__EnumInfo*)lar_unwrap((void*)((mi)->enumInfo), LINE(52000553))))->name));
                 lar_text_builder_add(&text, "){ .tag = ", 10);
-                lar_text_builder_str(&text, (((semantics__types__EnumInfo*)lar_unwrap((void*)((mi)->enumInfo), LINE(52000548))))->name);
+                lar_text_builder_str(&text, (((semantics__types__EnumInfo*)lar_unwrap((void*)((mi)->enumInfo), LINE(52000553))))->name);
                 lar_text_builder_add(&text, "_", 1);
-                lar_text_builder_str(&text, (((semantics__types__VariantInfo*)lar_unwrap((void*)((mi)->variant), LINE(52000548))))->name);
+                lar_text_builder_str(&text, (((semantics__types__VariantInfo*)lar_unwrap((void*)((mi)->variant), LINE(52000553))))->name);
                 lar_text_builder_add(&text, " })", 3);
                 LarString result = lar_text_builder_finish(&text);
-                lar_memory_free(&line52000548_temps);
+                lar_memory_free(&line52000553_temps);
                 return result;
             }
             goto switch_end;
@@ -45292,18 +45310,18 @@ LarString codegen__expressions__member(LarMemory* lar_result_memory, syntax__ast
                         goto switch_end_2;
                     }
                 }
-                lar_panic("no case of the switch matched", LINE(52000550));
+                lar_panic("no case of the switch matched", LINE(52000555));
                 switch_end_2: ;
                 LarString field = value;
-                LarMemory line52000555_temps = lar_memory_growable();
-                LarTextBuilder text_2 = lar_text_builder_mem(lar_result_memory, LINE(52000555));
+                LarMemory line52000560_temps = lar_memory_growable();
+                LarTextBuilder text_2 = lar_text_builder_mem(lar_result_memory, LINE(52000560));
                 lar_text_builder_add(&text_2, "((int64_t)(", 11);
-                lar_text_builder_str(&text_2, codegen__expressions__memoryRef(&line52000555_temps, ((semantics__types__Symbol*)lar_unwrap((void*)((mi)->memory), LINE(52000555)))));
+                lar_text_builder_str(&text_2, codegen__expressions__memoryRef(&line52000560_temps, ((semantics__types__Symbol*)lar_unwrap((void*)((mi)->memory), LINE(52000560)))));
                 lar_text_builder_add(&text_2, ")->", 3);
                 lar_text_builder_str(&text_2, field);
                 lar_text_builder_add(&text_2, ")", 1);
                 LarString result_2 = lar_text_builder_finish(&text_2);
-                lar_memory_free(&line52000555_temps);
+                lar_memory_free(&line52000560_temps);
                 return result_2;
             }
             goto switch_end;
@@ -45312,15 +45330,15 @@ LarString codegen__expressions__member(LarMemory* lar_result_memory, syntax__ast
     {
         if (subject.tag == semantics__types__MemberKind_AnyKey) {
             {
-                LarMemory line52000557_temps = lar_memory_growable();
-                LarTextBuilder text_3 = lar_text_builder_mem(lar_result_memory, LINE(52000557));
+                LarMemory line52000562_temps = lar_memory_growable();
+                LarTextBuilder text_3 = lar_text_builder_mem(lar_result_memory, LINE(52000562));
                 lar_text_builder_add(&text_3, "lar_any_get(", 12);
-                lar_text_builder_str(&text_3, codegen__expressions__expr(&line52000557_temps, (m)->object));
+                lar_text_builder_str(&text_3, codegen__expressions__expr(&line52000562_temps, (m)->object));
                 lar_text_builder_add(&text_3, ", ", 2);
-                lar_text_builder_str(&text_3, codegen__expressions__strings__stringLiteral(&line52000557_temps, (mi)->key));
+                lar_text_builder_str(&text_3, codegen__expressions__strings__stringLiteral(&line52000562_temps, (mi)->key));
                 lar_text_builder_add(&text_3, ")", 1);
                 LarString result_3 = lar_text_builder_finish(&text_3);
-                lar_memory_free(&line52000557_temps);
+                lar_memory_free(&line52000562_temps);
                 return result_3;
             }
             goto switch_end;
@@ -45330,24 +45348,24 @@ LarString codegen__expressions__member(LarMemory* lar_result_memory, syntax__ast
         if (subject.tag == semantics__types__MemberKind_Property) {
             {
                 LarMemory memory_2 = lar_memory_growable();
-                semantics__types__MethodInfo* parentMethod = ((semantics__types__MethodInfo*)lar_unwrap((void*)((mi)->method), LINE(52000559)));
+                semantics__types__MethodInfo* parentMethod = ((semantics__types__MethodInfo*)lar_unwrap((void*)((mi)->method), LINE(52000564)));
                 LarString o = codegen__expressions__value(&memory_2, (m)->object);
-                LarMemory line52000561_temps = lar_memory_growable();
+                LarMemory line52000566_temps = lar_memory_growable();
                 LarString value_2;
-                if (codegen__gen__classes__returnsData(((semantics__types__Type*)lar_unwrap((void*)((((semantics__types__Type*)lar_unwrap((void*)((parentMethod)->sig), LINE(52000561))))->elem), LINE(52000561))))) {
-                    LarTextBuilder text_4 = lar_text_builder_mem(&memory_2, LINE(52000561));
+                if (codegen__gen__classes__returnsData(((semantics__types__Type*)lar_unwrap((void*)((((semantics__types__Type*)lar_unwrap((void*)((parentMethod)->sig), LINE(52000566))))->elem), LINE(52000566))))) {
+                    LarTextBuilder text_4 = lar_text_builder_mem(&memory_2, LINE(52000566));
                     lar_text_builder_add(&text_4, ", ", 2);
-                    lar_text_builder_str(&text_4, codegen__expressions__callMem(&line52000561_temps, ((syntax__ast__Expr*)(m))));
+                    lar_text_builder_str(&text_4, codegen__expressions__callMem(&line52000566_temps, ((syntax__ast__Expr*)(m))));
                     value_2 = lar_text_builder_finish(&text_4);
                 } else {
                     value_2 = lar_string("", 0);
                 }
                 LarString dest = value_2;
-                lar_memory_free(&line52000561_temps);
-                if (semantics__types__isClass(((semantics__types__Type*)lar_unwrap((void*)((mi)->objectType), LINE(52000562))))) {
-                    LarMemory line52000562_temps = lar_memory_growable();
-                    LarTextBuilder text_5 = lar_text_builder_mem(lar_result_memory, LINE(52000562));
-                    lar_text_builder_str(&text_5, codegen__gen__classes__dispatchName(&line52000562_temps, (parentMethod)->introducer, parentMethod));
+                lar_memory_free(&line52000566_temps);
+                if (semantics__types__isClass(((semantics__types__Type*)lar_unwrap((void*)((mi)->objectType), LINE(52000567))))) {
+                    LarMemory line52000567_temps = lar_memory_growable();
+                    LarTextBuilder text_5 = lar_text_builder_mem(lar_result_memory, LINE(52000567));
+                    lar_text_builder_str(&text_5, codegen__gen__classes__dispatchName(&line52000567_temps, (parentMethod)->introducer, parentMethod));
                     lar_text_builder_add(&text_5, "((", 2);
                     lar_text_builder_str(&text_5, (parentMethod)->introducer);
                     lar_text_builder_add(&text_5, "*)", 2);
@@ -45355,31 +45373,31 @@ LarString codegen__expressions__member(LarMemory* lar_result_memory, syntax__ast
                     lar_text_builder_str(&text_5, dest);
                     lar_text_builder_add(&text_5, ")", 1);
                     LarString result_4 = lar_text_builder_finish(&text_5);
-                    lar_memory_free(&line52000562_temps);
+                    lar_memory_free(&line52000567_temps);
                     lar_memory_free(&memory_2);
                     return result_4;
                 }
-                LarMemory line52000563_temps = lar_memory_growable();
+                LarMemory line52000568_temps = lar_memory_growable();
                 LarString value_3;
-                if (semantics__types__isExternT(((semantics__types__Type*)lar_unwrap((void*)((mi)->objectType), LINE(52000563))))) {
-                    LarTextBuilder text_6 = lar_text_builder_mem(lar_result_memory, LINE(52000563));
-                    lar_text_builder_str(&text_6, codegen__gen__classes__methodName(&line52000563_temps, parentMethod));
+                if (semantics__types__isExternT(((semantics__types__Type*)lar_unwrap((void*)((mi)->objectType), LINE(52000568))))) {
+                    LarTextBuilder text_6 = lar_text_builder_mem(lar_result_memory, LINE(52000568));
+                    lar_text_builder_str(&text_6, codegen__gen__classes__methodName(&line52000568_temps, parentMethod));
                     lar_text_builder_add(&text_6, "(", 1);
                     lar_text_builder_str(&text_6, o);
                     lar_text_builder_str(&text_6, dest);
                     lar_text_builder_add(&text_6, ")", 1);
                     value_3 = lar_text_builder_finish(&text_6);
                 } else {
-                    LarTextBuilder text_7 = lar_text_builder_mem(lar_result_memory, LINE(52000563));
-                    lar_text_builder_str(&text_7, codegen__gen__classes__methodName(&line52000563_temps, parentMethod));
+                    LarTextBuilder text_7 = lar_text_builder_mem(lar_result_memory, LINE(52000568));
+                    lar_text_builder_str(&text_7, codegen__gen__classes__methodName(&line52000568_temps, parentMethod));
                     lar_text_builder_add(&text_7, "(&", 2);
-                    lar_text_builder_str(&text_7, codegen__expressions__paren(&line52000563_temps, o));
+                    lar_text_builder_str(&text_7, codegen__expressions__paren(&line52000568_temps, o));
                     lar_text_builder_str(&text_7, dest);
                     lar_text_builder_add(&text_7, ")", 1);
                     value_3 = lar_text_builder_finish(&text_7);
                 }
                 LarString result_5 = value_3;
-                lar_memory_free(&line52000563_temps);
+                lar_memory_free(&line52000568_temps);
                 lar_memory_free(&memory_2);
                 return result_5;
             }
@@ -45390,10 +45408,10 @@ LarString codegen__expressions__member(LarMemory* lar_result_memory, syntax__ast
         if (subject.tag == semantics__types__MemberKind_Length) {
             {
                 LarMemory memory_3 = lar_memory_growable();
-                semantics__types__Type* ot = ((semantics__types__Type*)lar_unwrap((void*)((mi)->objectType), LINE(52000566)));
+                semantics__types__Type* ot = ((semantics__types__Type*)lar_unwrap((void*)((mi)->objectType), LINE(52000571)));
                 LarString o = codegen__expressions__expr(&memory_3, (m)->object);
                 if ((const void*)(ot) == (const void*)(semantics__types__T_ANY)) {
-                    LarTextBuilder text_8 = lar_text_builder_mem(lar_result_memory, LINE(52000568));
+                    LarTextBuilder text_8 = lar_text_builder_mem(lar_result_memory, LINE(52000573));
                     lar_text_builder_add(&text_8, "lar_any_length(", 15);
                     lar_text_builder_str(&text_8, o);
                     lar_text_builder_add(&text_8, ")", 1);
@@ -45402,30 +45420,30 @@ LarString codegen__expressions__member(LarMemory* lar_result_memory, syntax__ast
                     return result_6;
                 }
                 if ((const void*)(ot) == (const void*)(semantics__types__T_STRING)) {
-                    LarMemory line52000569_temps = lar_memory_growable();
-                    LarTextBuilder text_9 = lar_text_builder_mem(lar_result_memory, LINE(52000569));
-                    lar_text_builder_str(&text_9, codegen__expressions__paren(&line52000569_temps, o));
+                    LarMemory line52000574_temps = lar_memory_growable();
+                    LarTextBuilder text_9 = lar_text_builder_mem(lar_result_memory, LINE(52000574));
+                    lar_text_builder_str(&text_9, codegen__expressions__paren(&line52000574_temps, o));
                     lar_text_builder_add(&text_9, ".len", 4);
                     LarString result_7 = lar_text_builder_finish(&text_9);
-                    lar_memory_free(&line52000569_temps);
+                    lar_memory_free(&line52000574_temps);
                     lar_memory_free(&memory_3);
                     return result_7;
                 }
-                LarMemory line52000570_temps = lar_memory_growable();
+                LarMemory line52000575_temps = lar_memory_growable();
                 LarString value_4;
                 if (((ot)->arrayKind).tag == (((semantics__types__ArrayKind){ .tag = semantics__types__ArrayKind_Growable })).tag) {
-                    LarTextBuilder text_10 = lar_text_builder_mem(lar_result_memory, LINE(52000570));
-                    lar_text_builder_str(&text_10, codegen__expressions__paren(&line52000570_temps, o));
+                    LarTextBuilder text_10 = lar_text_builder_mem(lar_result_memory, LINE(52000575));
+                    lar_text_builder_str(&text_10, codegen__expressions__paren(&line52000575_temps, o));
                     lar_text_builder_add(&text_10, "->length", 8);
                     value_4 = lar_text_builder_finish(&text_10);
                 } else {
-                    LarTextBuilder text_11 = lar_text_builder_mem(lar_result_memory, LINE(52000570));
-                    lar_text_builder_str(&text_11, codegen__expressions__paren(&line52000570_temps, o));
+                    LarTextBuilder text_11 = lar_text_builder_mem(lar_result_memory, LINE(52000575));
+                    lar_text_builder_str(&text_11, codegen__expressions__paren(&line52000575_temps, o));
                     lar_text_builder_add(&text_11, ".length", 7);
                     value_4 = lar_text_builder_finish(&text_11);
                 }
                 LarString result_8 = value_4;
-                lar_memory_free(&line52000570_temps);
+                lar_memory_free(&line52000575_temps);
                 lar_memory_free(&memory_3);
                 return result_8;
             }
@@ -45436,34 +45454,34 @@ LarString codegen__expressions__member(LarMemory* lar_result_memory, syntax__ast
         if (subject.tag == semantics__types__MemberKind_Last) {
             {
                 LarMemory memory_4 = lar_memory_growable();
-                semantics__types__Type* ot = ((semantics__types__Type*)lar_unwrap((void*)((mi)->objectType), LINE(52000573)));
-                LarMemory line52000574_temps = lar_memory_growable();
+                semantics__types__Type* ot = ((semantics__types__Type*)lar_unwrap((void*)((mi)->objectType), LINE(52000578)));
+                LarMemory line52000579_temps = lar_memory_growable();
                 LarString value_5;
                 if (((ot)->arrayKind).tag == (((semantics__types__ArrayKind){ .tag = semantics__types__ArrayKind_Growable })).tag) {
-                    LarString value_6 = codegen__expressions__cType(&line52000574_temps, ot);
-                    value_5 = codegen__expressions__hoistIfNeeded(&memory_4, value_6, codegen__expressions__expr(&line52000574_temps, (m)->object), (m)->object);
+                    LarString value_6 = codegen__expressions__cType(&line52000579_temps, ot);
+                    value_5 = codegen__expressions__hoistIfNeeded(&memory_4, value_6, codegen__expressions__expr(&line52000579_temps, (m)->object), (m)->object);
                 } else {
                     LarString value_7;
                     if (((ot)->arrayKind).tag == (((semantics__types__ArrayKind){ .tag = semantics__types__ArrayKind_Fixed })).tag) {
-                        LarTextBuilder text_12 = lar_text_builder_mem(&memory_4, LINE(52000575));
+                        LarTextBuilder text_12 = lar_text_builder_mem(&memory_4, LINE(52000580));
                         lar_text_builder_add(&text_12, "(*", 2);
-                        LarTextBuilder text_13 = lar_text_builder_mem(&line52000574_temps, LINE(52000575));
-                        lar_text_builder_str(&text_13, codegen__expressions__cType(&line52000574_temps, ot));
+                        LarTextBuilder text_13 = lar_text_builder_mem(&line52000579_temps, LINE(52000580));
+                        lar_text_builder_str(&text_13, codegen__expressions__cType(&line52000579_temps, ot));
                         lar_text_builder_add(&text_13, "*", 1);
                         LarString value_8 = lar_text_builder_finish(&text_13);
-                        lar_text_builder_str(&text_12, codegen__expressions__hoist(&line52000574_temps, value_8, codegen__expressions__addrOf(&line52000574_temps, (m)->object)));
+                        lar_text_builder_str(&text_12, codegen__expressions__hoist(&line52000579_temps, value_8, codegen__expressions__addrOf(&line52000579_temps, (m)->object)));
                         lar_text_builder_add(&text_12, ")", 1);
                         value_7 = lar_text_builder_finish(&text_12);
                     } else {
-                        LarString value_9 = codegen__expressions__cType(&line52000574_temps, ot);
-                        value_7 = codegen__expressions__hoist(&memory_4, value_9, codegen__expressions__expr(&line52000574_temps, (m)->object));
+                        LarString value_9 = codegen__expressions__cType(&line52000579_temps, ot);
+                        value_7 = codegen__expressions__hoist(&memory_4, value_9, codegen__expressions__expr(&line52000579_temps, (m)->object));
                     }
                     value_5 = value_7;
                 }
                 LarString l = value_5;
-                lar_memory_free(&line52000574_temps);
+                lar_memory_free(&line52000579_temps);
                 LarString dot = ((((ot)->arrayKind).tag == (((semantics__types__ArrayKind){ .tag = semantics__types__ArrayKind_Growable })).tag) ? lar_string("->", 2) : lar_string(".", 1));
-                LarTextBuilder text_14 = lar_text_builder_mem(lar_result_memory, LINE(52000577));
+                LarTextBuilder text_14 = lar_text_builder_mem(lar_result_memory, LINE(52000582));
                 lar_text_builder_str(&text_14, l);
                 lar_text_builder_str(&text_14, dot);
                 lar_text_builder_add(&text_14, "items[lar_last(", 15);
@@ -45483,15 +45501,15 @@ LarString codegen__expressions__member(LarMemory* lar_result_memory, syntax__ast
         if (1) {
             {
                 LarMemory memory_5 = lar_memory_growable();
-                semantics__types__Type* paramType = ((semantics__types__Type*)lar_unwrap((void*)((mi)->objectType), LINE(52000580)));
-                semantics__types__Type* ot = ((semantics__types__Type*)lar_unwrap((void*)(((m)->object)->_super.ty), LINE(52000581)));
-                LarMemory line52000582_temps = lar_memory_growable();
+                semantics__types__Type* paramType = ((semantics__types__Type*)lar_unwrap((void*)((mi)->objectType), LINE(52000585)));
+                semantics__types__Type* ot = ((semantics__types__Type*)lar_unwrap((void*)(((m)->object)->_super.ty), LINE(52000586)));
+                LarMemory line52000587_temps = lar_memory_growable();
                 LarString value_10;
                 if (semantics__types__isResource(ot)) {
-                    LarTextBuilder text_15 = lar_text_builder_mem(&memory_5, LINE(52000582));
+                    LarTextBuilder text_15 = lar_text_builder_mem(&memory_5, LINE(52000587));
                     lar_text_builder_str(&text_15, (ot)->name);
                     lar_text_builder_add(&text_15, "__get(", 6);
-                    lar_text_builder_str(&text_15, codegen__expressions__expr(&line52000582_temps, (m)->object));
+                    lar_text_builder_str(&text_15, codegen__expressions__expr(&line52000587_temps, (m)->object));
                     lar_text_builder_add(&text_15, ", LINE(", 7);
                     lar_text_builder_i64(&text_15, (int64_t)((m)->_super._super.line));
                     lar_text_builder_add(&text_15, "))", 2);
@@ -45500,28 +45518,28 @@ LarString codegen__expressions__member(LarMemory* lar_result_memory, syntax__ast
                     value_10 = codegen__expressions__expr(&memory_5, (m)->object);
                 }
                 LarString p = value_10;
-                lar_memory_free(&line52000582_temps);
-                LarMemory line52000583_temps = lar_memory_growable();
+                lar_memory_free(&line52000587_temps);
+                LarMemory line52000588_temps = lar_memory_growable();
                 LarString value_11;
                 if (semantics__types__isPtr(paramType)) {
-                    LarTextBuilder text_16 = lar_text_builder_mem(lar_result_memory, LINE(52000584));
+                    LarTextBuilder text_16 = lar_text_builder_mem(lar_result_memory, LINE(52000589));
                     lar_text_builder_add(&text_16, "((", 2);
-                    lar_text_builder_str(&text_16, codegen__expressions__cType(&line52000583_temps, paramType));
+                    lar_text_builder_str(&text_16, codegen__expressions__cType(&line52000588_temps, paramType));
                     lar_text_builder_add(&text_16, ")lar_unwrap((void*)(", 20);
                     lar_text_builder_str(&text_16, p);
                     lar_text_builder_add(&text_16, "), LINE(", 8);
                     lar_text_builder_i64(&text_16, (int64_t)((m)->_super._super.line));
                     lar_text_builder_add(&text_16, ")))->", 5);
-                    lar_text_builder_str(&text_16, codegen__expressions__fieldC(&line52000583_temps, ((semantics__types__FieldInfo*)lar_unwrap((void*)((mi)->field), LINE(52000584)))));
+                    lar_text_builder_str(&text_16, codegen__expressions__fieldC(&line52000588_temps, ((semantics__types__FieldInfo*)lar_unwrap((void*)((mi)->field), LINE(52000589)))));
                     value_11 = lar_text_builder_finish(&text_16);
                 } else {
                     value_11 = codegen__expressions__fieldAccess(lar_result_memory, (m)->object, mi);
                 }
                 LarString acc = value_11;
-                lar_memory_free(&line52000583_temps);
-                semantics__types__StructInfo* structInfo = semantics__types__structOf(NULL, (((semantics__types__FieldInfo*)lar_unwrap((void*)((mi)->field), LINE(52000586))))->owner);
-                if ((((const void*)((((semantics__types__FieldInfo*)lar_unwrap((void*)((mi)->field), LINE(52000587))))->type) == (const void*)(semantics__types__T_STRING)) && (!(structInfo == NULL))) && (!lar_string_eq(((structInfo)->decl)->cName, lar_string("", 0)))) {
-                    LarTextBuilder text_17 = lar_text_builder_mem(lar_result_memory, LINE(52000587));
+                lar_memory_free(&line52000588_temps);
+                semantics__types__StructInfo* structInfo = semantics__types__structOf(NULL, (((semantics__types__FieldInfo*)lar_unwrap((void*)((mi)->field), LINE(52000591))))->owner);
+                if ((((const void*)((((semantics__types__FieldInfo*)lar_unwrap((void*)((mi)->field), LINE(52000592))))->type) == (const void*)(semantics__types__T_STRING)) && (!(structInfo == NULL))) && (!lar_string_eq(((structInfo)->decl)->cName, lar_string("", 0)))) {
+                    LarTextBuilder text_17 = lar_text_builder_mem(lar_result_memory, LINE(52000592));
                     lar_text_builder_add(&text_17, "lar_string_of_c(", 16);
                     lar_text_builder_str(&text_17, acc);
                     lar_text_builder_add(&text_17, ")", 1);
@@ -45543,37 +45561,37 @@ LarString codegen__expressions__member(LarMemory* lar_result_memory, syntax__ast
 }
 
 LarString codegen__expressions__fieldAccess(LarMemory* lar_result_memory, syntax__ast__Expr* obj, semantics__types__MemberInfo* f) {
-    semantics__types__Type* ot = ((semantics__types__Type*)lar_unwrap((void*)((f)->objectType), LINE(52000594)));
+    semantics__types__Type* ot = ((semantics__types__Type*)lar_unwrap((void*)((f)->objectType), LINE(52000599)));
     if (semantics__types__isClass(ot)) {
-        LarMemory line52000595_temps = lar_memory_growable();
-        LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000595));
-        lar_text_builder_str(&text, codegen__expressions__paren(&line52000595_temps, codegen__expressions__expr(&line52000595_temps, obj)));
+        LarMemory line52000600_temps = lar_memory_growable();
+        LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000600));
+        lar_text_builder_str(&text, codegen__expressions__paren(&line52000600_temps, codegen__expressions__expr(&line52000600_temps, obj)));
         lar_text_builder_add(&text, "->", 2);
         LarString value = (ot)->name;
-        lar_text_builder_str(&text, codegen__expressions__classFieldPath(&line52000595_temps, value, ((semantics__types__FieldInfo*)lar_unwrap((void*)((f)->field), LINE(52000595)))));
+        lar_text_builder_str(&text, codegen__expressions__classFieldPath(&line52000600_temps, value, ((semantics__types__FieldInfo*)lar_unwrap((void*)((f)->field), LINE(52000600)))));
         LarString result = lar_text_builder_finish(&text);
-        lar_memory_free(&line52000595_temps);
+        lar_memory_free(&line52000600_temps);
         return result;
     }
     if (lar_as_class((void*)(obj), &lar_class_syntax__ast__SelfExpr) != NULL) {
         semantics__types__LambdaInfo* lambdaInfo = ((codegen__gen__generation)->writing)->lambda;
-        if (!(((!(lambdaInfo == NULL)) && semantics__types__hasCapture(lambdaInfo, ((semantics__types__Symbol*)lar_unwrap((void*)((obj)->_super.symbol), LINE(52000598))))))) {
-            LarMemory line52000598_temps = lar_memory_growable();
-            LarTextBuilder text_2 = lar_text_builder_mem(lar_result_memory, LINE(52000598));
+        if (!(((!(lambdaInfo == NULL)) && semantics__types__hasCapture(lambdaInfo, ((semantics__types__Symbol*)lar_unwrap((void*)((obj)->_super.symbol), LINE(52000603))))))) {
+            LarMemory line52000603_temps = lar_memory_growable();
+            LarTextBuilder text_2 = lar_text_builder_mem(lar_result_memory, LINE(52000603));
             lar_text_builder_add(&text_2, "self->", 6);
-            lar_text_builder_str(&text_2, codegen__expressions__fieldC(&line52000598_temps, ((semantics__types__FieldInfo*)lar_unwrap((void*)((f)->field), LINE(52000598)))));
+            lar_text_builder_str(&text_2, codegen__expressions__fieldC(&line52000603_temps, ((semantics__types__FieldInfo*)lar_unwrap((void*)((f)->field), LINE(52000603)))));
             LarString result_2 = lar_text_builder_finish(&text_2);
-            lar_memory_free(&line52000598_temps);
+            lar_memory_free(&line52000603_temps);
             return result_2;
         }
     }
-    LarMemory line52000600_temps = lar_memory_growable();
-    LarTextBuilder text_3 = lar_text_builder_mem(lar_result_memory, LINE(52000600));
-    lar_text_builder_str(&text_3, codegen__expressions__paren(&line52000600_temps, codegen__expressions__expr(&line52000600_temps, obj)));
+    LarMemory line52000605_temps = lar_memory_growable();
+    LarTextBuilder text_3 = lar_text_builder_mem(lar_result_memory, LINE(52000605));
+    lar_text_builder_str(&text_3, codegen__expressions__paren(&line52000605_temps, codegen__expressions__expr(&line52000605_temps, obj)));
     lar_text_builder_add(&text_3, ".", 1);
-    lar_text_builder_str(&text_3, codegen__expressions__fieldC(&line52000600_temps, ((semantics__types__FieldInfo*)lar_unwrap((void*)((f)->field), LINE(52000600)))));
+    lar_text_builder_str(&text_3, codegen__expressions__fieldC(&line52000605_temps, ((semantics__types__FieldInfo*)lar_unwrap((void*)((f)->field), LINE(52000605)))));
     LarString result_3 = lar_text_builder_finish(&text_3);
-    lar_memory_free(&line52000600_temps);
+    lar_memory_free(&line52000605_temps);
     return result_3;
 }
 
@@ -45587,35 +45605,35 @@ LarString codegen__expressions__fieldC(LarMemory* lar_result_memory, semantics__
 
 LarString codegen__expressions__classFieldPath(LarMemory* lar_result_memory, LarString cls, semantics__types__FieldInfo* field) {
     LarMemory* place = &lar_default_memory;
-    StringBuilder* new_StringBuilder = (StringBuilder*)lar_memory_alloc(place, sizeof(StringBuilder), LINE(52000611));
+    StringBuilder* new_StringBuilder = (StringBuilder*)lar_memory_alloc(place, sizeof(StringBuilder), LINE(52000616));
     *new_StringBuilder = (StringBuilder){ .header = { (const void*)&methods_StringBuilder, place }, .buf = lar_text_buf_new(place) };
     StringBuilder* builder = new_StringBuilder;
-    semantics__types__ClassInfo* classInfo = ((semantics__types__ClassInfo*)lar_unwrap((void*)(semantics__types__classOf(NULL, cls)), LINE(52000612)));
+    semantics__types__ClassInfo* classInfo = ((semantics__types__ClassInfo*)lar_unwrap((void*)(semantics__types__classOf(NULL, cls)), LINE(52000617)));
     while (!lar_string_eq((classInfo)->name, (field)->owner)) {
         StringBuilder_add__dispatch((StringBuilder*)builder, lar_string("_super.", 7));
-        classInfo = ((semantics__types__ClassInfo*)lar_unwrap((void*)(semantics__types__parentOf(NULL, classInfo)), LINE(52000615)));
+        classInfo = ((semantics__types__ClassInfo*)lar_unwrap((void*)(semantics__types__parentOf(NULL, classInfo)), LINE(52000620)));
     }
-    LarMemory line52000617_temps = lar_memory_growable();
-    StringBuilder_add__dispatch((StringBuilder*)builder, semantics__types__escapeName(&line52000617_temps, (field)->name));
-    lar_memory_free(&line52000617_temps);
+    LarMemory line52000622_temps = lar_memory_growable();
+    StringBuilder_add__dispatch((StringBuilder*)builder, semantics__types__escapeName(&line52000622_temps, (field)->name));
+    lar_memory_free(&line52000622_temps);
     return StringBuilder_toString__dispatch((StringBuilder*)builder, lar_result_memory);
 }
 
 LarString codegen__expressions__index(LarMemory* lar_result_memory, syntax__ast__Index* indexExpr) {
     LarMemory memory = lar_memory_growable();
-    semantics__types__Type* objectType = ((semantics__types__Type*)lar_unwrap((void*)(((indexExpr)->object)->_super.ty), LINE(52000622)));
+    semantics__types__Type* objectType = ((semantics__types__Type*)lar_unwrap((void*)(((indexExpr)->object)->_super.ty), LINE(52000627)));
     if ((const void*)(objectType) == (const void*)(semantics__types__T_STRING)) {
-        LarMemory line52000623_temps = lar_memory_growable();
-        LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000623));
+        LarMemory line52000628_temps = lar_memory_growable();
+        LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000628));
         lar_text_builder_add(&text, "lar_string_byte(", 16);
-        lar_text_builder_str(&text, codegen__expressions__expr(&line52000623_temps, (indexExpr)->object));
+        lar_text_builder_str(&text, codegen__expressions__expr(&line52000628_temps, (indexExpr)->object));
         lar_text_builder_add(&text, ", (int64_t)(", 12);
-        lar_text_builder_str(&text, codegen__expressions__expr(&line52000623_temps, (indexExpr)->index_));
+        lar_text_builder_str(&text, codegen__expressions__expr(&line52000628_temps, (indexExpr)->index_));
         lar_text_builder_add(&text, "), LINE(", 8);
         lar_text_builder_i64(&text, (int64_t)((indexExpr)->_super._super.line));
         lar_text_builder_add(&text, "))", 2);
         LarString result = lar_text_builder_finish(&text);
-        lar_memory_free(&line52000623_temps);
+        lar_memory_free(&line52000628_temps);
         lar_memory_free(&memory);
         return result;
     }
@@ -45624,8 +45642,8 @@ LarString codegen__expressions__index(LarMemory* lar_result_memory, syntax__ast_
         LarString o = codegen__expressions__expr(&memory_2, (indexExpr)->object);
         LarString k = codegen__expressions__expr(&memory_2, (indexExpr)->index_);
         LarString value;
-        if ((const void*)(((semantics__types__Type*)lar_unwrap((void*)(((indexExpr)->index_)->_super.ty), LINE(52000627)))) == (const void*)(semantics__types__T_STRING)) {
-            LarTextBuilder text_2 = lar_text_builder_mem(lar_result_memory, LINE(52000627));
+        if ((const void*)(((semantics__types__Type*)lar_unwrap((void*)(((indexExpr)->index_)->_super.ty), LINE(52000632)))) == (const void*)(semantics__types__T_STRING)) {
+            LarTextBuilder text_2 = lar_text_builder_mem(lar_result_memory, LINE(52000632));
             lar_text_builder_add(&text_2, "lar_any_get(", 12);
             lar_text_builder_str(&text_2, o);
             lar_text_builder_add(&text_2, ", ", 2);
@@ -45633,7 +45651,7 @@ LarString codegen__expressions__index(LarMemory* lar_result_memory, syntax__ast_
             lar_text_builder_add(&text_2, ")", 1);
             value = lar_text_builder_finish(&text_2);
         } else {
-            LarTextBuilder text_3 = lar_text_builder_mem(lar_result_memory, LINE(52000627));
+            LarTextBuilder text_3 = lar_text_builder_mem(lar_result_memory, LINE(52000632));
             lar_text_builder_add(&text_3, "lar_any_at(", 11);
             lar_text_builder_str(&text_3, o);
             lar_text_builder_add(&text_3, ", (int64_t)(", 12);
@@ -45649,41 +45667,41 @@ LarString codegen__expressions__index(LarMemory* lar_result_memory, syntax__ast_
     LarString idx = codegen__expressions__expr(&memory, (indexExpr)->index_);
     if (((objectType)->arrayKind).tag == (((semantics__types__ArrayKind){ .tag = semantics__types__ArrayKind_Fixed })).tag) {
         LarMemory memory_3 = lar_memory_growable();
-        LarMemory line52000631_temps = lar_memory_growable();
+        LarMemory line52000636_temps = lar_memory_growable();
         LarString value_2;
         if (codegen__expressions__isPure((indexExpr)->object) || codegen__expressions__isLvalueExpr((indexExpr)->object)) {
-            LarTextBuilder text_4 = lar_text_builder_mem(&memory_3, LINE(52000631));
+            LarTextBuilder text_4 = lar_text_builder_mem(&memory_3, LINE(52000636));
             lar_text_builder_add(&text_4, "&", 1);
-            lar_text_builder_str(&text_4, codegen__expressions__paren(&line52000631_temps, codegen__expressions__expr(&line52000631_temps, (indexExpr)->object)));
+            lar_text_builder_str(&text_4, codegen__expressions__paren(&line52000636_temps, codegen__expressions__expr(&line52000636_temps, (indexExpr)->object)));
             value_2 = lar_text_builder_finish(&text_4);
         } else {
-            LarString value_3 = codegen__expressions__cType(&line52000631_temps, objectType);
-            value_2 = codegen__expressions__hoistAddr(&memory_3, value_3, codegen__expressions__expr(&line52000631_temps, (indexExpr)->object));
+            LarString value_3 = codegen__expressions__cType(&line52000636_temps, objectType);
+            value_2 = codegen__expressions__hoistAddr(&memory_3, value_3, codegen__expressions__expr(&line52000636_temps, (indexExpr)->object));
         }
         LarString p = value_2;
-        lar_memory_free(&line52000631_temps);
-        LarMemory line52000632_temps = lar_memory_growable();
-        LarTextBuilder text_5 = lar_text_builder_mem(lar_result_memory, LINE(52000632));
-        lar_text_builder_str(&text_5, codegen__expressions__paren(&line52000632_temps, p));
+        lar_memory_free(&line52000636_temps);
+        LarMemory line52000637_temps = lar_memory_growable();
+        LarTextBuilder text_5 = lar_text_builder_mem(lar_result_memory, LINE(52000637));
+        lar_text_builder_str(&text_5, codegen__expressions__paren(&line52000637_temps, p));
         lar_text_builder_add(&text_5, "->items[lar_index((int64_t)(", 28);
         lar_text_builder_str(&text_5, idx);
         lar_text_builder_add(&text_5, "), ", 3);
-        lar_text_builder_str(&text_5, codegen__expressions__paren(&line52000632_temps, p));
+        lar_text_builder_str(&text_5, codegen__expressions__paren(&line52000637_temps, p));
         lar_text_builder_add(&text_5, "->length, LINE(", 15);
         lar_text_builder_i64(&text_5, (int64_t)((indexExpr)->_super._super.line));
         lar_text_builder_add(&text_5, "))]", 3);
         LarString result_3 = lar_text_builder_finish(&text_5);
-        lar_memory_free(&line52000632_temps);
+        lar_memory_free(&line52000637_temps);
         lar_memory_free(&memory_3);
         lar_memory_free(&memory);
         return result_3;
     }
-    LarMemory line52000634_temps = lar_memory_growable();
-    LarString value_4 = codegen__expressions__cType(&line52000634_temps, objectType);
-    LarString v = codegen__expressions__hoistIfNeeded(&memory, value_4, codegen__expressions__expr(&line52000634_temps, (indexExpr)->object), (indexExpr)->object);
-    lar_memory_free(&line52000634_temps);
+    LarMemory line52000639_temps = lar_memory_growable();
+    LarString value_4 = codegen__expressions__cType(&line52000639_temps, objectType);
+    LarString v = codegen__expressions__hoistIfNeeded(&memory, value_4, codegen__expressions__expr(&line52000639_temps, (indexExpr)->object), (indexExpr)->object);
+    lar_memory_free(&line52000639_temps);
     LarString dot = ((((objectType)->arrayKind).tag == (((semantics__types__ArrayKind){ .tag = semantics__types__ArrayKind_Slice })).tag) ? lar_string(".", 1) : lar_string("->", 2));
-    LarTextBuilder text_6 = lar_text_builder_mem(lar_result_memory, LINE(52000636));
+    LarTextBuilder text_6 = lar_text_builder_mem(lar_result_memory, LINE(52000641));
     lar_text_builder_str(&text_6, v);
     lar_text_builder_str(&text_6, dot);
     lar_text_builder_add(&text_6, "items[lar_index((int64_t)(", 26);
@@ -45705,7 +45723,7 @@ bool codegen__expressions__isLvalueExpr(syntax__ast__Expr* e) {
     memset(&value, 0, sizeof value);
     {
         if (lar_is_a(lar_object_class(subject), &lar_class_syntax__ast__Ident)) {
-            value = ((!((e)->_super.symbol == NULL)) && (!(((((semantics__types__Symbol*)lar_unwrap((void*)((e)->_super.symbol), LINE(52000641))))->kind).tag == (((semantics__types__SymbolKind){ .tag = semantics__types__SymbolKind_Const })).tag)));
+            value = ((!((e)->_super.symbol == NULL)) && (!(((((semantics__types__Symbol*)lar_unwrap((void*)((e)->_super.symbol), LINE(52000646))))->kind).tag == (((semantics__types__SymbolKind){ .tag = semantics__types__SymbolKind_Const })).tag)));
             goto switch_end;
         }
     }
@@ -45718,14 +45736,14 @@ bool codegen__expressions__isLvalueExpr(syntax__ast__Expr* e) {
     {
         if (lar_is_a(lar_object_class(subject), &lar_class_syntax__ast__Member)) {
             syntax__ast__Member* m = (syntax__ast__Member*)subject;
-            value = (((semantics__types__isClass(((semantics__types__Type*)lar_unwrap((void*)(((m)->object)->_super.ty), LINE(52000643)))) || semantics__types__isPtr(((semantics__types__Type*)lar_unwrap((void*)(((m)->object)->_super.ty), LINE(52000643))))) || (((!((m)->_super._super.member == NULL)) && (!((((semantics__types__MemberInfo*)lar_unwrap((void*)((m)->_super._super.member), LINE(52000643))))->objectType == NULL))) && semantics__types__isPtr(((semantics__types__Type*)lar_unwrap((void*)((((semantics__types__MemberInfo*)lar_unwrap((void*)((m)->_super._super.member), LINE(52000643))))->objectType), LINE(52000643)))))) || codegen__expressions__isLvalueExpr((m)->object));
+            value = (((semantics__types__isClass(((semantics__types__Type*)lar_unwrap((void*)(((m)->object)->_super.ty), LINE(52000648)))) || semantics__types__isPtr(((semantics__types__Type*)lar_unwrap((void*)(((m)->object)->_super.ty), LINE(52000648))))) || (((!((m)->_super._super.member == NULL)) && (!((((semantics__types__MemberInfo*)lar_unwrap((void*)((m)->_super._super.member), LINE(52000648))))->objectType == NULL))) && semantics__types__isPtr(((semantics__types__Type*)lar_unwrap((void*)((((semantics__types__MemberInfo*)lar_unwrap((void*)((m)->_super._super.member), LINE(52000648))))->objectType), LINE(52000648)))))) || codegen__expressions__isLvalueExpr((m)->object));
             goto switch_end;
         }
     }
     {
         if (lar_is_a(lar_object_class(subject), &lar_class_syntax__ast__Index)) {
             syntax__ast__Index* x = (syntax__ast__Index*)subject;
-            value = (((((((semantics__types__Type*)lar_unwrap((void*)(((x)->object)->_super.ty), LINE(52000644))))->kind).tag == (((semantics__types__TypeKind){ .tag = semantics__types__TypeKind_Array })).tag) && (!(((((semantics__types__Type*)lar_unwrap((void*)(((x)->object)->_super.ty), LINE(52000644))))->arrayKind).tag == (((semantics__types__ArrayKind){ .tag = semantics__types__ArrayKind_Fixed })).tag))) || codegen__expressions__isLvalueExpr((x)->object));
+            value = (((((((semantics__types__Type*)lar_unwrap((void*)(((x)->object)->_super.ty), LINE(52000649))))->kind).tag == (((semantics__types__TypeKind){ .tag = semantics__types__TypeKind_Array })).tag) && (!(((((semantics__types__Type*)lar_unwrap((void*)(((x)->object)->_super.ty), LINE(52000649))))->arrayKind).tag == (((semantics__types__ArrayKind){ .tag = semantics__types__ArrayKind_Fixed })).tag))) || codegen__expressions__isLvalueExpr((x)->object));
             goto switch_end;
         }
     }
@@ -45735,32 +45753,32 @@ bool codegen__expressions__isLvalueExpr(syntax__ast__Expr* e) {
             goto switch_end;
         }
     }
-    lar_panic("no case of the switch matched", LINE(52000640));
+    lar_panic("no case of the switch matched", LINE(52000645));
     switch_end: ;
     return value;
 }
 
 LarString codegen__expressions__lvalue(LarMemory* lar_result_memory, syntax__ast__Expr* target) {
-    return ((lar_as_class((void*)(target), &lar_class_syntax__ast__Ident) != NULL) ? (((semantics__types__Symbol*)lar_unwrap((void*)((target)->_super.symbol), LINE(52000651))))->cName : codegen__expressions__expr(lar_result_memory, target));
+    return ((lar_as_class((void*)(target), &lar_class_syntax__ast__Ident) != NULL) ? (((semantics__types__Symbol*)lar_unwrap((void*)((target)->_super.symbol), LINE(52000656))))->cName : codegen__expressions__expr(lar_result_memory, target));
 }
 
 LarString codegen__expressions__addrOf(LarMemory* lar_result_memory, syntax__ast__Expr* e) {
-    if ((lar_as_class((void*)(e), &lar_class_syntax__ast__SelfExpr) != NULL) && semantics__types__isStruct((((semantics__types__Symbol*)lar_unwrap((void*)((e)->_super.symbol), LINE(52000656))))->type)) {
+    if ((lar_as_class((void*)(e), &lar_class_syntax__ast__SelfExpr) != NULL) && semantics__types__isStruct((((semantics__types__Symbol*)lar_unwrap((void*)((e)->_super.symbol), LINE(52000661))))->type)) {
         return lar_string("self", 4);
     }
-    LarMemory line52000657_temps = lar_memory_growable();
+    LarMemory line52000662_temps = lar_memory_growable();
     LarString value;
     if (codegen__expressions__isLvalueExpr(e)) {
-        LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000657));
+        LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000662));
         lar_text_builder_add(&text, "&", 1);
-        lar_text_builder_str(&text, codegen__expressions__paren(&line52000657_temps, codegen__expressions__expr(&line52000657_temps, e)));
+        lar_text_builder_str(&text, codegen__expressions__paren(&line52000662_temps, codegen__expressions__expr(&line52000662_temps, e)));
         value = lar_text_builder_finish(&text);
     } else {
-        LarString value_2 = codegen__expressions__cType(&line52000657_temps, ((semantics__types__Type*)lar_unwrap((void*)((e)->_super.ty), LINE(52000657))));
-        value = codegen__expressions__hoistAddr(lar_result_memory, value_2, codegen__expressions__value(&line52000657_temps, e));
+        LarString value_2 = codegen__expressions__cType(&line52000662_temps, ((semantics__types__Type*)lar_unwrap((void*)((e)->_super.ty), LINE(52000662))));
+        value = codegen__expressions__hoistAddr(lar_result_memory, value_2, codegen__expressions__value(&line52000662_temps, e));
     }
     LarString result = value;
-    lar_memory_free(&line52000657_temps);
+    lar_memory_free(&line52000662_temps);
     return result;
 }
 
@@ -45769,7 +45787,7 @@ LarString codegen__expressions__memoryRef(LarMemory* lar_result_memory, semantic
     if (((mem)->memKind).tag == (((semantics__types__MemoryKind){ .tag = semantics__types__MemoryKind_Param })).tag) {
         value = (mem)->cName;
     } else {
-        LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000661));
+        LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000666));
         lar_text_builder_add(&text, "&", 1);
         lar_text_builder_str(&text, (mem)->cName);
         value = lar_text_builder_finish(&text);
@@ -45794,12 +45812,12 @@ LarString codegen__expressions__placeMemOf(LarMemory* lar_result_memory, semanti
         return lar_string("&lar_default_memory", 19);
     }
     if (((place)->kind).tag == (((semantics__types__PlaceKind){ .tag = semantics__types__PlaceKind_Block })).tag) {
-        LarMemory line52000674_temps = lar_memory_growable();
-        LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000674));
+        LarMemory line52000679_temps = lar_memory_growable();
+        LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(52000679));
         lar_text_builder_add(&text, "&", 1);
-        lar_text_builder_str(&text, codegen__localnames__localNameFor(&line52000674_temps, lar_string("memory", 6), (((semantics__types__Scope*)lar_unwrap((void*)((place)->scope), LINE(52000674))))->memory));
+        lar_text_builder_str(&text, codegen__localnames__localNameFor(&line52000679_temps, lar_string("memory", 6), (((semantics__types__Scope*)lar_unwrap((void*)((place)->scope), LINE(52000679))))->memory));
         LarString result = lar_text_builder_finish(&text);
-        lar_memory_free(&line52000674_temps);
+        lar_memory_free(&line52000679_temps);
         return result;
     }
     if (((place)->kind).tag == (((semantics__types__PlaceKind){ .tag = semantics__types__PlaceKind_Result })).tag) {
@@ -45807,42 +45825,42 @@ LarString codegen__expressions__placeMemOf(LarMemory* lar_result_memory, semanti
         return lar_string("lar_result_memory", 17);
     }
     if (((place)->kind).tag == (((semantics__types__PlaceKind){ .tag = semantics__types__PlaceKind_Memory })).tag) {
-        return codegen__expressions__memoryRef(lar_result_memory, ((semantics__types__Symbol*)lar_unwrap((void*)((place)->memory), LINE(52000679))));
+        return codegen__expressions__memoryRef(lar_result_memory, ((semantics__types__Symbol*)lar_unwrap((void*)((place)->memory), LINE(52000684))));
     }
     if (((place)->kind).tag == (((semantics__types__PlaceKind){ .tag = semantics__types__PlaceKind_OfObject })).tag) {
-        LarMemory line52000680_temps = lar_memory_growable();
-        LarTextBuilder text_2 = lar_text_builder_mem(lar_result_memory, LINE(52000680));
+        LarMemory line52000685_temps = lar_memory_growable();
+        LarTextBuilder text_2 = lar_text_builder_mem(lar_result_memory, LINE(52000685));
         lar_text_builder_add(&text_2, "lar_object_mem(", 15);
-        lar_text_builder_str(&text_2, codegen__expressions__expr(&line52000680_temps, ((syntax__ast__Expr*)lar_unwrap((void*)((place)->expr), LINE(52000680)))));
+        lar_text_builder_str(&text_2, codegen__expressions__expr(&line52000685_temps, ((syntax__ast__Expr*)lar_unwrap((void*)((place)->expr), LINE(52000685)))));
         lar_text_builder_add(&text_2, ")", 1);
         LarString result_2 = lar_text_builder_finish(&text_2);
-        lar_memory_free(&line52000680_temps);
+        lar_memory_free(&line52000685_temps);
         return result_2;
     }
     if (((place)->kind).tag == (((semantics__types__PlaceKind){ .tag = semantics__types__PlaceKind_OfList })).tag) {
-        LarMemory line52000681_temps = lar_memory_growable();
-        LarTextBuilder text_3 = lar_text_builder_mem(lar_result_memory, LINE(52000681));
-        lar_text_builder_str(&text_3, codegen__expressions__paren(&line52000681_temps, codegen__expressions__expr(&line52000681_temps, ((syntax__ast__Expr*)lar_unwrap((void*)((place)->expr), LINE(52000681))))));
+        LarMemory line52000686_temps = lar_memory_growable();
+        LarTextBuilder text_3 = lar_text_builder_mem(lar_result_memory, LINE(52000686));
+        lar_text_builder_str(&text_3, codegen__expressions__paren(&line52000686_temps, codegen__expressions__expr(&line52000686_temps, ((syntax__ast__Expr*)lar_unwrap((void*)((place)->expr), LINE(52000686))))));
         lar_text_builder_add(&text_3, "->mem", 5);
         LarString result_3 = lar_text_builder_finish(&text_3);
-        lar_memory_free(&line52000681_temps);
+        lar_memory_free(&line52000686_temps);
         return result_3;
     }
-    LarMemory line52000682_temps = lar_memory_growable();
+    LarMemory line52000687_temps = lar_memory_growable();
     LarString value;
     if (((place)->kind).tag == (((semantics__types__PlaceKind){ .tag = semantics__types__PlaceKind_OfAny })).tag) {
-        LarTextBuilder text_4 = lar_text_builder_mem(lar_result_memory, LINE(52000682));
+        LarTextBuilder text_4 = lar_text_builder_mem(lar_result_memory, LINE(52000687));
         lar_text_builder_add(&text_4, "lar_any_mem(", 12);
-        lar_text_builder_str(&text_4, codegen__expressions__expr(&line52000682_temps, ((syntax__ast__Expr*)lar_unwrap((void*)((place)->expr), LINE(52000682)))));
+        lar_text_builder_str(&text_4, codegen__expressions__expr(&line52000687_temps, ((syntax__ast__Expr*)lar_unwrap((void*)((place)->expr), LINE(52000687)))));
         lar_text_builder_add(&text_4, ", LINE(", 7);
-        lar_text_builder_i64(&text_4, (int64_t)((((syntax__ast__Expr*)lar_unwrap((void*)((place)->expr), LINE(52000682))))->_super.line));
+        lar_text_builder_i64(&text_4, (int64_t)((((syntax__ast__Expr*)lar_unwrap((void*)((place)->expr), LINE(52000687))))->_super.line));
         lar_text_builder_add(&text_4, "))", 2);
         value = lar_text_builder_finish(&text_4);
     } else {
         value = lar_string("&lar_default_memory", 19);
     }
     LarString result_4 = value;
-    lar_memory_free(&line52000682_temps);
+    lar_memory_free(&line52000687_temps);
     return result_4;
 }
 
@@ -46015,9 +46033,9 @@ LarString codegen__gen__tmp(LarMemory* lar_result_memory, LarString role) {
     return codegen__localnames__localName(lar_result_memory, role);
 }
 
-LarString codegen__gen__indent4(LarMemory* lar_result_memory, LarString text_6063) {
+LarString codegen__gen__indent4(LarMemory* lar_result_memory, LarString text_6064) {
     LarMemory memory = lar_memory_growable();
-    if (String_isEmpty(text_6063)) {
+    if (String_isEmpty(text_6064)) {
         LarString result = lar_string("", 0);
         lar_memory_free(&memory);
         return result;
@@ -46026,7 +46044,7 @@ LarString codegen__gen__indent4(LarMemory* lar_result_memory, LarString text_606
     StringBuilder* new_StringBuilder = (StringBuilder*)lar_memory_alloc(place, sizeof(StringBuilder), LINE(49000205));
     *new_StringBuilder = (StringBuilder){ .header = { (const void*)&methods_StringBuilder, place }, .buf = lar_text_buf_new(place) };
     StringBuilder* builder = new_StringBuilder;
-    LarString value = text_6063;
+    LarString value = text_6064;
     List_s* value_2 = List_s_new(&memory, 49000206);
     LarString value_3 = lar_string("\n", 1);
     if (value_3.len == 0) {
@@ -46316,7 +46334,7 @@ codegen__cprogram__CProgram* codegen__gen__emitC(LarMemory* lar_result_memory) {
         }
     }
     LarString init = codegen__gen__classes__initGlobals(&memory_2);
-    LarString main__6091 = codegen__gen__classes__mainWrapper(&memory_2);
+    LarString main__6092 = codegen__gen__classes__mainWrapper(&memory_2);
     {
         List_semantics__types__ClassInfo* list_12 = (semantics__types__declared)->classes;
         for (int32_t index_10 = 0; index_10 < list_12->length; index_10++) {
@@ -46372,17 +46390,17 @@ codegen__cprogram__CProgram* codegen__gen__emitC(LarMemory* lar_result_memory) {
                     lar_text_builder_add(&text_8, "\"", 1);
                     value_7 = lar_text_builder_finish(&text_8);
                 }
-                LarString text_6104 = value_7;
+                LarString text_6105 = value_7;
                 LarMemory line49000354_temps = lar_memory_growable();
                 LarString value_8;
                 if (lar_string_eq(platformName, lar_string("", 0))) {
-                    value_8 = text_6104;
+                    value_8 = text_6105;
                 } else {
                     LarTextBuilder text_9 = lar_text_builder_mem(&line49000354_temps, LINE(49000354));
                     lar_text_builder_add(&text_9, "#if ", 4);
                     lar_text_builder_str(&text_9, semantics__types__platformCondition(NULL, platformName));
                     lar_text_builder_add(&text_9, "\n", 1);
-                    lar_text_builder_str(&text_9, text_6104);
+                    lar_text_builder_str(&text_9, text_6105);
                     lar_text_builder_add(&text_9, "\n#endif", 7);
                     value_8 = lar_text_builder_finish(&text_9);
                 }
@@ -46428,12 +46446,12 @@ codegen__cprogram__CProgram* codegen__gen__emitC(LarMemory* lar_result_memory) {
                 lar_text_builder_add(&text_13, "\"", 1);
                 value_10 = lar_text_builder_finish(&text_13);
             }
-            LarString text_6106 = value_10;
+            LarString text_6107 = value_10;
             LarMemory line49000363_temps = lar_memory_growable();
             LarString value_11;
             if (lar_string_eq(platformName, lar_string("", 0))) {
                 LarTextBuilder text_14 = lar_text_builder_mem(&line49000363_temps, LINE(49000363));
-                lar_text_builder_str(&text_14, text_6106);
+                lar_text_builder_str(&text_14, text_6107);
                 lar_text_builder_add(&text_14, "\n", 1);
                 value_11 = lar_text_builder_finish(&text_14);
             } else {
@@ -46441,7 +46459,7 @@ codegen__cprogram__CProgram* codegen__gen__emitC(LarMemory* lar_result_memory) {
                 lar_text_builder_add(&text_15, "#if ", 4);
                 lar_text_builder_str(&text_15, semantics__types__platformCondition(NULL, platformName));
                 lar_text_builder_add(&text_15, "\n", 1);
-                lar_text_builder_str(&text_15, text_6106);
+                lar_text_builder_str(&text_15, text_6107);
                 lar_text_builder_add(&text_15, "\n#endif\n", 8);
                 value_11 = lar_text_builder_finish(&text_15);
             }
@@ -46635,13 +46653,13 @@ codegen__cprogram__CProgram* codegen__gen__emitC(LarMemory* lar_result_memory) {
                 lar_text_builder_add(&text_20, " {\n", 3);
                 lar_text_builder_str(&text_20, codegen__gen__bodyText(&line49000432_temps, body));
                 lar_text_builder_add(&text_20, "\n}", 2);
-                LarString text_6126 = lar_text_builder_finish(&text_20);
+                LarString text_6127 = lar_text_builder_finish(&text_20);
                 lar_memory_free(&line49000432_temps);
                 LarMemory line49000433_temps = lar_memory_growable();
                 LarString value_14;
                 if (lar_string_eq(platformName, lar_string("", 0))) {
                     LarTextBuilder text_21 = lar_text_builder_mem(&line49000433_temps, LINE(49000433));
-                    lar_text_builder_str(&text_21, text_6126);
+                    lar_text_builder_str(&text_21, text_6127);
                     lar_text_builder_add(&text_21, "\n", 1);
                     value_14 = lar_text_builder_finish(&text_21);
                 } else {
@@ -46649,7 +46667,7 @@ codegen__cprogram__CProgram* codegen__gen__emitC(LarMemory* lar_result_memory) {
                     lar_text_builder_add(&text_22, "#if ", 4);
                     lar_text_builder_str(&text_22, semantics__types__platformCondition(NULL, platformName));
                     lar_text_builder_add(&text_22, "\n", 1);
-                    lar_text_builder_str(&text_22, text_6126);
+                    lar_text_builder_str(&text_22, text_6127);
                     lar_text_builder_add(&text_22, "\n#endif\n", 8);
                     value_14 = lar_text_builder_finish(&text_22);
                 }
@@ -46992,8 +47010,8 @@ codegen__cprogram__CProgram* codegen__gen__emitC(LarMemory* lar_result_memory) {
         List_s* list_48 = functionTexts;
         for (int32_t index_45 = 0; index_45 < list_48->length; index_45++) {
             int32_t i = index_45;
-            LarString text_6154 = list_48->items[index_45];
-            codegen__cprogram__CProgram_addFunction__dispatch((codegen__cprogram__CProgram*)program, (functionNames)->items[lar_index((int64_t)(i), (functionNames)->length, LINE(49000524))], text_6154);
+            LarString text_6155 = list_48->items[index_45];
+            codegen__cprogram__CProgram_addFunction__dispatch((codegen__cprogram__CProgram*)program, (functionNames)->items[lar_index((int64_t)(i), (functionNames)->length, LINE(49000524))], text_6155);
         }
     }
     bool anyBuilder = false;
@@ -47087,7 +47105,7 @@ codegen__cprogram__CProgram* codegen__gen__emitC(LarMemory* lar_result_memory) {
     StringBuilder_add__dispatch((StringBuilder*)out, clones);
     codegen__gen__section(out, lar_string("Entry point", 11));
     StringBuilder_add__dispatch((StringBuilder*)out, init);
-    StringBuilder_add__dispatch((StringBuilder*)out, main__6091);
+    StringBuilder_add__dispatch((StringBuilder*)out, main__6092);
     LarMemory line49000566_temps = lar_memory_growable();
     codegen__cprogram__CProgram_add__dispatch((codegen__cprogram__CProgram*)program, StringBuilder_toString__dispatch((StringBuilder*)out, &line49000566_temps));
     lar_memory_free(&line49000566_temps);
@@ -47318,11 +47336,11 @@ LarString codegen__gen__bodyText(LarMemory* lar_result_memory, LarString body) {
         (void)(lines)->items[lar_pop(&(lines)->length, LINE(49000674))];
     }
     List_s* value_4 = lines;
-    LarString text_6192 = codegen__gen__stripIndent(&memory, lar_string_join(value_4->items, value_4->length, lar_string("\n", 1), &lar_default_memory, LINE(49000675)));
+    LarString text_6193 = codegen__gen__stripIndent(&memory, lar_string_join(value_4->items, value_4->length, lar_string("\n", 1), &lar_default_memory, LINE(49000675)));
     LarMemory line49000676_temps = lar_memory_growable();
     LarTextBuilder text = lar_text_builder_mem(lar_result_memory, LINE(49000676));
     lar_text_builder_add(&text, "    ", 4);
-    lar_text_builder_str(&text, String_replace(text_6192, &line49000676_temps, lar_string("\n", 1), lar_string("\n    ", 5)));
+    lar_text_builder_str(&text, String_replace(text_6193, &line49000676_temps, lar_string("\n", 1), lar_string("\n    ", 5)));
     LarString result = lar_text_builder_finish(&text);
     lar_memory_free(&line49000676_temps);
     lar_memory_free(&memory);
@@ -47399,25 +47417,25 @@ LarString codegen__gen__stripIndent(LarMemory* lar_result_memory, LarString code
 List_semantics__types__ClassInfo* codegen__gen__classesByDepth(LarMemory* lar_result_memory) {
     (void)lar_result_memory;
     List_semantics__types__ClassInfo* list = List_semantics__types__ClassInfo_new(&lar_default_memory, LINE(49000704));
-    List_semantics__types__ClassInfo* list_6205 = list;
+    List_semantics__types__ClassInfo* list_6206 = list;
     {
         List_semantics__types__ClassInfo* list_2 = (semantics__types__declared)->classes;
         for (int32_t index = 0; index < list_2->length; index++) {
             semantics__types__ClassInfo* c = list_2->items[index];
             int32_t d = semantics__types__classDepth((c)->name);
-            int32_t i = (list_6205)->length;
-            List_semantics__types__ClassInfo_push(list_6205, c);
-            while ((i > 0) && (semantics__types__classDepth(((list_6205)->items[lar_index((int64_t)(((int32_t)((uint32_t)(i) - (uint32_t)(1)))), (list_6205)->length, LINE(49000709))])->name) > d)) {
-                (list_6205)->items[lar_index((int64_t)(i), (list_6205)->length, LINE(49000710))] = (list_6205)->items[lar_index((int64_t)(((int32_t)((uint32_t)(i) - (uint32_t)(1)))), (list_6205)->length, LINE(49000710))];
+            int32_t i = (list_6206)->length;
+            List_semantics__types__ClassInfo_push(list_6206, c);
+            while ((i > 0) && (semantics__types__classDepth(((list_6206)->items[lar_index((int64_t)(((int32_t)((uint32_t)(i) - (uint32_t)(1)))), (list_6206)->length, LINE(49000709))])->name) > d)) {
+                (list_6206)->items[lar_index((int64_t)(i), (list_6206)->length, LINE(49000710))] = (list_6206)->items[lar_index((int64_t)(((int32_t)((uint32_t)(i) - (uint32_t)(1)))), (list_6206)->length, LINE(49000710))];
                 i = ((int32_t)((uint32_t)(i) - (uint32_t)(1)));
             }
-            (list_6205)->items[lar_index((int64_t)(i), (list_6205)->length, LINE(49000713))] = c;
+            (list_6206)->items[lar_index((int64_t)(i), (list_6206)->length, LINE(49000713))] = c;
         }
     }
-    return list_6205;
+    return list_6206;
 }
 
-List_project__libraries__LarimarLibrary* project__libraries__larimarLibraries(LarMemory* lar_result_memory, LarString dir, LarAny config, List_s* problems_6224) {
+List_project__libraries__LarimarLibrary* project__libraries__larimarLibraries(LarMemory* lar_result_memory, LarString dir, LarAny config, List_s* problems_6225) {
     LarMemory memory = lar_memory_growable();
     List_project__libraries__LarimarLibrary* list = List_project__libraries__LarimarLibrary_new(lar_result_memory, LINE(63000033));
     List_project__libraries__LarimarLibrary* out = list;
@@ -47426,15 +47444,15 @@ List_project__libraries__LarimarLibrary* project__libraries__larimarLibraries(La
     List_s* list_2 = List_s_new(place, LINE(63000044));
     *new_project__libraries__Lock = (project__libraries__Lock){ .header = { (const void*)&methods_project__libraries__Lock, place }, .path = std__io__path__join(&memory, dir, lar_string("larimar.lock", 12)), .lines = list_2, .changed = false };
     project__libraries__Lock* lock = new_project__libraries__Lock;
-    project__libraries__Lock_read__dispatch((project__libraries__Lock*)lock, problems_6224);
-    project__libraries__collect(dir, config, lar_string("", 0), out, problems_6224, lock);
-    project__libraries__Lock_write__dispatch((project__libraries__Lock*)lock, problems_6224);
+    project__libraries__Lock_read__dispatch((project__libraries__Lock*)lock, problems_6225);
+    project__libraries__collect(dir, config, lar_string("", 0), out, problems_6225, lock);
+    project__libraries__Lock_write__dispatch((project__libraries__Lock*)lock, problems_6225);
     List_project__libraries__LarimarLibrary* result = out;
     lar_memory_free(&memory);
     return result;
 }
 
-Opt_s project__libraries__git(LarMemory* lar_result_memory, List_s* args, List_s* problems_6228) {
+Opt_s project__libraries__git(LarMemory* lar_result_memory, List_s* args, List_s* problems_6229) {
     LarError err;
     err.kind = 0;
     LarMemory* place = lar_result_memory;
@@ -47466,9 +47484,9 @@ Opt_s project__libraries__git(LarMemory* lar_result_memory, List_s* args, List_s
         (void)e;
         err.kind = 0;
         LarCloneMap clones = lar_clone_map();
-        LarString copy = clone_s(lar_string("git is needed for libraries from a repository, and it did not start", 67), (problems_6228)->mem, &clones);
+        LarString copy = clone_s(lar_string("git is needed for libraries from a repository, and it did not start", 67), (problems_6229)->mem, &clones);
         lar_clone_done(&clones);
-        List_s_push(problems_6228, copy);
+        List_s_push(problems_6229, copy);
         return ((Opt_s){ .has = false });
     } else {
         lar_panic("uncaught error", 0);
@@ -47485,9 +47503,9 @@ Opt_s project__libraries__git(LarMemory* lar_result_memory, List_s* args, List_s
         lar_text_builder_add(&text, ": ", 2);
         lar_text_builder_str(&text, String_trim(out, NULL));
         LarCloneMap clones_2 = lar_clone_map();
-        LarString copy_2 = clone_s(lar_text_builder_finish(&text), (problems_6228)->mem, &clones_2);
+        LarString copy_2 = clone_s(lar_text_builder_finish(&text), (problems_6229)->mem, &clones_2);
         lar_clone_done(&clones_2);
-        List_s_push(problems_6228, copy_2);
+        List_s_push(problems_6229, copy_2);
         lar_memory_free(&line63000101_temps);
         return ((Opt_s){ .has = false });
     }
@@ -47497,7 +47515,7 @@ Opt_s project__libraries__git(LarMemory* lar_result_memory, List_s* args, List_s
     return ((Opt_s){ .has = true, .value = copy_3 });
 }
 
-Opt_s project__libraries__fetched(LarMemory* lar_result_memory, LarString name, LarString url, LarString tag, project__libraries__Lock* lock, List_s* problems_6237) {
+Opt_s project__libraries__fetched(LarMemory* lar_result_memory, LarString name, LarString url, LarString tag, project__libraries__Lock* lock, List_s* problems_6238) {
     LarMemory memory = lar_memory_growable();
     Opt_s value_2 = std__os__env(NULL, lar_string("LARIMAR_CACHE", 13));
     LarString value_3;
@@ -47543,7 +47561,7 @@ Opt_s project__libraries__fetched(LarMemory* lar_result_memory, LarString name, 
         List_s_add(list, folder, LINE(63000114));
         List_s* args = list;
         LarMemory line63000115_temps = lar_memory_growable();
-        if (!(project__libraries__git(&line63000115_temps, args, problems_6237)).has) {
+        if (!(project__libraries__git(&line63000115_temps, args, problems_6238)).has) {
             Opt_s result = ((Opt_s){ .has = false });
             lar_memory_free(&line63000115_temps);
             lar_memory_free(&memory_2);
@@ -47559,7 +47577,7 @@ Opt_s project__libraries__fetched(LarMemory* lar_result_memory, LarString name, 
     List_s_add(list_2, lar_string("rev-parse", 9), LINE(63000117));
     List_s_add(list_2, lar_string("HEAD", 4), LINE(63000117));
     List_s* at = list_2;
-    Opt_s commit = project__libraries__git(&memory, at, problems_6237);
+    Opt_s commit = project__libraries__git(&memory, at, problems_6238);
     if (!(commit).has) {
         Opt_s result_2 = ((Opt_s){ .has = false });
         lar_memory_free(&memory);
@@ -47584,9 +47602,9 @@ Opt_s project__libraries__fetched(LarMemory* lar_result_memory, LarString name, 
             lar_text_builder_str(&text_2, locked);
             lar_text_builder_add(&text_2, " (the tag moved: remove its line from larimar.lock to take the new one)", 71);
             LarCloneMap clones = lar_clone_map();
-            LarString copy = clone_s(lar_text_builder_finish(&text_2), (problems_6237)->mem, &clones);
+            LarString copy = clone_s(lar_text_builder_finish(&text_2), (problems_6238)->mem, &clones);
             lar_clone_done(&clones);
-            List_s_push(problems_6237, copy);
+            List_s_push(problems_6238, copy);
             lar_memory_free(&line63000124_temps);
             Opt_s result_3 = ((Opt_s){ .has = false });
             lar_memory_free(&memory);
@@ -47601,15 +47619,15 @@ Opt_s project__libraries__fetched(LarMemory* lar_result_memory, LarString name, 
     return result_4;
 }
 
-void project__libraries__collect(LarString dir, LarAny config, LarString of, List_project__libraries__LarimarLibrary* out, List_s* problems_6249, project__libraries__Lock* lock) {
-    LarString v__6254;
-    memset(&v__6254, 0, sizeof v__6254);
-    LarString u__6256;
-    memset(&u__6256, 0, sizeof u__6256);
-    LarString t__6259;
-    memset(&t__6259, 0, sizeof t__6259);
-    LarString v__6264;
-    memset(&v__6264, 0, sizeof v__6264);
+void project__libraries__collect(LarString dir, LarAny config, LarString of, List_project__libraries__LarimarLibrary* out, List_s* problems_6250, project__libraries__Lock* lock) {
+    LarString v__6255;
+    memset(&v__6255, 0, sizeof v__6255);
+    LarString u__6257;
+    memset(&u__6257, 0, sizeof u__6257);
+    LarString t__6260;
+    memset(&t__6260, 0, sizeof t__6260);
+    LarString v__6265;
+    memset(&v__6265, 0, sizeof v__6265);
     LarMemory memory = lar_memory_growable();
     LarString value_2;
     if (lar_string_eq(of, lar_string("", 0))) {
@@ -47631,12 +47649,12 @@ void project__libraries__collect(LarString dir, LarAny config, LarString of, Lis
             LarString name = table_2->keys[index];
             LarAny where = table_2->values[index];
             LarMemory memory_2 = lar_memory_growable();
-            Opt_s path = (lar_any_has_s(where, &v__6254) ? ((Opt_s){ .has = true, .value = v__6254 }) : ((Opt_s){ .has = false }));
-            LarString url = (lar_any_has_s(lar_any_get(where, lar_string("url", 3)), &u__6256) ? u__6256 : lar_string("", 0));
+            Opt_s path = (lar_any_has_s(where, &v__6255) ? ((Opt_s){ .has = true, .value = v__6255 }) : ((Opt_s){ .has = false }));
+            LarString url = (lar_any_has_s(lar_any_get(where, lar_string("url", 3)), &u__6257) ? u__6257 : lar_string("", 0));
             LarString folder = lar_string("", 0);
             if (!lar_string_eq(url, lar_string("", 0))) {
                 LarMemory memory_3 = lar_memory_growable();
-                LarString tag = (lar_any_has_s(lar_any_get(where, lar_string("tag", 3)), &t__6259) ? t__6259 : lar_string("", 0));
+                LarString tag = (lar_any_has_s(lar_any_get(where, lar_string("tag", 3)), &t__6260) ? t__6260 : lar_string("", 0));
                 if (lar_string_eq(tag, lar_string("", 0))) {
                     LarMemory line63000140_temps = lar_memory_growable();
                     LarTextBuilder text_2 = lar_text_builder_mem(&line63000140_temps, LINE(63000140));
@@ -47650,15 +47668,15 @@ void project__libraries__collect(LarString dir, LarAny config, LarString of, Lis
                     lar_text_builder_add(&text_2, "\", tag = \"v1.0.0\" }", 19);
                     lar_text_builder_str(&text_2, from);
                     LarCloneMap clones = lar_clone_map();
-                    LarString copy = clone_s(lar_text_builder_finish(&text_2), (problems_6249)->mem, &clones);
+                    LarString copy = clone_s(lar_text_builder_finish(&text_2), (problems_6250)->mem, &clones);
                     lar_clone_done(&clones);
-                    List_s_push(problems_6249, copy);
+                    List_s_push(problems_6250, copy);
                     lar_memory_free(&line63000140_temps);
                     lar_memory_free(&memory_3);
                     lar_memory_free(&memory_2);
                     continue;
                 }
-                Opt_s got = project__libraries__fetched(&memory_3, name, url, tag, lock, problems_6249);
+                Opt_s got = project__libraries__fetched(&memory_3, name, url, tag, lock, problems_6250);
                 if (!(got).has) {
                     lar_memory_free(&memory_3);
                     lar_memory_free(&memory_2);
@@ -47684,9 +47702,9 @@ void project__libraries__collect(LarString dir, LarAny config, LarString of, Lis
                     lar_text_builder_str(&text_3, name);
                     lar_text_builder_add(&text_3, " = { url = \"https://...\", tag = \"v1.0.0\" }", 42);
                     LarCloneMap clones_3 = lar_clone_map();
-                    LarString copy_3 = clone_s(lar_text_builder_finish(&text_3), (problems_6249)->mem, &clones_3);
+                    LarString copy_3 = clone_s(lar_text_builder_finish(&text_3), (problems_6250)->mem, &clones_3);
                     lar_clone_done(&clones_3);
-                    List_s_push(problems_6249, copy_3);
+                    List_s_push(problems_6250, copy_3);
                     lar_memory_free(&line63000147_temps);
                     lar_memory_free(&memory_2);
                     continue;
@@ -47709,22 +47727,22 @@ void project__libraries__collect(LarString dir, LarAny config, LarString of, Lis
                     lar_text_builder_str(&text_4, folder);
                     lar_text_builder_str(&text_4, from);
                     LarCloneMap clones_4 = lar_clone_map();
-                    LarString copy_4 = clone_s(lar_text_builder_finish(&text_4), (problems_6249)->mem, &clones_4);
+                    LarString copy_4 = clone_s(lar_text_builder_finish(&text_4), (problems_6250)->mem, &clones_4);
                     lar_clone_done(&clones_4);
-                    List_s_push(problems_6249, copy_4);
+                    List_s_push(problems_6250, copy_4);
                     lar_memory_free(&line63000155_temps);
                 }
                 lar_memory_free(&memory_2);
                 continue;
             }
-            LarAny found = project__libraries__libraryConfig(&memory_2, name, folder, from, problems_6249);
+            LarAny found = project__libraries__libraryConfig(&memory_2, name, folder, from, problems_6250);
             if (lar_any_is_null(found)) {
                 lar_memory_free(&memory_2);
                 continue;
             }
             LarString value_3;
-            if (lar_any_has_s(lar_any_get(lar_any_get(found, lar_string("project", 7)), lar_string("main", 4)), &v__6264)) {
-                value_3 = v__6264;
+            if (lar_any_has_s(lar_any_get(lar_any_get(found, lar_string("project", 7)), lar_string("main", 4)), &v__6265)) {
+                value_3 = v__6265;
             } else {
                 LarTextBuilder text_5 = lar_text_builder_mem(&memory_2, LINE(63000161));
                 lar_text_builder_add(&text_5, "src/", 4);
@@ -47732,25 +47750,25 @@ void project__libraries__collect(LarString dir, LarAny config, LarString of, Lis
                 lar_text_builder_add(&text_5, ".lar", 4);
                 value_3 = lar_text_builder_finish(&text_5);
             }
-            LarString main__6265 = std__io__path__join(&memory_2, folder, value_3);
+            LarString main__6266 = std__io__path__join(&memory_2, folder, value_3);
             LarMemory line63000162_temps = lar_memory_growable();
             LarTextBuilder text_6 = lar_text_builder_mem(&line63000162_temps, LINE(63000162));
             lar_text_builder_str(&text_6, name);
             lar_text_builder_add(&text_6, ".lar", 4);
-            if ((!lar_string_eq(std__io__path__fileName(NULL, main__6265), lar_text_builder_finish(&text_6))) || (!(std__io__files__isFile(main__6265)))) {
+            if ((!lar_string_eq(std__io__path__fileName(NULL, main__6266), lar_text_builder_finish(&text_6))) || (!(std__io__files__isFile(main__6266)))) {
                 LarMemory line63000163_temps = lar_memory_growable();
                 LarTextBuilder text_7 = lar_text_builder_mem(&line63000163_temps, LINE(63000163));
                 lar_text_builder_add(&text_7, "library '", 9);
                 lar_text_builder_str(&text_7, name);
                 lar_text_builder_add(&text_7, "': its main file is ", 20);
-                lar_text_builder_str(&text_7, std__io__path__relative(&line63000163_temps, folder, main__6265));
+                lar_text_builder_str(&text_7, std__io__path__relative(&line63000163_temps, folder, main__6266));
                 lar_text_builder_add(&text_7, ", and it must be <folder of its modules>/", 41);
                 lar_text_builder_str(&text_7, name);
                 lar_text_builder_add(&text_7, ".lar", 4);
                 LarCloneMap clones_5 = lar_clone_map();
-                LarString copy_5 = clone_s(lar_text_builder_finish(&text_7), (problems_6249)->mem, &clones_5);
+                LarString copy_5 = clone_s(lar_text_builder_finish(&text_7), (problems_6250)->mem, &clones_5);
                 lar_clone_done(&clones_5);
-                List_s_push(problems_6249, copy_5);
+                List_s_push(problems_6250, copy_5);
                 lar_memory_free(&line63000163_temps);
                 lar_memory_free(&line63000162_temps);
                 lar_memory_free(&memory_2);
@@ -47764,7 +47782,7 @@ void project__libraries__collect(LarString dir, LarAny config, LarString of, Lis
             lar_clone_done(&clones_6);
             LarString value_4 = copy_6;
             LarCloneMap clones_7 = lar_clone_map();
-            LarString copy_7 = clone_s(std__io__path__parent(NULL, main__6265), (out)->mem, &clones_7);
+            LarString copy_7 = clone_s(std__io__path__parent(NULL, main__6266), (out)->mem, &clones_7);
             lar_clone_done(&clones_7);
             LarString value_5 = copy_7;
             LarCloneMap clones_8 = lar_clone_map();
@@ -47772,20 +47790,20 @@ void project__libraries__collect(LarString dir, LarAny config, LarString of, Lis
             lar_clone_done(&clones_8);
             *new_project__libraries__LarimarLibrary = (project__libraries__LarimarLibrary){ .header = { (const void*)&methods_project__libraries__LarimarLibrary, place }, .name = value_4, .dir = value_5, .project = copy_8 };
             List_project__libraries__LarimarLibrary_push(out, new_project__libraries__LarimarLibrary);
-            project__libraries__collect(folder, found, name, out, problems_6249, lock);
+            project__libraries__collect(folder, found, name, out, problems_6250, lock);
             lar_memory_free(&memory_2);
         }
     }
     lar_memory_free(&memory);
 }
 
-LarAny project__libraries__libraryConfig(LarMemory* lar_result_memory, LarString name, LarString folder, LarString from, List_s* problems_6269) {
-    LarString n__6274;
-    memset(&n__6274, 0, sizeof n__6274);
-    LarString m__6277;
-    memset(&m__6277, 0, sizeof m__6277);
-    LarString k__6281;
-    memset(&k__6281, 0, sizeof k__6281);
+LarAny project__libraries__libraryConfig(LarMemory* lar_result_memory, LarString name, LarString folder, LarString from, List_s* problems_6270) {
+    LarString n__6275;
+    memset(&n__6275, 0, sizeof n__6275);
+    LarString m__6278;
+    memset(&m__6278, 0, sizeof m__6278);
+    LarString k__6282;
+    memset(&k__6282, 0, sizeof k__6282);
     LarError err;
     err.kind = 0;
     LarMemory memory = lar_memory_growable();
@@ -47819,9 +47837,9 @@ LarAny project__libraries__libraryConfig(LarMemory* lar_result_memory, LarString
             lar_text_builder_add(&text, "cannot read ", 12);
             lar_text_builder_str(&text, toml);
             LarCloneMap clones = lar_clone_map();
-            LarString copy = clone_s(lar_text_builder_finish(&text), (problems_6269)->mem, &clones);
+            LarString copy = clone_s(lar_text_builder_finish(&text), (problems_6270)->mem, &clones);
             lar_clone_done(&clones);
-            List_s_push(problems_6269, copy);
+            List_s_push(problems_6270, copy);
             lar_memory_free(&line63000182_temps);
             LarAny result = lar_any_null();
             lar_memory_free(&memory);
@@ -47836,9 +47854,9 @@ LarAny project__libraries__libraryConfig(LarMemory* lar_result_memory, LarString
             lar_text_builder_add(&text_2, ": ", 2);
             lar_text_builder_str(&text_2, std__encoding__toml__message(&line63000185_temps, e));
             LarCloneMap clones_2 = lar_clone_map();
-            LarString copy_2 = clone_s(lar_text_builder_finish(&text_2), (problems_6269)->mem, &clones_2);
+            LarString copy_2 = clone_s(lar_text_builder_finish(&text_2), (problems_6270)->mem, &clones_2);
             lar_clone_done(&clones_2);
-            List_s_push(problems_6269, copy_2);
+            List_s_push(problems_6270, copy_2);
             lar_memory_free(&line63000185_temps);
             LarAny result_2 = lar_any_null();
             lar_memory_free(&memory);
@@ -47860,9 +47878,9 @@ LarAny project__libraries__libraryConfig(LarMemory* lar_result_memory, LarString
             lar_text_builder_add(&text_3, " has no larimar.toml and no src/", 32);
             lar_text_builder_str(&text_3, from);
             LarCloneMap clones_3 = lar_clone_map();
-            LarString copy_3 = clone_s(lar_text_builder_finish(&text_3), (problems_6269)->mem, &clones_3);
+            LarString copy_3 = clone_s(lar_text_builder_finish(&text_3), (problems_6270)->mem, &clones_3);
             lar_clone_done(&clones_3);
-            List_s_push(problems_6269, copy_3);
+            List_s_push(problems_6270, copy_3);
             lar_memory_free(&line63000189_temps);
             LarAny result_3 = lar_any_null();
             lar_memory_free(&line63000188_temps);
@@ -47871,17 +47889,17 @@ LarAny project__libraries__libraryConfig(LarMemory* lar_result_memory, LarString
         }
         lar_memory_free(&line63000188_temps);
     }
-    LarString own = (lar_any_has_s(lar_any_get(lar_any_get(config, lar_string("project", 7)), lar_string("name", 4)), &n__6274) ? n__6274 : std__io__path__fileName(NULL, std__io__path__normalize(&memory, folder)));
+    LarString own = (lar_any_has_s(lar_any_get(lar_any_get(config, lar_string("project", 7)), lar_string("name", 4)), &n__6275) ? n__6275 : std__io__path__fileName(NULL, std__io__path__normalize(&memory, folder)));
     LarTextBuilder text_4 = lar_text_builder_mem(&memory, LINE(63000193));
     lar_text_builder_add(&text_4, "src/", 4);
     lar_text_builder_str(&text_4, own);
     lar_text_builder_add(&text_4, ".lar", 4);
     LarString byName = std__io__path__join(&memory, folder, lar_text_builder_finish(&text_4));
-    LarString main__6278 = (lar_any_has_s(lar_any_get(lar_any_get(config, lar_string("project", 7)), lar_string("main", 4)), &m__6277) ? std__io__path__join(&memory, folder, m__6277) : (std__io__files__isFile(byName) ? byName : std__io__path__join(&memory, folder, lar_string("src/main.lar", 12))));
+    LarString main__6279 = (lar_any_has_s(lar_any_get(lar_any_get(config, lar_string("project", 7)), lar_string("main", 4)), &m__6278) ? std__io__path__join(&memory, folder, m__6278) : (std__io__files__isFile(byName) ? byName : std__io__path__join(&memory, folder, lar_string("src/main.lar", 12))));
     LarString source = lar_string("", 0);
     {
-        if (std__io__files__isFile(main__6278)) {
-            LarString value_3 = std__io__files__readString(&memory, main__6278, &err);
+        if (std__io__files__isFile(main__6279)) {
+            LarString value_3 = std__io__files__readString(&memory, main__6279, &err);
             if (err.kind != 0) {
                 goto try_catch_2;
             }
@@ -47899,7 +47917,7 @@ LarAny project__libraries__libraryConfig(LarMemory* lar_result_memory, LarString
         lar_panic("uncaught error", 0);
     }
     try_end_2: ;
-    LarString kind = (lar_any_has_s(lar_any_get(lar_any_get(config, lar_string("project", 7)), lar_string("kind", 4)), &k__6281) ? k__6281 : (String_contains(source, lar_string("function main(", 14)) ? lar_string("program", 7) : lar_string("library", 7)));
+    LarString kind = (lar_any_has_s(lar_any_get(lar_any_get(config, lar_string("project", 7)), lar_string("kind", 4)), &k__6282) ? k__6282 : (String_contains(source, lar_string("function main(", 14)) ? lar_string("program", 7) : lar_string("library", 7)));
     if (!lar_string_eq(kind, lar_string("library", 7))) {
         LarMemory line63000201_temps = lar_memory_growable();
         LarTextBuilder text_5 = lar_text_builder_mem(&line63000201_temps, LINE(63000201));
@@ -47910,9 +47928,9 @@ LarAny project__libraries__libraryConfig(LarMemory* lar_result_memory, LarString
         lar_text_builder_add(&text_5, " is a program, not a library (its main file has a main)", 55);
         lar_text_builder_str(&text_5, from);
         LarCloneMap clones_4 = lar_clone_map();
-        LarString copy_4 = clone_s(lar_text_builder_finish(&text_5), (problems_6269)->mem, &clones_4);
+        LarString copy_4 = clone_s(lar_text_builder_finish(&text_5), (problems_6270)->mem, &clones_4);
         lar_clone_done(&clones_4);
-        List_s_push(problems_6269, copy_4);
+        List_s_push(problems_6270, copy_4);
         lar_memory_free(&line63000201_temps);
         LarAny result_4 = lar_any_null();
         lar_memory_free(&memory);
@@ -47930,9 +47948,9 @@ LarAny project__libraries__libraryConfig(LarMemory* lar_result_memory, LarString
         lar_text_builder_add(&text_6, "'", 1);
         lar_text_builder_str(&text_6, from);
         LarCloneMap clones_5 = lar_clone_map();
-        LarString copy_5 = clone_s(lar_text_builder_finish(&text_6), (problems_6269)->mem, &clones_5);
+        LarString copy_5 = clone_s(lar_text_builder_finish(&text_6), (problems_6270)->mem, &clones_5);
         lar_clone_done(&clones_5);
-        List_s_push(problems_6269, copy_5);
+        List_s_push(problems_6270, copy_5);
         lar_memory_free(&line63000205_temps);
         LarAny result_5 = lar_any_null();
         lar_memory_free(&memory);
@@ -48016,12 +48034,12 @@ syntax__ast__Program* pipeline__assembledProgram(LarMemory* lar_result_memory) {
     return pipeline__program;
 }
 
-pipeline__Compilation* pipeline__compilationWith(LarMemory* lar_result_memory, LarString main__6286, LarString shownFrom, LarString std, LarString sourceRoot) {
+pipeline__Compilation* pipeline__compilationWith(LarMemory* lar_result_memory, LarString main__6287, LarString shownFrom, LarString std, LarString sourceRoot) {
     (void)lar_result_memory;
     LarMemory* place = &lar_default_memory;
     pipeline__Compilation* new_pipeline__Compilation = (pipeline__Compilation*)lar_memory_alloc(place, sizeof(pipeline__Compilation), LINE(45000083));
     LarCloneMap clones = lar_clone_map();
-    LarString copy = clone_s(main__6286, &lar_default_memory, &clones);
+    LarString copy = clone_s(main__6287, &lar_default_memory, &clones);
     lar_clone_done(&clones);
     LarString value = copy;
     LarCloneMap clones_2 = lar_clone_map();
@@ -48067,12 +48085,12 @@ void pipeline__gather(pipeline__Compilation* unit, List_s* from, int32_t start) 
     }
 }
 
-void pipeline__findLibraryRoots(LarString main__6298) {
+void pipeline__findLibraryRoots(LarString main__6299) {
     LarError err;
     err.kind = 0;
     ((void)(((semantics__linker__linking)->libraryNames)->length = 0));
     ((void)(((semantics__linker__linking)->libraryRoots)->length = 0));
-    LarString dir = std__io__path__parent(NULL, main__6298);
+    LarString dir = std__io__path__parent(NULL, main__6299);
     while (!lar_string_eq(dir, lar_string("", 0))) {
         LarMemory memory = lar_memory_growable();
         LarString toml = std__io__path__join(&memory, dir, lar_string("larimar.toml", 12));
@@ -48134,8 +48152,8 @@ void pipeline__findLibraryRoots(LarString main__6298) {
     }
 }
 
-bool editor__session__analyzeFile(LarString main__6307, LarString shownFrom) {
-    pipeline__Compilation* unit = editor__session__compilationOf(NULL, main__6307, shownFrom);
+bool editor__session__analyzeFile(LarString main__6308, LarString shownFrom) {
+    pipeline__Compilation* unit = editor__session__compilationOf(NULL, main__6308, shownFrom);
     LarMemory line43000031_temps = lar_memory_growable();
     bool ok = pipeline__run(unit, pipeline__analysisPasses(&line43000031_temps));
     lar_memory_free(&line43000031_temps);
@@ -48158,10 +48176,10 @@ bool editor__session__analyzeFile(LarString main__6307, LarString shownFrom) {
     return ok;
 }
 
-pipeline__Compilation* editor__session__compilationOf(LarMemory* lar_result_memory, LarString main__6312, LarString shownFrom) {
+pipeline__Compilation* editor__session__compilationOf(LarMemory* lar_result_memory, LarString main__6313, LarString shownFrom) {
     (void)lar_result_memory;
     LarMemory line43000040_temps = lar_memory_growable();
-    pipeline__Compilation* result = pipeline__compilationWith(NULL, main__6312, shownFrom, editor__session__stdDir(&line43000040_temps), editor__session__sourceRoot);
+    pipeline__Compilation* result = pipeline__compilationWith(NULL, main__6313, shownFrom, editor__session__stdDir(&line43000040_temps), editor__session__sourceRoot);
     lar_memory_free(&line43000040_temps);
     return result;
 }
@@ -48274,12 +48292,12 @@ editor__session__Diagnostic* editor__session__diagnostic(LarMemory* lar_result_m
     }
     int64_t encoded = value_4;
     int32_t index_ = ((int32_t)(lar_div_i64(encoded, ((int64_t)(1000000)), LINE(43000089))));
-    LarString file_6329 = (((index_ >= 0) && (index_ < ((semantics__linker__linking)->filePaths)->length)) ? ((semantics__linker__linking)->filePaths)->items[lar_index((int64_t)(index_), ((semantics__linker__linking)->filePaths)->length, LINE(43000090))] : lar_string("", 0));
+    LarString file_6330 = (((index_ >= 0) && (index_ < ((semantics__linker__linking)->filePaths)->length)) ? ((semantics__linker__linking)->filePaths)->items[lar_index((int64_t)(index_), ((semantics__linker__linking)->filePaths)->length, LINE(43000090))] : lar_string("", 0));
     LarMemory line43000091_temps = lar_memory_growable();
     LarMemory* place_2 = lar_result_memory;
     editor__session__Diagnostic* new_editor__session__Diagnostic_2 = (editor__session__Diagnostic*)lar_memory_alloc(place_2, sizeof(editor__session__Diagnostic), LINE(43000091));
     LarCloneMap clones_2 = lar_clone_map();
-    LarString copy_2 = clone_s(file_6329, lar_result_memory, &clones_2);
+    LarString copy_2 = clone_s(file_6330, lar_result_memory, &clones_2);
     lar_clone_done(&clones_2);
     LarString value_5 = copy_2;
     LarCloneMap clones_3 = lar_clone_map();
@@ -48296,17 +48314,17 @@ editor__session__Diagnostic* editor__session__diagnostic(LarMemory* lar_result_m
     return result_2;
 }
 
-LarString editor__session__projectMain(LarMemory* lar_result_memory, LarString file_6330) {
-    LarString dir = std__io__path__parent(NULL, file_6330);
+LarString editor__session__projectMain(LarMemory* lar_result_memory, LarString file_6331) {
+    LarString dir = std__io__path__parent(NULL, file_6331);
     while (!lar_string_eq(dir, lar_string("", 0))) {
         LarMemory memory = lar_memory_growable();
         LarString toml = std__io__path__join(&memory, dir, lar_string("larimar.toml", 12));
         if (std__io__files__isFile(toml)) {
             LarMemory memory_2 = lar_memory_growable();
-            LarString main__6333 = editor__session__tomlMain(&memory_2, toml);
-            if (!lar_string_eq(main__6333, lar_string("", 0))) {
+            LarString main__6334 = editor__session__tomlMain(&memory_2, toml);
+            if (!lar_string_eq(main__6334, lar_string("", 0))) {
                 LarMemory line43000106_temps = lar_memory_growable();
-                LarString result = std__io__path__normalize(lar_result_memory, std__io__path__join(&line43000106_temps, dir, main__6333));
+                LarString result = std__io__path__normalize(lar_result_memory, std__io__path__join(&line43000106_temps, dir, main__6334));
                 lar_memory_free(&line43000106_temps);
                 lar_memory_free(&memory_2);
                 lar_memory_free(&memory);
@@ -48322,12 +48340,12 @@ LarString editor__session__projectMain(LarMemory* lar_result_memory, LarString f
         dir = up;
         lar_memory_free(&memory);
     }
-    return file_6330;
+    return file_6331;
 }
 
 LarString editor__session__tomlMain(LarMemory* lar_result_memory, LarString path) {
-    LarString v__6338;
-    memset(&v__6338, 0, sizeof v__6338);
+    LarString v__6339;
+    memset(&v__6339, 0, sizeof v__6339);
     LarError err;
     err.kind = 0;
     Opt_s source = semantics__linker__readSource(NULL, path);
@@ -48341,7 +48359,7 @@ LarString editor__session__tomlMain(LarMemory* lar_result_memory, LarString path
         }
         LarAny config = value_2;
         LarCloneMap clones = lar_clone_map();
-        LarString copy = clone_s((lar_any_has_s(lar_any_get(lar_any_get(config, lar_string("project", 7)), lar_string("main", 4)), &v__6338) ? v__6338 : lar_string("src/main.lar", 12)), lar_result_memory, &clones);
+        LarString copy = clone_s((lar_any_has_s(lar_any_get(lar_any_get(config, lar_string("project", 7)), lar_string("main", 4)), &v__6339) ? v__6339 : lar_string("src/main.lar", 12)), lar_result_memory, &clones);
         lar_clone_done(&clones);
         return copy;
     }
@@ -48377,13 +48395,13 @@ int32_t editor__session__checkCommand(List_s* rest) {
         }
     }
     LarMemory line43000138_temps = lar_memory_growable();
-    LarString main__6344 = std__io__path__normalize(&memory, std__io__path__absolute(&line43000138_temps, target));
+    LarString main__6345 = std__io__path__normalize(&memory, std__io__path__absolute(&line43000138_temps, target));
     lar_memory_free(&line43000138_temps);
-    if (std__io__files__isDirectory(main__6344)) {
-        main__6344 = editor__session__projectMain(&memory, std__io__path__join(&memory, main__6344, lar_string("larimar.toml", 12)));
+    if (std__io__files__isDirectory(main__6345)) {
+        main__6345 = editor__session__projectMain(&memory, std__io__path__join(&memory, main__6345, lar_string("larimar.toml", 12)));
     }
     LarMemory line43000140_temps = lar_memory_growable();
-    bool ok = editor__session__analyzeFile(main__6344, std__os__cwd(&line43000140_temps));
+    bool ok = editor__session__analyzeFile(main__6345, std__os__cwd(&line43000140_temps));
     lar_memory_free(&line43000140_temps);
     List_editor__session__Diagnostic* found = editor__session__diagnostics(&memory);
     if (json) {
@@ -48788,7 +48806,7 @@ LarString project__cc__installHint(LarMemory* lar_result_memory) {
 }
 
 List_project__testing__TestFunction* project__testing__testFunctions(LarMemory* lar_result_memory, LarString source) {
-    syntax__ast__FunctionDecl* f_6381 = NULL;
+    syntax__ast__FunctionDecl* f_6382 = NULL;
     List_project__testing__TestFunction* list = List_project__testing__TestFunction_new(lar_result_memory, LINE(69000061));
     List_project__testing__TestFunction* out = list;
     syntax__ast__Program* p = syntax__parser__parseProgram(NULL, source, 1);
@@ -48799,19 +48817,19 @@ List_project__testing__TestFunction* project__testing__testFunctions(LarMemory* 
         List_syntax__ast__Node* list_2 = (p)->decls;
         for (int32_t index = 0; index < list_2->length; index++) {
             syntax__ast__Node* d = list_2->items[index];
-            if (((f_6381 = (syntax__ast__FunctionDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__FunctionDecl)) != NULL) && (f_6381)->isTest) {
+            if (((f_6382 = (syntax__ast__FunctionDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__FunctionDecl)) != NULL) && (f_6382)->isTest) {
                 LarString setup = lar_string("", 0);
-                if ((((f_6381)->params)->length == 1) && (!((((f_6381)->params)->items[lar_index((int64_t)(0), ((f_6381)->params)->length, LINE(69000067))])->type == NULL))) {
-                    setup = (((syntax__ast__TypeRef*)lar_unwrap((void*)((((f_6381)->params)->items[lar_index((int64_t)(0), ((f_6381)->params)->length, LINE(69000067))])->type), LINE(69000067))))->name;
+                if ((((f_6382)->params)->length == 1) && (!((((f_6382)->params)->items[lar_index((int64_t)(0), ((f_6382)->params)->length, LINE(69000067))])->type == NULL))) {
+                    setup = (((syntax__ast__TypeRef*)lar_unwrap((void*)((((f_6382)->params)->items[lar_index((int64_t)(0), ((f_6382)->params)->length, LINE(69000067))])->type), LINE(69000067))))->name;
                 }
-                LarString error = ((!((f_6381)->throwsType == NULL)) ? (((syntax__ast__TypeRef*)lar_unwrap((void*)((f_6381)->throwsType), LINE(69000068))))->name : lar_string("", 0));
+                LarString error = ((!((f_6382)->throwsType == NULL)) ? (((syntax__ast__TypeRef*)lar_unwrap((void*)((f_6382)->throwsType), LINE(69000068))))->name : lar_string("", 0));
                 LarMemory* place = (out)->mem;
                 project__testing__TestFunction* new_project__testing__TestFunction = (project__testing__TestFunction*)lar_memory_alloc(place, sizeof(project__testing__TestFunction), LINE(69000069));
                 LarCloneMap clones = lar_clone_map();
-                LarString copy = clone_s((f_6381)->name, (out)->mem, &clones);
+                LarString copy = clone_s((f_6382)->name, (out)->mem, &clones);
                 lar_clone_done(&clones);
                 LarString value = copy;
-                int32_t value_2 = (f_6381)->_super.line;
+                int32_t value_2 = (f_6382)->_super.line;
                 LarCloneMap clones_2 = lar_clone_map();
                 LarString copy_2 = clone_s(setup, (out)->mem, &clones_2);
                 lar_clone_done(&clones_2);
@@ -48828,13 +48846,13 @@ List_project__testing__TestFunction* project__testing__testFunctions(LarMemory* 
 }
 
 bool project__testing__hasMain(LarString source) {
-    syntax__ast__FunctionDecl* f_6387 = NULL;
+    syntax__ast__FunctionDecl* f_6388 = NULL;
     syntax__ast__Program* p = syntax__parser__parseProgram(NULL, source, 1);
     {
         List_syntax__ast__Node* list = (p)->decls;
         for (int32_t index = 0; index < list->length; index++) {
             syntax__ast__Node* d = list->items[index];
-            if ((((f_6387 = (syntax__ast__FunctionDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__FunctionDecl)) != NULL) && lar_string_eq((f_6387)->name, lar_string("main", 4))) && lar_string_eq((f_6387)->typeName, lar_string("", 0))) {
+            if ((((f_6388 = (syntax__ast__FunctionDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__FunctionDecl)) != NULL) && lar_string_eq((f_6388)->name, lar_string("main", 4))) && lar_string_eq((f_6388)->typeName, lar_string("", 0))) {
                 return true;
             }
         }
@@ -49343,9 +49361,9 @@ void project__testing__found(LarString shown, LarString name, int32_t line) {
 }
 
 int32_t project__testing__lineOf(LarString name) {
-    int32_t v__6436;
-    memset(&v__6436, 0, sizeof v__6436);
-    return (lar_string_eq(name, lar_string("", 0)) ? 1 : (lar_any_has_i32(lar_any_get(project__testing__lines, name), &v__6436) ? v__6436 : 1));
+    int32_t v__6437;
+    memset(&v__6437, 0, sizeof v__6437);
+    return (lar_string_eq(name, lar_string("", 0)) ? 1 : (lar_any_has_i32(lar_any_get(project__testing__lines, name), &v__6437) ? v__6437 : 1));
 }
 
 void project__testing__report(LarString shown, LarString name, LarString result, LarString message) {
@@ -49485,8 +49503,8 @@ LarString project__testing__read(LarMemory* lar_result_memory, LarString path) {
     return zero_value;
 }
 
-LarString project__testing__head(LarMemory* lar_result_memory, LarString text_6457, int32_t count) {
-    LarString value = String_trim(text_6457, NULL);
+LarString project__testing__head(LarMemory* lar_result_memory, LarString text_6458, int32_t count) {
+    LarString value = String_trim(text_6458, NULL);
     List_s* value_2 = List_s_new(lar_result_memory, 69000362);
     LarString value_3 = lar_string("\n", 1);
     if (value_3.len == 0) {
@@ -49756,7 +49774,7 @@ LarString project__testing__exeName(LarMemory* lar_result_memory, LarString b) {
     return value;
 }
 
-void project__testing__runTestFile(LarString file_6492, LarString shown, LarString source) {
+void project__testing__runTestFile(LarString file_6493, LarString shown, LarString source) {
     (void)source;
     LarMemory memory_2 = lar_memory_growable();
     LarString b = project__testing__base(&memory_2, shown);
@@ -49772,7 +49790,7 @@ void project__testing__runTestFile(LarString file_6492, LarString shown, LarStri
     List_s* list = List_s_new(&memory_2, LINE(69000448));
     List_s_add(list, project__cc__selfPath(&memory_2), LINE(69000448));
     List_s_add(list, lar_string("test-main", 9), LINE(69000448));
-    List_s_add(list, file_6492, LINE(69000448));
+    List_s_add(list, file_6493, LINE(69000448));
     List_s_add(list, lar_string("-o", 2), LINE(69000448));
     List_s_add(list, cFile, LINE(69000448));
     List_s* cmd = list;
@@ -50026,7 +50044,7 @@ bool editor__ide__nameByte(uint8_t c) {
     return (std__text__isIdentifierPart(c) || (c >= (uint8_t)128));
 }
 
-List_i32* editor__ide__wordColumns(LarMemory* lar_result_memory, LarString text_6535, LarString word, int32_t dotted) {
+List_i32* editor__ide__wordColumns(LarMemory* lar_result_memory, LarString text_6536, LarString word, int32_t dotted) {
     (void)lar_result_memory;
     List_i32* list = List_i32_new(&lar_default_memory, LINE(72000108));
     List_i32* out = list;
@@ -50035,15 +50053,15 @@ List_i32* editor__ide__wordColumns(LarMemory* lar_result_memory, LarString text_
     }
     int32_t from = 0;
     while (true) {
-        Opt_i32 at = String_indexOf_2(text_6535, word, from);
+        Opt_i32 at = String_indexOf_2(text_6536, word, from);
         if (!(at).has) {
             break;
         }
         int32_t a = at.value;
         int32_t end = ((int32_t)((uint32_t)(a) + (uint32_t)((word).len)));
-        bool before = ((a > 0) && editor__ide__nameByte(lar_string_byte(text_6535, (int64_t)(((int32_t)((uint32_t)(a) - (uint32_t)(1)))), LINE(72000116))));
-        bool after = ((end < (text_6535).len) && editor__ide__nameByte(lar_string_byte(text_6535, (int64_t)(end), LINE(72000117))));
-        bool dot = ((a > 0) && (lar_string_byte(text_6535, (int64_t)(((int32_t)((uint32_t)(a) - (uint32_t)(1)))), LINE(72000118)) == (uint8_t)46));
+        bool before = ((a > 0) && editor__ide__nameByte(lar_string_byte(text_6536, (int64_t)(((int32_t)((uint32_t)(a) - (uint32_t)(1)))), LINE(72000116))));
+        bool after = ((end < (text_6536).len) && editor__ide__nameByte(lar_string_byte(text_6536, (int64_t)(end), LINE(72000117))));
+        bool dot = ((a > 0) && (lar_string_byte(text_6536, (int64_t)(((int32_t)((uint32_t)(a) - (uint32_t)(1)))), LINE(72000118)) == (uint8_t)46));
         if (((!(before)) && (!(after))) && ((dotted < 0) || ((dotted == 1) == dot))) {
             List_i32_push(out, a);
         }
@@ -50232,9 +50250,9 @@ LarString editor__ide__typeText(LarMemory* lar_result_memory, semantics__types__
 }
 
 void editor__ide__collect(void) {
-    syntax__ast__VarDecl* v_6594 = NULL;
-    syntax__ast__ConstDecl* c_6595 = NULL;
-    syntax__ast__Lambda* l_6597 = NULL;
+    syntax__ast__VarDecl* v_6595 = NULL;
+    syntax__ast__ConstDecl* c_6596 = NULL;
+    syntax__ast__Lambda* l_6598 = NULL;
     if (editor__ide__collected) {
         return;
     }
@@ -50308,11 +50326,11 @@ void editor__ide__collect(void) {
         List_syntax__ast__Node* list_10 = (editor__session__program)->decls;
         for (int32_t index_10 = 0; index_10 < list_10->length; index_10++) {
             syntax__ast__Node* d = list_10->items[index_10];
-            if ((v_6594 = (syntax__ast__VarDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__VarDecl)) != NULL) {
-                syntax__ast__exprAll((v_6594)->init, true, editor__ide__exprs);
+            if ((v_6595 = (syntax__ast__VarDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__VarDecl)) != NULL) {
+                syntax__ast__exprAll((v_6595)->init, true, editor__ide__exprs);
             }
-            if ((c_6595 = (syntax__ast__ConstDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__ConstDecl)) != NULL) {
-                syntax__ast__exprAll((c_6595)->value, true, editor__ide__exprs);
+            if ((c_6596 = (syntax__ast__ConstDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__ConstDecl)) != NULL) {
+                syntax__ast__exprAll((c_6596)->value, true, editor__ide__exprs);
             }
         }
     }
@@ -50320,8 +50338,8 @@ void editor__ide__collect(void) {
         List_syntax__ast__Expr* list_11 = editor__ide__exprs;
         for (int32_t index_11 = 0; index_11 < list_11->length; index_11++) {
             syntax__ast__Expr* e = list_11->items[index_11];
-            if ((l_6597 = (syntax__ast__Lambda*)lar_as_class((void*)(e), &lar_class_syntax__ast__Lambda)) != NULL) {
-                semantics__types__LambdaInfo* lambdaInfo = (l_6597)->_super._super.lambda;
+            if ((l_6598 = (syntax__ast__Lambda*)lar_as_class((void*)(e), &lar_class_syntax__ast__Lambda)) != NULL) {
+                semantics__types__LambdaInfo* lambdaInfo = (l_6598)->_super._super.lambda;
                 if (!(lambdaInfo == NULL)) {
                     {
                         List_semantics__types__Symbol* list_12 = (lambdaInfo)->params;
@@ -50332,7 +50350,7 @@ void editor__ide__collect(void) {
                         }
                     }
                 }
-                editor__ide__statements((l_6597)->body);
+                editor__ide__statements((l_6598)->body);
             }
         }
     }
@@ -50358,9 +50376,9 @@ void editor__ide__body(List_syntax__ast__Stmt* b) {
 }
 
 void editor__ide__statements(List_syntax__ast__Stmt* b) {
-    syntax__ast__VarDecl* v_6606 = NULL;
-    syntax__ast__ForStmt* f_6607 = NULL;
-    syntax__ast__TryStmt* t_6608 = NULL;
+    syntax__ast__VarDecl* v_6607 = NULL;
+    syntax__ast__ForStmt* f_6608 = NULL;
+    syntax__ast__TryStmt* t_6609 = NULL;
     List_syntax__ast__Stmt* list = List_syntax__ast__Stmt_new(&lar_default_memory, LINE(72000299));
     List_syntax__ast__Stmt* all = list;
     syntax__ast__allStmts(b, all);
@@ -50368,20 +50386,20 @@ void editor__ide__statements(List_syntax__ast__Stmt* b) {
         List_syntax__ast__Stmt* list_2 = all;
         for (int32_t index = 0; index < list_2->length; index++) {
             syntax__ast__Stmt* s = list_2->items[index];
-            if (((v_6606 = (syntax__ast__VarDecl*)lar_as_class((void*)(s), &lar_class_syntax__ast__VarDecl)) != NULL) && (!((v_6606)->_super._super.symbol == NULL))) {
-                List_semantics__types__Symbol_push(editor__ide__locals, ((semantics__types__Symbol*)lar_unwrap((void*)((v_6606)->_super._super.symbol), LINE(72000302))));
+            if (((v_6607 = (syntax__ast__VarDecl*)lar_as_class((void*)(s), &lar_class_syntax__ast__VarDecl)) != NULL) && (!((v_6607)->_super._super.symbol == NULL))) {
+                List_semantics__types__Symbol_push(editor__ide__locals, ((semantics__types__Symbol*)lar_unwrap((void*)((v_6607)->_super._super.symbol), LINE(72000302))));
             }
-            if (((f_6607 = (syntax__ast__ForStmt*)lar_as_class((void*)(s), &lar_class_syntax__ast__ForStmt)) != NULL) && (!((f_6607)->_super._super.forInfo == NULL))) {
-                if (!((((semantics__types__ForInfo*)lar_unwrap((void*)((f_6607)->_super._super.forInfo), LINE(72000304))))->index_ == NULL)) {
-                    List_semantics__types__Symbol_push(editor__ide__locals, ((semantics__types__Symbol*)lar_unwrap((void*)((((semantics__types__ForInfo*)lar_unwrap((void*)((f_6607)->_super._super.forInfo), LINE(72000304))))->index_), LINE(72000304))));
+            if (((f_6608 = (syntax__ast__ForStmt*)lar_as_class((void*)(s), &lar_class_syntax__ast__ForStmt)) != NULL) && (!((f_6608)->_super._super.forInfo == NULL))) {
+                if (!((((semantics__types__ForInfo*)lar_unwrap((void*)((f_6608)->_super._super.forInfo), LINE(72000304))))->index_ == NULL)) {
+                    List_semantics__types__Symbol_push(editor__ide__locals, ((semantics__types__Symbol*)lar_unwrap((void*)((((semantics__types__ForInfo*)lar_unwrap((void*)((f_6608)->_super._super.forInfo), LINE(72000304))))->index_), LINE(72000304))));
                 }
-                if (!((((semantics__types__ForInfo*)lar_unwrap((void*)((f_6607)->_super._super.forInfo), LINE(72000305))))->value == NULL)) {
-                    List_semantics__types__Symbol_push(editor__ide__locals, ((semantics__types__Symbol*)lar_unwrap((void*)((((semantics__types__ForInfo*)lar_unwrap((void*)((f_6607)->_super._super.forInfo), LINE(72000305))))->value), LINE(72000305))));
+                if (!((((semantics__types__ForInfo*)lar_unwrap((void*)((f_6608)->_super._super.forInfo), LINE(72000305))))->value == NULL)) {
+                    List_semantics__types__Symbol_push(editor__ide__locals, ((semantics__types__Symbol*)lar_unwrap((void*)((((semantics__types__ForInfo*)lar_unwrap((void*)((f_6608)->_super._super.forInfo), LINE(72000305))))->value), LINE(72000305))));
                 }
             }
-            if ((t_6608 = (syntax__ast__TryStmt*)lar_as_class((void*)(s), &lar_class_syntax__ast__TryStmt)) != NULL) {
+            if ((t_6609 = (syntax__ast__TryStmt*)lar_as_class((void*)(s), &lar_class_syntax__ast__TryStmt)) != NULL) {
                 {
-                    List_syntax__ast__CatchClause* list_3 = (t_6608)->catches;
+                    List_syntax__ast__CatchClause* list_3 = (t_6609)->catches;
                     for (int32_t index_2 = 0; index_2 < list_3->length; index_2++) {
                         syntax__ast__CatchClause* c = list_3->items[index_2];
                         if ((!((c)->_super.catchInfo == NULL)) && (!((((semantics__types__CatchInfo*)lar_unwrap((void*)((c)->_super.catchInfo), LINE(72000309))))->variable == NULL))) {
@@ -50404,8 +50422,8 @@ editor__ide__Target* editor__ide__none(LarMemory* lar_result_memory) {
 
 editor__ide__Target* editor__ide__ofSymbol(LarMemory* lar_result_memory, semantics__types__Symbol* s) {
     (void)lar_result_memory;
-    syntax__ast__VarDecl* v_6613 = NULL;
-    syntax__ast__ConstDecl* c_6614 = NULL;
+    syntax__ast__VarDecl* v_6614 = NULL;
+    syntax__ast__ConstDecl* c_6615 = NULL;
     if ((((s)->kind).tag == (((semantics__types__SymbolKind){ .tag = semantics__types__SymbolKind_Function })).tag) && (!((s)->func == NULL))) {
         return editor__ide__ofFunc(NULL, ((semantics__types__FunctionInfo*)lar_unwrap((void*)((s)->func), LINE(72000348))));
     }
@@ -50422,13 +50440,13 @@ editor__ide__Target* editor__ide__ofSymbol(LarMemory* lar_result_memory, semanti
             List_syntax__ast__Node* list = (editor__session__program)->decls;
             for (int32_t index = 0; index < list->length; index++) {
                 syntax__ast__Node* d = list->items[index];
-                if (((v_6613 = (syntax__ast__VarDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__VarDecl)) != NULL) && lar_string_eq((v_6613)->name, (s)->name)) {
-                    (target)->decl = ((syntax__ast__Node*)(v_6613));
-                    (target)->line = (v_6613)->_super._super.line;
+                if (((v_6614 = (syntax__ast__VarDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__VarDecl)) != NULL) && lar_string_eq((v_6614)->name, (s)->name)) {
+                    (target)->decl = ((syntax__ast__Node*)(v_6614));
+                    (target)->line = (v_6614)->_super._super.line;
                 }
-                if (((c_6614 = (syntax__ast__ConstDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__ConstDecl)) != NULL) && lar_string_eq((c_6614)->name, (s)->name)) {
-                    (target)->decl = ((syntax__ast__Node*)(c_6614));
-                    (target)->line = (c_6614)->_super.line;
+                if (((c_6615 = (syntax__ast__ConstDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__ConstDecl)) != NULL) && lar_string_eq((c_6615)->name, (s)->name)) {
+                    (target)->decl = ((syntax__ast__Node*)(c_6615));
+                    (target)->line = (c_6615)->_super.line;
                 }
             }
         }
@@ -50491,7 +50509,7 @@ editor__ide__Target* editor__ide__ofVariant(LarMemory* lar_result_memory, semant
 
 editor__ide__Target* editor__ide__ofType(LarMemory* lar_result_memory, LarString linked) {
     (void)lar_result_memory;
-    syntax__ast__NativeTypeDecl* n_6628 = NULL;
+    syntax__ast__NativeTypeDecl* n_6629 = NULL;
     int32_t line = 0;
     semantics__types__StructInfo* structInfo = semantics__types__structOf(NULL, linked);
     if (!(structInfo == NULL)) {
@@ -50518,8 +50536,8 @@ editor__ide__Target* editor__ide__ofType(LarMemory* lar_result_memory, LarString
             List_syntax__ast__Node* list = (editor__session__program)->decls;
             for (int32_t index = 0; index < list->length; index++) {
                 syntax__ast__Node* d = list->items[index];
-                if (((n_6628 = (syntax__ast__NativeTypeDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__NativeTypeDecl)) != NULL) && lar_string_eq((n_6628)->name, linked)) {
-                    line = (n_6628)->_super.line;
+                if (((n_6629 = (syntax__ast__NativeTypeDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__NativeTypeDecl)) != NULL) && lar_string_eq((n_6629)->name, linked)) {
+                    line = (n_6629)->_super.line;
                 }
             }
         }
@@ -50542,8 +50560,8 @@ editor__ide__Target* editor__ide__ofType(LarMemory* lar_result_memory, LarString
 
 editor__ide__Target* editor__ide__ofLinked(LarMemory* lar_result_memory, LarString linked) {
     (void)lar_result_memory;
-    syntax__ast__VarDecl* v_6633 = NULL;
-    syntax__ast__ConstDecl* c_6634 = NULL;
+    syntax__ast__VarDecl* v_6634 = NULL;
+    syntax__ast__ConstDecl* c_6635 = NULL;
     editor__ide__Target* target = editor__ide__ofType(NULL, linked);
     if (!((target)->kind == 0)) {
         return target;
@@ -50556,16 +50574,16 @@ editor__ide__Target* editor__ide__ofLinked(LarMemory* lar_result_memory, LarStri
         List_syntax__ast__Node* list = (editor__session__program)->decls;
         for (int32_t index = 0; index < list->length; index++) {
             syntax__ast__Node* d = list->items[index];
-            if ((((v_6633 = (syntax__ast__VarDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__VarDecl)) != NULL) && lar_string_eq((v_6633)->name, linked)) && (!((v_6633)->_super._super.symbol == NULL))) {
-                return editor__ide__ofSymbol(NULL, ((semantics__types__Symbol*)lar_unwrap((void*)((v_6633)->_super._super.symbol), LINE(72000406))));
+            if ((((v_6634 = (syntax__ast__VarDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__VarDecl)) != NULL) && lar_string_eq((v_6634)->name, linked)) && (!((v_6634)->_super._super.symbol == NULL))) {
+                return editor__ide__ofSymbol(NULL, ((semantics__types__Symbol*)lar_unwrap((void*)((v_6634)->_super._super.symbol), LINE(72000406))));
             }
-            if (((c_6634 = (syntax__ast__ConstDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__ConstDecl)) != NULL) && lar_string_eq((c_6634)->name, linked)) {
+            if (((c_6635 = (syntax__ast__ConstDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__ConstDecl)) != NULL) && lar_string_eq((c_6635)->name, linked)) {
                 LarMemory* place = &lar_default_memory;
                 editor__ide__Target* new_editor__ide__Target = (editor__ide__Target*)lar_memory_alloc(place, sizeof(editor__ide__Target), LINE(72000408));
                 LarCloneMap clones = lar_clone_map();
                 LarString copy = clone_s(editor__ide__shortName(NULL, linked), &lar_default_memory, &clones);
                 lar_clone_done(&clones);
-                *new_editor__ide__Target = (editor__ide__Target){ .header = { (const void*)&methods_editor__ide__Target, place }, .kind = 2, .name = copy, .line = (c_6634)->_super.line, .symbol = NULL, .func = NULL, .method = NULL, .field = NULL, .typeName = lar_string("", 0), .variant = NULL, .enumName = lar_string("", 0), .module = lar_string("", 0), .decl = ((syntax__ast__Node*)(c_6634)) };
+                *new_editor__ide__Target = (editor__ide__Target){ .header = { (const void*)&methods_editor__ide__Target, place }, .kind = 2, .name = copy, .line = (c_6635)->_super.line, .symbol = NULL, .func = NULL, .method = NULL, .field = NULL, .typeName = lar_string("", 0), .variant = NULL, .enumName = lar_string("", 0), .module = lar_string("", 0), .decl = ((syntax__ast__Node*)(c_6635)) };
                 return new_editor__ide__Target;
             }
         }
@@ -50575,22 +50593,22 @@ editor__ide__Target* editor__ide__ofLinked(LarMemory* lar_result_memory, LarStri
 
 editor__ide__Target* editor__ide__targetAt(LarMemory* lar_result_memory, int32_t index_, int32_t line, editor__ide__Word* w) {
     (void)lar_result_memory;
-    syntax__ast__VarDecl* v_6654 = NULL;
-    syntax__ast__ConstDecl* c_6655 = NULL;
-    syntax__ast__NativeTypeDecl* n_6657 = NULL;
-    syntax__ast__Member* m_6660 = NULL;
-    syntax__ast__Ident* id_6661 = NULL;
-    syntax__ast__Call* c_6663 = NULL;
-    syntax__ast__Member* m_6664 = NULL;
-    syntax__ast__Ident* id_6665 = NULL;
-    syntax__ast__Member* m_6669 = NULL;
-    syntax__ast__Ident* id_6674 = NULL;
-    syntax__ast__Call* c_6676 = NULL;
-    syntax__ast__Ident* id_6677 = NULL;
-    LarString v__6679;
-    memset(&v__6679, 0, sizeof v__6679);
-    LarString v__6683;
-    memset(&v__6683, 0, sizeof v__6683);
+    syntax__ast__VarDecl* v_6655 = NULL;
+    syntax__ast__ConstDecl* c_6656 = NULL;
+    syntax__ast__NativeTypeDecl* n_6658 = NULL;
+    syntax__ast__Member* m_6661 = NULL;
+    syntax__ast__Ident* id_6662 = NULL;
+    syntax__ast__Call* c_6664 = NULL;
+    syntax__ast__Member* m_6665 = NULL;
+    syntax__ast__Ident* id_6666 = NULL;
+    syntax__ast__Member* m_6670 = NULL;
+    syntax__ast__Ident* id_6675 = NULL;
+    syntax__ast__Call* c_6677 = NULL;
+    syntax__ast__Ident* id_6678 = NULL;
+    LarString v__6680;
+    memset(&v__6680, 0, sizeof v__6680);
+    LarString v__6684;
+    memset(&v__6684, 0, sizeof v__6684);
     editor__ide__collect();
     int32_t enc = ((int32_t)((uint32_t)(((int32_t)((uint32_t)(index_) * (uint32_t)(1000000)))) + (uint32_t)(line)));
     LarString word = (w)->text;
@@ -50718,21 +50736,21 @@ editor__ide__Target* editor__ide__targetAt(LarMemory* lar_result_memory, int32_t
         List_syntax__ast__Node* list_14 = (editor__session__program)->decls;
         for (int32_t index_14 = 0; index_14 < list_14->length; index_14++) {
             syntax__ast__Node* d = list_14->items[index_14];
-            if (((((v_6654 = (syntax__ast__VarDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__VarDecl)) != NULL) && ((v_6654)->_super._super.line == enc)) && lar_string_eq(editor__ide__shortName(NULL, (v_6654)->name), word)) && (!((v_6654)->_super._super.symbol == NULL))) {
-                return editor__ide__ofSymbol(NULL, ((semantics__types__Symbol*)lar_unwrap((void*)((v_6654)->_super._super.symbol), LINE(72000447))));
+            if (((((v_6655 = (syntax__ast__VarDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__VarDecl)) != NULL) && ((v_6655)->_super._super.line == enc)) && lar_string_eq(editor__ide__shortName(NULL, (v_6655)->name), word)) && (!((v_6655)->_super._super.symbol == NULL))) {
+                return editor__ide__ofSymbol(NULL, ((semantics__types__Symbol*)lar_unwrap((void*)((v_6655)->_super._super.symbol), LINE(72000447))));
             }
-            if ((((c_6655 = (syntax__ast__ConstDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__ConstDecl)) != NULL) && ((c_6655)->_super.line == enc)) && lar_string_eq(editor__ide__shortName(NULL, (c_6655)->name), word)) {
+            if ((((c_6656 = (syntax__ast__ConstDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__ConstDecl)) != NULL) && ((c_6656)->_super.line == enc)) && lar_string_eq(editor__ide__shortName(NULL, (c_6656)->name), word)) {
                 LarMemory* place = &lar_default_memory;
                 editor__ide__Target* new_editor__ide__Target = (editor__ide__Target*)lar_memory_alloc(place, sizeof(editor__ide__Target), LINE(72000449));
                 LarCloneMap clones = lar_clone_map();
                 LarString copy = clone_s(word, &lar_default_memory, &clones);
                 lar_clone_done(&clones);
-                *new_editor__ide__Target = (editor__ide__Target){ .header = { (const void*)&methods_editor__ide__Target, place }, .kind = 2, .name = copy, .line = (c_6655)->_super.line, .symbol = NULL, .func = NULL, .method = NULL, .field = NULL, .typeName = lar_string("", 0), .variant = NULL, .enumName = lar_string("", 0), .module = lar_string("", 0), .decl = ((syntax__ast__Node*)(c_6655)) };
+                *new_editor__ide__Target = (editor__ide__Target){ .header = { (const void*)&methods_editor__ide__Target, place }, .kind = 2, .name = copy, .line = (c_6656)->_super.line, .symbol = NULL, .func = NULL, .method = NULL, .field = NULL, .typeName = lar_string("", 0), .variant = NULL, .enumName = lar_string("", 0), .module = lar_string("", 0), .decl = ((syntax__ast__Node*)(c_6656)) };
                 editor__ide__Target* target = new_editor__ide__Target;
                 return target;
             }
-            if ((((n_6657 = (syntax__ast__NativeTypeDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__NativeTypeDecl)) != NULL) && ((n_6657)->_super.line == enc)) && lar_string_eq((n_6657)->name, word)) {
-                return editor__ide__ofType(NULL, (n_6657)->name);
+            if ((((n_6658 = (syntax__ast__NativeTypeDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__NativeTypeDecl)) != NULL) && ((n_6658)->_super.line == enc)) && lar_string_eq((n_6658)->name, word)) {
+                return editor__ide__ofType(NULL, (n_6658)->name);
             }
         }
     }
@@ -50749,14 +50767,14 @@ editor__ide__Target* editor__ide__targetAt(LarMemory* lar_result_memory, int32_t
         List_syntax__ast__Expr* list_16 = editor__ide__exprs;
         for (int32_t index_16 = 0; index_16 < list_16->length; index_16++) {
             syntax__ast__Expr* e = list_16->items[index_16];
-            if (((((((e)->_super.line == enc) && ((m_6660 = (syntax__ast__Member*)lar_as_class((void*)(e), &lar_class_syntax__ast__Member)) != NULL)) && lar_string_eq((m_6660)->name, word)) && (w)->dotted) && (!((m_6660)->replaced == NULL))) && ((id_6661 = (syntax__ast__Ident*)lar_as_class((void*)(((syntax__ast__Expr*)lar_unwrap((void*)((m_6660)->replaced), LINE(72000459)))), &lar_class_syntax__ast__Ident)) != NULL)) {
-                editor__ide__Target* byName = editor__ide__ofLinked(NULL, (id_6661)->name);
+            if (((((((e)->_super.line == enc) && ((m_6661 = (syntax__ast__Member*)lar_as_class((void*)(e), &lar_class_syntax__ast__Member)) != NULL)) && lar_string_eq((m_6661)->name, word)) && (w)->dotted) && (!((m_6661)->replaced == NULL))) && ((id_6662 = (syntax__ast__Ident*)lar_as_class((void*)(((syntax__ast__Expr*)lar_unwrap((void*)((m_6661)->replaced), LINE(72000459)))), &lar_class_syntax__ast__Ident)) != NULL)) {
+                editor__ide__Target* byName = editor__ide__ofLinked(NULL, (id_6662)->name);
                 if (!((byName)->kind == 0)) {
                     return byName;
                 }
             }
-            if ((((((((e)->_super.line == enc) && ((c_6663 = (syntax__ast__Call*)lar_as_class((void*)(e), &lar_class_syntax__ast__Call)) != NULL)) && ((m_6664 = (syntax__ast__Member*)lar_as_class((void*)((c_6663)->callee), &lar_class_syntax__ast__Member)) != NULL)) && lar_string_eq((m_6664)->name, word)) && (w)->dotted) && (!((m_6664)->replaced == NULL))) && ((id_6665 = (syntax__ast__Ident*)lar_as_class((void*)(((syntax__ast__Expr*)lar_unwrap((void*)((m_6664)->replaced), LINE(72000463)))), &lar_class_syntax__ast__Ident)) != NULL)) {
-                editor__ide__Target* byName = editor__ide__ofLinked(NULL, (id_6665)->name);
+            if ((((((((e)->_super.line == enc) && ((c_6664 = (syntax__ast__Call*)lar_as_class((void*)(e), &lar_class_syntax__ast__Call)) != NULL)) && ((m_6665 = (syntax__ast__Member*)lar_as_class((void*)((c_6664)->callee), &lar_class_syntax__ast__Member)) != NULL)) && lar_string_eq((m_6665)->name, word)) && (w)->dotted) && (!((m_6665)->replaced == NULL))) && ((id_6666 = (syntax__ast__Ident*)lar_as_class((void*)(((syntax__ast__Expr*)lar_unwrap((void*)((m_6665)->replaced), LINE(72000463)))), &lar_class_syntax__ast__Ident)) != NULL)) {
+                editor__ide__Target* byName = editor__ide__ofLinked(NULL, (id_6666)->name);
                 if (!((byName)->kind == 0)) {
                     return byName;
                 }
@@ -50775,7 +50793,7 @@ editor__ide__Target* editor__ide__targetAt(LarMemory* lar_result_memory, int32_t
                 if (lar_is_a(lar_object_class(subject), &lar_class_syntax__ast__Call)) {
                     syntax__ast__Call* c = (syntax__ast__Call*)subject;
                     {
-                        if ((((m_6669 = (syntax__ast__Member*)lar_as_class((void*)((c)->callee), &lar_class_syntax__ast__Member)) != NULL) && lar_string_eq((m_6669)->name, word)) && (w)->dotted) {
+                        if ((((m_6670 = (syntax__ast__Member*)lar_as_class((void*)((c)->callee), &lar_class_syntax__ast__Member)) != NULL) && lar_string_eq((m_6670)->name, word)) && (w)->dotted) {
                             semantics__types__CallInfo* callInfo = (c)->_super._super.call;
                             if (!(callInfo == NULL)) {
                                 if (!((callInfo)->method == NULL)) {
@@ -50841,8 +50859,8 @@ editor__ide__Target* editor__ide__targetAt(LarMemory* lar_result_memory, int32_t
         List_syntax__ast__Expr* list_18 = editor__ide__exprs;
         for (int32_t index_18 = 0; index_18 < list_18->length; index_18++) {
             syntax__ast__Expr* e = list_18->items[index_18];
-            if (((((e)->_super.line == enc) && ((id_6674 = (syntax__ast__Ident*)lar_as_class((void*)(e), &lar_class_syntax__ast__Ident)) != NULL)) && lar_string_eq(editor__ide__shortName(NULL, (id_6674)->name), word)) && (!((id_6674)->_super._super.symbol == NULL))) {
-                return editor__ide__ofSymbol(NULL, ((semantics__types__Symbol*)lar_unwrap((void*)((id_6674)->_super._super.symbol), LINE(72000496))));
+            if (((((e)->_super.line == enc) && ((id_6675 = (syntax__ast__Ident*)lar_as_class((void*)(e), &lar_class_syntax__ast__Ident)) != NULL)) && lar_string_eq(editor__ide__shortName(NULL, (id_6675)->name), word)) && (!((id_6675)->_super._super.symbol == NULL))) {
+                return editor__ide__ofSymbol(NULL, ((semantics__types__Symbol*)lar_unwrap((void*)((id_6675)->_super._super.symbol), LINE(72000496))));
             }
         }
     }
@@ -50850,13 +50868,13 @@ editor__ide__Target* editor__ide__targetAt(LarMemory* lar_result_memory, int32_t
         List_syntax__ast__Expr* list_19 = editor__ide__exprs;
         for (int32_t index_19 = 0; index_19 < list_19->length; index_19++) {
             syntax__ast__Expr* e = list_19->items[index_19];
-            if (((((((e)->_super.line == enc) && ((c_6676 = (syntax__ast__Call*)lar_as_class((void*)(e), &lar_class_syntax__ast__Call)) != NULL)) && ((id_6677 = (syntax__ast__Ident*)lar_as_class((void*)((c_6676)->callee), &lar_class_syntax__ast__Ident)) != NULL)) && lar_string_eq(editor__ide__shortName(NULL, (id_6677)->name), word)) && (!((c_6676)->_super._super.call == NULL))) && (!((((semantics__types__CallInfo*)lar_unwrap((void*)((c_6676)->_super._super.call), LINE(72000499))))->func == NULL))) {
-                return editor__ide__ofFunc(NULL, ((semantics__types__FunctionInfo*)lar_unwrap((void*)((((semantics__types__CallInfo*)lar_unwrap((void*)((c_6676)->_super._super.call), LINE(72000500))))->func), LINE(72000500))));
+            if (((((((e)->_super.line == enc) && ((c_6677 = (syntax__ast__Call*)lar_as_class((void*)(e), &lar_class_syntax__ast__Call)) != NULL)) && ((id_6678 = (syntax__ast__Ident*)lar_as_class((void*)((c_6677)->callee), &lar_class_syntax__ast__Ident)) != NULL)) && lar_string_eq(editor__ide__shortName(NULL, (id_6678)->name), word)) && (!((c_6677)->_super._super.call == NULL))) && (!((((semantics__types__CallInfo*)lar_unwrap((void*)((c_6677)->_super._super.call), LINE(72000499))))->func == NULL))) {
+                return editor__ide__ofFunc(NULL, ((semantics__types__FunctionInfo*)lar_unwrap((void*)((((semantics__types__CallInfo*)lar_unwrap((void*)((c_6677)->_super._super.call), LINE(72000500))))->func), LINE(72000500))));
             }
         }
     }
     LarAny names = semantics__linker__namesOfFile(NULL, index_);
-    Opt_s linked = (lar_any_has_s(lar_any_get(names, word), &v__6679) ? ((Opt_s){ .has = true, .value = v__6679 }) : ((Opt_s){ .has = false }));
+    Opt_s linked = (lar_any_has_s(lar_any_get(names, word), &v__6680) ? ((Opt_s){ .has = true, .value = v__6680 }) : ((Opt_s){ .has = false }));
     if (!(!(linked).has)) {
         editor__ide__Target* target = editor__ide__ofType(NULL, linked.value);
         if (!((target)->kind == 0)) {
@@ -50867,7 +50885,7 @@ editor__ide__Target* editor__ide__targetAt(LarMemory* lar_result_memory, int32_t
             return editor__ide__ofFunc(NULL, f);
         }
     }
-    Opt_s alias = (lar_any_has_s(lar_any_get(semantics__linker__aliasesOfFile(NULL, index_), word), &v__6683) ? ((Opt_s){ .has = true, .value = v__6683 }) : ((Opt_s){ .has = false }));
+    Opt_s alias = (lar_any_has_s(lar_any_get(semantics__linker__aliasesOfFile(NULL, index_), word), &v__6684) ? ((Opt_s){ .has = true, .value = v__6684 }) : ((Opt_s){ .has = false }));
     if (!(!(alias).has)) {
         LarMemory* place_4 = &lar_default_memory;
         editor__ide__Target* new_editor__ide__Target_4 = (editor__ide__Target*)lar_memory_alloc(place_4, sizeof(editor__ide__Target), LINE(72000514));
@@ -51038,7 +51056,7 @@ LarString editor__ide__methodLabel(LarMemory* lar_result_memory, semantics__type
 }
 
 LarString editor__ide__detail(LarMemory* lar_result_memory, editor__ide__Target* target) {
-    syntax__ast__ConstDecl* c_6712 = NULL;
+    syntax__ast__ConstDecl* c_6713 = NULL;
     int32_t subject = (target)->kind;
     {
         if (subject == 1) {
@@ -51077,13 +51095,13 @@ LarString editor__ide__detail(LarMemory* lar_result_memory, editor__ide__Target*
         if (subject == 2) {
             {
                 syntax__ast__Node* d = (target)->decl;
-                if ((!(d == NULL)) && ((c_6712 = (syntax__ast__ConstDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__ConstDecl)) != NULL)) {
+                if ((!(d == NULL)) && ((c_6713 = (syntax__ast__ConstDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__ConstDecl)) != NULL)) {
                     LarMemory line72000576_temps = lar_memory_growable();
                     LarTextBuilder text_3 = lar_text_builder_mem(lar_result_memory, LINE(72000576));
                     lar_text_builder_add(&text_3, "const ", 6);
-                    lar_text_builder_str(&text_3, editor__ide__shortName(NULL, (c_6712)->name));
+                    lar_text_builder_str(&text_3, editor__ide__shortName(NULL, (c_6713)->name));
                     lar_text_builder_add(&text_3, ": ", 2);
-                    lar_text_builder_str(&text_3, ((!((c_6712)->_super.ty == NULL)) ? editor__ide__typeText(&line72000576_temps, (c_6712)->_super.ty) : editor__ide__typeOfConst(NULL, c_6712)));
+                    lar_text_builder_str(&text_3, ((!((c_6713)->_super.ty == NULL)) ? editor__ide__typeText(&line72000576_temps, (c_6713)->_super.ty) : editor__ide__typeOfConst(NULL, c_6713)));
                     LarString result_3 = lar_text_builder_finish(&text_3);
                     lar_memory_free(&line72000576_temps);
                     return result_3;
@@ -51954,7 +51972,7 @@ LarString editor__ide__referencesJson(LarMemory* lar_result_memory, LarString pa
 }
 
 int32_t editor__ide__refersTo(syntax__ast__Expr* e, editor__ide__Target* target) {
-    syntax__ast__ConstDecl* c_6817 = NULL;
+    syntax__ast__ConstDecl* c_6818 = NULL;
     syntax__ast__Expr* subject = e;
     {
         if (lar_is_a(lar_object_class(subject), &lar_class_syntax__ast__Ident)) {
@@ -51975,7 +51993,7 @@ int32_t editor__ide__refersTo(syntax__ast__Expr* e, editor__ide__Target* target)
                 bool condition_2 = (((target)->kind == 2) && ((target)->symbol == NULL));
                 if (condition_2) {
                     LarString value_2 = (s)->name;
-                    condition_2 = lar_string_eq(value_2, (((!((target)->decl == NULL)) && ((c_6817 = (syntax__ast__ConstDecl*)lar_as_class((void*)(((syntax__ast__Node*)lar_unwrap((void*)((target)->decl), LINE(72000870)))), &lar_class_syntax__ast__ConstDecl)) != NULL)) ? (c_6817)->name : lar_string("", 0)));
+                    condition_2 = lar_string_eq(value_2, (((!((target)->decl == NULL)) && ((c_6818 = (syntax__ast__ConstDecl*)lar_as_class((void*)(((syntax__ast__Node*)lar_unwrap((void*)((target)->decl), LINE(72000870)))), &lar_class_syntax__ast__ConstDecl)) != NULL)) ? (c_6818)->name : lar_string("", 0)));
                 }
                 if (condition_2) {
                     return 0;
@@ -52487,12 +52505,12 @@ int32_t editor__ide__blockEnd(int32_t index_, int32_t line) {
 
 void editor__ide__prepareCompletion(LarString path, int32_t line0, int32_t char16, bool signatureHelp) {
     LarMemory memory = lar_memory_growable();
-    Opt_s text_6878 = editor__opendocuments__openDocument(NULL, path);
-    if (!(text_6878).has) {
+    Opt_s text_6879 = editor__opendocuments__openDocument(NULL, path);
+    if (!(text_6879).has) {
         lar_memory_free(&memory);
         return;
     }
-    LarString value_2 = text_6878.value;
+    LarString value_2 = text_6879.value;
     List_s* value_3 = List_s_new(&memory, 72001031);
     LarString value_4 = lar_string("\n", 1);
     if (value_4.len == 0) {
@@ -52542,7 +52560,7 @@ void editor__ide__prepareCompletion(LarString path, int32_t line0, int32_t char1
             lar_clone_done(&clones_2);
             editor__ide__probeChain = copy_2;
             editor__ide__probeMember = true;
-            replacement = editor__ide__probeStatement(&memory, text_6878.value, before, ((int32_t)((uint32_t)(((int32_t)((uint32_t)((name)->from) - (uint32_t)(1)))) - (uint32_t)((editor__ide__probeChain).len))), indent);
+            replacement = editor__ide__probeStatement(&memory, text_6879.value, before, ((int32_t)((uint32_t)(((int32_t)((uint32_t)((name)->from) - (uint32_t)(1)))) - (uint32_t)((editor__ide__probeChain).len))), indent);
         }
     } else {
         editor__ide__Word* w = editor__ide__wordAt(NULL, before, (before).len);
@@ -52557,8 +52575,8 @@ void editor__ide__prepareCompletion(LarString path, int32_t line0, int32_t char1
             lar_clone_done(&clones_4);
             editor__ide__probeChain = copy_4;
             LarString value_8;
-            if (lar_string_eq(String_trim(after, NULL), lar_string("", 0)) || editor__ide__needsNoProbe(text_6878.value, editor__ide__probeChain)) {
-                value_8 = editor__ide__probeStatement(&memory, text_6878.value, before, ((int32_t)((uint32_t)(((int32_t)((uint32_t)((w)->from) - (uint32_t)(1)))) - (uint32_t)((editor__ide__probeChain).len))), indent);
+            if (lar_string_eq(String_trim(after, NULL), lar_string("", 0)) || editor__ide__needsNoProbe(text_6879.value, editor__ide__probeChain)) {
+                value_8 = editor__ide__probeStatement(&memory, text_6879.value, before, ((int32_t)((uint32_t)(((int32_t)((uint32_t)((w)->from) - (uint32_t)(1)))) - (uint32_t)((editor__ide__probeChain).len))), indent);
             } else {
                 LarTextBuilder text_2 = lar_text_builder_mem(&memory, LINE(72001060));
                 LarString value_9 = before;
@@ -52591,8 +52609,8 @@ void editor__ide__prepareCompletion(LarString path, int32_t line0, int32_t char1
     lar_memory_free(&memory);
 }
 
-LarString editor__ide__probeStatement(LarMemory* lar_result_memory, LarString text_6893, LarString before, int32_t chainStart, LarString indent) {
-    if (editor__ide__needsNoProbe(text_6893, editor__ide__probeChain)) {
+LarString editor__ide__probeStatement(LarMemory* lar_result_memory, LarString text_6894, LarString before, int32_t chainStart, LarString indent) {
+    if (editor__ide__needsNoProbe(text_6894, editor__ide__probeChain)) {
         return lar_string("", 0);
     }
     LarString value;
@@ -52622,7 +52640,7 @@ LarString editor__ide__probeStatement(LarMemory* lar_result_memory, LarString te
     return lar_text_builder_finish(&text_2);
 }
 
-bool editor__ide__needsNoProbe(LarString text_6899, LarString chain) {
+bool editor__ide__needsNoProbe(LarString text_6900, LarString chain) {
     {
         LarString text = chain;
         for (int32_t index = 0; index < text.len; index++) {
@@ -52640,7 +52658,7 @@ bool editor__ide__needsNoProbe(LarString text_6899, LarString chain) {
     lar_text_builder_add(&text_2, " as ", 4);
     lar_text_builder_str(&text_2, chain);
     lar_text_builder_add(&text_2, ";", 1);
-    bool result = String_contains(text_6899, lar_text_builder_finish(&text_2));
+    bool result = String_contains(text_6900, lar_text_builder_finish(&text_2));
     lar_memory_free(&line72001091_temps);
     return result;
 }
@@ -52817,19 +52835,19 @@ LarString editor__ide__completionJson(LarMemory* lar_result_memory, LarString pa
 
 syntax__ast__Expr* editor__ide__probeObject(LarMemory* lar_result_memory, int32_t index_) {
     (void)lar_result_memory;
-    syntax__ast__Member* m_6936 = NULL;
-    syntax__ast__Call* c_6937 = NULL;
-    syntax__ast__Member* m2_6938 = NULL;
+    syntax__ast__Member* m_6937 = NULL;
+    syntax__ast__Call* c_6938 = NULL;
+    syntax__ast__Member* m2_6939 = NULL;
     int32_t enc = ((int32_t)((uint32_t)(((int32_t)((uint32_t)(index_) * (uint32_t)(1000000)))) + (uint32_t)(editor__ide__probeLine)));
     {
         List_syntax__ast__Expr* list = editor__ide__exprs;
         for (int32_t index = 0; index < list->length; index++) {
             syntax__ast__Expr* e = list->items[index];
-            if ((((e)->_super.line == enc) && ((m_6936 = (syntax__ast__Member*)lar_as_class((void*)(e), &lar_class_syntax__ast__Member)) != NULL)) && lar_string_eq((m_6936)->name, lar_string("larimarCompletionProbe", 22))) {
-                return (m_6936)->object;
+            if ((((e)->_super.line == enc) && ((m_6937 = (syntax__ast__Member*)lar_as_class((void*)(e), &lar_class_syntax__ast__Member)) != NULL)) && lar_string_eq((m_6937)->name, lar_string("larimarCompletionProbe", 22))) {
+                return (m_6937)->object;
             }
-            if (((((e)->_super.line == enc) && ((c_6937 = (syntax__ast__Call*)lar_as_class((void*)(e), &lar_class_syntax__ast__Call)) != NULL)) && ((m2_6938 = (syntax__ast__Member*)lar_as_class((void*)((c_6937)->callee), &lar_class_syntax__ast__Member)) != NULL)) && lar_string_eq((m2_6938)->name, lar_string("larimarCompletionProbe", 22))) {
-                return (m2_6938)->object;
+            if (((((e)->_super.line == enc) && ((c_6938 = (syntax__ast__Call*)lar_as_class((void*)(e), &lar_class_syntax__ast__Call)) != NULL)) && ((m2_6939 = (syntax__ast__Member*)lar_as_class((void*)((c_6938)->callee), &lar_class_syntax__ast__Member)) != NULL)) && lar_string_eq((m2_6939)->name, lar_string("larimarCompletionProbe", 22))) {
+                return (m2_6939)->object;
             }
         }
     }
@@ -52837,13 +52855,13 @@ syntax__ast__Expr* editor__ide__probeObject(LarMemory* lar_result_memory, int32_
 }
 
 void editor__ide__memberItems(editor__ide__Items* items, int32_t index_) {
-    LarString v__6941;
-    memset(&v__6941, 0, sizeof v__6941);
-    LarString v__6946;
-    memset(&v__6946, 0, sizeof v__6946);
-    LarString v__6948;
-    memset(&v__6948, 0, sizeof v__6948);
-    Opt_s alias = (lar_any_has_s(lar_any_get(semantics__linker__aliasesOfFile(NULL, index_), editor__ide__probeChain), &v__6941) ? ((Opt_s){ .has = true, .value = v__6941 }) : ((Opt_s){ .has = false }));
+    LarString v__6942;
+    memset(&v__6942, 0, sizeof v__6942);
+    LarString v__6947;
+    memset(&v__6947, 0, sizeof v__6947);
+    LarString v__6949;
+    memset(&v__6949, 0, sizeof v__6949);
+    Opt_s alias = (lar_any_has_s(lar_any_get(semantics__linker__aliasesOfFile(NULL, index_), editor__ide__probeChain), &v__6942) ? ((Opt_s){ .has = true, .value = v__6942 }) : ((Opt_s){ .has = false }));
     if (!(!(alias).has)) {
         LarAny pubs = semantics__linker__publicsOfModule(NULL, alias.value);
         {
@@ -52854,13 +52872,13 @@ void editor__ide__memberItems(editor__ide__Items* items, int32_t index_) {
                 if (table_2->count - table_2->dead != count_2) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(72001218));
                 LarString k = table_2->keys[index];
                 LarAny v = table_2->values[index];
-                editor__ide__nameItem(items, k, (lar_any_has_s(v, &v__6946) ? v__6946 : k));
+                editor__ide__nameItem(items, k, (lar_any_has_s(v, &v__6947) ? v__6947 : k));
             }
         }
         return;
     }
     LarAny names = semantics__linker__namesOfFile(NULL, index_);
-    Opt_s typeName = (lar_any_has_s(lar_any_get(names, editor__ide__probeChain), &v__6948) ? ((Opt_s){ .has = true, .value = v__6948 }) : ((Opt_s){ .has = false }));
+    Opt_s typeName = (lar_any_has_s(lar_any_get(names, editor__ide__probeChain), &v__6949) ? ((Opt_s){ .has = true, .value = v__6949 }) : ((Opt_s){ .has = false }));
     if ((!(!(typeName).has)) && (((!(semantics__types__enumOf(NULL, typeName.value) == NULL)) || (!(semantics__types__structOf(NULL, typeName.value) == NULL))) || (!(semantics__types__classOf(NULL, typeName.value) == NULL)))) {
         semantics__types__EnumInfo* enumInfo = semantics__types__enumOf(NULL, typeName.value);
         if (!(enumInfo == NULL)) {
@@ -53112,8 +53130,8 @@ LarString editor__ide__docOf(LarMemory* lar_result_memory, int32_t encoded) {
 }
 
 void editor__ide__nameItem(editor__ide__Items* items, LarString name, LarString linked) {
-    syntax__ast__VarDecl* v_6975 = NULL;
-    syntax__ast__ConstDecl* c_6976 = NULL;
+    syntax__ast__VarDecl* v_6976 = NULL;
+    syntax__ast__ConstDecl* c_6977 = NULL;
     semantics__types__FunctionInfo* functionInfo = semantics__types__functionOf(NULL, linked);
     if (!(functionInfo == NULL)) {
         LarMemory line72001322_temps = lar_memory_growable();
@@ -53156,31 +53174,31 @@ void editor__ide__nameItem(editor__ide__Items* items, LarString name, LarString 
         List_syntax__ast__Node* list = (editor__session__program)->decls;
         for (int32_t index = 0; index < list->length; index++) {
             syntax__ast__Node* d = list->items[index];
-            if (((v_6975 = (syntax__ast__VarDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__VarDecl)) != NULL) && lar_string_eq((v_6975)->name, linked)) {
+            if (((v_6976 = (syntax__ast__VarDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__VarDecl)) != NULL) && lar_string_eq((v_6976)->name, linked)) {
                 LarMemory line72001332_temps = lar_memory_growable();
                 LarString value_2;
-                if (!((v_6975)->_super._super.symbol == NULL)) {
+                if (!((v_6976)->_super._super.symbol == NULL)) {
                     LarTextBuilder text = lar_text_builder_mem(&line72001332_temps, LINE(72001332));
                     lar_text_builder_add(&text, "let ", 4);
                     lar_text_builder_str(&text, name);
                     lar_text_builder_add(&text, ": ", 2);
-                    lar_text_builder_str(&text, editor__ide__typeText(&line72001332_temps, (((semantics__types__Symbol*)lar_unwrap((void*)((v_6975)->_super._super.symbol), LINE(72001332))))->type));
+                    lar_text_builder_str(&text, editor__ide__typeText(&line72001332_temps, (((semantics__types__Symbol*)lar_unwrap((void*)((v_6976)->_super._super.symbol), LINE(72001332))))->type));
                     value_2 = lar_text_builder_finish(&text);
                 } else {
                     value_2 = lar_string("", 0);
                 }
                 LarString value_3 = value_2;
-                editor__ide__add(items, name, 6, value_3, editor__ide__docOf(&line72001332_temps, (v_6975)->_super._super.line));
+                editor__ide__add(items, name, 6, value_3, editor__ide__docOf(&line72001332_temps, (v_6976)->_super._super.line));
                 lar_memory_free(&line72001332_temps);
                 return;
             }
-            if (((c_6976 = (syntax__ast__ConstDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__ConstDecl)) != NULL) && lar_string_eq((c_6976)->name, linked)) {
+            if (((c_6977 = (syntax__ast__ConstDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__ConstDecl)) != NULL) && lar_string_eq((c_6977)->name, linked)) {
                 LarMemory line72001336_temps = lar_memory_growable();
                 LarTextBuilder text_2 = lar_text_builder_mem(&line72001336_temps, LINE(72001336));
                 lar_text_builder_add(&text_2, "const ", 6);
                 lar_text_builder_str(&text_2, name);
                 LarString value_4 = lar_text_builder_finish(&text_2);
-                editor__ide__add(items, name, 21, value_4, editor__ide__docOf(&line72001336_temps, (c_6976)->_super.line));
+                editor__ide__add(items, name, 21, value_4, editor__ide__docOf(&line72001336_temps, (c_6977)->_super.line));
                 lar_memory_free(&line72001336_temps);
                 return;
             }
@@ -53190,10 +53208,10 @@ void editor__ide__nameItem(editor__ide__Items* items, LarString name, LarString 
 }
 
 void editor__ide__nameItems(editor__ide__Items* items, int32_t index_) {
-    LarString v__6985;
-    memset(&v__6985, 0, sizeof v__6985);
-    LarString v__6989;
-    memset(&v__6989, 0, sizeof v__6989);
+    LarString v__6986;
+    memset(&v__6986, 0, sizeof v__6986);
+    LarString v__6990;
+    memset(&v__6990, 0, sizeof v__6990);
     int32_t enc = ((int32_t)((uint32_t)(((int32_t)((uint32_t)(index_) * (uint32_t)(1000000)))) + (uint32_t)(editor__ide__probeLine)));
     int32_t start = editor__ide__enclosingStart(index_, editor__ide__probeLine);
     if (start > 0) {
@@ -53224,7 +53242,7 @@ void editor__ide__nameItems(editor__ide__Items* items, int32_t index_) {
             LarString k = table_2->keys[index_2];
             LarAny v = table_2->values[index_2];
             if (!(semantics__linker__isLangHelper(k))) {
-                editor__ide__nameItem(items, k, (lar_any_has_s(v, &v__6985) ? v__6985 : k));
+                editor__ide__nameItem(items, k, (lar_any_has_s(v, &v__6986) ? v__6986 : k));
             }
         }
     }
@@ -53240,7 +53258,7 @@ void editor__ide__nameItems(editor__ide__Items* items, int32_t index_) {
             LarMemory line72001359_temps = lar_memory_growable();
             LarTextBuilder text_3 = lar_text_builder_mem(&line72001359_temps, LINE(72001359));
             lar_text_builder_add(&text_3, "import ", 7);
-            lar_text_builder_str(&text_3, (lar_any_has_s(v, &v__6989) ? v__6989 : k));
+            lar_text_builder_str(&text_3, (lar_any_has_s(v, &v__6990) ? v__6990 : k));
             editor__ide__add(items, k, 9, lar_text_builder_finish(&text_3), lar_string("", 0));
             lar_memory_free(&line72001359_temps);
         }
@@ -53337,14 +53355,14 @@ int32_t editor__ide__closer(int32_t best, int32_t index_, int32_t start, int32_t
 
 LarString editor__ide__signatureJson(LarMemory* lar_result_memory, LarString path) {
     (void)lar_result_memory;
-    LarString v__7010;
-    memset(&v__7010, 0, sizeof v__7010);
-    LarString v__7013;
-    memset(&v__7013, 0, sizeof v__7013);
-    LarString v__7016;
-    memset(&v__7016, 0, sizeof v__7016);
-    LarString v__7022;
-    memset(&v__7022, 0, sizeof v__7022);
+    LarString v__7011;
+    memset(&v__7011, 0, sizeof v__7011);
+    LarString v__7014;
+    memset(&v__7014, 0, sizeof v__7014);
+    LarString v__7017;
+    memset(&v__7017, 0, sizeof v__7017);
+    LarString v__7023;
+    memset(&v__7023, 0, sizeof v__7023);
     LarMemory memory = lar_memory_growable();
     int32_t index_ = editor__ide__fileIndex(path);
     if ((index_ < 0) || lar_string_eq(editor__ide__probeCall, lar_string("", 0))) {
@@ -53359,7 +53377,7 @@ LarString editor__ide__signatureJson(LarMemory* lar_result_memory, LarString pat
     LarString doc = lar_string("", 0);
     if (editor__ide__probeMember) {
         LarAny names = semantics__linker__namesOfFile(NULL, index_);
-        Opt_s typeName = (lar_any_has_s(lar_any_get(names, editor__ide__probeChain), &v__7010) ? ((Opt_s){ .has = true, .value = v__7010 }) : ((Opt_s){ .has = false }));
+        Opt_s typeName = (lar_any_has_s(lar_any_get(names, editor__ide__probeChain), &v__7011) ? ((Opt_s){ .has = true, .value = v__7011 }) : ((Opt_s){ .has = false }));
         if (!(!(typeName).has)) {
             LarMemory line72001401_temps = lar_memory_growable();
             LarTextBuilder text = lar_text_builder_mem(&line72001401_temps, LINE(72001401));
@@ -53374,10 +53392,10 @@ LarString editor__ide__signatureJson(LarMemory* lar_result_memory, LarString pat
                 doc = editor__ide__docOf(&memory, (functionInfo)->line);
             }
         } else {
-            Opt_s alias = (lar_any_has_s(lar_any_get(semantics__linker__aliasesOfFile(NULL, index_), editor__ide__probeChain), &v__7013) ? ((Opt_s){ .has = true, .value = v__7013 }) : ((Opt_s){ .has = false }));
+            Opt_s alias = (lar_any_has_s(lar_any_get(semantics__linker__aliasesOfFile(NULL, index_), editor__ide__probeChain), &v__7014) ? ((Opt_s){ .has = true, .value = v__7014 }) : ((Opt_s){ .has = false }));
             if (!(!(alias).has)) {
                 LarAny pubs = semantics__linker__publicsOfModule(NULL, alias.value);
-                Opt_s linked = (lar_any_has_s(lar_any_get(pubs, editor__ide__probeCall), &v__7016) ? ((Opt_s){ .has = true, .value = v__7016 }) : ((Opt_s){ .has = false }));
+                Opt_s linked = (lar_any_has_s(lar_any_get(pubs, editor__ide__probeCall), &v__7017) ? ((Opt_s){ .has = true, .value = v__7017 }) : ((Opt_s){ .has = false }));
                 semantics__types__FunctionInfo* functionInfo = ((!(!(linked).has)) ? semantics__types__functionOf(NULL, linked.value) : NULL);
                 if (!(functionInfo == NULL)) {
                     label = editor__ide__funcLabel(NULL, functionInfo);
@@ -53396,7 +53414,7 @@ LarString editor__ide__signatureJson(LarMemory* lar_result_memory, LarString pat
         }
     } else {
         LarAny names = semantics__linker__namesOfFile(NULL, index_);
-        Opt_s linked = (lar_any_has_s(lar_any_get(names, editor__ide__probeCall), &v__7022) ? ((Opt_s){ .has = true, .value = v__7022 }) : ((Opt_s){ .has = false }));
+        Opt_s linked = (lar_any_has_s(lar_any_get(names, editor__ide__probeCall), &v__7023) ? ((Opt_s){ .has = true, .value = v__7023 }) : ((Opt_s){ .has = false }));
         semantics__types__FunctionInfo* functionInfo = ((!(!(linked).has)) ? semantics__types__functionOf(NULL, linked.value) : NULL);
         if (!(functionInfo == NULL)) {
             label = editor__ide__funcLabel(NULL, functionInfo);
@@ -53535,10 +53553,10 @@ LarString editor__ide__diagnosticsJson(LarMemory* lar_result_memory, LarString r
         List_editor__session__Diagnostic* list_2 = found;
         for (int32_t index_2 = 0; index_2 < list_2->length; index_2++) {
             editor__session__Diagnostic* d = list_2->items[index_2];
-            LarString file_7042 = ((!lar_string_eq((d)->file, lar_string("", 0))) ? (d)->file : requested);
-            if (!(lar_any_contains_key(byFile, file_7042))) {
+            LarString file_7043 = ((!lar_string_eq((d)->file, lar_string("", 0))) ? (d)->file : requested);
+            if (!(lar_any_contains_key(byFile, file_7043))) {
                 LarAny value_3 = byFile;
-                lar_any_set(value_3, file_7042, lar_any_b(true), LINE(72001485));
+                lar_any_set(value_3, file_7043, lar_any_b(true), LINE(72001485));
             }
         }
     }
@@ -53553,7 +53571,7 @@ LarString editor__ide__diagnosticsJson(LarMemory* lar_result_memory, LarString r
         int32_t count_2 = table_3 ? (lar_table_tidy(table_3), table_3->count) : 0;
         for (int32_t index_3 = 0; index_3 < count_2; index_3++) {
             if (table_3->count - table_3->dead != count_2) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(72001489));
-            LarString file_7045 = table_3->keys[index_3];
+            LarString file_7046 = table_3->keys[index_3];
             LarAny v = table_3->values[index_3];
             (void)v;
             LarMemory memory_2 = lar_memory_growable();
@@ -53561,7 +53579,7 @@ LarString editor__ide__diagnosticsJson(LarMemory* lar_result_memory, LarString r
                 StringBuilder_add__dispatch((StringBuilder*)builder, lar_string("\n", 1));
             }
             first = false;
-            int32_t index_ = editor__ide__fileIndex(file_7045);
+            int32_t index_ = editor__ide__fileIndex(file_7046);
             List_s* list_3 = List_s_new(&memory_2, LINE(72001493));
             List_s* ds = list_3;
             {
@@ -53570,7 +53588,7 @@ LarString editor__ide__diagnosticsJson(LarMemory* lar_result_memory, LarString r
                     editor__session__Diagnostic* d = list_4->items[index_4];
                     LarMemory memory_3 = lar_memory_growable();
                     LarString df = ((!lar_string_eq((d)->file, lar_string("", 0))) ? (d)->file : requested);
-                    if (!lar_string_eq(df, file_7045)) {
+                    if (!lar_string_eq(df, file_7046)) {
                         lar_memory_free(&memory_3);
                         continue;
                     }
@@ -53603,7 +53621,7 @@ LarString editor__ide__diagnosticsJson(LarMemory* lar_result_memory, LarString r
             LarMemory line72001502_temps = lar_memory_growable();
             LarTextBuilder text_3 = lar_text_builder_mem(&line72001502_temps, LINE(72001502));
             lar_text_builder_add(&text_3, "{\"uri\":", 7);
-            lar_text_builder_str(&text_3, std__encoding__json__quote(&line72001502_temps, editor__ide__uriOfPath(&line72001502_temps, file_7045)));
+            lar_text_builder_str(&text_3, std__encoding__json__quote(&line72001502_temps, editor__ide__uriOfPath(&line72001502_temps, file_7046)));
             lar_text_builder_add(&text_3, ",\"diagnostics\":[", 16);
             List_s* value_5 = ds;
             lar_text_builder_str(&text_3, lar_string_join(value_5->items, value_5->length, lar_string(",", 1), &line72001502_temps, LINE(72001502)));
@@ -53718,11 +53736,11 @@ void editor__lsp__notify(LarString method, LarString params) {
     lar_memory_free(&line71000073_temps);
 }
 
-void editor__lsp__log(LarString text_7065) {
+void editor__lsp__log(LarString text_7066) {
     LarMemory line71000076_temps = lar_memory_growable();
     LarTextBuilder text = lar_text_builder_mem(&line71000076_temps, LINE(71000076));
     lar_text_builder_add(&text, "[larimar lsp] ", 14);
-    lar_text_builder_str(&text, text_7065);
+    lar_text_builder_str(&text, text_7066);
     std__io__console__printError(lar_text_builder_finish(&text));
     lar_memory_free(&line71000076_temps);
 }
@@ -53748,9 +53766,9 @@ LarString editor__lsp__capabilities(LarMemory* lar_result_memory) {
 }
 
 LarString editor__lsp__docPath(LarMemory* lar_result_memory, LarAny msg) {
-    LarString v__7071;
-    memset(&v__7071, 0, sizeof v__7071);
-    LarString uri = (lar_any_has_s(lar_any_get(lar_any_get(lar_any_get(msg, lar_string("params", 6)), lar_string("textDocument", 12)), lar_string("uri", 3)), &v__7071) ? v__7071 : lar_string("", 0));
+    LarString v__7072;
+    memset(&v__7072, 0, sizeof v__7072);
+    LarString uri = (lar_any_has_s(lar_any_get(lar_any_get(lar_any_get(msg, lar_string("params", 6)), lar_string("textDocument", 12)), lar_string("uri", 3)), &v__7072) ? v__7072 : lar_string("", 0));
     LarMemory line71000089_temps = lar_memory_growable();
     LarString result = std__io__path__normalize(lar_result_memory, std__io__path__absolute(&line71000089_temps, editor__ide__pathOfUri(&line71000089_temps, uri)));
     lar_memory_free(&line71000089_temps);
@@ -53836,12 +53854,12 @@ int32_t editor__lsp__serve(void) {
 }
 
 int32_t editor__lsp__handle(LarString body, editor__lsp__Documents* docs) {
-    LarString v__7083;
-    memset(&v__7083, 0, sizeof v__7083);
-    LarString v__7087;
-    memset(&v__7087, 0, sizeof v__7087);
-    LarString v__7089;
-    memset(&v__7089, 0, sizeof v__7089);
+    LarString v__7084;
+    memset(&v__7084, 0, sizeof v__7084);
+    LarString v__7088;
+    memset(&v__7088, 0, sizeof v__7088);
+    LarString v__7090;
+    memset(&v__7090, 0, sizeof v__7090);
     LarError err;
     err.kind = 0;
     LarMemory memory = lar_memory_growable();
@@ -53869,7 +53887,7 @@ int32_t editor__lsp__handle(LarString body, editor__lsp__Documents* docs) {
         lar_panic("uncaught error", 0);
     }
     try_end: ;
-    LarString method = (lar_any_has_s(lar_any_get(msg, lar_string("method", 6)), &v__7083) ? v__7083 : lar_string("", 0));
+    LarString method = (lar_any_has_s(lar_any_get(msg, lar_string("method", 6)), &v__7084) ? v__7084 : lar_string("", 0));
     bool hasId = (lar_any_contains_key(msg, lar_string("id", 2)) && (!lar_any_is_null(lar_any_get(msg, lar_string("id", 2)))));
     LarString id = (hasId ? std__encoding__json__stringify(&memory, lar_any_get(msg, lar_string("id", 2))) : lar_string("null", 4));
     LarMemory line71000158_temps = lar_memory_growable();
@@ -53912,7 +53930,7 @@ int32_t editor__lsp__handle(LarString body, editor__lsp__Documents* docs) {
             {
                 LarMemory line71000166_temps = lar_memory_growable();
                 LarString value_2 = editor__lsp__docPath(&line71000166_temps, msg);
-                editor__lsp__keep(docs, value_2, (lar_any_has_s(lar_any_get(lar_any_get(lar_any_get(msg, lar_string("params", 6)), lar_string("textDocument", 12)), lar_string("text", 4)), &v__7087) ? v__7087 : lar_string("", 0)));
+                editor__lsp__keep(docs, value_2, (lar_any_has_s(lar_any_get(lar_any_get(lar_any_get(msg, lar_string("params", 6)), lar_string("textDocument", 12)), lar_string("text", 4)), &v__7088) ? v__7088 : lar_string("", 0)));
                 lar_memory_free(&line71000166_temps);
             }
             goto switch_end;
@@ -53925,7 +53943,7 @@ int32_t editor__lsp__handle(LarString body, editor__lsp__Documents* docs) {
                 if (lar_any_length(changes) > 0) {
                     LarMemory line71000169_temps = lar_memory_growable();
                     LarString value_3 = editor__lsp__docPath(&line71000169_temps, msg);
-                    editor__lsp__keep(docs, value_3, (lar_any_has_s(lar_any_get(lar_any_at(changes, (int64_t)(((int32_t)((uint32_t)(lar_any_length(changes)) - (uint32_t)(1))))), lar_string("text", 4)), &v__7089) ? v__7089 : lar_string("", 0)));
+                    editor__lsp__keep(docs, value_3, (lar_any_has_s(lar_any_get(lar_any_at(changes, (int64_t)(((int32_t)((uint32_t)(lar_any_length(changes)) - (uint32_t)(1))))), lar_string("text", 4)), &v__7090) ? v__7090 : lar_string("", 0)));
                     lar_memory_free(&line71000169_temps);
                 }
             }
@@ -53994,7 +54012,7 @@ int32_t editor__lsp__handle(LarString body, editor__lsp__Documents* docs) {
     return result_3;
 }
 
-void editor__lsp__keep(editor__lsp__Documents* docs, LarString path, LarString text_7093) {
+void editor__lsp__keep(editor__lsp__Documents* docs, LarString path, LarString text_7094) {
     LarError err;
     err.kind = 0;
     int32_t i = editor__lsp__Documents_find__dispatch((editor__lsp__Documents*)docs, path);
@@ -54016,7 +54034,7 @@ void editor__lsp__keep(editor__lsp__Documents* docs, LarString path, LarString t
     }
     {
         LarMemory line71000201_temps = lar_memory_growable();
-        std__io__files__writeString(editor__lsp__Documents_textFile__dispatch((editor__lsp__Documents*)docs, &line71000201_temps, i), text_7093, &err);
+        std__io__files__writeString(editor__lsp__Documents_textFile__dispatch((editor__lsp__Documents*)docs, &line71000201_temps, i), text_7094, &err);
         if (err.kind != 0) {
             lar_memory_free(&line71000201_temps);
             goto try_catch;
@@ -54113,39 +54131,39 @@ LarAny editor__lsp__parsed(LarMemory* lar_result_memory, LarString body) {
 }
 
 LarString editor__lsp__pathOf(LarMemory* lar_result_memory, LarAny msg) {
-    LarString v__7103;
-    memset(&v__7103, 0, sizeof v__7103);
-    Opt_s p = (lar_any_has_s(lar_any_get(msg, lar_string("path", 4)), &v__7103) ? ((Opt_s){ .has = true, .value = v__7103 }) : ((Opt_s){ .has = false }));
+    LarString v__7104;
+    memset(&v__7104, 0, sizeof v__7104);
+    Opt_s p = (lar_any_has_s(lar_any_get(msg, lar_string("path", 4)), &v__7104) ? ((Opt_s){ .has = true, .value = v__7104 }) : ((Opt_s){ .has = false }));
     if (!(!(p).has)) {
         return p.value;
     }
     return editor__lsp__docPath(lar_result_memory, msg);
 }
 
-Opt_s editor__lsp__answer(LarMemory* lar_result_memory, LarAny msg, LarString path, LarString main__7107) {
-    LarString v__7108;
-    memset(&v__7108, 0, sizeof v__7108);
-    int32_t v__7110;
-    memset(&v__7110, 0, sizeof v__7110);
-    int32_t v__7112;
-    memset(&v__7112, 0, sizeof v__7112);
-    bool v__7115;
-    memset(&v__7115, 0, sizeof v__7115);
-    LarString method = (lar_any_has_s(lar_any_get(msg, lar_string("method", 6)), &v__7108) ? v__7108 : lar_string("", 0));
-    int32_t line = (lar_any_has_i32(lar_any_get(lar_any_get(lar_any_get(msg, lar_string("params", 6)), lar_string("position", 8)), lar_string("line", 4)), &v__7110) ? v__7110 : 0);
-    int32_t character = (lar_any_has_i32(lar_any_get(lar_any_get(lar_any_get(msg, lar_string("params", 6)), lar_string("position", 8)), lar_string("character", 9)), &v__7112) ? v__7112 : 0);
+Opt_s editor__lsp__answer(LarMemory* lar_result_memory, LarAny msg, LarString path, LarString main__7108) {
+    LarString v__7109;
+    memset(&v__7109, 0, sizeof v__7109);
+    int32_t v__7111;
+    memset(&v__7111, 0, sizeof v__7111);
+    int32_t v__7113;
+    memset(&v__7113, 0, sizeof v__7113);
+    bool v__7116;
+    memset(&v__7116, 0, sizeof v__7116);
+    LarString method = (lar_any_has_s(lar_any_get(msg, lar_string("method", 6)), &v__7109) ? v__7109 : lar_string("", 0));
+    int32_t line = (lar_any_has_i32(lar_any_get(lar_any_get(lar_any_get(msg, lar_string("params", 6)), lar_string("position", 8)), lar_string("line", 4)), &v__7111) ? v__7111 : 0);
+    int32_t character = (lar_any_has_i32(lar_any_get(lar_any_get(lar_any_get(msg, lar_string("params", 6)), lar_string("position", 8)), lar_string("character", 9)), &v__7113) ? v__7113 : 0);
     if (lar_string_eq(method, lar_string("textDocument/completion", 23)) || lar_string_eq(method, lar_string("textDocument/signatureHelp", 26))) {
         if (!(editor__opendocuments__openDocument(NULL, path)).has) {
             LarMemory memory = lar_memory_growable();
-            Opt_s text_7114 = editor__lsp__readFile(&memory, path);
-            if (!(!(text_7114).has)) {
-                editor__opendocuments__setOpenDocument(path, text_7114.value);
+            Opt_s text_7115 = editor__lsp__readFile(&memory, path);
+            if (!(!(text_7115).has)) {
+                editor__opendocuments__setOpenDocument(path, text_7115.value);
             }
             lar_memory_free(&memory);
         }
         editor__ide__prepareCompletion(path, line, character, lar_string_eq(method, lar_string("textDocument/signatureHelp", 26)));
     }
-    editor__session__analyzeFile(main__7107, std__io__path__parent(NULL, main__7107));
+    editor__session__analyzeFile(main__7108, std__io__path__parent(NULL, main__7108));
     if (editor__ide__fileIndex(path) < 0) {
         return ((Opt_s){ .has = false });
     }
@@ -54177,7 +54195,7 @@ Opt_s editor__lsp__answer(LarMemory* lar_result_memory, LarAny msg, LarString pa
     {
         if (lar_string_eq(subject, lar_string("textDocument/references", 23))) {
             {
-                bool withDecl = (lar_any_has_b(lar_any_get(lar_any_get(lar_any_get(msg, lar_string("params", 6)), lar_string("context", 7)), lar_string("includeDeclaration", 18)), &v__7115) ? v__7115 : true);
+                bool withDecl = (lar_any_has_b(lar_any_get(lar_any_get(lar_any_get(msg, lar_string("params", 6)), lar_string("context", 7)), lar_string("includeDeclaration", 18)), &v__7116) ? v__7116 : true);
                 return ((Opt_s){ .has = true, .value = editor__ide__referencesJson(lar_result_memory, path, line, character, withDecl) });
             }
             goto switch_end;
@@ -54301,7 +54319,7 @@ LarString editor__lsp__ask(LarMemory* lar_result_memory, LarString body, editor_
                 StringBuilder_add__dispatch((StringBuilder*)builder, lar_string(",", 1));
             }
             first = false;
-            LarString text_7129 = lar_string("", 0);
+            LarString text_7130 = lar_string("", 0);
             {
                 LarMemory line71000292_temps = lar_memory_growable();
                 LarString value_6 = std__io__files__readString(&memory_2, editor__lsp__Documents_textFile__dispatch((editor__lsp__Documents*)docs, &line71000292_temps, i), &err);
@@ -54309,7 +54327,7 @@ LarString editor__lsp__ask(LarMemory* lar_result_memory, LarString body, editor_
                     lar_memory_free(&line71000292_temps);
                     goto try_catch;
                 }
-                text_7129 = value_6;
+                text_7130 = value_6;
                 lar_memory_free(&line71000292_temps);
             }
             goto try_end;
@@ -54334,7 +54352,7 @@ LarString editor__lsp__ask(LarMemory* lar_result_memory, LarString body, editor_
             LarTextBuilder text_6 = lar_text_builder_mem(&line71000296_temps, LINE(71000296));
             lar_text_builder_str(&text_6, std__encoding__json__quote(&line71000296_temps, p));
             lar_text_builder_add(&text_6, ":", 1);
-            lar_text_builder_str(&text_6, std__encoding__json__quote(&line71000296_temps, text_7129));
+            lar_text_builder_str(&text_6, std__encoding__json__quote(&line71000296_temps, text_7130));
             StringBuilder_add__dispatch((StringBuilder*)builder, lar_text_builder_finish(&text_6));
             lar_memory_free(&line71000296_temps);
             lar_memory_free(&memory_2);
@@ -54496,10 +54514,10 @@ int32_t editor__lsp__runWorker(LarString req, LarString resp) {
 }
 
 int32_t editor__lsp__worker(LarString reqPath, LarString respPath) {
-    LarString v__7147;
-    memset(&v__7147, 0, sizeof v__7147);
-    bool v__7150;
-    memset(&v__7150, 0, sizeof v__7150);
+    LarString v__7148;
+    memset(&v__7148, 0, sizeof v__7148);
+    bool v__7151;
+    memset(&v__7151, 0, sizeof v__7151);
     LarError err;
     err.kind = 0;
     LarMemory memory = lar_memory_growable();
@@ -54509,8 +54527,8 @@ int32_t editor__lsp__worker(LarString reqPath, LarString respPath) {
     else {
         value_3 = lar_string("", 0);
     }
-    LarString text_7142 = value_3;
-    LarAny req = editor__lsp__parsed(&memory, text_7142);
+    LarString text_7143 = value_3;
+    LarAny req = editor__lsp__parsed(&memory, text_7143);
     LarAny docs = lar_any_get(req, lar_string("documents", 9));
     {
         LarAny table_2_v = docs;
@@ -54520,14 +54538,14 @@ int32_t editor__lsp__worker(LarString reqPath, LarString respPath) {
             if (table_2->count - table_2->dead != count_2) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(71000340));
             LarString p = table_2->keys[index];
             LarAny t = table_2->values[index];
-            editor__opendocuments__setOpenDocument(p, (lar_any_has_s(t, &v__7147) ? v__7147 : lar_string("", 0)));
+            editor__opendocuments__setOpenDocument(p, (lar_any_has_s(t, &v__7148) ? v__7148 : lar_string("", 0)));
         }
     }
     LarAny msg = lar_any_get(req, lar_string("message", 7));
     LarString path = editor__lsp__pathOf(&memory, msg);
-    bool alone = (lar_any_has_b(lar_any_get(req, lar_string("alone", 5)), &v__7150) ? v__7150 : false);
-    LarString main__7152 = (alone ? path : editor__session__projectMain(&memory, path));
-    Opt_s out = editor__lsp__answer(&memory, msg, path, main__7152);
+    bool alone = (lar_any_has_b(lar_any_get(req, lar_string("alone", 5)), &v__7151) ? v__7151 : false);
+    LarString main__7153 = (alone ? path : editor__session__projectMain(&memory, path));
+    Opt_s out = editor__lsp__answer(&memory, msg, path, main__7153);
     if ((!(out).has) && alone) {
         out = ((Opt_s){ .has = true, .value = lar_string("null", 4) });
     }
@@ -54715,10 +54733,10 @@ void editor__dap__toBackendRaw(LarString body) {
     try_end: ;
 }
 
-void editor__dap__keep(LarString text_7172) {
-    if (lar_any_is_null(lar_any_get(editor__dap__texts, text_7172))) {
+void editor__dap__keep(LarString text_7173) {
+    if (lar_any_is_null(lar_any_get(editor__dap__texts, text_7173))) {
         LarCloneMap clones = lar_clone_map();
-        LarString copy_2 = clone_s(text_7172, &lar_default_memory, &clones);
+        LarString copy_2 = clone_s(text_7173, &lar_default_memory, &clones);
         lar_clone_done(&clones);
         LarString copy = copy_2;
         LarAny value = editor__dap__texts;
@@ -54727,14 +54745,14 @@ void editor__dap__keep(LarString text_7172) {
 }
 
 int32_t editor__dap__newHandle(int32_t kind, int32_t frame, int32_t ref, LarString expr, LarString type) {
-    LarString v__7179;
-    memset(&v__7179, 0, sizeof v__7179);
-    LarString v__7181;
-    memset(&v__7181, 0, sizeof v__7181);
+    LarString v__7180;
+    memset(&v__7180, 0, sizeof v__7180);
+    LarString v__7182;
+    memset(&v__7182, 0, sizeof v__7182);
     editor__dap__keep(expr);
     editor__dap__keep(type);
-    LarString e = (lar_any_has_s(lar_any_get(editor__dap__texts, expr), &v__7179) ? v__7179 : lar_string("", 0));
-    LarString t = (lar_any_has_s(lar_any_get(editor__dap__texts, type), &v__7181) ? v__7181 : lar_string("", 0));
+    LarString e = (lar_any_has_s(lar_any_get(editor__dap__texts, expr), &v__7180) ? v__7180 : lar_string("", 0));
+    LarString t = (lar_any_has_s(lar_any_get(editor__dap__texts, type), &v__7182) ? v__7182 : lar_string("", 0));
     List_editor__dap__Handle_push(editor__dap__handles, ((editor__dap__Handle){ .kind = kind, .frame = frame, .ref = ref, .expr = e, .type = t }));
     return (editor__dap__handles)->length;
 }
@@ -54747,11 +54765,11 @@ Opt_editor__dap__Handle editor__dap__handleAt(LarMemory* lar_result_memory, int3
     return ((Opt_editor__dap__Handle){ .has = true, .value = (editor__dap__handles)->items[lar_index((int64_t)(((int32_t)((uint32_t)(id) - (uint32_t)(1)))), (editor__dap__handles)->length, LINE(73000169))] });
 }
 
-void editor__dap__log(LarString text_7184) {
+void editor__dap__log(LarString text_7185) {
     LarMemory line73000172_temps = lar_memory_growable();
     LarTextBuilder text = lar_text_builder_mem(&line73000172_temps, LINE(73000172));
     lar_text_builder_add(&text, "[larimar dap] ", 14);
-    lar_text_builder_str(&text, text_7184);
+    lar_text_builder_str(&text, text_7185);
     std__io__console__printError(lar_text_builder_finish(&text));
     lar_memory_free(&line73000172_temps);
 }
@@ -54851,12 +54869,12 @@ void editor__dap__emit(LarString body) {
 }
 
 void editor__dap__respond(LarAny req, LarString body) {
-    LarString v__7201;
-    memset(&v__7201, 0, sizeof v__7201);
-    int32_t v__7203;
-    memset(&v__7203, 0, sizeof v__7203);
-    LarString cmd = (lar_any_has_s(lar_any_get(req, lar_string("command", 7)), &v__7201) ? v__7201 : lar_string("", 0));
-    int32_t rs = (lar_any_has_i32(lar_any_get(req, lar_string("seq", 3)), &v__7203) ? v__7203 : 0);
+    LarString v__7202;
+    memset(&v__7202, 0, sizeof v__7202);
+    int32_t v__7204;
+    memset(&v__7204, 0, sizeof v__7204);
+    LarString cmd = (lar_any_has_s(lar_any_get(req, lar_string("command", 7)), &v__7202) ? v__7202 : lar_string("", 0));
+    int32_t rs = (lar_any_has_i32(lar_any_get(req, lar_string("seq", 3)), &v__7204) ? v__7204 : 0);
     LarMemory line73000226_temps = lar_memory_growable();
     LarTextBuilder text = lar_text_builder_mem(&line73000226_temps, LINE(73000226));
     lar_text_builder_add(&text, "{\"seq\":0,\"type\":\"response\",\"request_seq\":", 41);
@@ -54871,12 +54889,12 @@ void editor__dap__respond(LarAny req, LarString body) {
 }
 
 void editor__dap__respondError(LarAny req, LarString message) {
-    LarString v__7207;
-    memset(&v__7207, 0, sizeof v__7207);
-    int32_t v__7209;
-    memset(&v__7209, 0, sizeof v__7209);
-    LarString cmd = (lar_any_has_s(lar_any_get(req, lar_string("command", 7)), &v__7207) ? v__7207 : lar_string("", 0));
-    int32_t rs = (lar_any_has_i32(lar_any_get(req, lar_string("seq", 3)), &v__7209) ? v__7209 : 0);
+    LarString v__7208;
+    memset(&v__7208, 0, sizeof v__7208);
+    int32_t v__7210;
+    memset(&v__7210, 0, sizeof v__7210);
+    LarString cmd = (lar_any_has_s(lar_any_get(req, lar_string("command", 7)), &v__7208) ? v__7208 : lar_string("", 0));
+    int32_t rs = (lar_any_has_i32(lar_any_get(req, lar_string("seq", 3)), &v__7210) ? v__7210 : 0);
     LarMemory line73000232_temps = lar_memory_growable();
     LarTextBuilder text = lar_text_builder_mem(&line73000232_temps, LINE(73000232));
     lar_text_builder_add(&text, "{\"seq\":0,\"type\":\"response\",\"request_seq\":", 41);
@@ -54892,11 +54910,11 @@ void editor__dap__respondError(LarAny req, LarString message) {
     lar_memory_free(&line73000232_temps);
 }
 
-LarAny editor__dap__parse(LarMemory* lar_result_memory, LarString text_7212) {
+LarAny editor__dap__parse(LarMemory* lar_result_memory, LarString text_7213) {
     LarError err;
     err.kind = 0;
     {
-        LarAny value = std__encoding__json__parse(lar_result_memory, text_7212, &err);
+        LarAny value = std__encoding__json__parse(lar_result_memory, text_7213, &err);
         if (err.kind != 0) {
             goto try_catch;
         }
@@ -54919,7 +54937,7 @@ LarAny editor__dap__parse(LarMemory* lar_result_memory, LarString text_7212) {
     return zero_value;
 }
 
-int32_t editor__dap__sendBackend(LarString command_7214, LarString args) {
+int32_t editor__dap__sendBackend(LarString command_7215, LarString args) {
     LarMemory memory = lar_memory_growable();
     int32_t s = editor__dap__nextSeq;
     editor__dap__nextSeq = ((int32_t)((uint32_t)(editor__dap__nextSeq) + (uint32_t)(1)));
@@ -54928,7 +54946,7 @@ int32_t editor__dap__sendBackend(LarString command_7214, LarString args) {
     lar_text_builder_add(&text, "{\"seq\":", 7);
     lar_text_builder_i64(&text, (int64_t)(s));
     lar_text_builder_add(&text, ",\"type\":\"request\",\"command\":", 28);
-    lar_text_builder_str(&text, std__encoding__json__quote(&line73000251_temps, command_7214));
+    lar_text_builder_str(&text, std__encoding__json__quote(&line73000251_temps, command_7215));
     lar_text_builder_add(&text, ",\"arguments\":", 13);
     lar_text_builder_str(&text, args);
     lar_text_builder_add(&text, "}", 1);
@@ -54940,12 +54958,12 @@ int32_t editor__dap__sendBackend(LarString command_7214, LarString args) {
     return result;
 }
 
-LarString editor__dap__call(LarMemory* lar_result_memory, LarString command_7218, LarString args) {
-    LarString v__7224;
-    memset(&v__7224, 0, sizeof v__7224);
-    int64_t v__7225;
+LarString editor__dap__call(LarMemory* lar_result_memory, LarString command_7219, LarString args) {
+    LarString v__7225;
     memset(&v__7225, 0, sizeof v__7225);
-    int32_t s = editor__dap__sendBackend(command_7218, args);
+    int64_t v__7226;
+    memset(&v__7226, 0, sizeof v__7226);
+    int32_t s = editor__dap__sendBackend(command_7219, args);
     while (true) {
         LarMemory memory = lar_memory_growable();
         Opt_s got = editor__dap__backendMessage(lar_result_memory, 1000);
@@ -54960,7 +54978,7 @@ LarString editor__dap__call(LarMemory* lar_result_memory, LarString command_7218
         }
         LarString body = got.value;
         LarAny msg = editor__dap__parse(&memory, body);
-        if (lar_string_eq((lar_any_has_s(lar_any_get(msg, lar_string("type", 4)), &v__7224) ? v__7224 : lar_string("", 0)), lar_string("response", 8)) && ((lar_any_has_i64(lar_any_get(msg, lar_string("request_seq", 11)), &v__7225) ? v__7225 : (-1LL)) == ((int64_t)(s)))) {
+        if (lar_string_eq((lar_any_has_s(lar_any_get(msg, lar_string("type", 4)), &v__7225) ? v__7225 : lar_string("", 0)), lar_string("response", 8)) && ((lar_any_has_i64(lar_any_get(msg, lar_string("request_seq", 11)), &v__7226) ? v__7226 : (-1LL)) == ((int64_t)(s)))) {
             LarCloneMap clones = lar_clone_map();
             LarString copy = clone_s(body, lar_result_memory, &clones);
             lar_clone_done(&clones);
@@ -54975,10 +54993,10 @@ LarString editor__dap__call(LarMemory* lar_result_memory, LarString command_7218
 }
 
 Opt_s editor__dap__eval(LarMemory* lar_result_memory, int32_t frame, LarString expr) {
-    bool v__7229;
-    memset(&v__7229, 0, sizeof v__7229);
-    LarString v__7230;
+    bool v__7230;
     memset(&v__7230, 0, sizeof v__7230);
+    LarString v__7231;
+    memset(&v__7231, 0, sizeof v__7231);
     LarMemory line73000280_temps = lar_memory_growable();
     LarTextBuilder text = lar_text_builder_mem(&line73000280_temps, LINE(73000280));
     lar_text_builder_add(&text, "{\"expression\":", 14);
@@ -54988,11 +55006,11 @@ Opt_s editor__dap__eval(LarMemory* lar_result_memory, int32_t frame, LarString e
     lar_text_builder_add(&text, ",\"context\":\"watch\"}", 19);
     LarAny r = editor__dap__parse(lar_result_memory, editor__dap__call(lar_result_memory, lar_string("evaluate", 8), lar_text_builder_finish(&text)));
     lar_memory_free(&line73000280_temps);
-    if (!((lar_any_has_b(lar_any_get(r, lar_string("success", 7)), &v__7229) ? v__7229 : false))) {
+    if (!((lar_any_has_b(lar_any_get(r, lar_string("success", 7)), &v__7230) ? v__7230 : false))) {
         return ((Opt_s){ .has = false });
     }
     LarCloneMap clones = lar_clone_map();
-    LarString copy = clone_s((lar_any_has_s(lar_any_get(lar_any_get(r, lar_string("body", 4)), lar_string("result", 6)), &v__7230) ? v__7230 : lar_string("", 0)), lar_result_memory, &clones);
+    LarString copy = clone_s((lar_any_has_s(lar_any_get(lar_any_get(r, lar_string("body", 4)), lar_string("result", 6)), &v__7231) ? v__7231 : lar_string("", 0)), lar_result_memory, &clones);
     lar_clone_done(&clones);
     return ((Opt_s){ .has = true, .value = copy });
 }
@@ -55047,15 +55065,15 @@ Opt_i64 editor__dap__evalAddress(int32_t frame, LarString expr) {
     return result_4;
 }
 
-LarString editor__dap__command(LarMemory* lar_result_memory, int32_t frame, LarString text_7240) {
-    LarString v__7242;
-    memset(&v__7242, 0, sizeof v__7242);
+LarString editor__dap__command(LarMemory* lar_result_memory, int32_t frame, LarString text_7241) {
+    LarString v__7243;
+    memset(&v__7243, 0, sizeof v__7243);
     LarMemory line73000304_temps = lar_memory_growable();
     LarTextBuilder text = lar_text_builder_mem(&line73000304_temps, LINE(73000304));
     lar_text_builder_add(&text, "{\"expression\":", 14);
     LarTextBuilder text_2 = lar_text_builder_mem(&line73000304_temps, LINE(73000304));
     lar_text_builder_add(&text_2, "`", 1);
-    lar_text_builder_str(&text_2, text_7240);
+    lar_text_builder_str(&text_2, text_7241);
     lar_text_builder_str(&text, std__encoding__json__quote(&line73000304_temps, lar_text_builder_finish(&text_2)));
     lar_text_builder_add(&text, ",\"frameId\":", 11);
     lar_text_builder_i64(&text, (int64_t)(frame));
@@ -55063,7 +55081,7 @@ LarString editor__dap__command(LarMemory* lar_result_memory, int32_t frame, LarS
     LarAny r = editor__dap__parse(lar_result_memory, editor__dap__call(lar_result_memory, lar_string("evaluate", 8), lar_text_builder_finish(&text)));
     lar_memory_free(&line73000304_temps);
     LarCloneMap clones = lar_clone_map();
-    LarString copy = clone_s((lar_any_has_s(lar_any_get(lar_any_get(r, lar_string("body", 4)), lar_string("result", 6)), &v__7242) ? v__7242 : lar_string("", 0)), lar_result_memory, &clones);
+    LarString copy = clone_s((lar_any_has_s(lar_any_get(lar_any_get(r, lar_string("body", 4)), lar_string("result", 6)), &v__7243) ? v__7243 : lar_string("", 0)), lar_result_memory, &clones);
     lar_clone_done(&clones);
     return copy;
 }
@@ -55230,26 +55248,26 @@ LarAny editor__dap__typeEntry(LarMemory* lar_result_memory, LarString name) {
 }
 
 LarString editor__dap__typeText(LarMemory* lar_result_memory, LarAny t) {
-    LarString v__7267;
-    memset(&v__7267, 0, sizeof v__7267);
-    LarString v__7269;
-    memset(&v__7269, 0, sizeof v__7269);
+    LarString v__7268;
+    memset(&v__7268, 0, sizeof v__7268);
     LarString v__7270;
     memset(&v__7270, 0, sizeof v__7270);
-    LarString v__7272;
-    memset(&v__7272, 0, sizeof v__7272);
     LarString v__7271;
     memset(&v__7271, 0, sizeof v__7271);
     LarString v__7273;
     memset(&v__7273, 0, sizeof v__7273);
+    LarString v__7272;
+    memset(&v__7272, 0, sizeof v__7272);
     LarString v__7274;
     memset(&v__7274, 0, sizeof v__7274);
-    LarString k = (lar_any_has_s(lar_any_get(t, lar_string("k", 1)), &v__7267) ? v__7267 : lar_string("raw", 3));
+    LarString v__7275;
+    memset(&v__7275, 0, sizeof v__7275);
+    LarString k = (lar_any_has_s(lar_any_get(t, lar_string("k", 1)), &v__7268) ? v__7268 : lar_string("raw", 3));
     LarString subject = k;
     {
         if (lar_string_eq(subject, lar_string("int", 3))) {
             {
-                return (lar_any_has_s(lar_any_get(t, lar_string("name", 4)), &v__7269) ? v__7269 : lar_string("int", 3));
+                return (lar_any_has_s(lar_any_get(t, lar_string("name", 4)), &v__7270) ? v__7270 : lar_string("int", 3));
             }
             goto switch_end;
         }
@@ -55289,7 +55307,7 @@ LarString editor__dap__typeText(LarMemory* lar_result_memory, LarAny t) {
     {
         if (lar_string_eq(subject, lar_string("list", 4)) || lar_string_eq(subject, lar_string("slice", 5)) || lar_string_eq(subject, lar_string("array", 5))) {
             {
-                return (lar_any_has_s(lar_any_get(t, lar_string("text", 4)), &v__7270) ? v__7270 : lar_string("[]", 2));
+                return (lar_any_has_s(lar_any_get(t, lar_string("text", 4)), &v__7271) ? v__7271 : lar_string("[]", 2));
             }
             goto switch_end;
         }
@@ -55313,7 +55331,7 @@ LarString editor__dap__typeText(LarMemory* lar_result_memory, LarAny t) {
             {
                 LarMemory line73000380_temps = lar_memory_growable();
                 LarCloneMap clones = lar_clone_map();
-                LarString copy = clone_s((lar_any_has_s(lar_any_get(editor__dap__typeEntry(&line73000380_temps, (lar_any_has_s(lar_any_get(t, lar_string("name", 4)), &v__7271) ? v__7271 : lar_string("", 0))), lar_string("display", 7)), &v__7272) ? v__7272 : (lar_any_has_s(lar_any_get(t, lar_string("name", 4)), &v__7273) ? v__7273 : lar_string("", 0))), lar_result_memory, &clones);
+                LarString copy = clone_s((lar_any_has_s(lar_any_get(editor__dap__typeEntry(&line73000380_temps, (lar_any_has_s(lar_any_get(t, lar_string("name", 4)), &v__7272) ? v__7272 : lar_string("", 0))), lar_string("display", 7)), &v__7273) ? v__7273 : (lar_any_has_s(lar_any_get(t, lar_string("name", 4)), &v__7274) ? v__7274 : lar_string("", 0))), lar_result_memory, &clones);
                 lar_clone_done(&clones);
                 LarString result_2 = copy;
                 lar_memory_free(&line73000380_temps);
@@ -55325,7 +55343,7 @@ LarString editor__dap__typeText(LarMemory* lar_result_memory, LarAny t) {
     {
         if (1) {
             {
-                return (lar_any_has_s(lar_any_get(t, lar_string("text", 4)), &v__7274) ? v__7274 : lar_string("", 0));
+                return (lar_any_has_s(lar_any_get(t, lar_string("text", 4)), &v__7275) ? v__7275 : lar_string("", 0));
             }
             goto switch_end;
         }
@@ -55372,8 +55390,8 @@ Opt_s editor__dap__stringValue(LarMemory* lar_result_memory, int32_t frame, LarS
         return result_3;
     }
     int32_t n = editor__dap__atMost(length.value, 2000);
-    Opt_s text_7281 = editor__dap__readBytes(&memory, frame, address.value, n);
-    if (!(text_7281).has) {
+    Opt_s text_7282 = editor__dap__readBytes(&memory, frame, address.value, n);
+    if (!(text_7282).has) {
         Opt_s result_4 = ((Opt_s){ .has = true, .value = lar_string("<unreadable>", 12) });
         lar_memory_free(&memory);
         return result_4;
@@ -55382,11 +55400,11 @@ Opt_s editor__dap__stringValue(LarMemory* lar_result_memory, int32_t frame, LarS
     LarString value_2;
     if (((int64_t)(n)) < length.value) {
         LarTextBuilder text_3 = lar_text_builder_mem(lar_result_memory, LINE(73000398));
-        lar_text_builder_str(&text_3, editor__dap__quoteText(&line73000398_temps, text_7281.value));
+        lar_text_builder_str(&text_3, editor__dap__quoteText(&line73000398_temps, text_7282.value));
         lar_text_builder_add(&text_3, "\342\200\246", 3);
         value_2 = lar_text_builder_finish(&text_3);
     } else {
-        value_2 = editor__dap__quoteText(lar_result_memory, text_7281.value);
+        value_2 = editor__dap__quoteText(lar_result_memory, text_7282.value);
     }
     Opt_s result_5 = ((Opt_s){ .has = true, .value = value_2 });
     lar_memory_free(&line73000398_temps);
@@ -55412,34 +55430,34 @@ LarString editor__dap__classOfObject(LarMemory* lar_result_memory, int32_t frame
 }
 
 editor__dap__Shown* editor__dap__show(LarMemory* lar_result_memory, int32_t frame, LarString expr, LarAny t, bool preview) {
-    LarString v__7289;
-    memset(&v__7289, 0, sizeof v__7289);
-    LarString v__7291;
-    memset(&v__7291, 0, sizeof v__7291);
-    bool v__7298;
-    memset(&v__7298, 0, sizeof v__7298);
-    LarString v__7307;
-    memset(&v__7307, 0, sizeof v__7307);
-    LarString v__7313;
-    memset(&v__7313, 0, sizeof v__7313);
-    LarString v__7315;
-    memset(&v__7315, 0, sizeof v__7315);
-    LarString v__7318;
-    memset(&v__7318, 0, sizeof v__7318);
-    LarString v__7320;
-    memset(&v__7320, 0, sizeof v__7320);
-    LarString v__7324;
-    memset(&v__7324, 0, sizeof v__7324);
-    int64_t v__7330;
-    memset(&v__7330, 0, sizeof v__7330);
-    LarString v__7331;
+    LarString v__7290;
+    memset(&v__7290, 0, sizeof v__7290);
+    LarString v__7292;
+    memset(&v__7292, 0, sizeof v__7292);
+    bool v__7299;
+    memset(&v__7299, 0, sizeof v__7299);
+    LarString v__7308;
+    memset(&v__7308, 0, sizeof v__7308);
+    LarString v__7314;
+    memset(&v__7314, 0, sizeof v__7314);
+    LarString v__7316;
+    memset(&v__7316, 0, sizeof v__7316);
+    LarString v__7319;
+    memset(&v__7319, 0, sizeof v__7319);
+    LarString v__7321;
+    memset(&v__7321, 0, sizeof v__7321);
+    LarString v__7325;
+    memset(&v__7325, 0, sizeof v__7325);
+    int64_t v__7331;
     memset(&v__7331, 0, sizeof v__7331);
-    LarString v__7336;
-    memset(&v__7336, 0, sizeof v__7336);
-    LarString v__7338;
-    memset(&v__7338, 0, sizeof v__7338);
+    LarString v__7332;
+    memset(&v__7332, 0, sizeof v__7332);
+    LarString v__7337;
+    memset(&v__7337, 0, sizeof v__7337);
     LarString v__7339;
     memset(&v__7339, 0, sizeof v__7339);
+    LarString v__7340;
+    memset(&v__7340, 0, sizeof v__7340);
     LarMemory* place = &lar_default_memory;
     editor__dap__Shown* new_editor__dap__Shown = (editor__dap__Shown*)lar_memory_alloc(place, sizeof(editor__dap__Shown), LINE(73000408));
     *new_editor__dap__Shown = (editor__dap__Shown){ .header = { (const void*)&methods_editor__dap__Shown, place }, .value = lar_string("", 0), .ref = 0, .indexed = (-1), .type = lar_string("", 0) };
@@ -55450,13 +55468,13 @@ editor__dap__Shown* editor__dap__show(LarMemory* lar_result_memory, int32_t fram
     lar_clone_done(&clones);
     (s)->type = copy;
     lar_memory_free(&line73000409_temps);
-    LarString k = (lar_any_has_s(lar_any_get(t, lar_string("k", 1)), &v__7289) ? v__7289 : lar_string("raw", 3));
+    LarString k = (lar_any_has_s(lar_any_get(t, lar_string("k", 1)), &v__7290) ? v__7290 : lar_string("raw", 3));
     LarString subject = k;
     {
         if (lar_string_eq(subject, lar_string("int", 3))) {
             {
                 LarMemory memory = lar_memory_growable();
-                LarString name = (lar_any_has_s(lar_any_get(t, lar_string("name", 4)), &v__7291) ? v__7291 : lar_string("", 0));
+                LarString name = (lar_any_has_s(lar_any_get(t, lar_string("name", 4)), &v__7292) ? v__7292 : lar_string("", 0));
                 bool unsigned_ = (String_startsWith(name, lar_string("uint", 4)) || lar_string_eq(name, lar_string("byte", 4)));
                 LarMemory line73000415_temps = lar_memory_growable();
                 LarString value_2;
@@ -55548,7 +55566,7 @@ editor__dap__Shown* editor__dap__show(LarMemory* lar_result_memory, int32_t fram
     {
         if (lar_string_eq(subject, lar_string("opt", 3))) {
             {
-                bool ptr = (lar_any_has_b(lar_any_get(t, lar_string("ptr", 3)), &v__7298) ? v__7298 : false);
+                bool ptr = (lar_any_has_b(lar_any_get(t, lar_string("ptr", 3)), &v__7299) ? v__7299 : false);
                 if (ptr) {
                     Opt_i64 a = editor__dap__evalAddress(frame, expr);
                     if (!(a).has) {
@@ -55640,7 +55658,7 @@ editor__dap__Shown* editor__dap__show(LarMemory* lar_result_memory, int32_t fram
                 lar_text_builder_add(&text_9, "]", 1);
                 (s)->value = lar_text_builder_finish(&text_9);
                 if (!(preview)) {
-                    LarString elemKind = (lar_any_has_s(lar_any_get(lar_any_get(t, lar_string("elem", 4)), lar_string("k", 1)), &v__7307) ? v__7307 : lar_string("", 0));
+                    LarString elemKind = (lar_any_has_s(lar_any_get(lar_any_get(t, lar_string("elem", 4)), lar_string("k", 1)), &v__7308) ? v__7308 : lar_string("", 0));
                     if ((n.value > 0LL) && (((lar_string_eq(elemKind, lar_string("int", 3)) || lar_string_eq(elemKind, lar_string("float", 5))) || lar_string_eq(elemKind, lar_string("bool", 4))) || lar_string_eq(elemKind, lar_string("String", 6)))) {
                         LarMemory memory_5 = lar_memory_growable();
                         List_s* list_2 = List_s_new(&memory_5, LINE(73000472));
@@ -55695,7 +55713,7 @@ editor__dap__Shown* editor__dap__show(LarMemory* lar_result_memory, int32_t fram
         if (lar_string_eq(subject, lar_string("struct", 6))) {
             {
                 LarMemory memory_7 = lar_memory_growable();
-                LarAny entry = editor__dap__typeEntry(&memory_7, (lar_any_has_s(lar_any_get(t, lar_string("name", 4)), &v__7313) ? v__7313 : lar_string("", 0)));
+                LarAny entry = editor__dap__typeEntry(&memory_7, (lar_any_has_s(lar_any_get(t, lar_string("name", 4)), &v__7314) ? v__7314 : lar_string("", 0)));
                 LarMemory line73000486_temps = lar_memory_growable();
                 LarTextBuilder text_12 = lar_text_builder_mem(&line73000486_temps, LINE(73000486));
                 lar_text_builder_add(&text_12, "(", 1);
@@ -55703,7 +55721,7 @@ editor__dap__Shown* editor__dap__show(LarMemory* lar_result_memory, int32_t fram
                 lar_text_builder_add(&text_12, ").", 2);
                 LarString value_5 = lar_text_builder_finish(&text_12);
                 LarCloneMap clones_6 = lar_clone_map();
-                LarString copy_6 = clone_s(editor__dap__fieldsPreview(&line73000486_temps, frame, entry, value_5, preview, (lar_any_has_s(lar_any_get(entry, lar_string("display", 7)), &v__7315) ? v__7315 : lar_string("", 0))), lar_object_mem(s), &clones_6);
+                LarString copy_6 = clone_s(editor__dap__fieldsPreview(&line73000486_temps, frame, entry, value_5, preview, (lar_any_has_s(lar_any_get(entry, lar_string("display", 7)), &v__7316) ? v__7316 : lar_string("", 0))), lar_object_mem(s), &clones_6);
                 lar_clone_done(&clones_6);
                 (s)->value = copy_6;
                 lar_memory_free(&line73000486_temps);
@@ -55736,12 +55754,12 @@ editor__dap__Shown* editor__dap__show(LarMemory* lar_result_memory, int32_t fram
                 LarString real = editor__dap__classOfObject(&lar_default_memory, frame, expr);
                 if (lar_string_eq(real, lar_string("", 0))) {
                     LarCloneMap clones_7 = lar_clone_map();
-                    LarString copy_7 = clone_s((lar_any_has_s(lar_any_get(t, lar_string("name", 4)), &v__7318) ? v__7318 : lar_string("", 0)), &lar_default_memory, &clones_7);
+                    LarString copy_7 = clone_s((lar_any_has_s(lar_any_get(t, lar_string("name", 4)), &v__7319) ? v__7319 : lar_string("", 0)), &lar_default_memory, &clones_7);
                     lar_clone_done(&clones_7);
                     real = copy_7;
                 }
                 LarAny entry = editor__dap__typeEntry(&memory_8, real);
-                LarString display = (lar_any_has_s(lar_any_get(entry, lar_string("display", 7)), &v__7320) ? v__7320 : real);
+                LarString display = (lar_any_has_s(lar_any_get(entry, lar_string("display", 7)), &v__7321) ? v__7321 : real);
                 LarMemory line73000500_temps = lar_memory_growable();
                 LarTextBuilder text_13 = lar_text_builder_mem(&line73000500_temps, LINE(73000500));
                 lar_text_builder_add(&text_13, "((", 2);
@@ -55805,7 +55823,7 @@ editor__dap__Shown* editor__dap__show(LarMemory* lar_result_memory, int32_t fram
         if (lar_string_eq(subject, lar_string("enum", 4))) {
             {
                 LarMemory memory_10 = lar_memory_growable();
-                LarAny entry = editor__dap__typeEntry(&memory_10, (lar_any_has_s(lar_any_get(t, lar_string("name", 4)), &v__7324) ? v__7324 : lar_string("", 0)));
+                LarAny entry = editor__dap__typeEntry(&memory_10, (lar_any_has_s(lar_any_get(t, lar_string("name", 4)), &v__7325) ? v__7325 : lar_string("", 0)));
                 LarMemory line73000513_temps = lar_memory_growable();
                 LarTextBuilder text_17 = lar_text_builder_mem(&line73000513_temps, LINE(73000513));
                 lar_text_builder_add(&text_17, "(", 1);
@@ -55828,15 +55846,15 @@ editor__dap__Shown* editor__dap__show(LarMemory* lar_result_memory, int32_t fram
                     for (int32_t index_2 = 0; index_2 < count_2; index_2++) {
                         if (table_4->length != count_2) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(73000517));
                         LarAny v = table_4->items[index_2];
-                        int64_t value_7 = (lar_any_has_i64(lar_any_get(v, lar_string("index", 5)), &v__7330) ? v__7330 : (-1LL));
+                        int64_t value_7 = (lar_any_has_i64(lar_any_get(v, lar_string("index", 5)), &v__7331) ? v__7331 : (-1LL));
                         if (value_7 == tag.value) {
                             variant = v;
                         }
                     }
                 }
                 LarString value_8;
-                if (lar_any_has_s(lar_any_get(variant, lar_string("name", 4)), &v__7331)) {
-                    value_8 = v__7331;
+                if (lar_any_has_s(lar_any_get(variant, lar_string("name", 4)), &v__7332)) {
+                    value_8 = v__7332;
                 } else {
                     LarTextBuilder text_18 = lar_text_builder_mem(&memory_10, LINE(73000520));
                     lar_text_builder_i64(&text_18, (int64_t)(tag.value));
@@ -55872,13 +55890,13 @@ editor__dap__Shown* editor__dap__show(LarMemory* lar_result_memory, int32_t fram
                                 lar_text_builder_add(&text_19, ").as.", 5);
                                 lar_text_builder_str(&text_19, vname);
                                 lar_text_builder_add(&text_19, ".", 1);
-                                lar_text_builder_str(&text_19, (lar_any_has_s(lar_any_get(f, lar_string("c", 1)), &v__7336) ? v__7336 : lar_string("", 0)));
+                                lar_text_builder_str(&text_19, (lar_any_has_s(lar_any_get(f, lar_string("c", 1)), &v__7337) ? v__7337 : lar_string("", 0)));
                                 value_9 = editor__dap__show(&memory_12, frame, lar_text_builder_finish(&text_19), lar_any_get(f, lar_string("type", 4)), true);
                             }
                             editor__dap__Shown* e = value_9;
                             lar_memory_free(&line73000527_temps);
                             LarTextBuilder text_20 = lar_text_builder_mem((parts)->mem, LINE(73000528));
-                            lar_text_builder_str(&text_20, (lar_any_has_s(lar_any_get(f, lar_string("name", 4)), &v__7338) ? v__7338 : lar_string("", 0)));
+                            lar_text_builder_str(&text_20, (lar_any_has_s(lar_any_get(f, lar_string("name", 4)), &v__7339) ? v__7339 : lar_string("", 0)));
                             lar_text_builder_add(&text_20, "=", 1);
                             lar_text_builder_str(&text_20, ((!(e == NULL)) ? (e)->value : lar_string("\342\200\246", 3)));
                             List_s_push(parts, lar_text_builder_finish(&text_20));
@@ -55899,7 +55917,7 @@ editor__dap__Shown* editor__dap__show(LarMemory* lar_result_memory, int32_t fram
                         LarMemory line73000532_temps = lar_memory_growable();
                         LarTextBuilder text_22 = lar_text_builder_mem(&memory_13, LINE(73000532));
                         lar_text_builder_add(&text_22, "{\"k\":\"payload\",\"enum\":", 22);
-                        lar_text_builder_str(&text_22, std__encoding__json__quote(&line73000532_temps, (lar_any_has_s(lar_any_get(t, lar_string("name", 4)), &v__7339) ? v__7339 : lar_string("", 0))));
+                        lar_text_builder_str(&text_22, std__encoding__json__quote(&line73000532_temps, (lar_any_has_s(lar_any_get(t, lar_string("name", 4)), &v__7340) ? v__7340 : lar_string("", 0))));
                         lar_text_builder_add(&text_22, ",\"variant\":", 11);
                         lar_text_builder_str(&text_22, std__encoding__json__quote(&line73000532_temps, vname));
                         lar_text_builder_add(&text_22, "}", 1);
@@ -56194,14 +56212,14 @@ editor__dap__Shown* editor__dap__showAny(LarMemory* lar_result_memory, int32_t f
 }
 
 LarString editor__dap__fieldsPreview(LarMemory* lar_result_memory, int32_t frame, LarAny entry, LarString access_, bool preview, LarString display) {
-    LarString v__7365;
-    memset(&v__7365, 0, sizeof v__7365);
-    LarString v__7367;
-    memset(&v__7367, 0, sizeof v__7367);
-    LarString v__7369;
-    memset(&v__7369, 0, sizeof v__7369);
+    LarString v__7366;
+    memset(&v__7366, 0, sizeof v__7366);
+    LarString v__7368;
+    memset(&v__7368, 0, sizeof v__7368);
     LarString v__7370;
     memset(&v__7370, 0, sizeof v__7370);
+    LarString v__7371;
+    memset(&v__7371, 0, sizeof v__7371);
     LarMemory memory = lar_memory_growable();
     LarAny fields = editor__dap__tableOf(&memory, lar_any_get(entry, lar_string("fields", 6)));
     if (preview) {
@@ -56226,24 +56244,24 @@ LarString editor__dap__fieldsPreview(LarMemory* lar_result_memory, int32_t frame
                 List_s_push(parts, lar_string("\342\200\246", 3));
                 break;
             }
-            LarString fk = (lar_any_has_s(lar_any_get(lar_any_get(f, lar_string("type", 4)), lar_string("k", 1)), &v__7365) ? v__7365 : lar_string("", 0));
+            LarString fk = (lar_any_has_s(lar_any_get(lar_any_get(f, lar_string("type", 4)), lar_string("k", 1)), &v__7366) ? v__7366 : lar_string("", 0));
             if (((lar_string_eq(fk, lar_string("int", 3)) || lar_string_eq(fk, lar_string("float", 5))) || lar_string_eq(fk, lar_string("bool", 4))) || lar_string_eq(fk, lar_string("String", 6))) {
                 LarMemory memory_2 = lar_memory_growable();
                 LarMemory line73000604_temps = lar_memory_growable();
                 LarTextBuilder text = lar_text_builder_mem(&line73000604_temps, LINE(73000604));
                 lar_text_builder_str(&text, access_);
-                lar_text_builder_str(&text, (lar_any_has_s(lar_any_get(f, lar_string("c", 1)), &v__7367) ? v__7367 : lar_string("", 0)));
+                lar_text_builder_str(&text, (lar_any_has_s(lar_any_get(f, lar_string("c", 1)), &v__7368) ? v__7368 : lar_string("", 0)));
                 editor__dap__Shown* e = editor__dap__show(&memory_2, frame, lar_text_builder_finish(&text), lar_any_get(f, lar_string("type", 4)), true);
                 lar_memory_free(&line73000604_temps);
                 LarTextBuilder text_2 = lar_text_builder_mem((parts)->mem, LINE(73000605));
-                lar_text_builder_str(&text_2, (lar_any_has_s(lar_any_get(f, lar_string("name", 4)), &v__7369) ? v__7369 : lar_string("", 0)));
+                lar_text_builder_str(&text_2, (lar_any_has_s(lar_any_get(f, lar_string("name", 4)), &v__7370) ? v__7370 : lar_string("", 0)));
                 lar_text_builder_add(&text_2, "=", 1);
                 lar_text_builder_str(&text_2, ((!(e == NULL)) ? (e)->value : lar_string("\?", 1)));
                 List_s_push(parts, lar_text_builder_finish(&text_2));
                 lar_memory_free(&memory_2);
             } else {
                 LarTextBuilder text_3 = lar_text_builder_mem((parts)->mem, LINE(73000607));
-                lar_text_builder_str(&text_3, (lar_any_has_s(lar_any_get(f, lar_string("name", 4)), &v__7370) ? v__7370 : lar_string("", 0)));
+                lar_text_builder_str(&text_3, (lar_any_has_s(lar_any_get(f, lar_string("name", 4)), &v__7371) ? v__7371 : lar_string("", 0)));
                 lar_text_builder_add(&text_3, "=\342\200\246", 4);
                 List_s_push(parts, lar_text_builder_finish(&text_3));
             }
@@ -56310,18 +56328,18 @@ LarString editor__dap__variableJson(LarMemory* lar_result_memory, LarString name
 }
 
 List_s* editor__dap__children(LarMemory* lar_result_memory, int32_t id, int32_t start, int32_t count) {
-    LarString v__7384;
-    memset(&v__7384, 0, sizeof v__7384);
-    LarString v__7392;
-    memset(&v__7392, 0, sizeof v__7392);
-    LarString v__7394;
-    memset(&v__7394, 0, sizeof v__7394);
-    LarString v__7396;
-    memset(&v__7396, 0, sizeof v__7396);
-    LarString v__7400;
-    memset(&v__7400, 0, sizeof v__7400);
+    LarString v__7385;
+    memset(&v__7385, 0, sizeof v__7385);
+    LarString v__7393;
+    memset(&v__7393, 0, sizeof v__7393);
+    LarString v__7395;
+    memset(&v__7395, 0, sizeof v__7395);
+    LarString v__7397;
+    memset(&v__7397, 0, sizeof v__7397);
     LarString v__7401;
     memset(&v__7401, 0, sizeof v__7401);
+    LarString v__7402;
+    memset(&v__7402, 0, sizeof v__7402);
     LarMemory memory = lar_memory_growable();
     List_s* list_2 = List_s_new(lar_result_memory, LINE(73000623));
     List_s* out = list_2;
@@ -56337,7 +56355,7 @@ List_s* editor__dap__children(LarMemory* lar_result_memory, int32_t id, int32_t 
     lar_clone_done(&clones);
     LarString expr = copy;
     LarAny t = editor__dap__parse(&memory, (h.value).type);
-    LarString k = (lar_any_has_s(lar_any_get(t, lar_string("k", 1)), &v__7384) ? v__7384 : lar_string("", 0));
+    LarString k = (lar_any_has_s(lar_any_get(t, lar_string("k", 1)), &v__7385) ? v__7385 : lar_string("", 0));
     LarString subject = k;
     {
         if (lar_string_eq(subject, lar_string("list", 4)) || lar_string_eq(subject, lar_string("slice", 5)) || lar_string_eq(subject, lar_string("array", 5))) {
@@ -56410,7 +56428,7 @@ List_s* editor__dap__children(LarMemory* lar_result_memory, int32_t id, int32_t 
         if (lar_string_eq(subject, lar_string("struct", 6))) {
             {
                 LarMemory memory_4 = lar_memory_growable();
-                LarAny entry = editor__dap__typeEntry(&memory_4, (lar_any_has_s(lar_any_get(t, lar_string("name", 4)), &v__7392) ? v__7392 : lar_string("", 0)));
+                LarAny entry = editor__dap__typeEntry(&memory_4, (lar_any_has_s(lar_any_get(t, lar_string("name", 4)), &v__7393) ? v__7393 : lar_string("", 0)));
                 LarMemory line73000644_temps = lar_memory_growable();
                 LarTextBuilder text_6 = lar_text_builder_mem(&line73000644_temps, LINE(73000644));
                 lar_text_builder_add(&text_6, "(", 1);
@@ -56427,7 +56445,7 @@ List_s* editor__dap__children(LarMemory* lar_result_memory, int32_t id, int32_t 
         if (lar_string_eq(subject, lar_string("object", 6))) {
             {
                 LarMemory memory_5 = lar_memory_growable();
-                LarAny entry = editor__dap__typeEntry(&memory_5, (lar_any_has_s(lar_any_get(t, lar_string("name", 4)), &v__7394) ? v__7394 : lar_string("", 0)));
+                LarAny entry = editor__dap__typeEntry(&memory_5, (lar_any_has_s(lar_any_get(t, lar_string("name", 4)), &v__7395) ? v__7395 : lar_string("", 0)));
                 LarMemory line73000648_temps = lar_memory_growable();
                 LarTextBuilder text_7 = lar_text_builder_mem(&line73000648_temps, LINE(73000648));
                 lar_text_builder_str(&text_7, expr);
@@ -56443,7 +56461,7 @@ List_s* editor__dap__children(LarMemory* lar_result_memory, int32_t id, int32_t 
         if (lar_string_eq(subject, lar_string("payload", 7))) {
             {
                 LarMemory memory_6 = lar_memory_growable();
-                LarAny entry = editor__dap__typeEntry(&memory_6, (lar_any_has_s(lar_any_get(t, lar_string("enum", 4)), &v__7396) ? v__7396 : lar_string("", 0)));
+                LarAny entry = editor__dap__typeEntry(&memory_6, (lar_any_has_s(lar_any_get(t, lar_string("enum", 4)), &v__7397) ? v__7397 : lar_string("", 0)));
                 LarAny variants = editor__dap__tableOf(&memory_6, lar_any_get(entry, lar_string("variants", 8)));
                 {
                     LarAny table_2_v = variants;
@@ -56452,8 +56470,8 @@ List_s* editor__dap__children(LarMemory* lar_result_memory, int32_t id, int32_t 
                     for (int32_t index = 0; index < count_2; index++) {
                         if (table_2->length != count_2) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(73000653));
                         LarAny v = table_2->items[index];
-                        LarString value_6 = (lar_any_has_s(lar_any_get(v, lar_string("name", 4)), &v__7400) ? v__7400 : lar_string("", 0));
-                        if (lar_string_eq(value_6, (lar_any_has_s(lar_any_get(t, lar_string("variant", 7)), &v__7401) ? v__7401 : lar_string("", 0)))) {
+                        LarString value_6 = (lar_any_has_s(lar_any_get(v, lar_string("name", 4)), &v__7401) ? v__7401 : lar_string("", 0));
+                        if (lar_string_eq(value_6, (lar_any_has_s(lar_any_get(t, lar_string("variant", 7)), &v__7402) ? v__7402 : lar_string("", 0)))) {
                             LarMemory line73000654_temps = lar_memory_growable();
                             LarTextBuilder text_8 = lar_text_builder_mem(&line73000654_temps, LINE(73000654));
                             lar_text_builder_add(&text_8, "(", 1);
@@ -56591,10 +56609,10 @@ List_s* editor__dap__children(LarMemory* lar_result_memory, int32_t id, int32_t 
 }
 
 void editor__dap__fieldVariables(int32_t frame, LarAny fields, LarString access_, List_s* out) {
-    LarString v__7416;
-    memset(&v__7416, 0, sizeof v__7416);
-    LarString v__7418;
-    memset(&v__7418, 0, sizeof v__7418);
+    LarString v__7417;
+    memset(&v__7417, 0, sizeof v__7417);
+    LarString v__7419;
+    memset(&v__7419, 0, sizeof v__7419);
     {
         LarAny table_2_v = fields;
         LarTable* table_2 = table_2_v.kind == LAR_ANY_TABLE ? table_2_v.as.t : NULL;
@@ -56606,11 +56624,11 @@ void editor__dap__fieldVariables(int32_t frame, LarAny fields, LarString access_
             LarMemory line73000679_temps = lar_memory_growable();
             LarTextBuilder text = lar_text_builder_mem(&line73000679_temps, LINE(73000679));
             lar_text_builder_str(&text, access_);
-            lar_text_builder_str(&text, (lar_any_has_s(lar_any_get(f, lar_string("c", 1)), &v__7416) ? v__7416 : lar_string("", 0)));
+            lar_text_builder_str(&text, (lar_any_has_s(lar_any_get(f, lar_string("c", 1)), &v__7417) ? v__7417 : lar_string("", 0)));
             editor__dap__Shown* e = editor__dap__show(&memory, frame, lar_text_builder_finish(&text), lar_any_get(f, lar_string("type", 4)), false);
             lar_memory_free(&line73000679_temps);
             if (!(e == NULL)) {
-                LarString value = (lar_any_has_s(lar_any_get(f, lar_string("name", 4)), &v__7418) ? v__7418 : lar_string("", 0));
+                LarString value = (lar_any_has_s(lar_any_get(f, lar_string("name", 4)), &v__7419) ? v__7419 : lar_string("", 0));
                 List_s_push(out, editor__dap__variableJson((out)->mem, value, e, lar_string("", 0)));
             }
             lar_memory_free(&memory);
@@ -56636,27 +56654,27 @@ LarAny editor__dap__functionEntry(LarMemory* lar_result_memory, LarString cName)
 }
 
 List_s* editor__dap__localVariables(LarMemory* lar_result_memory, int32_t frame) {
-    LarString v__7423;
-    memset(&v__7423, 0, sizeof v__7423);
-    int64_t v__7426;
-    memset(&v__7426, 0, sizeof v__7426);
-    LarString v__7433;
-    memset(&v__7433, 0, sizeof v__7433);
-    int64_t v__7435;
-    memset(&v__7435, 0, sizeof v__7435);
-    LarString v__7437;
-    memset(&v__7437, 0, sizeof v__7437);
-    LarString v__7440;
-    memset(&v__7440, 0, sizeof v__7440);
-    LarString v__7442;
-    memset(&v__7442, 0, sizeof v__7442);
+    LarString v__7424;
+    memset(&v__7424, 0, sizeof v__7424);
+    int64_t v__7427;
+    memset(&v__7427, 0, sizeof v__7427);
+    LarString v__7434;
+    memset(&v__7434, 0, sizeof v__7434);
+    int64_t v__7436;
+    memset(&v__7436, 0, sizeof v__7436);
+    LarString v__7438;
+    memset(&v__7438, 0, sizeof v__7438);
+    LarString v__7441;
+    memset(&v__7441, 0, sizeof v__7441);
+    LarString v__7443;
+    memset(&v__7443, 0, sizeof v__7443);
     LarMemory memory = lar_memory_growable();
     List_s* list = List_s_new(lar_result_memory, LINE(73000697));
     List_s* out = list;
     LarMemory line73000698_temps = lar_memory_growable();
     LarTextBuilder text = lar_text_builder_mem(&line73000698_temps, LINE(73000698));
     lar_text_builder_i64(&text, (int64_t)(frame));
-    LarString writing = (lar_any_has_s(lar_any_get(editor__dap__frameFunction, lar_text_builder_finish(&text)), &v__7423) ? v__7423 : lar_string("", 0));
+    LarString writing = (lar_any_has_s(lar_any_get(editor__dap__frameFunction, lar_text_builder_finish(&text)), &v__7424) ? v__7424 : lar_string("", 0));
     lar_memory_free(&line73000698_temps);
     if (!(editor__dap__hasFunction(writing))) {
         List_s* result = out;
@@ -56667,7 +56685,7 @@ List_s* editor__dap__localVariables(LarMemory* lar_result_memory, int32_t frame)
     LarMemory line73000701_temps = lar_memory_growable();
     LarTextBuilder text_2 = lar_text_builder_mem(&line73000701_temps, LINE(73000701));
     lar_text_builder_i64(&text_2, (int64_t)(frame));
-    int64_t line = (lar_any_has_i64(lar_any_get(editor__dap__frameLine, lar_text_builder_finish(&text_2)), &v__7426) ? v__7426 : 0LL);
+    int64_t line = (lar_any_has_i64(lar_any_get(editor__dap__frameLine, lar_text_builder_finish(&text_2)), &v__7427) ? v__7427 : 0LL);
     lar_memory_free(&line73000701_temps);
     LarAny vars = editor__dap__tableOf(lar_result_memory, lar_any_get(entry, lar_string("vars", 4)));
     LarTable* table_2 = lar_table_new(lar_result_memory, LINE(73000703));
@@ -56677,11 +56695,11 @@ List_s* editor__dap__localVariables(LarMemory* lar_result_memory, int32_t frame)
     LarAny picked = lar_any_t(table_3);
     while (i >= 0) {
         LarAny v = lar_any_at(vars, (int64_t)(i));
-        LarString name = (lar_any_has_s(lar_any_get(v, lar_string("name", 4)), &v__7433) ? v__7433 : lar_string("", 0));
-        int64_t declared = (lar_any_has_i64(lar_any_get(v, lar_string("line", 4)), &v__7435) ? v__7435 : 0LL);
+        LarString name = (lar_any_has_s(lar_any_get(v, lar_string("name", 4)), &v__7434) ? v__7434 : lar_string("", 0));
+        int64_t declared = (lar_any_has_i64(lar_any_get(v, lar_string("line", 4)), &v__7436) ? v__7436 : 0LL);
         if ((!(lar_any_contains(picked, lar_any_s(name)))) && ((declared == 0LL) || (declared <= line))) {
             LarMemory memory_2 = lar_memory_growable();
-            editor__dap__Shown* s = editor__dap__show(&memory_2, frame, (lar_any_has_s(lar_any_get(v, lar_string("c", 1)), &v__7437) ? v__7437 : lar_string("", 0)), lar_any_get(v, lar_string("type", 4)), false);
+            editor__dap__Shown* s = editor__dap__show(&memory_2, frame, (lar_any_has_s(lar_any_get(v, lar_string("c", 1)), &v__7438) ? v__7438 : lar_string("", 0)), lar_any_get(v, lar_string("type", 4)), false);
             if (!(s == NULL)) {
                 LarAny value_2 = picked;
                 lar_any_set(value_2, name, lar_any_b(true), LINE(73000714));
@@ -56699,8 +56717,8 @@ List_s* editor__dap__localVariables(LarMemory* lar_result_memory, int32_t frame)
         for (int32_t index = 0; index < count; index++) {
             if (table_4->length != count) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(73000720));
             LarAny v = table_4->items[index];
-            LarString name = (lar_any_has_s(lar_any_get(v, lar_string("name", 4)), &v__7440) ? v__7440 : lar_string("", 0));
-            Opt_s j = (lar_any_has_s(lar_any_get(seen, name), &v__7442) ? ((Opt_s){ .has = true, .value = v__7442 }) : ((Opt_s){ .has = false }));
+            LarString name = (lar_any_has_s(lar_any_get(v, lar_string("name", 4)), &v__7441) ? v__7441 : lar_string("", 0));
+            Opt_s j = (lar_any_has_s(lar_any_get(seen, name), &v__7443) ? ((Opt_s){ .has = true, .value = v__7443 }) : ((Opt_s){ .has = false }));
             if (!(!(j).has)) {
                 LarCloneMap clones = lar_clone_map();
                 LarString copy = clone_s(j.value, (out)->mem, &clones);
@@ -56716,12 +56734,12 @@ List_s* editor__dap__localVariables(LarMemory* lar_result_memory, int32_t frame)
 }
 
 List_s* editor__dap__globalVariables(LarMemory* lar_result_memory, int32_t frame) {
-    LarString v__7448;
-    memset(&v__7448, 0, sizeof v__7448);
-    LarString v__7450;
-    memset(&v__7450, 0, sizeof v__7450);
+    LarString v__7449;
+    memset(&v__7449, 0, sizeof v__7449);
     LarString v__7451;
     memset(&v__7451, 0, sizeof v__7451);
+    LarString v__7452;
+    memset(&v__7452, 0, sizeof v__7452);
     LarMemory memory = lar_memory_growable();
     List_s* list = List_s_new(lar_result_memory, LINE(73000732));
     List_s* out = list;
@@ -56734,11 +56752,11 @@ List_s* editor__dap__globalVariables(LarMemory* lar_result_memory, int32_t frame
             if (table_2->length != count) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(73000734));
             LarAny g = table_2->items[index];
             LarMemory memory_2 = lar_memory_growable();
-            editor__dap__Shown* s = editor__dap__show(&memory_2, frame, (lar_any_has_s(lar_any_get(g, lar_string("c", 1)), &v__7448) ? v__7448 : lar_string("", 0)), lar_any_get(g, lar_string("type", 4)), false);
+            editor__dap__Shown* s = editor__dap__show(&memory_2, frame, (lar_any_has_s(lar_any_get(g, lar_string("c", 1)), &v__7449) ? v__7449 : lar_string("", 0)), lar_any_get(g, lar_string("type", 4)), false);
             if (!(s == NULL)) {
-                LarString value = (lar_any_has_s(lar_any_get(g, lar_string("name", 4)), &v__7450) ? v__7450 : lar_string("", 0));
+                LarString value = (lar_any_has_s(lar_any_get(g, lar_string("name", 4)), &v__7451) ? v__7451 : lar_string("", 0));
                 editor__dap__Shown* value_2 = s;
-                List_s_push(out, editor__dap__variableJson((out)->mem, value, value_2, (lar_any_has_s(lar_any_get(g, lar_string("name", 4)), &v__7451) ? v__7451 : lar_string("", 0))));
+                List_s_push(out, editor__dap__variableJson((out)->mem, value, value_2, (lar_any_has_s(lar_any_get(g, lar_string("name", 4)), &v__7452) ? v__7452 : lar_string("", 0))));
             }
             lar_memory_free(&memory_2);
         }
@@ -56748,29 +56766,29 @@ List_s* editor__dap__globalVariables(LarMemory* lar_result_memory, int32_t frame
     return result;
 }
 
-editor__dap__Resolved* editor__dap__resolvePath(LarMemory* lar_result_memory, int32_t frame, LarString text_7453) {
+editor__dap__Resolved* editor__dap__resolvePath(LarMemory* lar_result_memory, int32_t frame, LarString text_7454) {
     (void)lar_result_memory;
-    LarString v__7456;
-    memset(&v__7456, 0, sizeof v__7456);
-    int64_t v__7461;
-    memset(&v__7461, 0, sizeof v__7461);
-    int64_t v__7465;
-    memset(&v__7465, 0, sizeof v__7465);
-    LarString v__7467;
-    memset(&v__7467, 0, sizeof v__7467);
+    LarString v__7457;
+    memset(&v__7457, 0, sizeof v__7457);
+    int64_t v__7462;
+    memset(&v__7462, 0, sizeof v__7462);
+    int64_t v__7466;
+    memset(&v__7466, 0, sizeof v__7466);
     LarString v__7468;
     memset(&v__7468, 0, sizeof v__7468);
-    LarString v__7471;
-    memset(&v__7471, 0, sizeof v__7471);
+    LarString v__7469;
+    memset(&v__7469, 0, sizeof v__7469);
     LarString v__7472;
     memset(&v__7472, 0, sizeof v__7472);
+    LarString v__7473;
+    memset(&v__7473, 0, sizeof v__7473);
     LarMemory memory = lar_memory_growable();
     LarMemory* place = &lar_default_memory;
     editor__dap__Resolved* new_editor__dap__Resolved = (editor__dap__Resolved*)lar_memory_alloc(place, sizeof(editor__dap__Resolved), LINE(73000752));
     LarTable* table_2 = lar_table_new(place, LINE(73000747));
     *new_editor__dap__Resolved = (editor__dap__Resolved){ .header = { (const void*)&methods_editor__dap__Resolved, place }, .expr = lar_string("", 0), .type = lar_any_t(table_2), .ok = false };
     editor__dap__Resolved* r = new_editor__dap__Resolved;
-    List_s* parts = editor__dap__splitPath(NULL, String_trim(text_7453, NULL));
+    List_s* parts = editor__dap__splitPath(NULL, String_trim(text_7454, NULL));
     if ((parts)->length == 0) {
         editor__dap__Resolved* result = r;
         lar_memory_free(&memory);
@@ -56779,7 +56797,7 @@ editor__dap__Resolved* editor__dap__resolvePath(LarMemory* lar_result_memory, in
     LarMemory line73000756_temps = lar_memory_growable();
     LarTextBuilder text = lar_text_builder_mem(&line73000756_temps, LINE(73000756));
     lar_text_builder_i64(&text, (int64_t)(frame));
-    LarString writing = (lar_any_has_s(lar_any_get(editor__dap__frameFunction, lar_text_builder_finish(&text)), &v__7456) ? v__7456 : lar_string("", 0));
+    LarString writing = (lar_any_has_s(lar_any_get(editor__dap__frameFunction, lar_text_builder_finish(&text)), &v__7457) ? v__7457 : lar_string("", 0));
     lar_memory_free(&line73000756_temps);
     LarAny entry = editor__dap__functionEntry(&memory, writing);
     LarString first = (parts)->items[lar_index((int64_t)(0), (parts)->length, LINE(73000758))];
@@ -56787,7 +56805,7 @@ editor__dap__Resolved* editor__dap__resolvePath(LarMemory* lar_result_memory, in
     LarMemory line73000760_temps = lar_memory_growable();
     LarTextBuilder text_2 = lar_text_builder_mem(&line73000760_temps, LINE(73000760));
     lar_text_builder_i64(&text_2, (int64_t)(frame));
-    int64_t line = (lar_any_has_i64(lar_any_get(editor__dap__frameLine, lar_text_builder_finish(&text_2)), &v__7461) ? v__7461 : 0LL);
+    int64_t line = (lar_any_has_i64(lar_any_get(editor__dap__frameLine, lar_text_builder_finish(&text_2)), &v__7462) ? v__7462 : 0LL);
     lar_memory_free(&line73000760_temps);
     if (editor__dap__hasFunction(writing)) {
         LarMemory memory_2 = lar_memory_growable();
@@ -56799,10 +56817,10 @@ editor__dap__Resolved* editor__dap__resolvePath(LarMemory* lar_result_memory, in
             for (int32_t index = 0; index < count; index++) {
                 if (table_3->length != count) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(73000763));
                 LarAny v = table_3->items[index];
-                int64_t declared = (lar_any_has_i64(lar_any_get(v, lar_string("line", 4)), &v__7465) ? v__7465 : 0LL);
-                if (lar_string_eq((lar_any_has_s(lar_any_get(v, lar_string("name", 4)), &v__7467) ? v__7467 : lar_string("", 0)), first) && ((declared == 0LL) || (declared <= line))) {
+                int64_t declared = (lar_any_has_i64(lar_any_get(v, lar_string("line", 4)), &v__7466) ? v__7466 : 0LL);
+                if (lar_string_eq((lar_any_has_s(lar_any_get(v, lar_string("name", 4)), &v__7468) ? v__7468 : lar_string("", 0)), first) && ((declared == 0LL) || (declared <= line))) {
                     LarCloneMap clones = lar_clone_map();
-                    LarString copy = clone_s((lar_any_has_s(lar_any_get(v, lar_string("c", 1)), &v__7468) ? v__7468 : lar_string("", 0)), lar_object_mem(r), &clones);
+                    LarString copy = clone_s((lar_any_has_s(lar_any_get(v, lar_string("c", 1)), &v__7469) ? v__7469 : lar_string("", 0)), lar_object_mem(r), &clones);
                     lar_clone_done(&clones);
                     (r)->expr = copy;
                     LarCloneMap clones_2 = lar_clone_map();
@@ -56825,9 +56843,9 @@ editor__dap__Resolved* editor__dap__resolvePath(LarMemory* lar_result_memory, in
             for (int32_t index_2 = 0; index_2 < count_2; index_2++) {
                 if (table_4->length != count_2) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(73000774));
                 LarAny g = table_4->items[index_2];
-                if (lar_string_eq((lar_any_has_s(lar_any_get(g, lar_string("name", 4)), &v__7471) ? v__7471 : lar_string("", 0)), first)) {
+                if (lar_string_eq((lar_any_has_s(lar_any_get(g, lar_string("name", 4)), &v__7472) ? v__7472 : lar_string("", 0)), first)) {
                     LarCloneMap clones_3 = lar_clone_map();
-                    LarString copy_3 = clone_s((lar_any_has_s(lar_any_get(g, lar_string("c", 1)), &v__7472) ? v__7472 : lar_string("", 0)), lar_object_mem(r), &clones_3);
+                    LarString copy_3 = clone_s((lar_any_has_s(lar_any_get(g, lar_string("c", 1)), &v__7473) ? v__7473 : lar_string("", 0)), lar_object_mem(r), &clones_3);
                     lar_clone_done(&clones_3);
                     (r)->expr = copy_3;
                     LarCloneMap clones_4 = lar_clone_map();
@@ -56860,17 +56878,17 @@ editor__dap__Resolved* editor__dap__resolvePath(LarMemory* lar_result_memory, in
     return result_4;
 }
 
-List_s* editor__dap__splitPath(LarMemory* lar_result_memory, LarString text_7474) {
+List_s* editor__dap__splitPath(LarMemory* lar_result_memory, LarString text_7475) {
     (void)lar_result_memory;
     List_s* list = List_s_new(&lar_default_memory, LINE(73000794));
     List_s* out = list;
     int32_t i = 0;
-    while (i < (text_7474).len) {
-        uint8_t c = lar_string_byte(text_7474, (int64_t)(i), LINE(73000797));
+    while (i < (text_7475).len) {
+        uint8_t c = lar_string_byte(text_7475, (int64_t)(i), LINE(73000797));
         if ((c == (uint8_t)46) || (i == 0)) {
             int32_t from = ((c == (uint8_t)46) ? ((int32_t)((uint32_t)(i) + (uint32_t)(1))) : i);
             int32_t j = from;
-            while ((j < (text_7474).len) && editor__dap__isNameByte(lar_string_byte(text_7474, (int64_t)(j), LINE(73000801)))) {
+            while ((j < (text_7475).len) && editor__dap__isNameByte(lar_string_byte(text_7475, (int64_t)(j), LINE(73000801)))) {
                 j = ((int32_t)((uint32_t)(j) + (uint32_t)(1)));
             }
             if (j == from) {
@@ -56881,11 +56899,11 @@ List_s* editor__dap__splitPath(LarMemory* lar_result_memory, LarString text_7474
             if (c == (uint8_t)46) {
                 LarTextBuilder text = lar_text_builder_mem((out)->mem, LINE(73000803));
                 lar_text_builder_add(&text, ".", 1);
-                LarString value_3 = text_7474;
+                LarString value_3 = text_7475;
                 lar_text_builder_str(&text, lar_string_sub(value_3, (int64_t)(from), (int64_t)(j), 73000803));
                 value_2 = lar_text_builder_finish(&text);
             } else {
-                LarString value_4 = text_7474;
+                LarString value_4 = text_7475;
                 LarCloneMap clones = lar_clone_map();
                 LarString copy = clone_s(lar_string_sub(value_4, (int64_t)(from), (int64_t)(j), 73000803), (out)->mem, &clones);
                 lar_clone_done(&clones);
@@ -56895,12 +56913,12 @@ List_s* editor__dap__splitPath(LarMemory* lar_result_memory, LarString text_7474
             i = j;
         } else {
             if (c == (uint8_t)91) {
-                Opt_i32 end = String_indexOf_2(text_7474, lar_string("]", 1), i);
+                Opt_i32 end = String_indexOf_2(text_7475, lar_string("]", 1), i);
                 if (!(end).has) {
                     List_s* list_3 = List_s_new(&lar_default_memory, LINE(73000807));
                     return list_3;
                 }
-                LarString value_5 = text_7474;
+                LarString value_5 = text_7475;
                 LarString inside = String_trim(lar_string_sub(value_5, (int64_t)(((int32_t)((uint32_t)(i) + (uint32_t)(1)))), (int64_t)(end.value), 73000808), NULL);
                 if ((!(String_toInt(inside)).has) && (!((String_startsWith(inside, lar_string("\"", 1)) && String_endsWith(inside, lar_string("\"", 1)))))) {
                     List_s* list_4 = List_s_new(&lar_default_memory, LINE(73000809));
@@ -56926,33 +56944,33 @@ bool editor__dap__isNameByte(uint8_t c) {
 }
 
 bool editor__dap__step(int32_t frame, editor__dap__Resolved* r, LarString part) {
-    LarString v__7486;
-    memset(&v__7486, 0, sizeof v__7486);
-    LarString v__7488;
-    memset(&v__7488, 0, sizeof v__7488);
+    LarString v__7487;
+    memset(&v__7487, 0, sizeof v__7487);
     LarString v__7489;
     memset(&v__7489, 0, sizeof v__7489);
-    LarString v__7492;
-    memset(&v__7492, 0, sizeof v__7492);
-    LarString v__7494;
-    memset(&v__7494, 0, sizeof v__7494);
+    LarString v__7490;
+    memset(&v__7490, 0, sizeof v__7490);
+    LarString v__7493;
+    memset(&v__7493, 0, sizeof v__7493);
     LarString v__7495;
     memset(&v__7495, 0, sizeof v__7495);
-    LarString v__7499;
-    memset(&v__7499, 0, sizeof v__7499);
+    LarString v__7496;
+    memset(&v__7496, 0, sizeof v__7496);
     LarString v__7500;
     memset(&v__7500, 0, sizeof v__7500);
-    LarString k = (lar_any_has_s(lar_any_get((r)->type, lar_string("k", 1)), &v__7486) ? v__7486 : lar_string("", 0));
+    LarString v__7501;
+    memset(&v__7501, 0, sizeof v__7501);
+    LarString k = (lar_any_has_s(lar_any_get((r)->type, lar_string("k", 1)), &v__7487) ? v__7487 : lar_string("", 0));
     if (lar_string_eq(k, lar_string("opt", 3))) {
         (r)->type = lar_any_get((r)->type, lar_string("elem", 4));
-        if (!lar_string_eq((lar_any_has_s(lar_any_get((r)->type, lar_string("k", 1)), &v__7488) ? v__7488 : lar_string("", 0)), lar_string("class", 5))) {
+        if (!lar_string_eq((lar_any_has_s(lar_any_get((r)->type, lar_string("k", 1)), &v__7489) ? v__7489 : lar_string("", 0)), lar_string("class", 5))) {
             LarTextBuilder text = lar_text_builder_mem(lar_object_mem(r), LINE(73000828));
             lar_text_builder_add(&text, "(", 1);
             lar_text_builder_str(&text, (r)->expr);
             lar_text_builder_add(&text, ").value", 7);
             (r)->expr = lar_text_builder_finish(&text);
         }
-        k = (lar_any_has_s(lar_any_get((r)->type, lar_string("k", 1)), &v__7489) ? v__7489 : lar_string("", 0));
+        k = (lar_any_has_s(lar_any_get((r)->type, lar_string("k", 1)), &v__7490) ? v__7490 : lar_string("", 0));
     }
     if (String_startsWith(part, lar_string("[", 1))) {
         LarString value_2 = part;
@@ -57007,18 +57025,18 @@ bool editor__dap__step(int32_t frame, editor__dap__Resolved* r, LarString part) 
     if (lar_string_eq(k, lar_string("struct", 6))) {
         LarMemory line73000844_temps = lar_memory_growable();
         {
-            LarAny table_3_v = editor__dap__tableOf(&line73000844_temps, lar_any_get(editor__dap__typeEntry(&line73000844_temps, (lar_any_has_s(lar_any_get((r)->type, lar_string("name", 4)), &v__7492) ? v__7492 : lar_string("", 0))), lar_string("fields", 6)));
+            LarAny table_3_v = editor__dap__tableOf(&line73000844_temps, lar_any_get(editor__dap__typeEntry(&line73000844_temps, (lar_any_has_s(lar_any_get((r)->type, lar_string("name", 4)), &v__7493) ? v__7493 : lar_string("", 0))), lar_string("fields", 6)));
             LarTable* table_3 = table_3_v.kind == LAR_ANY_TABLE ? table_3_v.as.t : NULL;
             int32_t count = table_3 ? table_3->length : 0;
             for (int32_t index = 0; index < count; index++) {
                 if (table_3->length != count) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(73000844));
                 LarAny f = table_3->items[index];
-                if (lar_string_eq((lar_any_has_s(lar_any_get(f, lar_string("name", 4)), &v__7494) ? v__7494 : lar_string("", 0)), name)) {
+                if (lar_string_eq((lar_any_has_s(lar_any_get(f, lar_string("name", 4)), &v__7495) ? v__7495 : lar_string("", 0)), name)) {
                     LarTextBuilder text_6 = lar_text_builder_mem(lar_object_mem(r), LINE(73000846));
                     lar_text_builder_add(&text_6, "(", 1);
                     lar_text_builder_str(&text_6, (r)->expr);
                     lar_text_builder_add(&text_6, ").", 2);
-                    lar_text_builder_str(&text_6, (lar_any_has_s(lar_any_get(f, lar_string("c", 1)), &v__7495) ? v__7495 : lar_string("", 0)));
+                    lar_text_builder_str(&text_6, (lar_any_has_s(lar_any_get(f, lar_string("c", 1)), &v__7496) ? v__7496 : lar_string("", 0)));
                     (r)->expr = lar_text_builder_finish(&text_6);
                     LarCloneMap clones = lar_clone_map();
                     LarAny copy = clone_any(lar_any_get(f, lar_string("type", 4)), lar_object_mem(r), &clones);
@@ -57055,14 +57073,14 @@ bool editor__dap__step(int32_t frame, editor__dap__Resolved* r, LarString part) 
             for (int32_t index_2 = 0; index_2 < count_2; index_2++) {
                 if (table_4->length != count_2) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(73000856));
                 LarAny f = table_4->items[index_2];
-                if (lar_string_eq((lar_any_has_s(lar_any_get(f, lar_string("name", 4)), &v__7499) ? v__7499 : lar_string("", 0)), name)) {
+                if (lar_string_eq((lar_any_has_s(lar_any_get(f, lar_string("name", 4)), &v__7500) ? v__7500 : lar_string("", 0)), name)) {
                     LarTextBuilder text_8 = lar_text_builder_mem(lar_object_mem(r), LINE(73000858));
                     lar_text_builder_add(&text_8, "((", 2);
                     lar_text_builder_str(&text_8, real);
                     lar_text_builder_add(&text_8, "*)(", 3);
                     lar_text_builder_str(&text_8, pointer);
                     lar_text_builder_add(&text_8, "))->", 4);
-                    lar_text_builder_str(&text_8, (lar_any_has_s(lar_any_get(f, lar_string("c", 1)), &v__7500) ? v__7500 : lar_string("", 0)));
+                    lar_text_builder_str(&text_8, (lar_any_has_s(lar_any_get(f, lar_string("c", 1)), &v__7501) ? v__7501 : lar_string("", 0)));
                     (r)->expr = lar_text_builder_finish(&text_8);
                     LarCloneMap clones_2 = lar_clone_map();
                     LarAny copy_2 = clone_any(lar_any_get(f, lar_string("type", 4)), lar_object_mem(r), &clones_2);
@@ -57084,24 +57102,24 @@ bool editor__dap__step(int32_t frame, editor__dap__Resolved* r, LarString part) 
 }
 
 bool editor__dap__fromEditor(LarString body) {
-    LarString v__7503;
-    memset(&v__7503, 0, sizeof v__7503);
-    int32_t v__7505;
-    memset(&v__7505, 0, sizeof v__7505);
-    int32_t v__7507;
-    memset(&v__7507, 0, sizeof v__7507);
-    LarString v__7510;
-    memset(&v__7510, 0, sizeof v__7510);
+    LarString v__7504;
+    memset(&v__7504, 0, sizeof v__7504);
+    int32_t v__7506;
+    memset(&v__7506, 0, sizeof v__7506);
+    int32_t v__7508;
+    memset(&v__7508, 0, sizeof v__7508);
+    LarString v__7511;
+    memset(&v__7511, 0, sizeof v__7511);
     LarMemory memory = lar_memory_growable();
     LarAny msg = editor__dap__parse(&memory, body);
-    LarString type = (lar_any_has_s(lar_any_get(msg, lar_string("type", 4)), &v__7503) ? v__7503 : lar_string("", 0));
+    LarString type = (lar_any_has_s(lar_any_get(msg, lar_string("type", 4)), &v__7504) ? v__7504 : lar_string("", 0));
     if (lar_string_eq(type, lar_string("response", 8))) {
         LarMemory memory_2 = lar_memory_growable();
-        int32_t ours = (lar_any_has_i32(lar_any_get(msg, lar_string("request_seq", 11)), &v__7505) ? v__7505 : 0);
+        int32_t ours = (lar_any_has_i32(lar_any_get(msg, lar_string("request_seq", 11)), &v__7506) ? v__7506 : 0);
         LarMemory line73000877_temps = lar_memory_growable();
         LarTextBuilder text = lar_text_builder_mem(&line73000877_temps, LINE(73000877));
         lar_text_builder_i64(&text, (int64_t)(ours));
-        int32_t theirs = (lar_any_has_i32(lar_any_get(editor__dap__toEditor, lar_text_builder_finish(&text)), &v__7507) ? v__7507 : ours);
+        int32_t theirs = (lar_any_has_i32(lar_any_get(editor__dap__toEditor, lar_text_builder_finish(&text)), &v__7508) ? v__7508 : ours);
         lar_memory_free(&line73000877_temps);
         LarString fixed = editor__dap__withNumber(&memory_2, body, lar_string("request_seq", 11), theirs);
         editor__dap__toBackendRaw(fixed);
@@ -57110,7 +57128,7 @@ bool editor__dap__fromEditor(LarString body) {
         lar_memory_free(&memory);
         return result;
     }
-    LarString cmd = (lar_any_has_s(lar_any_get(msg, lar_string("command", 7)), &v__7510) ? v__7510 : lar_string("", 0));
+    LarString cmd = (lar_any_has_s(lar_any_get(msg, lar_string("command", 7)), &v__7511) ? v__7511 : lar_string("", 0));
     LarString subject = cmd;
     {
         if (lar_string_eq(subject, lar_string("initialize", 10))) {
@@ -57234,10 +57252,10 @@ bool editor__dap__fromEditor(LarString body) {
 }
 
 void editor__dap__forward(LarString body, LarAny msg, LarString args) {
-    int64_t v__7518;
-    memset(&v__7518, 0, sizeof v__7518);
-    LarString v__7519;
+    int64_t v__7519;
     memset(&v__7519, 0, sizeof v__7519);
+    LarString v__7520;
+    memset(&v__7520, 0, sizeof v__7520);
     LarMemory memory = lar_memory_growable();
     int32_t s = editor__dap__nextSeq;
     editor__dap__nextSeq = ((int32_t)((uint32_t)(editor__dap__nextSeq) + (uint32_t)(1)));
@@ -57247,7 +57265,7 @@ void editor__dap__forward(LarString body, LarAny msg, LarString args) {
     lar_text_builder_i64(&text, (int64_t)(s));
     LarString value_2 = lar_text_builder_finish(&text);
     LarAny value_3 = value;
-    lar_any_set(value_3, value_2, lar_any_i((int64_t)((lar_any_has_i64(lar_any_get(msg, lar_string("seq", 3)), &v__7518) ? v__7518 : 0LL)), LAR_ANY_I64), LINE(73000912));
+    lar_any_set(value_3, value_2, lar_any_i((int64_t)((lar_any_has_i64(lar_any_get(msg, lar_string("seq", 3)), &v__7519) ? v__7519 : 0LL)), LAR_ANY_I64), LINE(73000912));
     lar_memory_free(&line73000912_temps);
     LarMemory line73000913_temps = lar_memory_growable();
     LarString value_4;
@@ -57258,15 +57276,15 @@ void editor__dap__forward(LarString body, LarAny msg, LarString args) {
         lar_text_builder_add(&text_2, "{\"seq\":", 7);
         lar_text_builder_i64(&text_2, (int64_t)(s));
         lar_text_builder_add(&text_2, ",\"type\":\"request\",\"command\":", 28);
-        lar_text_builder_str(&text_2, std__encoding__json__quote(&line73000913_temps, (lar_any_has_s(lar_any_get(msg, lar_string("command", 7)), &v__7519) ? v__7519 : lar_string("", 0))));
+        lar_text_builder_str(&text_2, std__encoding__json__quote(&line73000913_temps, (lar_any_has_s(lar_any_get(msg, lar_string("command", 7)), &v__7520) ? v__7520 : lar_string("", 0))));
         lar_text_builder_add(&text_2, ",\"arguments\":", 13);
         lar_text_builder_str(&text_2, args);
         lar_text_builder_add(&text_2, "}", 1);
         value_4 = lar_text_builder_finish(&text_2);
     }
-    LarString text_7520 = value_4;
+    LarString text_7521 = value_4;
     lar_memory_free(&line73000913_temps);
-    editor__dap__toBackendRaw(text_7520);
+    editor__dap__toBackendRaw(text_7521);
     lar_memory_free(&memory);
 }
 
@@ -57310,22 +57328,22 @@ LarString editor__dap__capabilities(LarMemory* lar_result_memory, LarAny r) {
 }
 
 LarString editor__dap__launchArguments(LarMemory* lar_result_memory, LarAny msg) {
-    LarString v__7528;
-    memset(&v__7528, 0, sizeof v__7528);
-    LarString v__7530;
-    memset(&v__7530, 0, sizeof v__7530);
-    LarString v__7537;
-    memset(&v__7537, 0, sizeof v__7537);
+    LarString v__7529;
+    memset(&v__7529, 0, sizeof v__7529);
+    LarString v__7531;
+    memset(&v__7531, 0, sizeof v__7531);
     LarString v__7538;
     memset(&v__7538, 0, sizeof v__7538);
-    bool v__7541;
-    memset(&v__7541, 0, sizeof v__7541);
-    LarString v__7543;
-    memset(&v__7543, 0, sizeof v__7543);
+    LarString v__7539;
+    memset(&v__7539, 0, sizeof v__7539);
+    bool v__7542;
+    memset(&v__7542, 0, sizeof v__7542);
+    LarString v__7544;
+    memset(&v__7544, 0, sizeof v__7544);
     LarMemory memory = lar_memory_growable();
     LarAny a = editor__dap__tableOf(&memory, lar_any_get(msg, lar_string("arguments", 9)));
-    LarString mapPath = (lar_any_has_s(lar_any_get(a, lar_string("debugMap", 8)), &v__7528) ? v__7528 : lar_string("", 0));
-    LarString program = (lar_any_has_s(lar_any_get(a, lar_string("program", 7)), &v__7530) ? v__7530 : lar_string("", 0));
+    LarString mapPath = (lar_any_has_s(lar_any_get(a, lar_string("debugMap", 8)), &v__7529) ? v__7529 : lar_string("", 0));
+    LarString program = (lar_any_has_s(lar_any_get(a, lar_string("program", 7)), &v__7531) ? v__7531 : lar_string("", 0));
     if (lar_string_eq(mapPath, lar_string("", 0)) && (!lar_string_eq(program, lar_string("", 0)))) {
         LarTextBuilder text = lar_text_builder_mem(&memory, LINE(73000936));
         lar_text_builder_str(&text, program);
@@ -57352,15 +57370,15 @@ LarString editor__dap__launchArguments(LarMemory* lar_result_memory, LarAny msg)
             LarTextBuilder text_2 = lar_text_builder_mem(&line73000942_temps, LINE(73000942));
             lar_text_builder_str(&text_2, k);
             lar_text_builder_add(&text_2, "=", 1);
-            lar_text_builder_str(&text_2, (lar_any_has_s(v, &v__7537) ? v__7537 : lar_string("", 0)));
+            lar_text_builder_str(&text_2, (lar_any_has_s(v, &v__7538) ? v__7538 : lar_string("", 0)));
             List_s_push(env_, std__encoding__json__quote((env_)->mem, lar_text_builder_finish(&text_2)));
             lar_memory_free(&line73000942_temps);
         }
     }
-    LarString cwd = (lar_any_has_s(lar_any_get(a, lar_string("cwd", 3)), &v__7538) ? v__7538 : std__io__path__parent(NULL, program));
+    LarString cwd = (lar_any_has_s(lar_any_get(a, lar_string("cwd", 3)), &v__7539) ? v__7539 : std__io__path__parent(NULL, program));
     List_s* list_2 = List_s_new(&memory, LINE(73000944));
     List_s* pre = list_2;
-    if (lar_any_has_b(lar_any_get(a, lar_string("stopOnEntry", 11)), &v__7541) ? v__7541 : false) {
+    if (lar_any_has_b(lar_any_get(a, lar_string("stopOnEntry", 11)), &v__7542) ? v__7542 : false) {
         List_s_push(pre, std__encoding__json__quote((pre)->mem, lar_string("breakpoint set --one-shot true --name user_main", 47)));
     }
     LarMemory line73000946_temps = lar_memory_growable();
@@ -57371,7 +57389,7 @@ LarString editor__dap__launchArguments(LarMemory* lar_result_memory, LarAny msg)
     List_s_add(list_3, std__encoding__json__quote(&memory, lar_text_builder_finish(&text_3)), LINE(73000946));
     List_s* init = list_3;
     lar_memory_free(&line73000946_temps);
-    LarString terminal = (lar_string_eq((lar_any_has_s(lar_any_get(a, lar_string("console", 7)), &v__7543) ? v__7543 : lar_string("", 0)), lar_string("integratedTerminal", 18)) ? lar_string(",\"runInTerminal\":true", 21) : lar_string("", 0));
+    LarString terminal = (lar_string_eq((lar_any_has_s(lar_any_get(a, lar_string("console", 7)), &v__7544) ? v__7544 : lar_string("", 0)), lar_string("integratedTerminal", 18)) ? lar_string(",\"runInTerminal\":true", 21) : lar_string("", 0));
     LarMemory line73000948_temps = lar_memory_growable();
     LarTextBuilder text_4 = lar_text_builder_mem(lar_result_memory, LINE(73000948));
     lar_text_builder_add(&text_4, "{\"program\":", 11);
@@ -57399,8 +57417,8 @@ LarString editor__dap__launchArguments(LarMemory* lar_result_memory, LarAny msg)
 }
 
 void editor__dap__loadMap(LarString path) {
-    LarString v__7551;
-    memset(&v__7551, 0, sizeof v__7551);
+    LarString v__7552;
+    memset(&v__7552, 0, sizeof v__7552);
     LarError err;
     err.kind = 0;
     LarMemory memory = lar_memory_growable();
@@ -57458,7 +57476,7 @@ void editor__dap__loadMap(LarString path) {
             LarString c = table_2->keys[index];
             LarAny f = table_2->values[index];
             LarAny value_3 = editor__dap__functionsByDisplay;
-            LarString value_4 = (lar_any_has_s(lar_any_get(f, lar_string("name", 4)), &v__7551) ? v__7551 : c);
+            LarString value_4 = (lar_any_has_s(lar_any_get(f, lar_string("name", 4)), &v__7552) ? v__7552 : c);
             LarAny value_5 = value_3;
             LarCloneMap clones = lar_clone_map();
             LarString copy = clone_s(c, lar_any_mem(value_3, LINE(73000962)), &clones);
@@ -57470,12 +57488,12 @@ void editor__dap__loadMap(LarString path) {
 }
 
 LarString editor__dap__functionBreakpoints(LarMemory* lar_result_memory, LarAny msg) {
-    LarString v__7556;
-    memset(&v__7556, 0, sizeof v__7556);
-    LarString v__7558;
-    memset(&v__7558, 0, sizeof v__7558);
-    LarString v__7560;
-    memset(&v__7560, 0, sizeof v__7560);
+    LarString v__7557;
+    memset(&v__7557, 0, sizeof v__7557);
+    LarString v__7559;
+    memset(&v__7559, 0, sizeof v__7559);
+    LarString v__7561;
+    memset(&v__7561, 0, sizeof v__7561);
     LarMemory memory = lar_memory_growable();
     LarAny bps = editor__dap__tableOf(&memory, lar_any_get(lar_any_get(msg, lar_string("arguments", 9)), lar_string("breakpoints", 11)));
     List_s* list = List_s_new(&memory, LINE(73000968));
@@ -57488,14 +57506,14 @@ LarString editor__dap__functionBreakpoints(LarMemory* lar_result_memory, LarAny 
             if (table_2->length != count) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(73000969));
             LarAny b = table_2->items[index];
             LarMemory memory_2 = lar_memory_growable();
-            LarString name = (lar_any_has_s(lar_any_get(b, lar_string("name", 4)), &v__7556) ? v__7556 : lar_string("", 0));
-            LarString c = (lar_any_has_s(lar_any_get(editor__dap__functionsByDisplay, name), &v__7558) ? v__7558 : name);
+            LarString name = (lar_any_has_s(lar_any_get(b, lar_string("name", 4)), &v__7557) ? v__7557 : lar_string("", 0));
+            LarString c = (lar_any_has_s(lar_any_get(editor__dap__functionsByDisplay, name), &v__7559) ? v__7559 : name);
             LarMemory line73000972_temps = lar_memory_growable();
             LarString value;
             if (lar_any_contains_key(b, lar_string("condition", 9))) {
                 LarTextBuilder text = lar_text_builder_mem(&memory_2, LINE(73000972));
                 lar_text_builder_add(&text, ",\"condition\":", 13);
-                lar_text_builder_str(&text, std__encoding__json__quote(&line73000972_temps, (lar_any_has_s(lar_any_get(b, lar_string("condition", 9)), &v__7560) ? v__7560 : lar_string("", 0))));
+                lar_text_builder_str(&text, std__encoding__json__quote(&line73000972_temps, (lar_any_has_s(lar_any_get(b, lar_string("condition", 9)), &v__7561) ? v__7561 : lar_string("", 0))));
                 value = lar_text_builder_finish(&text);
             } else {
                 value = lar_string("", 0);
@@ -57526,10 +57544,10 @@ LarString editor__dap__functionBreakpoints(LarMemory* lar_result_memory, LarAny 
 }
 
 void editor__dap__exceptionBreakpoints(LarAny msg) {
-    LarString v__7566;
-    memset(&v__7566, 0, sizeof v__7566);
-    LarString v__7568;
-    memset(&v__7568, 0, sizeof v__7568);
+    LarString v__7567;
+    memset(&v__7567, 0, sizeof v__7567);
+    LarString v__7569;
+    memset(&v__7569, 0, sizeof v__7569);
     LarMemory memory = lar_memory_growable();
     LarAny filters = editor__dap__tableOf(&memory, lar_any_get(lar_any_get(msg, lar_string("arguments", 9)), lar_string("filters", 7)));
     bool want = false;
@@ -57540,7 +57558,7 @@ void editor__dap__exceptionBreakpoints(LarAny msg) {
         for (int32_t index = 0; index < count; index++) {
             if (table_2->length != count) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(73000981));
             LarAny f = table_2->items[index];
-            if (lar_string_eq((lar_any_has_s(f, &v__7566) ? v__7566 : lar_string("", 0)), lar_string("panic", 5))) {
+            if (lar_string_eq((lar_any_has_s(f, &v__7567) ? v__7567 : lar_string("", 0)), lar_string("panic", 5))) {
                 want = true;
             }
         }
@@ -57548,7 +57566,7 @@ void editor__dap__exceptionBreakpoints(LarAny msg) {
     if (want && (!(editor__dap__panicBreakpoint))) {
         LarMemory memory_2 = lar_memory_growable();
         LarAny r = editor__dap__parse(&memory_2, editor__dap__call(&memory_2, lar_string("evaluate", 8), lar_string("{\"expression\":\"`breakpoint set --name lar_panic --breakpoint-name larimar_panic\",\"context\":\"repl\"}", 98)));
-        LarString out = (lar_any_has_s(lar_any_get(lar_any_get(r, lar_string("body", 4)), lar_string("result", 6)), &v__7568) ? v__7568 : lar_string("", 0));
+        LarString out = (lar_any_has_s(lar_any_get(lar_any_get(r, lar_string("body", 4)), lar_string("result", 6)), &v__7569) ? v__7569 : lar_string("", 0));
         Opt_i32 at = String_indexOf_1(out, lar_string("Breakpoint ", 11));
         if (!(!(at).has)) {
             Opt_i32 colon = String_indexOf_2(out, lar_string(":", 1), at.value);
@@ -57579,32 +57597,32 @@ void editor__dap__exceptionBreakpoints(LarAny msg) {
 }
 
 void editor__dap__stackTrace(LarAny msg) {
-    bool v__7574;
-    memset(&v__7574, 0, sizeof v__7574);
-    LarString v__7575;
+    bool v__7575;
     memset(&v__7575, 0, sizeof v__7575);
-    int64_t v__7579;
-    memset(&v__7579, 0, sizeof v__7579);
-    LarString v__7581;
-    memset(&v__7581, 0, sizeof v__7581);
-    int64_t v__7583;
-    memset(&v__7583, 0, sizeof v__7583);
-    LarString v__7585;
-    memset(&v__7585, 0, sizeof v__7585);
-    LarString v__7587;
-    memset(&v__7587, 0, sizeof v__7587);
-    LarString v__7592;
-    memset(&v__7592, 0, sizeof v__7592);
-    int64_t v__7594;
-    memset(&v__7594, 0, sizeof v__7594);
+    LarString v__7576;
+    memset(&v__7576, 0, sizeof v__7576);
+    int64_t v__7580;
+    memset(&v__7580, 0, sizeof v__7580);
+    LarString v__7582;
+    memset(&v__7582, 0, sizeof v__7582);
+    int64_t v__7584;
+    memset(&v__7584, 0, sizeof v__7584);
+    LarString v__7586;
+    memset(&v__7586, 0, sizeof v__7586);
+    LarString v__7588;
+    memset(&v__7588, 0, sizeof v__7588);
+    LarString v__7593;
+    memset(&v__7593, 0, sizeof v__7593);
     int64_t v__7595;
     memset(&v__7595, 0, sizeof v__7595);
+    int64_t v__7596;
+    memset(&v__7596, 0, sizeof v__7596);
     LarMemory memory = lar_memory_growable();
     LarMemory line73001003_temps = lar_memory_growable();
     LarAny r = editor__dap__parse(&memory, editor__dap__call(&memory, lar_string("stackTrace", 10), std__encoding__json__stringify(&line73001003_temps, lar_any_get(msg, lar_string("arguments", 9)))));
     lar_memory_free(&line73001003_temps);
-    if (!((lar_any_has_b(lar_any_get(r, lar_string("success", 7)), &v__7574) ? v__7574 : false))) {
-        editor__dap__respondError(msg, (lar_any_has_s(lar_any_get(r, lar_string("message", 7)), &v__7575) ? v__7575 : lar_string("no stack", 8)));
+    if (!((lar_any_has_b(lar_any_get(r, lar_string("success", 7)), &v__7575) ? v__7575 : false))) {
+        editor__dap__respondError(msg, (lar_any_has_s(lar_any_get(r, lar_string("message", 7)), &v__7576) ? v__7576 : lar_string("no stack", 8)));
         lar_memory_free(&memory);
         return;
     }
@@ -57619,9 +57637,9 @@ void editor__dap__stackTrace(LarAny msg) {
             if (table_2->length != count) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(73001010));
             LarAny f = table_2->items[index];
             LarMemory memory_2 = lar_memory_growable();
-            int64_t id = (lar_any_has_i64(lar_any_get(f, lar_string("id", 2)), &v__7579) ? v__7579 : 0LL);
-            LarString cName = (lar_any_has_s(lar_any_get(f, lar_string("name", 4)), &v__7581) ? v__7581 : lar_string("", 0));
-            int64_t line = (lar_any_has_i64(lar_any_get(f, lar_string("line", 4)), &v__7583) ? v__7583 : 0LL);
+            int64_t id = (lar_any_has_i64(lar_any_get(f, lar_string("id", 2)), &v__7580) ? v__7580 : 0LL);
+            LarString cName = (lar_any_has_s(lar_any_get(f, lar_string("name", 4)), &v__7582) ? v__7582 : lar_string("", 0));
+            int64_t line = (lar_any_has_i64(lar_any_get(f, lar_string("line", 4)), &v__7584) ? v__7584 : 0LL);
             LarMemory line73001014_temps = lar_memory_growable();
             LarAny value = editor__dap__frameFunction;
             LarTextBuilder text = lar_text_builder_mem(&line73001014_temps, LINE(73001014));
@@ -57642,7 +57660,7 @@ void editor__dap__stackTrace(LarAny msg) {
             LarMemory line73001017_temps = lar_memory_growable();
             LarString value_5;
             if (editor__dap__hasFunction(cName)) {
-                value_5 = (lar_any_has_s(lar_any_get(editor__dap__functionEntry(&line73001017_temps, cName), lar_string("name", 4)), &v__7585) ? v__7585 : cName);
+                value_5 = (lar_any_has_s(lar_any_get(editor__dap__functionEntry(&line73001017_temps, cName), lar_string("name", 4)), &v__7586) ? v__7586 : cName);
             } else {
                 LarTextBuilder text_3 = lar_text_builder_mem(&line73001017_temps, LINE(73001017));
                 lar_text_builder_str(&text_3, cName);
@@ -57654,7 +57672,7 @@ void editor__dap__stackTrace(LarAny msg) {
             lar_clone_done(&clones_2);
             LarString name = copy_2;
             lar_memory_free(&line73001017_temps);
-            LarString path = (lar_any_has_s(lar_any_get(lar_any_get(f, lar_string("source", 6)), lar_string("path", 4)), &v__7587) ? v__7587 : lar_string("", 0));
+            LarString path = (lar_any_has_s(lar_any_get(lar_any_get(f, lar_string("source", 6)), lar_string("path", 4)), &v__7588) ? v__7588 : lar_string("", 0));
             bool larimar = String_endsWith(path, lar_string(".lar", 4));
             LarMemory line73001020_temps = lar_memory_growable();
             LarString value_6;
@@ -57678,7 +57696,7 @@ void editor__dap__stackTrace(LarAny msg) {
             if (lar_any_contains_key(f, lar_string("instructionPointerReference", 27))) {
                 LarTextBuilder text_5 = lar_text_builder_mem(&memory_2, LINE(73001024));
                 lar_text_builder_add(&text_5, ",\"instructionPointerReference\":", 31);
-                lar_text_builder_str(&text_5, std__encoding__json__quote(&line73001024_temps, (lar_any_has_s(lar_any_get(f, lar_string("instructionPointerReference", 27)), &v__7592) ? v__7592 : lar_string("", 0))));
+                lar_text_builder_str(&text_5, std__encoding__json__quote(&line73001024_temps, (lar_any_has_s(lar_any_get(f, lar_string("instructionPointerReference", 27)), &v__7593) ? v__7593 : lar_string("", 0))));
                 value_7 = lar_text_builder_finish(&text_5);
             } else {
                 value_7 = lar_string("", 0);
@@ -57694,7 +57712,7 @@ void editor__dap__stackTrace(LarAny msg) {
             lar_text_builder_add(&text_6, ",\"line\":", 8);
             lar_text_builder_i64(&text_6, (int64_t)(line));
             lar_text_builder_add(&text_6, ",\"column\":", 10);
-            lar_text_builder_i64(&text_6, (int64_t)((lar_any_has_i64(lar_any_get(f, lar_string("column", 6)), &v__7594) ? v__7594 : 0LL)));
+            lar_text_builder_i64(&text_6, (int64_t)((lar_any_has_i64(lar_any_get(f, lar_string("column", 6)), &v__7595) ? v__7595 : 0LL)));
             lar_text_builder_str(&text_6, source);
             lar_text_builder_str(&text_6, hint);
             lar_text_builder_str(&text_6, ip);
@@ -57708,7 +57726,7 @@ void editor__dap__stackTrace(LarAny msg) {
     if (lar_any_contains_key(lar_any_get(r, lar_string("body", 4)), lar_string("totalFrames", 11))) {
         LarTextBuilder text_7 = lar_text_builder_mem(&memory, LINE(73001027));
         lar_text_builder_add(&text_7, ",\"totalFrames\":", 15);
-        lar_text_builder_i64(&text_7, (int64_t)((lar_any_has_i64(lar_any_get(lar_any_get(r, lar_string("body", 4)), lar_string("totalFrames", 11)), &v__7595) ? v__7595 : 0LL)));
+        lar_text_builder_i64(&text_7, (int64_t)((lar_any_has_i64(lar_any_get(lar_any_get(r, lar_string("body", 4)), lar_string("totalFrames", 11)), &v__7596) ? v__7596 : 0LL)));
         value_8 = lar_text_builder_finish(&text_7);
     } else {
         value_8 = lar_string("", 0);
@@ -57728,45 +57746,45 @@ void editor__dap__stackTrace(LarAny msg) {
 }
 
 void editor__dap__scopes(LarAny msg) {
-    int32_t v__7598;
-    memset(&v__7598, 0, sizeof v__7598);
-    LarString v__7600;
-    memset(&v__7600, 0, sizeof v__7600);
+    int32_t v__7599;
+    memset(&v__7599, 0, sizeof v__7599);
+    LarString v__7601;
+    memset(&v__7601, 0, sizeof v__7601);
     LarMemory memory = lar_memory_growable();
-    int32_t frame = (lar_any_has_i32(lar_any_get(lar_any_get(msg, lar_string("arguments", 9)), lar_string("frameId", 7)), &v__7598) ? v__7598 : 0);
+    int32_t frame = (lar_any_has_i32(lar_any_get(lar_any_get(msg, lar_string("arguments", 9)), lar_string("frameId", 7)), &v__7599) ? v__7599 : 0);
     LarMemory line73001033_temps = lar_memory_growable();
     LarTextBuilder text = lar_text_builder_mem(&line73001033_temps, LINE(73001033));
     lar_text_builder_i64(&text, (int64_t)(frame));
-    LarString writing = (lar_any_has_s(lar_any_get(editor__dap__frameFunction, lar_text_builder_finish(&text)), &v__7600) ? v__7600 : lar_string("", 0));
+    LarString writing = (lar_any_has_s(lar_any_get(editor__dap__frameFunction, lar_text_builder_finish(&text)), &v__7601) ? v__7601 : lar_string("", 0));
     lar_memory_free(&line73001033_temps);
     List_s* list = List_s_new(&memory, LINE(73001034));
-    List_s* list_7602 = list;
+    List_s* list_7603 = list;
     if (editor__dap__hasFunction(writing)) {
         LarMemory memory_2 = lar_memory_growable();
-        LarTextBuilder text_2 = lar_text_builder_mem((list_7602)->mem, LINE(73001036));
+        LarTextBuilder text_2 = lar_text_builder_mem((list_7603)->mem, LINE(73001036));
         lar_text_builder_add(&text_2, "{\"name\":\"Locals\",\"presentationHint\":\"locals\",\"variablesReference\":", 66);
         lar_text_builder_i64(&text_2, (int64_t)(editor__dap__newHandle(1, frame, 0, lar_string("", 0), lar_string("", 0))));
         lar_text_builder_add(&text_2, ",\"expensive\":false}", 19);
-        List_s_push(list_7602, lar_text_builder_finish(&text_2));
+        List_s_push(list_7603, lar_text_builder_finish(&text_2));
         LarAny gs = editor__dap__tableOf(&memory_2, lar_any_get(editor__dap__map, lar_string("globals", 7)));
         if (lar_any_length(gs) > 0) {
-            LarTextBuilder text_3 = lar_text_builder_mem((list_7602)->mem, LINE(73001039));
+            LarTextBuilder text_3 = lar_text_builder_mem((list_7603)->mem, LINE(73001039));
             lar_text_builder_add(&text_3, "{\"name\":\"Globals\",\"variablesReference\":", 39);
             lar_text_builder_i64(&text_3, (int64_t)(editor__dap__newHandle(2, frame, 0, lar_string("", 0), lar_string("", 0))));
             lar_text_builder_add(&text_3, ",\"expensive\":false}", 19);
-            List_s_push(list_7602, lar_text_builder_finish(&text_3));
+            List_s_push(list_7603, lar_text_builder_finish(&text_3));
         }
         lar_memory_free(&memory_2);
     }
-    LarTextBuilder text_4 = lar_text_builder_mem((list_7602)->mem, LINE(73001043));
+    LarTextBuilder text_4 = lar_text_builder_mem((list_7603)->mem, LINE(73001043));
     lar_text_builder_add(&text_4, "{\"name\":\"C\",\"variablesReference\":", 33);
     lar_text_builder_i64(&text_4, (int64_t)(editor__dap__newHandle(5, frame, 0, lar_string("", 0), lar_string("", 0))));
     lar_text_builder_add(&text_4, ",\"expensive\":true}", 18);
-    List_s_push(list_7602, lar_text_builder_finish(&text_4));
+    List_s_push(list_7603, lar_text_builder_finish(&text_4));
     LarMemory line73001044_temps = lar_memory_growable();
     LarTextBuilder text_5 = lar_text_builder_mem(&line73001044_temps, LINE(73001044));
     lar_text_builder_add(&text_5, "{\"scopes\":[", 11);
-    List_s* value = list_7602;
+    List_s* value = list_7603;
     lar_text_builder_str(&text_5, lar_string_join(value->items, value->length, lar_string(",", 1), &line73001044_temps, LINE(73001044)));
     lar_text_builder_add(&text_5, "]}", 2);
     editor__dap__respond(msg, lar_text_builder_finish(&text_5));
@@ -57775,18 +57793,18 @@ void editor__dap__scopes(LarAny msg) {
 }
 
 void editor__dap__variables(LarAny msg) {
-    int32_t v__7605;
-    memset(&v__7605, 0, sizeof v__7605);
-    int32_t v__7607;
-    memset(&v__7607, 0, sizeof v__7607);
-    int32_t v__7609;
-    memset(&v__7609, 0, sizeof v__7609);
-    int32_t v__7618;
-    memset(&v__7618, 0, sizeof v__7618);
+    int32_t v__7606;
+    memset(&v__7606, 0, sizeof v__7606);
+    int32_t v__7608;
+    memset(&v__7608, 0, sizeof v__7608);
+    int32_t v__7610;
+    memset(&v__7610, 0, sizeof v__7610);
+    int32_t v__7619;
+    memset(&v__7619, 0, sizeof v__7619);
     LarMemory memory = lar_memory_growable();
-    int32_t id = (lar_any_has_i32(lar_any_get(lar_any_get(msg, lar_string("arguments", 9)), lar_string("variablesReference", 18)), &v__7605) ? v__7605 : 0);
-    int32_t start = (lar_any_has_i32(lar_any_get(lar_any_get(msg, lar_string("arguments", 9)), lar_string("start", 5)), &v__7607) ? v__7607 : 0);
-    int32_t count = (lar_any_has_i32(lar_any_get(lar_any_get(msg, lar_string("arguments", 9)), lar_string("count", 5)), &v__7609) ? v__7609 : 0);
+    int32_t id = (lar_any_has_i32(lar_any_get(lar_any_get(msg, lar_string("arguments", 9)), lar_string("variablesReference", 18)), &v__7606) ? v__7606 : 0);
+    int32_t start = (lar_any_has_i32(lar_any_get(lar_any_get(msg, lar_string("arguments", 9)), lar_string("start", 5)), &v__7608) ? v__7608 : 0);
+    int32_t count = (lar_any_has_i32(lar_any_get(lar_any_get(msg, lar_string("arguments", 9)), lar_string("count", 5)), &v__7610) ? v__7610 : 0);
     Opt_editor__dap__Handle h = editor__dap__handleAt(NULL, id);
     int32_t kind = ((!(!(h).has)) ? (h.value).kind : 0);
     int32_t frame = ((!(!(h).has)) ? (h.value).frame : 0);
@@ -57812,8 +57830,8 @@ void editor__dap__variables(LarAny msg) {
                         lar_text_builder_add(&text, "}", 1);
                         LarAny sc = editor__dap__parse(&memory_2, editor__dap__call(&memory_2, lar_string("scopes", 6), lar_text_builder_finish(&text)));
                         lar_memory_free(&line73001064_temps);
-                        LarAny list_7617 = editor__dap__tableOf(&memory_2, lar_any_get(lar_any_get(sc, lar_string("body", 4)), lar_string("scopes", 6)));
-                        ref = ((lar_any_length(list_7617) > 0) ? (lar_any_has_i32(lar_any_get(lar_any_at(list_7617, (int64_t)(0)), lar_string("variablesReference", 18)), &v__7618) ? v__7618 : 0) : 0);
+                        LarAny list_7618 = editor__dap__tableOf(&memory_2, lar_any_get(lar_any_get(sc, lar_string("body", 4)), lar_string("scopes", 6)));
+                        ref = ((lar_any_length(list_7618) > 0) ? (lar_any_has_i32(lar_any_get(lar_any_at(list_7618, (int64_t)(0)), lar_string("variablesReference", 18)), &v__7619) ? v__7619 : 0) : 0);
                         lar_memory_free(&memory_2);
                     }
                     vars = editor__dap__backendVariables(&memory, frame, ref);
@@ -57833,14 +57851,14 @@ void editor__dap__variables(LarAny msg) {
 }
 
 List_s* editor__dap__backendVariables(LarMemory* lar_result_memory, int32_t frame, int32_t ref) {
-    int32_t v__7625;
-    memset(&v__7625, 0, sizeof v__7625);
-    LarString v__7628;
-    memset(&v__7628, 0, sizeof v__7628);
+    int32_t v__7626;
+    memset(&v__7626, 0, sizeof v__7626);
     LarString v__7629;
     memset(&v__7629, 0, sizeof v__7629);
     LarString v__7630;
     memset(&v__7630, 0, sizeof v__7630);
+    LarString v__7631;
+    memset(&v__7631, 0, sizeof v__7631);
     LarMemory memory = lar_memory_growable();
     List_s* list = List_s_new(lar_result_memory, LINE(73001075));
     List_s* out = list;
@@ -57856,24 +57874,24 @@ List_s* editor__dap__backendVariables(LarMemory* lar_result_memory, int32_t fram
     lar_text_builder_add(&text, "}", 1);
     LarAny r = editor__dap__parse(&memory, editor__dap__call(&memory, lar_string("variables", 9), lar_text_builder_finish(&text)));
     lar_memory_free(&line73001077_temps);
-    LarAny list_7623 = editor__dap__tableOf(&memory, lar_any_get(lar_any_get(r, lar_string("body", 4)), lar_string("variables", 9)));
+    LarAny list_7624 = editor__dap__tableOf(&memory, lar_any_get(lar_any_get(r, lar_string("body", 4)), lar_string("variables", 9)));
     {
-        LarAny table_2_v = list_7623;
+        LarAny table_2_v = list_7624;
         LarTable* table_2 = table_2_v.kind == LAR_ANY_TABLE ? table_2_v.as.t : NULL;
         int32_t count = table_2 ? table_2->length : 0;
         for (int32_t index = 0; index < count; index++) {
             if (table_2->length != count) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(73001079));
             LarAny v = table_2->items[index];
-            int32_t child = (lar_any_has_i32(lar_any_get(v, lar_string("variablesReference", 18)), &v__7625) ? v__7625 : 0);
+            int32_t child = (lar_any_has_i32(lar_any_get(v, lar_string("variablesReference", 18)), &v__7626) ? v__7626 : 0);
             int32_t mine = ((!(child == 0)) ? editor__dap__newHandle(4, frame, child, lar_string("", 0), lar_string("", 0)) : 0);
             LarMemory line73001082_temps = lar_memory_growable();
             LarTextBuilder text_2 = lar_text_builder_mem((out)->mem, LINE(73001082));
             lar_text_builder_add(&text_2, "{\"name\":", 8);
-            lar_text_builder_str(&text_2, std__encoding__json__quote(&line73001082_temps, (lar_any_has_s(lar_any_get(v, lar_string("name", 4)), &v__7628) ? v__7628 : lar_string("", 0))));
+            lar_text_builder_str(&text_2, std__encoding__json__quote(&line73001082_temps, (lar_any_has_s(lar_any_get(v, lar_string("name", 4)), &v__7629) ? v__7629 : lar_string("", 0))));
             lar_text_builder_add(&text_2, ",\"value\":", 9);
-            lar_text_builder_str(&text_2, std__encoding__json__quote(&line73001082_temps, (lar_any_has_s(lar_any_get(v, lar_string("value", 5)), &v__7629) ? v__7629 : lar_string("", 0))));
+            lar_text_builder_str(&text_2, std__encoding__json__quote(&line73001082_temps, (lar_any_has_s(lar_any_get(v, lar_string("value", 5)), &v__7630) ? v__7630 : lar_string("", 0))));
             lar_text_builder_add(&text_2, ",\"type\":", 8);
-            lar_text_builder_str(&text_2, std__encoding__json__quote(&line73001082_temps, (lar_any_has_s(lar_any_get(v, lar_string("type", 4)), &v__7630) ? v__7630 : lar_string("", 0))));
+            lar_text_builder_str(&text_2, std__encoding__json__quote(&line73001082_temps, (lar_any_has_s(lar_any_get(v, lar_string("type", 4)), &v__7631) ? v__7631 : lar_string("", 0))));
             lar_text_builder_add(&text_2, ",\"variablesReference\":", 22);
             lar_text_builder_i64(&text_2, (int64_t)(mine));
             lar_text_builder_add(&text_2, "}", 1);
@@ -57888,25 +57906,25 @@ List_s* editor__dap__backendVariables(LarMemory* lar_result_memory, int32_t fram
 
 void editor__dap__evaluate(LarString body, LarAny msg) {
     (void)body;
-    LarString v__7633;
-    memset(&v__7633, 0, sizeof v__7633);
-    int32_t v__7635;
-    memset(&v__7635, 0, sizeof v__7635);
-    LarString v__7640;
-    memset(&v__7640, 0, sizeof v__7640);
-    bool v__7642;
-    memset(&v__7642, 0, sizeof v__7642);
-    LarString v__7643;
+    LarString v__7634;
+    memset(&v__7634, 0, sizeof v__7634);
+    int32_t v__7636;
+    memset(&v__7636, 0, sizeof v__7636);
+    LarString v__7641;
+    memset(&v__7641, 0, sizeof v__7641);
+    bool v__7643;
     memset(&v__7643, 0, sizeof v__7643);
-    int32_t v__7644;
+    LarString v__7644;
     memset(&v__7644, 0, sizeof v__7644);
-    LarString v__7647;
-    memset(&v__7647, 0, sizeof v__7647);
+    int32_t v__7645;
+    memset(&v__7645, 0, sizeof v__7645);
     LarString v__7648;
     memset(&v__7648, 0, sizeof v__7648);
+    LarString v__7649;
+    memset(&v__7649, 0, sizeof v__7649);
     LarMemory memory = lar_memory_growable();
-    LarString expr = (lar_any_has_s(lar_any_get(lar_any_get(msg, lar_string("arguments", 9)), lar_string("expression", 10)), &v__7633) ? v__7633 : lar_string("", 0));
-    int32_t frame = (lar_any_has_i32(lar_any_get(lar_any_get(msg, lar_string("arguments", 9)), lar_string("frameId", 7)), &v__7635) ? v__7635 : 0);
+    LarString expr = (lar_any_has_s(lar_any_get(lar_any_get(msg, lar_string("arguments", 9)), lar_string("expression", 10)), &v__7634) ? v__7634 : lar_string("", 0));
+    int32_t frame = (lar_any_has_i32(lar_any_get(lar_any_get(msg, lar_string("arguments", 9)), lar_string("frameId", 7)), &v__7636) ? v__7636 : 0);
     if ((!(String_startsWith(expr, lar_string("`", 1)))) && (!(frame == 0))) {
         editor__dap__Resolved* r = editor__dap__resolvePath(NULL, frame, expr);
         if ((r)->ok) {
@@ -57943,7 +57961,7 @@ void editor__dap__evaluate(LarString body, LarAny msg) {
             }
             lar_memory_free(&memory_2);
         }
-        if (lar_string_eq((lar_any_has_s(lar_any_get(lar_any_get(msg, lar_string("arguments", 9)), lar_string("context", 7)), &v__7640) ? v__7640 : lar_string("", 0)), lar_string("hover", 5))) {
+        if (lar_string_eq((lar_any_has_s(lar_any_get(lar_any_get(msg, lar_string("arguments", 9)), lar_string("context", 7)), &v__7641) ? v__7641 : lar_string("", 0)), lar_string("hover", 5))) {
             editor__dap__respondError(msg, lar_string("not available", 13));
             lar_memory_free(&memory);
             return;
@@ -57952,19 +57970,19 @@ void editor__dap__evaluate(LarString body, LarAny msg) {
     LarMemory line73001107_temps = lar_memory_growable();
     LarAny r2 = editor__dap__parse(&memory, editor__dap__call(&memory, lar_string("evaluate", 8), std__encoding__json__stringify(&line73001107_temps, lar_any_get(msg, lar_string("arguments", 9)))));
     lar_memory_free(&line73001107_temps);
-    if (!((lar_any_has_b(lar_any_get(r2, lar_string("success", 7)), &v__7642) ? v__7642 : false))) {
-        editor__dap__respondError(msg, (lar_any_has_s(lar_any_get(r2, lar_string("message", 7)), &v__7643) ? v__7643 : lar_string("cannot evaluate", 15)));
+    if (!((lar_any_has_b(lar_any_get(r2, lar_string("success", 7)), &v__7643) ? v__7643 : false))) {
+        editor__dap__respondError(msg, (lar_any_has_s(lar_any_get(r2, lar_string("message", 7)), &v__7644) ? v__7644 : lar_string("cannot evaluate", 15)));
         lar_memory_free(&memory);
         return;
     }
-    int32_t child = (lar_any_has_i32(lar_any_get(lar_any_get(r2, lar_string("body", 4)), lar_string("variablesReference", 18)), &v__7644) ? v__7644 : 0);
+    int32_t child = (lar_any_has_i32(lar_any_get(lar_any_get(r2, lar_string("body", 4)), lar_string("variablesReference", 18)), &v__7645) ? v__7645 : 0);
     int32_t mine = ((!(child == 0)) ? editor__dap__newHandle(4, frame, child, lar_string("", 0), lar_string("", 0)) : 0);
     LarMemory line73001114_temps = lar_memory_growable();
     LarTextBuilder text_3 = lar_text_builder_mem(&line73001114_temps, LINE(73001114));
     lar_text_builder_add(&text_3, "{\"result\":", 10);
-    lar_text_builder_str(&text_3, std__encoding__json__quote(&line73001114_temps, (lar_any_has_s(lar_any_get(lar_any_get(r2, lar_string("body", 4)), lar_string("result", 6)), &v__7647) ? v__7647 : lar_string("", 0))));
+    lar_text_builder_str(&text_3, std__encoding__json__quote(&line73001114_temps, (lar_any_has_s(lar_any_get(lar_any_get(r2, lar_string("body", 4)), lar_string("result", 6)), &v__7648) ? v__7648 : lar_string("", 0))));
     lar_text_builder_add(&text_3, ",\"type\":", 8);
-    lar_text_builder_str(&text_3, std__encoding__json__quote(&line73001114_temps, (lar_any_has_s(lar_any_get(lar_any_get(r2, lar_string("body", 4)), lar_string("type", 4)), &v__7648) ? v__7648 : lar_string("", 0))));
+    lar_text_builder_str(&text_3, std__encoding__json__quote(&line73001114_temps, (lar_any_has_s(lar_any_get(lar_any_get(r2, lar_string("body", 4)), lar_string("type", 4)), &v__7649) ? v__7649 : lar_string("", 0))));
     lar_text_builder_add(&text_3, ",\"variablesReference\":", 22);
     lar_text_builder_i64(&text_3, (int64_t)(mine));
     lar_text_builder_add(&text_3, "}", 1);
@@ -57974,14 +57992,14 @@ void editor__dap__evaluate(LarString body, LarAny msg) {
 }
 
 bool editor__dap__isPanicStop(LarAny msg) {
-    LarString v__7650;
-    memset(&v__7650, 0, sizeof v__7650);
-    int64_t v__7653;
-    memset(&v__7653, 0, sizeof v__7653);
-    LarString v__7654;
+    LarString v__7651;
+    memset(&v__7651, 0, sizeof v__7651);
+    int64_t v__7654;
     memset(&v__7654, 0, sizeof v__7654);
+    LarString v__7655;
+    memset(&v__7655, 0, sizeof v__7655);
     LarMemory memory = lar_memory_growable();
-    if (!lar_string_eq((lar_any_has_s(lar_any_get(lar_any_get(msg, lar_string("body", 4)), lar_string("reason", 6)), &v__7650) ? v__7650 : lar_string("", 0)), lar_string("breakpoint", 10))) {
+    if (!lar_string_eq((lar_any_has_s(lar_any_get(lar_any_get(msg, lar_string("body", 4)), lar_string("reason", 6)), &v__7651) ? v__7651 : lar_string("", 0)), lar_string("breakpoint", 10))) {
         bool result = false;
         lar_memory_free(&memory);
         return result;
@@ -57994,14 +58012,14 @@ bool editor__dap__isPanicStop(LarAny msg) {
         for (int32_t index = 0; index < count; index++) {
             if (table_2->length != count) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(73001124));
             LarAny i = table_2->items[index];
-            if ((lar_any_has_i64(i, &v__7653) ? v__7653 : 0LL) == ((int64_t)(editor__dap__panicId))) {
+            if ((lar_any_has_i64(i, &v__7654) ? v__7654 : 0LL) == ((int64_t)(editor__dap__panicId))) {
                 bool result_2 = true;
                 lar_memory_free(&memory);
                 return result_2;
             }
         }
     }
-    LarString d = (lar_any_has_s(lar_any_get(lar_any_get(msg, lar_string("body", 4)), lar_string("description", 11)), &v__7654) ? v__7654 : lar_string("", 0));
+    LarString d = (lar_any_has_s(lar_any_get(lar_any_get(msg, lar_string("body", 4)), lar_string("description", 11)), &v__7655) ? v__7655 : lar_string("", 0));
     LarMemory line73001128_temps = lar_memory_growable();
     LarTextBuilder text = lar_text_builder_mem(&line73001128_temps, LINE(73001128));
     lar_text_builder_add(&text, "breakpoint ", 11);
@@ -58014,14 +58032,14 @@ bool editor__dap__isPanicStop(LarAny msg) {
 }
 
 void editor__dap__exceptionInfo(LarAny msg) {
-    int64_t v__7657;
-    memset(&v__7657, 0, sizeof v__7657);
-    LarString v__7661;
-    memset(&v__7661, 0, sizeof v__7661);
-    int32_t v__7662;
+    int64_t v__7658;
+    memset(&v__7658, 0, sizeof v__7658);
+    LarString v__7662;
     memset(&v__7662, 0, sizeof v__7662);
+    int32_t v__7663;
+    memset(&v__7663, 0, sizeof v__7663);
     LarMemory memory = lar_memory_growable();
-    int64_t tid = (lar_any_has_i64(lar_any_get(lar_any_get(msg, lar_string("arguments", 9)), lar_string("threadId", 8)), &v__7657) ? v__7657 : 0LL);
+    int64_t tid = (lar_any_has_i64(lar_any_get(lar_any_get(msg, lar_string("arguments", 9)), lar_string("threadId", 8)), &v__7658) ? v__7658 : 0LL);
     LarMemory line73001134_temps = lar_memory_growable();
     LarTextBuilder text = lar_text_builder_mem(&line73001134_temps, LINE(73001134));
     lar_text_builder_add(&text, "{\"threadId\":", 12);
@@ -58030,23 +58048,23 @@ void editor__dap__exceptionInfo(LarAny msg) {
     LarAny st = editor__dap__parse(&memory, editor__dap__call(&memory, lar_string("stackTrace", 10), lar_text_builder_finish(&text)));
     lar_memory_free(&line73001134_temps);
     LarAny frames = editor__dap__tableOf(&memory, lar_any_get(lar_any_get(st, lar_string("body", 4)), lar_string("stackFrames", 11)));
-    if ((lar_any_length(frames) == 0) || (!lar_string_eq((lar_any_has_s(lar_any_get(lar_any_at(frames, (int64_t)(0)), lar_string("name", 4)), &v__7661) ? v__7661 : lar_string("", 0)), lar_string("lar_panic", 9)))) {
+    if ((lar_any_length(frames) == 0) || (!lar_string_eq((lar_any_has_s(lar_any_get(lar_any_at(frames, (int64_t)(0)), lar_string("name", 4)), &v__7662) ? v__7662 : lar_string("", 0)), lar_string("lar_panic", 9)))) {
         editor__dap__respondError(msg, lar_string("no exception", 12));
         lar_memory_free(&memory);
         return;
     }
-    int32_t frame = (lar_any_has_i32(lar_any_get(lar_any_at(frames, (int64_t)(0)), lar_string("id", 2)), &v__7662) ? v__7662 : 0);
+    int32_t frame = (lar_any_has_i32(lar_any_get(lar_any_at(frames, (int64_t)(0)), lar_string("id", 2)), &v__7663) ? v__7663 : 0);
     Opt_s value_2 = editor__dap__readCString(&memory, frame, lar_string("msg", 3));
     LarString value_3;
     if (value_2.has) value_3 = value_2.value;
     else {
         value_3 = lar_string("panic", 5);
     }
-    LarString text_7664 = value_3;
+    LarString text_7665 = value_3;
     LarMemory line73001142_temps = lar_memory_growable();
     LarTextBuilder text_2 = lar_text_builder_mem(&line73001142_temps, LINE(73001142));
     lar_text_builder_add(&text_2, "{\"exceptionId\":\"panic\",\"description\":", 37);
-    lar_text_builder_str(&text_2, std__encoding__json__quote(&line73001142_temps, text_7664));
+    lar_text_builder_str(&text_2, std__encoding__json__quote(&line73001142_temps, text_7665));
     lar_text_builder_add(&text_2, ",\"breakMode\":\"always\"}", 22);
     editor__dap__respond(msg, lar_text_builder_finish(&text_2));
     lar_memory_free(&line73001142_temps);
@@ -58054,25 +58072,25 @@ void editor__dap__exceptionInfo(LarAny msg) {
 }
 
 void editor__dap__fromBackend(LarString body, LarAny msg) {
-    LarString v__7667;
-    memset(&v__7667, 0, sizeof v__7667);
-    int64_t v__7669;
-    memset(&v__7669, 0, sizeof v__7669);
-    int64_t v__7671;
-    memset(&v__7671, 0, sizeof v__7671);
-    LarString v__7673;
-    memset(&v__7673, 0, sizeof v__7673);
-    int64_t v__7675;
-    memset(&v__7675, 0, sizeof v__7675);
-    int64_t v__7678;
-    memset(&v__7678, 0, sizeof v__7678);
-    LarString type = (lar_any_has_s(lar_any_get(msg, lar_string("type", 4)), &v__7667) ? v__7667 : lar_string("", 0));
+    LarString v__7668;
+    memset(&v__7668, 0, sizeof v__7668);
+    int64_t v__7670;
+    memset(&v__7670, 0, sizeof v__7670);
+    int64_t v__7672;
+    memset(&v__7672, 0, sizeof v__7672);
+    LarString v__7674;
+    memset(&v__7674, 0, sizeof v__7674);
+    int64_t v__7676;
+    memset(&v__7676, 0, sizeof v__7676);
+    int64_t v__7679;
+    memset(&v__7679, 0, sizeof v__7679);
+    LarString type = (lar_any_has_s(lar_any_get(msg, lar_string("type", 4)), &v__7668) ? v__7668 : lar_string("", 0));
     if (lar_string_eq(type, lar_string("response", 8))) {
         LarMemory memory = lar_memory_growable();
         LarTextBuilder text = lar_text_builder_mem(&memory, LINE(73001148));
-        lar_text_builder_i64(&text, (int64_t)((lar_any_has_i64(lar_any_get(msg, lar_string("request_seq", 11)), &v__7669) ? v__7669 : 0LL)));
+        lar_text_builder_i64(&text, (int64_t)((lar_any_has_i64(lar_any_get(msg, lar_string("request_seq", 11)), &v__7670) ? v__7670 : 0LL)));
         LarString ours = lar_text_builder_finish(&text);
-        Opt_i64 editorSeq = (lar_any_has_i64(lar_any_get(editor__dap__toBackend, ours), &v__7671) ? ((Opt_i64){ .has = true, .value = v__7671 }) : ((Opt_i64){ .has = false }));
+        Opt_i64 editorSeq = (lar_any_has_i64(lar_any_get(editor__dap__toBackend, ours), &v__7672) ? ((Opt_i64){ .has = true, .value = v__7672 }) : ((Opt_i64){ .has = false }));
         if (!(editorSeq).has) {
             lar_memory_free(&memory);
             return;
@@ -58085,7 +58103,7 @@ void editor__dap__fromBackend(LarString body, LarAny msg) {
         return;
     }
     if (lar_string_eq(type, lar_string("event", 5))) {
-        LarString ev = (lar_any_has_s(lar_any_get(msg, lar_string("event", 5)), &v__7673) ? v__7673 : lar_string("", 0));
+        LarString ev = (lar_any_has_s(lar_any_get(msg, lar_string("event", 5)), &v__7674) ? v__7674 : lar_string("", 0));
         if (lar_string_eq(ev, lar_string("stopped", 7)) || lar_string_eq(ev, lar_string("continued", 9))) {
             ((void)((editor__dap__handles)->length = 0));
             LarTable* table = lar_table_new(&lar_default_memory, LINE(73001159));
@@ -58094,7 +58112,7 @@ void editor__dap__fromBackend(LarString body, LarAny msg) {
             editor__dap__frameLine = lar_any_t(table_2);
         }
         if ((lar_string_eq(ev, lar_string("stopped", 7)) && (editor__dap__panicId > 0)) && editor__dap__isPanicStop(msg)) {
-            int64_t tid = (lar_any_has_i64(lar_any_get(lar_any_get(msg, lar_string("body", 4)), lar_string("threadId", 8)), &v__7675) ? v__7675 : 0LL);
+            int64_t tid = (lar_any_has_i64(lar_any_get(lar_any_get(msg, lar_string("body", 4)), lar_string("threadId", 8)), &v__7676) ? v__7676 : 0LL);
             LarMemory line73001165_temps = lar_memory_growable();
             LarTextBuilder text_2 = lar_text_builder_mem(&line73001165_temps, LINE(73001165));
             lar_text_builder_add(&text_2, "{\"seq\":0,\"type\":\"event\",\"event\":\"stopped\",\"body\":{\"reason\":\"exception\",\"description\":\"Panic\",\"threadId\":", 104);
@@ -58116,7 +58134,7 @@ void editor__dap__fromBackend(LarString body, LarAny msg) {
         lar_text_builder_i64(&text_3, (int64_t)(s));
         LarString value_3 = lar_text_builder_finish(&text_3);
         LarAny value_4 = value_2;
-        lar_any_set(value_4, value_3, lar_any_i((int64_t)((lar_any_has_i64(lar_any_get(msg, lar_string("seq", 3)), &v__7678) ? v__7678 : 0LL)), LAR_ANY_I64), LINE(73001174));
+        lar_any_set(value_4, value_3, lar_any_i((int64_t)((lar_any_has_i64(lar_any_get(msg, lar_string("seq", 3)), &v__7679) ? v__7679 : 0LL)), LAR_ANY_I64), LINE(73001174));
         lar_memory_free(&line73001174_temps);
         LarMemory line73001175_temps = lar_memory_growable();
         editor__dap__toEditorRaw(editor__dap__withNumber(&line73001175_temps, body, lar_string("seq", 3), s));
@@ -58205,10 +58223,10 @@ LarString editor__dap__findBackend(LarMemory* lar_result_memory, LarString given
 }
 
 int32_t editor__dap__serveDebugger(List_s* args) {
-    LarString v__7698;
-    memset(&v__7698, 0, sizeof v__7698);
     LarString v__7699;
     memset(&v__7699, 0, sizeof v__7699);
+    LarString v__7700;
+    memset(&v__7700, 0, sizeof v__7700);
     LarError err;
     err.kind = 0;
     LarString given = lar_string("", 0);
@@ -58271,10 +58289,10 @@ int32_t editor__dap__serveDebugger(List_s* args) {
                 continue;
             }
             LarAny msg = editor__dap__parse(&memory_2, body.value);
-            if (lar_string_eq((lar_any_has_s(lar_any_get(msg, lar_string("type", 4)), &v__7698) ? v__7698 : lar_string("", 0)), lar_string("request", 7))) {
+            if (lar_string_eq((lar_any_has_s(lar_any_get(msg, lar_string("type", 4)), &v__7699) ? v__7699 : lar_string("", 0)), lar_string("request", 7))) {
                 editor__dap__respondError(msg, why);
             }
-            if (lar_string_eq((lar_any_has_s(lar_any_get(msg, lar_string("command", 7)), &v__7699) ? v__7699 : lar_string("", 0)), lar_string("disconnect", 10))) {
+            if (lar_string_eq((lar_any_has_s(lar_any_get(msg, lar_string("command", 7)), &v__7700) ? v__7700 : lar_string("", 0)), lar_string("disconnect", 10))) {
                 int32_t result = 1;
                 lar_memory_free(&memory_2);
                 lar_memory_free(&memory);
@@ -58542,8 +58560,8 @@ LarString codegen__debugmap__fnJson(LarMemory* lar_result_memory, LarString cNam
         }
     }
     lar_memory_free(&line74000078_temps);
-    int32_t file_7737 = lar_div_i32(line, 1000000, LINE(74000079));
-    LarString path = (((file_7737 >= 0) && (file_7737 < ((semantics__linker__linking)->filePaths)->length)) ? ((semantics__linker__linking)->filePaths)->items[lar_index((int64_t)(file_7737), ((semantics__linker__linking)->filePaths)->length, LINE(74000080))] : lar_string("", 0));
+    int32_t file_7738 = lar_div_i32(line, 1000000, LINE(74000079));
+    LarString path = (((file_7738 >= 0) && (file_7738 < ((semantics__linker__linking)->filePaths)->length)) ? ((semantics__linker__linking)->filePaths)->items[lar_index((int64_t)(file_7738), ((semantics__linker__linking)->filePaths)->length, LINE(74000080))] : lar_string("", 0));
     LarMemory line74000081_temps = lar_memory_growable();
     LarTextBuilder text_2 = lar_text_builder_mem(lar_result_memory, LINE(74000081));
     lar_text_builder_str(&text_2, std__encoding__json__quote(&line74000081_temps, cName));
@@ -58581,7 +58599,7 @@ LarString codegen__debugmap__varJson(LarMemory* lar_result_memory, LarString nam
 }
 
 List_semantics__types__Symbol* codegen__debugmap__localsOf(LarMemory* lar_result_memory, List_syntax__ast__Stmt* body) {
-    syntax__ast__SwitchExpr* sx_7754 = NULL;
+    syntax__ast__SwitchExpr* sx_7755 = NULL;
     List_semantics__types__Symbol* list = List_semantics__types__Symbol_new(lar_result_memory, LINE(74000091));
     List_semantics__types__Symbol* out = list;
     List_syntax__ast__Stmt* list_2 = List_syntax__ast__Stmt_new(lar_result_memory, LINE(74000092));
@@ -58663,8 +58681,8 @@ List_semantics__types__Symbol* codegen__debugmap__localsOf(LarMemory* lar_result
             if ((lar_as_class((void*)(e), &lar_class_syntax__ast__IsExpr) != NULL) && (!((e)->_super.symbol == NULL))) {
                 List_semantics__types__Symbol_push(out, ((semantics__types__Symbol*)lar_unwrap((void*)((e)->_super.symbol), LINE(74000115))));
             }
-            if ((sx_7754 = (syntax__ast__SwitchExpr*)lar_as_class((void*)(e), &lar_class_syntax__ast__SwitchExpr)) != NULL) {
-                codegen__debugmap__switchBindings(sx_7754, out);
+            if ((sx_7755 = (syntax__ast__SwitchExpr*)lar_as_class((void*)(e), &lar_class_syntax__ast__SwitchExpr)) != NULL) {
+                codegen__debugmap__switchBindings(sx_7755, out);
             }
         }
     }
@@ -59322,7 +59340,7 @@ int32_t test(List_s* rest) {
     return result;
 }
 
-int32_t file(LarString main__7812, List_s* rest, List_s* programArgs) {
+int32_t file(LarString main__7813, List_s* rest, List_s* programArgs) {
     LarMemory memory = lar_memory_growable();
     List_s* value = rest;
     LarString value_2 = lar_string("-o", 2);
@@ -59335,7 +59353,7 @@ int32_t file(LarString main__7812, List_s* rest, List_s* programArgs) {
             return result;
         }
         (codegen__gen__generation)->debugLines = debugBuild;
-        int32_t result_2 = writeC(main__7812, (rest)->items[lar_index((int64_t)(1), (rest)->length, LINE(166))]);
+        int32_t result_2 = writeC(main__7813, (rest)->items[lar_index((int64_t)(1), (rest)->length, LINE(166))]);
         lar_memory_free(&memory);
         return result_2;
     }
@@ -59355,16 +59373,16 @@ int32_t file(LarString main__7812, List_s* rest, List_s* programArgs) {
             List_s_push(scriptArgs, a);
         }
     }
-    int32_t result_3 = runScript(main__7812, scriptArgs);
+    int32_t result_3 = runScript(main__7813, scriptArgs);
     lar_memory_free(&memory);
     return result_3;
 }
 
-int32_t writeC(LarString main__7818, LarString output) {
+int32_t writeC(LarString main__7819, LarString output) {
     LarError err;
     err.kind = 0;
     LarMemory memory = lar_memory_growable();
-    LarString generated = compileFile(NULL, main__7818, lar_string(".", 1));
+    LarString generated = compileFile(NULL, main__7819, lar_string(".", 1));
     if ((compileErrors)->length > 0) {
         int32_t result = 1;
         lar_memory_free(&memory);
@@ -59420,10 +59438,10 @@ int32_t writeC(LarString main__7818, LarString output) {
 int32_t plugin(LarString cmd, Slice_s args) {
     LarMemory memory = lar_memory_growable();
     List_s* list = List_s_new(&memory, LINE(194));
-    List_s* problems_7825 = list;
-    List_Plugin* found = plugins(&memory, problems_7825);
+    List_s* problems_7826 = list;
+    List_Plugin* found = plugins(&memory, problems_7826);
     {
-        List_s* list_2 = problems_7825;
+        List_s* list_2 = problems_7826;
         for (int32_t index = 0; index < list_2->length; index++) {
             LarString m = list_2->items[index];
             LarMemory line196_temps = lar_memory_growable();
@@ -59463,8 +59481,8 @@ int32_t usage(void) {
     LarMemory memory = lar_memory_growable();
     printf("larimar %.*s (language %.*s)\n\n  larimar new <name> [--library] create a project in a new folder (a program, or a library)\n  larimar build [folder]        compile the project (larimar.toml) to an executable (a library: check it;\n                                programs use it from their [dependencies])\n  larimar run [folder] [-- args] build, then run it with the arguments\n  larimar build --debug         with -g -O0 and the .lar lines, for a debugger (lldb, gdb, VS Code)\n  larimar check [file|folder]   find the errors without generating C (--json for tools)\n  larimar test [file|folder]... run the tests (tests/ by default; --only <text>, --test <name>,\n                                --list, --json, --no-sanitize)\n  larimar lsp                   language server for editors (speaks LSP on stdin/stdout)\n  larimar dap [--backend <lldb-dap>]  debugger for editors (DAP on stdin/stdout, over lldb-dap)\n  larimar <file.lar> [args]     build one file and run it (with the bundled tcc when there is one:\n                                it starts fast); its own arguments after '--' when they look like ours\n  larimar c <file.lar>          print the generated C of a file\n  larimar <file.lar> -o <out.c> write the generated C of a file\n  larimar build --cc <program>  build with that C compiler instead of the project's ('tcc': the bundled one)\n  larimar ... --target <platform>  generate the C of one platform only (linux, macos, windows, unix),\n                                with no #if: by default the same C builds on every one\n\n", (int)(lar_string("2.0.0", 5)).len, (lar_string("2.0.0", 5)).ptr, (int)(lar_string("2.0", 3)).len, (lar_string("2.0", 3)).ptr);
     List_s* list_2 = List_s_new(&memory, LINE(230));
-    List_s* problems_7829 = list_2;
-    List_Plugin* found = plugins(&memory, problems_7829);
+    List_s* problems_7830 = list_2;
+    List_Plugin* found = plugins(&memory, problems_7830);
     if ((found)->length > 0) {
         fputs("  from plugins ($LARIMAR_HOME/plugins):\n", stdout);
         {
@@ -59483,7 +59501,7 @@ int32_t usage(void) {
         fputs("\n", stdout);
     }
     {
-        List_s* list_4 = problems_7829;
+        List_s* list_4 = problems_7830;
         for (int32_t index_2 = 0; index_2 < list_4->length; index_2++) {
             LarString m = list_4->items[index_2];
             printf("  problem: %.*s\n", (int)(m).len, (m).ptr);
@@ -59508,11 +59526,11 @@ LarString larimarHome(LarMemory* lar_result_memory) {
     return result;
 }
 
-List_Plugin* plugins(LarMemory* lar_result_memory, List_s* problems_7834) {
-    LarString v__7844;
-    memset(&v__7844, 0, sizeof v__7844);
-    LarString v__7853;
-    memset(&v__7853, 0, sizeof v__7853);
+List_Plugin* plugins(LarMemory* lar_result_memory, List_s* problems_7835) {
+    LarString v__7845;
+    memset(&v__7845, 0, sizeof v__7845);
+    LarString v__7854;
+    memset(&v__7854, 0, sizeof v__7854);
     LarError err;
     err.kind = 0;
     LarMemory memory_2 = lar_memory_growable();
@@ -59604,9 +59622,9 @@ List_Plugin* plugins(LarMemory* lar_result_memory, List_s* problems_7834) {
                 lar_text_builder_add(&text_2, "cannot read ", 12);
                 lar_text_builder_str(&text_2, shown);
                 LarCloneMap clones = lar_clone_map();
-                LarString copy = clone_s(lar_text_builder_finish(&text_2), (problems_7834)->mem, &clones);
+                LarString copy = clone_s(lar_text_builder_finish(&text_2), (problems_7835)->mem, &clones);
                 lar_clone_done(&clones);
-                List_s_push(problems_7834, copy);
+                List_s_push(problems_7835, copy);
                 lar_memory_free(&line293_temps);
                 continue;
             } else if (err.kind == 23) {
@@ -59619,9 +59637,9 @@ List_Plugin* plugins(LarMemory* lar_result_memory, List_s* problems_7834) {
                 lar_text_builder_add(&text_3, ": ", 2);
                 lar_text_builder_str(&text_3, std__encoding__toml__message(&line296_temps, e));
                 LarCloneMap clones_2 = lar_clone_map();
-                LarString copy_2 = clone_s(lar_text_builder_finish(&text_3), (problems_7834)->mem, &clones_2);
+                LarString copy_2 = clone_s(lar_text_builder_finish(&text_3), (problems_7835)->mem, &clones_2);
                 lar_clone_done(&clones_2);
-                List_s_push(problems_7834, copy_2);
+                List_s_push(problems_7835, copy_2);
                 lar_memory_free(&line296_temps);
                 continue;
             } else {
@@ -59629,16 +59647,16 @@ List_Plugin* plugins(LarMemory* lar_result_memory, List_s* problems_7834) {
                 lar_panic("uncaught error", 0);
             }
             try_end_2: ;
-            LarString program = (lar_any_has_s(lar_any_get(lar_any_get(config, lar_string("plugin", 6)), lar_string("program", 7)), &v__7844) ? v__7844 : lar_string("", 0));
+            LarString program = (lar_any_has_s(lar_any_get(lar_any_get(config, lar_string("plugin", 6)), lar_string("program", 7)), &v__7845) ? v__7845 : lar_string("", 0));
             if ((lar_string_eq(program, lar_string("", 0)) || String_contains(program, lar_string("/", 1))) || String_contains(program, lar_string("\\", 1))) {
                 LarMemory line301_temps = lar_memory_growable();
                 LarTextBuilder text_4 = lar_text_builder_mem(&line301_temps, LINE(301));
                 lar_text_builder_str(&text_4, shown);
                 lar_text_builder_add(&text_4, " needs [plugin] program = \"<a program of bin/>\"", 47);
                 LarCloneMap clones_3 = lar_clone_map();
-                LarString copy_3 = clone_s(lar_text_builder_finish(&text_4), (problems_7834)->mem, &clones_3);
+                LarString copy_3 = clone_s(lar_text_builder_finish(&text_4), (problems_7835)->mem, &clones_3);
                 lar_clone_done(&clones_3);
-                List_s_push(problems_7834, copy_3);
+                List_s_push(problems_7835, copy_3);
                 lar_memory_free(&line301_temps);
                 continue;
             }
@@ -59648,24 +59666,24 @@ List_Plugin* plugins(LarMemory* lar_result_memory, List_s* problems_7834) {
                 int32_t count_3 = table_2 ? (lar_table_tidy(table_2), table_2->count) : 0;
                 for (int32_t index_2 = 0; index_2 < count_3; index_2++) {
                     if (table_2->count - table_2->dead != count_3) lar_panic("a table cannot gain or lose entries while it is being iterated", LINE(304));
-                    LarString command_7846 = table_2->keys[index_2];
+                    LarString command_7847 = table_2->keys[index_2];
                     LarAny value = table_2->values[index_2];
                     LarMemory line305_temps = lar_memory_growable();
                     LarTextBuilder text_5 = lar_text_builder_mem(&line305_temps, LINE(305));
                     lar_text_builder_add(&text_5, " ", 1);
-                    lar_text_builder_str(&text_5, command_7846);
+                    lar_text_builder_str(&text_5, command_7847);
                     lar_text_builder_add(&text_5, " ", 1);
                     if (String_contains(lar_string(" new build run check test test-main lsp lsp-worker dap c version help --version --help -h ", 90), lar_text_builder_finish(&text_5))) {
                         LarMemory line306_temps = lar_memory_growable();
                         LarTextBuilder text_6 = lar_text_builder_mem(&line306_temps, LINE(306));
                         lar_text_builder_str(&text_6, shown);
                         lar_text_builder_add(&text_6, " cannot take 'larimar ", 22);
-                        lar_text_builder_str(&text_6, command_7846);
+                        lar_text_builder_str(&text_6, command_7847);
                         lar_text_builder_add(&text_6, "': it is a command of larimar", 29);
                         LarCloneMap clones_4 = lar_clone_map();
-                        LarString copy_4 = clone_s(lar_text_builder_finish(&text_6), (problems_7834)->mem, &clones_4);
+                        LarString copy_4 = clone_s(lar_text_builder_finish(&text_6), (problems_7835)->mem, &clones_4);
                         lar_clone_done(&clones_4);
-                        List_s_push(problems_7834, copy_4);
+                        List_s_push(problems_7835, copy_4);
                         lar_memory_free(&line306_temps);
                         lar_memory_free(&line305_temps);
                         continue;
@@ -59676,7 +59694,7 @@ List_Plugin* plugins(LarMemory* lar_result_memory, List_s* problems_7834) {
                         List_Plugin* list_5 = out;
                         for (int32_t index_3 = 0; index_3 < list_5->length; index_3++) {
                             Plugin* other = list_5->items[index_3];
-                            if (lar_string_eq((other)->command, command_7846)) {
+                            if (lar_string_eq((other)->command, command_7847)) {
                                 taken = (other)->file;
                             }
                         }
@@ -59685,15 +59703,15 @@ List_Plugin* plugins(LarMemory* lar_result_memory, List_s* problems_7834) {
                         LarMemory line314_temps = lar_memory_growable();
                         LarTextBuilder text_7 = lar_text_builder_mem(&line314_temps, LINE(314));
                         lar_text_builder_add(&text_7, "'larimar ", 9);
-                        lar_text_builder_str(&text_7, command_7846);
+                        lar_text_builder_str(&text_7, command_7847);
                         lar_text_builder_add(&text_7, "' is taken by ", 14);
                         lar_text_builder_str(&text_7, taken);
                         lar_text_builder_add(&text_7, " and by ", 8);
                         lar_text_builder_str(&text_7, shown);
                         LarCloneMap clones_5 = lar_clone_map();
-                        LarString copy_5 = clone_s(lar_text_builder_finish(&text_7), (problems_7834)->mem, &clones_5);
+                        LarString copy_5 = clone_s(lar_text_builder_finish(&text_7), (problems_7835)->mem, &clones_5);
                         lar_clone_done(&clones_5);
-                        List_s_push(problems_7834, copy_5);
+                        List_s_push(problems_7835, copy_5);
                         lar_memory_free(&line314_temps);
                         continue;
                     }
@@ -59709,7 +59727,7 @@ List_Plugin* plugins(LarMemory* lar_result_memory, List_s* problems_7834) {
                             (void)i;
                             LarAny a = table_3->items[index_4];
                             LarCloneMap clones_6 = lar_clone_map();
-                            LarString copy_6 = clone_s((lar_any_has_s(a, &v__7853) ? v__7853 : lar_string("", 0)), (args)->mem, &clones_6);
+                            LarString copy_6 = clone_s((lar_any_has_s(a, &v__7854) ? v__7854 : lar_string("", 0)), (args)->mem, &clones_6);
                             lar_clone_done(&clones_6);
                             List_s_push(args, copy_6);
                         }
@@ -59725,7 +59743,7 @@ List_Plugin* plugins(LarMemory* lar_result_memory, List_s* problems_7834) {
                     lar_clone_done(&clones_8);
                     LarString value_7 = copy_8;
                     LarCloneMap clones_9 = lar_clone_map();
-                    LarString copy_9 = clone_s(command_7846, (out)->mem, &clones_9);
+                    LarString copy_9 = clone_s(command_7847, (out)->mem, &clones_9);
                     lar_clone_done(&clones_9);
                     *new_Plugin = (Plugin){ .header = { (const void*)&methods_Plugin, place }, .file = value_6, .program = value_7, .command = copy_9, .args = args };
                     List_Plugin_push(out, new_Plugin);
@@ -59738,7 +59756,7 @@ List_Plugin* plugins(LarMemory* lar_result_memory, List_s* problems_7834) {
     return result_3;
 }
 
-int32_t runPlugin(Plugin* plugin_7854, Slice_s args) {
+int32_t runPlugin(Plugin* plugin_7855, Slice_s args) {
     LarError err;
     err.kind = 0;
     LarMemory memory = lar_memory_growable();
@@ -59747,22 +59765,22 @@ int32_t runPlugin(Plugin* plugin_7854, Slice_s args) {
     LarString value_3;
     if (project__cc__windows()) {
         LarTextBuilder text = lar_text_builder_mem(&memory, LINE(328));
-        lar_text_builder_str(&text, (plugin_7854)->program);
+        lar_text_builder_str(&text, (plugin_7855)->program);
         lar_text_builder_add(&text, ".exe", 4);
         value_3 = lar_text_builder_finish(&text);
     } else {
-        value_3 = (plugin_7854)->program;
+        value_3 = (plugin_7855)->program;
     }
     LarString exe = std__io__path__join(&memory, value_2, value_3);
     if (!(std__io__files__isFile(exe))) {
         LarMemory line330_temps = lar_memory_growable();
         LarTextBuilder text_2 = lar_text_builder_mem(&line330_temps, LINE(330));
         lar_text_builder_add(&text_2, "'larimar ", 9);
-        lar_text_builder_str(&text_2, (plugin_7854)->command);
+        lar_text_builder_str(&text_2, (plugin_7855)->command);
         lar_text_builder_add(&text_2, "' is answered by ", 17);
-        lar_text_builder_str(&text_2, (plugin_7854)->program);
+        lar_text_builder_str(&text_2, (plugin_7855)->program);
         lar_text_builder_add(&text_2, " (", 2);
-        lar_text_builder_str(&text_2, (plugin_7854)->file);
+        lar_text_builder_str(&text_2, (plugin_7855)->file);
         lar_text_builder_add(&text_2, "), but ", 7);
         lar_text_builder_str(&text_2, std__io__path__join(&line330_temps, lar_string("bin", 3), std__io__path__fileName(NULL, exe)));
         lar_text_builder_add(&text_2, " does not exist in ", 19);
@@ -59778,7 +59796,7 @@ int32_t runPlugin(Plugin* plugin_7854, Slice_s args) {
     List_s* list = List_s_new(&memory, LINE(332));
     List_s* all = list;
     {
-        List_s* list_2 = (plugin_7854)->args;
+        List_s* list_2 = (plugin_7855)->args;
         for (int32_t index = 0; index < list_2->length; index++) {
             LarString a = list_2->items[index];
             List_s_push(all, a);
@@ -59852,9 +59870,9 @@ int32_t runPlugin(Plugin* plugin_7854, Slice_s args) {
     return result_4;
 }
 
-LarString compileFile(LarMemory* lar_result_memory, LarString main__7864, LarString shownFrom) {
+LarString compileFile(LarMemory* lar_result_memory, LarString main__7865, LarString shownFrom) {
     (void)lar_result_memory;
-    pipeline__Compilation* unit = editor__session__compilationOf(NULL, main__7864, shownFrom);
+    pipeline__Compilation* unit = editor__session__compilationOf(NULL, main__7865, shownFrom);
     LarMemory line356_temps = lar_memory_growable();
     bool ok = pipeline__run(unit, pipeline__compilerPasses(&line356_temps));
     lar_memory_free(&line356_temps);
@@ -59954,7 +59972,7 @@ int32_t testMain(List_s* rest) {
     LarError err;
     err.kind = 0;
     LarMemory memory = lar_memory_growable();
-    LarString file_7878 = lar_string("", 0);
+    LarString file_7879 = lar_string("", 0);
     LarString output = lar_string("", 0);
     LarString root = lar_string("", 0);
     int32_t i = 0;
@@ -59967,8 +59985,8 @@ int32_t testMain(List_s* rest) {
                 root = (rest)->items[lar_index((int64_t)(((int32_t)((uint32_t)(i) + (uint32_t)(1)))), (rest)->length, LINE(412))];
                 i = ((int32_t)((uint32_t)(i) + (uint32_t)(2)));
             } else {
-                if (lar_string_eq(file_7878, lar_string("", 0))) {
-                    file_7878 = (rest)->items[lar_index((int64_t)(i), (rest)->length, LINE(415))];
+                if (lar_string_eq(file_7879, lar_string("", 0))) {
+                    file_7879 = (rest)->items[lar_index((int64_t)(i), (rest)->length, LINE(415))];
                     i = ((int32_t)((uint32_t)(i) + (uint32_t)(1)));
                 } else {
                     int32_t result = fail(lar_string("usage: larimarc test-main <file.lar> -o <out.c> [--root <folder>]", 65));
@@ -59978,23 +59996,23 @@ int32_t testMain(List_s* rest) {
             }
         }
     }
-    if (lar_string_eq(file_7878, lar_string("", 0)) || lar_string_eq(output, lar_string("", 0))) {
+    if (lar_string_eq(file_7879, lar_string("", 0)) || lar_string_eq(output, lar_string("", 0))) {
         int32_t result_2 = fail(lar_string("usage: larimarc test-main <file.lar> -o <out.c> [--root <folder>]", 65));
         lar_memory_free(&memory);
         return result_2;
     }
-    Opt_s source = semantics__linker__readSource(NULL, file_7878);
+    Opt_s source = semantics__linker__readSource(NULL, file_7879);
     if (!(source).has) {
         LarTextBuilder text = lar_text_builder_mem(&lar_default_memory, LINE(423));
         lar_text_builder_add(&text, "cannot read ", 12);
-        lar_text_builder_str(&text, file_7878);
+        lar_text_builder_str(&text, file_7879);
         int32_t result_3 = fail(lar_text_builder_finish(&text));
         lar_memory_free(&memory);
         return result_3;
     }
     if (project__testing__hasMain(source.value)) {
         LarTextBuilder text_2 = lar_text_builder_mem(&lar_default_memory, LINE(424));
-        lar_text_builder_str(&text_2, file_7878);
+        lar_text_builder_str(&text_2, file_7879);
         lar_text_builder_add(&text_2, " has test functions and a main: larimar test writes the main, so remove it", 74);
         int32_t result_4 = fail(lar_text_builder_finish(&text_2));
         lar_memory_free(&memory);
@@ -60003,7 +60021,7 @@ int32_t testMain(List_s* rest) {
     List_project__testing__TestFunction* tests = project__testing__testFunctions(&memory, source.value);
     LarString full = project__testing__withMain(&memory, source.value, tests);
     LarMemory line427_temps = lar_memory_growable();
-    editor__opendocuments__setOpenDocument(std__io__path__normalize(&line427_temps, std__io__path__absolute(&line427_temps, file_7878)), full);
+    editor__opendocuments__setOpenDocument(std__io__path__normalize(&line427_temps, std__io__path__absolute(&line427_temps, file_7879)), full);
     lar_memory_free(&line427_temps);
     (semantics__linker__linking)->testsKept = lar_string("main", 4);
     if (!lar_string_eq(root, lar_string("", 0))) {
@@ -60073,7 +60091,7 @@ int32_t testMain(List_s* rest) {
         lar_panic("uncaught error", 0);
     }
     try_end: ;
-    LarString c = compileFile(NULL, file_7878, lar_string(".", 1));
+    LarString c = compileFile(NULL, file_7879, lar_string(".", 1));
     if ((compileErrors)->length > 0) {
         int32_t result_6 = 1;
         lar_memory_free(&memory);
@@ -60353,10 +60371,10 @@ Project* project(LarMemory* lar_result_memory, LarString dir, LarAny config) {
     lar_text_builder_add(&text_9, ".lar", 4);
     LarString ownMain = std__io__path__join(lar_result_memory, lar_string("src", 3), lar_text_builder_finish(&text_9));
     LarMemory line553_temps = lar_memory_growable();
-    LarString main__7916 = text(lar_result_memory, p, lar_string("main", 4), (std__io__files__isFile(std__io__path__join(&line553_temps, dir, ownMain)) ? ownMain : lar_string("src/main.lar", 12)));
+    LarString main__7917 = text(lar_result_memory, p, lar_string("main", 4), (std__io__files__isFile(std__io__path__join(&line553_temps, dir, ownMain)) ? ownMain : lar_string("src/main.lar", 12)));
     lar_memory_free(&line553_temps);
     LarMemory line554_temps = lar_memory_growable();
-    Opt_s value_3 = semantics__linker__readSource(NULL, std__io__path__join(&line554_temps, dir, main__7916));
+    Opt_s value_3 = semantics__linker__readSource(NULL, std__io__path__join(&line554_temps, dir, main__7917));
     LarString value_4;
     if (value_3.has) value_4 = value_3.value;
     else {
@@ -60391,7 +60409,7 @@ Project* project(LarMemory* lar_result_memory, LarString dir, LarAny config) {
             }
         }
     }
-    LarString version_7919 = lar_string("", 0);
+    LarString version_7920 = lar_string("", 0);
     LarString buildDir = text(lar_result_memory, p, lar_string("build_dir", 9), lar_string("build", 5));
     LarString exeSuffix = (project__cc__windows() ? lar_string(".exe", 4) : lar_string("", 0));
     LarString value_5;
@@ -60482,7 +60500,7 @@ Project* project(LarMemory* lar_result_memory, LarString dir, LarAny config) {
     List_s* ship = (parts)->ship;
     LarMemory* place_2 = lar_result_memory;
     Project* new_Project = (Project*)lar_memory_alloc(place_2, sizeof(Project), LINE(593));
-    *new_Project = (Project){ .header = { (const void*)&methods_Project, place_2 }, .dir = dir, .name = name, .version = version_7919, .kind = kind, .main_ = main__7916, .output = output, .buildDir = buildDir, .compiler = compiler, .flags = flags, .staticBefore = staticBefore, .staticAfter = staticAfter, .ship = ship, .larimarLibraries = larimarLibs };
+    *new_Project = (Project){ .header = { (const void*)&methods_Project, place_2 }, .dir = dir, .name = name, .version = version_7920, .kind = kind, .main_ = main__7917, .output = output, .buildDir = buildDir, .compiler = compiler, .flags = flags, .staticBefore = staticBefore, .staticAfter = staticAfter, .ship = ship, .larimarLibraries = larimarLibs };
     Project* result_2 = new_Project;
     lar_memory_free(&memory);
     return result_2;
@@ -60551,10 +60569,10 @@ void addC(LarString dir, List_any* sections, LarString who, CParts* parts) {
                 List_s* list_5 = List_s_new(&line627_temps, LINE(627));
                 List_s* list_6 = list(&line627_temps, section, lar_string("compile", 7), list_5);
                 for (int32_t index_3 = 0; index_3 < list_6->length; index_3++) {
-                    LarString file_7950 = list_6->items[index_3];
+                    LarString file_7951 = list_6->items[index_3];
                     LarMemory line627_temps_2 = lar_memory_growable();
                     LarCloneMap clones = lar_clone_map();
-                    LarString copy = clone_s(std__io__path__join(&line627_temps_2, dir, file_7950), ((parts)->after)->mem, &clones);
+                    LarString copy = clone_s(std__io__path__join(&line627_temps_2, dir, file_7951), ((parts)->after)->mem, &clones);
                     lar_clone_done(&clones);
                     List_s_push((parts)->after, copy);
                     lar_memory_free(&line627_temps_2);
@@ -60798,13 +60816,13 @@ bool isSection(LarAny value) {
 }
 
 LarString text(LarMemory* lar_result_memory, LarAny section, LarString key, LarString def) {
-    LarString v__7978;
-    memset(&v__7978, 0, sizeof v__7978);
+    LarString v__7979;
+    memset(&v__7979, 0, sizeof v__7979);
     LarAny value = lar_any_get(section, key);
     if (lar_any_is_null(value)) {
         return def;
     }
-    Opt_s found = (lar_any_has_s(value, &v__7978) ? ((Opt_s){ .has = true, .value = v__7978 }) : ((Opt_s){ .has = false }));
+    Opt_s found = (lar_any_has_s(value, &v__7979) ? ((Opt_s){ .has = true, .value = v__7979 }) : ((Opt_s){ .has = false }));
     if (!(!(found).has)) {
         LarCloneMap clones = lar_clone_map();
         LarString copy = clone_s(found.value, lar_result_memory, &clones);
@@ -60820,8 +60838,8 @@ LarString text(LarMemory* lar_result_memory, LarAny section, LarString key, LarS
 }
 
 List_s* list(LarMemory* lar_result_memory, LarAny section, LarString key, List_s* def) {
-    LarString v__7989;
-    memset(&v__7989, 0, sizeof v__7989);
+    LarString v__7990;
+    memset(&v__7990, 0, sizeof v__7990);
     LarAny value = lar_any_get(section, key);
     if (lar_any_is_null(value)) {
         return def;
@@ -60858,8 +60876,8 @@ List_s* list(LarMemory* lar_result_memory, LarAny section, LarString key, List_s
                 int32_t i = index;
                 (void)i;
                 LarAny item = table_2->items[index];
-                Opt_s text_7990 = (lar_any_has_s(item, &v__7989) ? ((Opt_s){ .has = true, .value = v__7989 }) : ((Opt_s){ .has = false }));
-                if (!(text_7990).has) {
+                Opt_s text_7991 = (lar_any_has_s(item, &v__7990) ? ((Opt_s){ .has = true, .value = v__7990 }) : ((Opt_s){ .has = false }));
+                if (!(text_7991).has) {
                     LarTextBuilder text = lar_text_builder_mem((problems)->mem, LINE(728));
                     lar_text_builder_add(&text, "'", 1);
                     lar_text_builder_str(&text, key);
@@ -60870,7 +60888,7 @@ List_s* list(LarMemory* lar_result_memory, LarAny section, LarString key, List_s
                     return def;
                 }
                 LarCloneMap clones = lar_clone_map();
-                LarString copy = clone_s(text_7990.value, (items)->mem, &clones);
+                LarString copy = clone_s(text_7991.value, (items)->mem, &clones);
                 lar_clone_done(&clones);
                 List_s_push(items, copy);
             }
@@ -60912,8 +60930,8 @@ LarString resolve(LarMemory* lar_result_memory, LarString dir, LarString p) {
 
 LarString build(LarMemory* lar_result_memory, Project* p, bool debug) {
     LarMemory memory = lar_memory_growable();
-    LarString main__7997 = resolve(&memory, (p)->dir, (p)->main_);
-    if (!(std__io__files__isFile(main__7997))) {
+    LarString main__7998 = resolve(&memory, (p)->dir, (p)->main_);
+    if (!(std__io__files__isFile(main__7998))) {
         LarTextBuilder text = lar_text_builder_mem(&lar_default_memory, LINE(758));
         lar_text_builder_add(&text, "the main file ", 14);
         lar_text_builder_str(&text, (p)->main_);
@@ -60923,18 +60941,18 @@ LarString build(LarMemory* lar_result_memory, Project* p, bool debug) {
         lar_memory_free(&memory);
         return result;
     }
-    LarString result_2 = buildFrom(lar_result_memory, p, main__7997, debug);
+    LarString result_2 = buildFrom(lar_result_memory, p, main__7998, debug);
     lar_memory_free(&memory);
     return result_2;
 }
 
-LarString buildFrom(LarMemory* lar_result_memory, Project* p, LarString main__7999, bool debug) {
+LarString buildFrom(LarMemory* lar_result_memory, Project* p, LarString main__8000, bool debug) {
     LarError err;
     err.kind = 0;
     LarMemory memory = lar_memory_growable();
     LarString dir = (p)->dir;
     (codegen__gen__generation)->debugLines = debug;
-    LarString generated = compileFile(NULL, main__7999, dir);
+    LarString generated = compileFile(NULL, main__8000, dir);
     if ((compileErrors)->length > 0) {
         LarString result = lar_string("", 0);
         lar_memory_free(&memory);
@@ -61205,8 +61223,8 @@ bool shipNextTo(List_s* items, LarString to) {
 
 bool checkLibrary(Project* p) {
     LarMemory memory = lar_memory_growable();
-    LarString main__8024 = resolve(&memory, (p)->dir, (p)->main_);
-    if (!(std__io__files__isFile(main__8024))) {
+    LarString main__8025 = resolve(&memory, (p)->dir, (p)->main_);
+    if (!(std__io__files__isFile(main__8025))) {
         LarTextBuilder text = lar_text_builder_mem(&lar_default_memory, LINE(852));
         lar_text_builder_add(&text, "the main file ", 14);
         lar_text_builder_str(&text, (p)->main_);
@@ -61217,7 +61235,7 @@ bool checkLibrary(Project* p) {
         return result;
     }
     (semantics__types__declared)->buildingLibrary = true;
-    bool ok = editor__session__analyzeFile(main__8024, (p)->dir);
+    bool ok = editor__session__analyzeFile(main__8025, (p)->dir);
     {
         List_s* list = editor__session__readErrors;
         for (int32_t index = 0; index < list->length; index++) {
@@ -61256,11 +61274,11 @@ bool checkLibrary(Project* p) {
     return result_3;
 }
 
-int32_t runScript(LarString file_8029, List_s* args) {
+int32_t runScript(LarString file_8030, List_s* args) {
     LarError err;
     err.kind = 0;
     LarMemory memory = lar_memory_growable();
-    LarString generated = compileFile(NULL, file_8029, lar_string(".", 1));
+    LarString generated = compileFile(NULL, file_8030, lar_string(".", 1));
     if ((compileErrors)->length > 0) {
         int32_t result_2 = 1;
         lar_memory_free(&memory);
@@ -61303,7 +61321,7 @@ int32_t runScript(LarString file_8029, List_s* args) {
         temp = (project__cc__windows() ? lar_string(".", 1) : lar_string("/tmp", 4));
     }
     LarString dir = std__io__path__join(&memory, temp, lar_string("larimar", 7));
-    LarString name = std__io__path__fileName(NULL, file_8029);
+    LarString name = std__io__path__fileName(NULL, file_8030);
     LarTextBuilder text = lar_text_builder_mem(&memory, LINE(882));
     LarString value_8 = name;
     lar_text_builder_str(&text, lar_string_sub(value_8, (int64_t)(0), (int64_t)(((int32_t)((uint32_t)((name).len) - (uint32_t)(4)))), 882));
@@ -61773,19 +61791,19 @@ LarString std__platform__Platform_arch(LarMemory* lar_result_memory) {
 
 
 /* ---- Methods --------------------------------------------------------------- */
-static void StringBuilder_add(StringBuilder* self_, LarString text_8069) {
+static void StringBuilder_add(StringBuilder* self_, LarString text_8070) {
     StringBuilder* self = (StringBuilder*)self_;
     (void)self;
     LarMemory line75000382_temps = lar_memory_growable();
-    lar_text_buf_add((self)->buf, lar_text_to_c(text_8069, &line75000382_temps, LINE(75000382)));
+    lar_text_buf_add((self)->buf, lar_text_to_c(text_8070, &line75000382_temps, LINE(75000382)));
     lar_memory_free(&line75000382_temps);
 }
 
-static void StringBuilder_addLine(StringBuilder* self_, LarString text_8071) {
+static void StringBuilder_addLine(StringBuilder* self_, LarString text_8072) {
     StringBuilder* self = (StringBuilder*)self_;
     (void)self;
     LarMemory line75000384_temps = lar_memory_growable();
-    lar_text_buf_add((self)->buf, lar_text_to_c(text_8071, &line75000384_temps, LINE(75000384)));
+    lar_text_buf_add((self)->buf, lar_text_to_c(text_8072, &line75000384_temps, LINE(75000384)));
     lar_memory_free(&line75000384_temps);
     LarMemory line75000385_temps = lar_memory_growable();
     lar_text_buf_add((self)->buf, lar_text_to_c(lar_string("\n", 1), &line75000385_temps, LINE(75000385)));
@@ -62287,12 +62305,12 @@ static uint8_t syntax__lexer__Lexer_peek(syntax__lexer__Lexer* self_, int32_t k)
     return ((((int32_t)((uint32_t)((self)->pos) + (uint32_t)(k))) < ((self)->src).len) ? lar_string_byte((self)->src, (int64_t)(((int32_t)((uint32_t)((self)->pos) + (uint32_t)(k)))), LINE(19000122)) : (uint8_t)0);
 }
 
-static void syntax__lexer__Lexer_add(syntax__lexer__Lexer* self_, syntax__lexer__TokenType kind, LarString text_8163, int32_t length) {
+static void syntax__lexer__Lexer_add(syntax__lexer__Lexer* self_, syntax__lexer__TokenType kind, LarString text_8164, int32_t length) {
     syntax__lexer__Lexer* self = (syntax__lexer__Lexer*)self_;
     (void)self;
     LarMemory* place = ((self)->toks)->mem;
     syntax__lexer__Token* new_syntax__lexer__Token = (syntax__lexer__Token*)lar_memory_alloc(place, sizeof(syntax__lexer__Token), LINE(19000126));
-    *new_syntax__lexer__Token = (syntax__lexer__Token){ .header = { (const void*)&methods_syntax__lexer__Token, place }, .kind = kind, .text = text_8163, .line = (self)->line, .num = 0LL, .big = false, .huge = false };
+    *new_syntax__lexer__Token = (syntax__lexer__Token){ .header = { (const void*)&methods_syntax__lexer__Token, place }, .kind = kind, .text = text_8164, .line = (self)->line, .num = 0LL, .big = false, .huge = false };
     List_syntax__lexer__Token_push((self)->toks, new_syntax__lexer__Token);
     (self)->pos = ((int32_t)((uint32_t)((self)->pos) + (uint32_t)(length)));
 }
@@ -62472,19 +62490,19 @@ static void syntax__lexer__Lexer_intToken(syntax__lexer__Lexer* self_, LarString
     }
     LarTextBuilder text_4 = lar_text_builder_mem(&memory, LINE(19000242));
     lar_text_builder_u64(&text_4, (uint64_t)(v));
-    LarString text_8189 = lar_text_builder_finish(&text_4);
+    LarString text_8190 = lar_text_builder_finish(&text_4);
     if (huge) {
         LarString t = digits;
         while (((t).len > 1) && String_startsWith(t, lar_string("0", 1))) {
             t = String_substring(t, NULL, 1);
         }
-        text_8189 = t;
+        text_8190 = t;
     }
     LarMemory* place = ((self)->toks)->mem;
     syntax__lexer__Token* new_syntax__lexer__Token = (syntax__lexer__Token*)lar_memory_alloc(place, sizeof(syntax__lexer__Token), LINE(19000248));
     syntax__lexer__TokenType value = ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_Int });
     LarCloneMap clones = lar_clone_map();
-    LarString copy = clone_s(text_8189, ((self)->toks)->mem, &clones);
+    LarString copy = clone_s(text_8190, ((self)->toks)->mem, &clones);
     lar_clone_done(&clones);
     *new_syntax__lexer__Token = (syntax__lexer__Token){ .header = { (const void*)&methods_syntax__lexer__Token, place }, .kind = value, .text = copy, .line = (self)->line, .num = ((int64_t)(v)), .big = (v > 9223372036854775807ULL), .huge = huge };
     List_syntax__lexer__Token_push((self)->toks, new_syntax__lexer__Token);
@@ -62566,8 +62584,8 @@ static void syntax__lexer__Lexer_number(syntax__lexer__Lexer* self_) {
         return;
     }
     LarString value_5 = (self)->src;
-    LarString text_8201 = lar_string_sub(value_5, (int64_t)(start), (int64_t)((self)->pos), 19000290);
-    LarString clean = syntax__lexer__Lexer_cleanDigits__dispatch((syntax__lexer__Lexer*)self, &memory, text_8201, text_8201);
+    LarString text_8202 = lar_string_sub(value_5, (int64_t)(start), (int64_t)((self)->pos), 19000290);
+    LarString clean = syntax__lexer__Lexer_cleanDigits__dispatch((syntax__lexer__Lexer*)self, &memory, text_8202, text_8202);
     if (!lar_string_eq((self)->error, lar_string("", 0))) {
         lar_memory_free(&memory);
         return;
@@ -62582,7 +62600,7 @@ static void syntax__lexer__Lexer_number(syntax__lexer__Lexer* self_) {
         *new_syntax__lexer__Token = (syntax__lexer__Token){ .header = { (const void*)&methods_syntax__lexer__Token, place }, .kind = value_6, .text = copy, .line = (self)->line, .num = 0LL, .big = false, .huge = false };
         List_syntax__lexer__Token_push((self)->toks, new_syntax__lexer__Token);
     } else {
-        syntax__lexer__Lexer_intToken__dispatch((syntax__lexer__Lexer*)self, clean, 10, text_8201);
+        syntax__lexer__Lexer_intToken__dispatch((syntax__lexer__Lexer*)self, clean, 10, text_8202);
     }
     lar_memory_free(&memory);
 }
@@ -62708,14 +62726,14 @@ static void syntax__lexer__Lexer_textBlock(syntax__lexer__Lexer* self_) {
         }
     }
     LarString value = (self)->src;
-    LarString text_8215 = String_replace(lar_string_sub(value, (int64_t)(begin), (int64_t)((self)->pos), 19000378), &memory, lar_string("\015", 1), lar_string("", 0));
+    LarString text_8216 = String_replace(lar_string_sub(value, (int64_t)(begin), (int64_t)((self)->pos), 19000378), &memory, lar_string("\015", 1), lar_string("", 0));
     (self)->pos = ((int32_t)((uint32_t)((self)->pos) + (uint32_t)(3)));
     LarMemory line19000380_temps = lar_memory_growable();
     LarMemory* place = ((self)->toks)->mem;
     syntax__lexer__Token* new_syntax__lexer__Token = (syntax__lexer__Token*)lar_memory_alloc(place, sizeof(syntax__lexer__Token), LINE(19000380));
     syntax__lexer__TokenType value_2 = ((syntax__lexer__TokenType){ .tag = syntax__lexer__TokenType_Str });
     LarCloneMap clones = lar_clone_map();
-    LarString copy = clone_s(syntax__lexer__stripIndent(&line19000380_temps, text_8215), ((self)->toks)->mem, &clones);
+    LarString copy = clone_s(syntax__lexer__stripIndent(&line19000380_temps, text_8216), ((self)->toks)->mem, &clones);
     lar_clone_done(&clones);
     *new_syntax__lexer__Token = (syntax__lexer__Token){ .header = { (const void*)&methods_syntax__lexer__Token, place }, .kind = value_2, .text = copy, .line = start, .num = 0LL, .big = false, .huge = false };
     List_syntax__lexer__Token_push((self)->toks, new_syntax__lexer__Token);
@@ -62760,10 +62778,10 @@ static void syntax__lexer__Lexer_rawTextBlock(syntax__lexer__Lexer* self_) {
         (self)->pos = ((int32_t)((uint32_t)((self)->pos) + (uint32_t)(1)));
     }
     LarString value = (self)->src;
-    LarString text_8220 = syntax__lexer__stripIndent(&memory, String_replace(lar_string_sub(value, (int64_t)(begin), (int64_t)((self)->pos), 19000413), &memory, lar_string("\015", 1), lar_string("", 0)));
+    LarString text_8221 = syntax__lexer__stripIndent(&memory, String_replace(lar_string_sub(value, (int64_t)(begin), (int64_t)((self)->pos), 19000413), &memory, lar_string("\015", 1), lar_string("", 0)));
     (self)->pos = ((int32_t)((uint32_t)((self)->pos) + (uint32_t)(quotes)));
     LarMemory line19000416_temps = lar_memory_growable();
-    LarString escaped = String_replace(String_replace(text_8220, &line19000416_temps, lar_string("\\", 1), lar_string("\\\\", 2)), &memory, lar_string("$", 1), lar_string("\\$", 2));
+    LarString escaped = String_replace(String_replace(text_8221, &line19000416_temps, lar_string("\\", 1), lar_string("\\\\", 2)), &memory, lar_string("$", 1), lar_string("\\$", 2));
     lar_memory_free(&line19000416_temps);
     LarMemory* place = ((self)->toks)->mem;
     syntax__lexer__Token* new_syntax__lexer__Token = (syntax__lexer__Token*)lar_memory_alloc(place, sizeof(syntax__lexer__Token), LINE(19000417));
@@ -63921,8 +63939,8 @@ static LarString semantics__rules__NoCOutsideStd_spec(semantics__rules__NoCOutsi
 static void semantics__rules__NoCOutsideStd_check(semantics__rules__NoCOutsideStd* self_, semantics__linker__Module* module) {
     semantics__rules__NoCOutsideStd* self = (semantics__rules__NoCOutsideStd*)self_;
     (void)self;
-    syntax__ast__NativeInterfaceDecl* nativeInterface_8311 = NULL;
-    syntax__ast__NativeInterfaceDecl* ni_8315 = NULL;
+    syntax__ast__NativeInterfaceDecl* nativeInterface_8312 = NULL;
+    syntax__ast__NativeInterfaceDecl* ni_8316 = NULL;
     LarMemory memory = lar_memory_growable();
     if (semantics__linker__trusted(module, semantics__linker__linkedMainFile(NULL))) {
         lar_memory_free(&memory);
@@ -63934,15 +63952,15 @@ static void semantics__rules__NoCOutsideStd_check(semantics__rules__NoCOutsideSt
         List_syntax__ast__Node* list = semantics__linker__declarationsOf(NULL, module);
         for (int32_t index = 0; index < list->length; index++) {
             syntax__ast__Node* d = list->items[index];
-            if ((nativeInterface_8311 = (syntax__ast__NativeInterfaceDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__NativeInterfaceDecl)) != NULL) {
+            if ((nativeInterface_8312 = (syntax__ast__NativeInterfaceDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__NativeInterfaceDecl)) != NULL) {
                 {
-                    List_s* list_2 = (nativeInterface_8311)->members;
+                    List_s* list_2 = (nativeInterface_8312)->members;
                     for (int32_t index_2 = 0; index_2 < list_2->length; index_2++) {
                         LarString n = list_2->items[index_2];
                         LarMemory line47000126_temps = lar_memory_growable();
                         LarAny value = parts;
                         LarTextBuilder text = lar_text_builder_mem(&line47000126_temps, LINE(47000126));
-                        lar_text_builder_str(&text, (nativeInterface_8311)->name);
+                        lar_text_builder_str(&text, (nativeInterface_8312)->name);
                         lar_text_builder_add(&text, "__", 2);
                         lar_text_builder_str(&text, n);
                         lar_any_set(value, lar_text_builder_finish(&text), lar_any_i((int64_t)(1LL), LAR_ANY_I64), LINE(47000126));
@@ -63950,7 +63968,7 @@ static void semantics__rules__NoCOutsideStd_check(semantics__rules__NoCOutsideSt
                         LarMemory line47000127_temps = lar_memory_growable();
                         LarAny value_2 = parts;
                         LarTextBuilder text_2 = lar_text_builder_mem(&line47000127_temps, LINE(47000127));
-                        lar_text_builder_str(&text_2, (nativeInterface_8311)->name);
+                        lar_text_builder_str(&text_2, (nativeInterface_8312)->name);
                         lar_text_builder_add(&text_2, "__c_", 4);
                         lar_text_builder_str(&text_2, n);
                         lar_any_set(value_2, lar_text_builder_finish(&text_2), lar_any_i((int64_t)(1LL), LAR_ANY_I64), LINE(47000127));
@@ -63958,7 +63976,7 @@ static void semantics__rules__NoCOutsideStd_check(semantics__rules__NoCOutsideSt
                     }
                 }
                 {
-                    List_s* list_3 = (nativeInterface_8311)->types;
+                    List_s* list_3 = (nativeInterface_8312)->types;
                     for (int32_t index_3 = 0; index_3 < list_3->length; index_3++) {
                         LarString n = list_3->items[index_3];
                         LarAny value_3 = parts;
@@ -63972,15 +63990,15 @@ static void semantics__rules__NoCOutsideStd_check(semantics__rules__NoCOutsideSt
         List_syntax__ast__Node* list_4 = semantics__linker__declarationsOf(NULL, module);
         for (int32_t index_4 = 0; index_4 < list_4->length; index_4++) {
             syntax__ast__Node* d = list_4->items[index_4];
-            if ((ni_8315 = (syntax__ast__NativeInterfaceDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__NativeInterfaceDecl)) != NULL) {
-                if (!lar_string_eq((ni_8315)->owner, lar_string("", 0))) {
+            if ((ni_8316 = (syntax__ast__NativeInterfaceDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__NativeInterfaceDecl)) != NULL) {
+                if (!lar_string_eq((ni_8316)->owner, lar_string("", 0))) {
                     LarMemory line47000135_temps = lar_memory_growable();
-                    int32_t value_4 = (ni_8315)->_super.line;
+                    int32_t value_4 = (ni_8316)->_super.line;
                     LarTextBuilder text_3 = lar_text_builder_mem(&line47000135_temps, LINE(47000135));
                     lar_text_builder_add(&text_3, "Native interface '", 18);
-                    lar_text_builder_str(&text_3, (ni_8315)->name);
+                    lar_text_builder_str(&text_3, (ni_8316)->name);
                     lar_text_builder_add(&text_3, "' goes at the top of a module, not in a class: native interface ", 64);
-                    lar_text_builder_str(&text_3, (ni_8315)->name);
+                    lar_text_builder_str(&text_3, (ni_8316)->name);
                     lar_text_builder_add(&text_3, " \"...\" from \"...\" { ... }", 25);
                     semantics__linker__ruleError(value_4, semantics__rules__NoCOutsideStd_id__dispatch((semantics__rules__NoCOutsideStd*)self, &line47000135_temps), lar_text_builder_finish(&text_3));
                     lar_memory_free(&line47000135_temps);
@@ -64022,19 +64040,19 @@ static LarString semantics__rules__BodyNeeded_spec(semantics__rules__BodyNeeded*
 static void semantics__rules__BodyNeeded_check(semantics__rules__BodyNeeded* self_, semantics__linker__Module* module) {
     semantics__rules__BodyNeeded* self = (semantics__rules__BodyNeeded*)self_;
     (void)self;
-    syntax__ast__FunctionDecl* f_8322 = NULL;
+    syntax__ast__FunctionDecl* f_8323 = NULL;
     {
         List_syntax__ast__Node* list = semantics__linker__declarationsOf(NULL, module);
         for (int32_t index = 0; index < list->length; index++) {
             syntax__ast__Node* d = list->items[index];
-            if (((((f_8322 = (syntax__ast__FunctionDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__FunctionDecl)) != NULL) && (!((f_8322)->hasBody))) && (!((f_8322)->isTest))) && (!((f_8322)->isNative))) {
+            if (((((f_8323 = (syntax__ast__FunctionDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__FunctionDecl)) != NULL) && (!((f_8323)->hasBody))) && (!((f_8323)->isTest))) && (!((f_8323)->isNative))) {
                 LarMemory line47000173_temps = lar_memory_growable();
-                int32_t value = (f_8322)->_super.line;
+                int32_t value = (f_8323)->_super.line;
                 LarTextBuilder text = lar_text_builder_mem(&line47000173_temps, LINE(47000173));
                 lar_text_builder_add(&text, "Function '", 10);
-                lar_text_builder_str(&text, (f_8322)->name);
+                lar_text_builder_str(&text, (f_8323)->name);
                 lar_text_builder_add(&text, "' needs its body: function ", 27);
-                lar_text_builder_str(&text, (f_8322)->name);
+                lar_text_builder_str(&text, (f_8323)->name);
                 lar_text_builder_add(&text, "(...) { ... } (only the compiler's own, in std.lang, have none)", 63);
                 semantics__linker__ruleError(value, semantics__rules__BodyNeeded_id__dispatch((semantics__rules__BodyNeeded*)self, &line47000173_temps), lar_text_builder_finish(&text));
                 lar_memory_free(&line47000173_temps);
@@ -64060,7 +64078,7 @@ static LarString semantics__rules__LanguageTypeOnlyInLang_spec(semantics__rules_
 static void semantics__rules__LanguageTypeOnlyInLang_check(semantics__rules__LanguageTypeOnlyInLang* self_, semantics__linker__Module* module) {
     semantics__rules__LanguageTypeOnlyInLang* self = (semantics__rules__LanguageTypeOnlyInLang*)self_;
     (void)self;
-    syntax__ast__NativeTypeDecl* t_8328 = NULL;
+    syntax__ast__NativeTypeDecl* t_8329 = NULL;
     if (semantics__linker__isLanguage(module)) {
         return;
     }
@@ -64068,12 +64086,12 @@ static void semantics__rules__LanguageTypeOnlyInLang_check(semantics__rules__Lan
         List_syntax__ast__Node* list = semantics__linker__declarationsOf(NULL, module);
         for (int32_t index = 0; index < list->length; index++) {
             syntax__ast__Node* d = list->items[index];
-            if (((t_8328 = (syntax__ast__NativeTypeDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__NativeTypeDecl)) != NULL) && (t_8328)->language) {
+            if (((t_8329 = (syntax__ast__NativeTypeDecl*)lar_as_class((void*)(d), &lar_class_syntax__ast__NativeTypeDecl)) != NULL) && (t_8329)->language) {
                 LarMemory line47000187_temps = lar_memory_growable();
-                int32_t value = (t_8328)->_super.line;
+                int32_t value = (t_8329)->_super.line;
                 LarTextBuilder text = lar_text_builder_mem(&line47000187_temps, LINE(47000187));
                 lar_text_builder_add(&text, "'type ", 6);
-                lar_text_builder_str(&text, (t_8328)->name);
+                lar_text_builder_str(&text, (t_8329)->name);
                 lar_text_builder_add(&text, " { }' is a type of the language: it is only in std.lang (C types are declared in a native interface of std)", 107);
                 semantics__linker__ruleError(value, semantics__rules__LanguageTypeOnlyInLang_id__dispatch((semantics__rules__LanguageTypeOnlyInLang*)self, &line47000187_temps), lar_text_builder_finish(&text));
                 lar_memory_free(&line47000187_temps);
@@ -64082,10 +64100,10 @@ static void semantics__rules__LanguageTypeOnlyInLang_check(semantics__rules__Lan
     }
 }
 
-static void codegen__cprogram__CProgram_add(codegen__cprogram__CProgram* self_, LarString text_8330) {
+static void codegen__cprogram__CProgram_add(codegen__cprogram__CProgram* self_, LarString text_8331) {
     codegen__cprogram__CProgram* self = (codegen__cprogram__CProgram*)self_;
     (void)self;
-    if (lar_string_eq(text_8330, lar_string("", 0))) {
+    if (lar_string_eq(text_8331, lar_string("", 0))) {
         return;
     }
     int32_t n = ((self)->parts)->length;
@@ -64094,7 +64112,7 @@ static void codegen__cprogram__CProgram_add(codegen__cprogram__CProgram* self_, 
         codegen__cprogram__CPart* value = ((self)->parts)->items[lar_index((int64_t)(((int32_t)((uint32_t)(n) - (uint32_t)(1)))), ((self)->parts)->length, LINE(48000033))];
         LarTextBuilder text_2 = lar_text_builder_mem(&line48000033_temps, LINE(48000033));
         lar_text_builder_str(&text_2, (((self)->parts)->items[lar_index((int64_t)(((int32_t)((uint32_t)(n) - (uint32_t)(1)))), ((self)->parts)->length, LINE(48000033))])->text);
-        lar_text_builder_str(&text_2, text_8330);
+        lar_text_builder_str(&text_2, text_8331);
         LarCloneMap clones = lar_clone_map();
         LarString copy = clone_s(lar_text_builder_finish(&text_2), lar_object_mem(value), &clones);
         lar_clone_done(&clones);
@@ -64105,13 +64123,13 @@ static void codegen__cprogram__CProgram_add(codegen__cprogram__CProgram* self_, 
     LarMemory* place = ((self)->parts)->mem;
     codegen__cprogram__CPart* new_codegen__cprogram__CPart = (codegen__cprogram__CPart*)lar_memory_alloc(place, sizeof(codegen__cprogram__CPart), LINE(48000036));
     LarCloneMap clones_2 = lar_clone_map();
-    LarString copy_2 = clone_s(text_8330, ((self)->parts)->mem, &clones_2);
+    LarString copy_2 = clone_s(text_8331, ((self)->parts)->mem, &clones_2);
     lar_clone_done(&clones_2);
     *new_codegen__cprogram__CPart = (codegen__cprogram__CPart){ .header = { (const void*)&methods_codegen__cprogram__CPart, place }, .text = copy_2, .cFunction = NULL };
     List_codegen__cprogram__CPart_push((self)->parts, new_codegen__cprogram__CPart);
 }
 
-static void codegen__cprogram__CProgram_addFunction(codegen__cprogram__CProgram* self_, LarString name, LarString text_8334) {
+static void codegen__cprogram__CProgram_addFunction(codegen__cprogram__CProgram* self_, LarString name, LarString text_8335) {
     codegen__cprogram__CProgram* self = (codegen__cprogram__CProgram*)self_;
     (void)self;
     LarMemory* place = ((self)->parts)->mem;
@@ -64123,7 +64141,7 @@ static void codegen__cprogram__CProgram_addFunction(codegen__cprogram__CProgram*
     lar_clone_done(&clones);
     LarString value = copy;
     LarCloneMap clones_2 = lar_clone_map();
-    LarString copy_2 = clone_s(text_8334, ((self)->parts)->mem, &clones_2);
+    LarString copy_2 = clone_s(text_8335, ((self)->parts)->mem, &clones_2);
     lar_clone_done(&clones_2);
     List_s* list = List_s_new(place_2, LINE(48000015));
     *new_codegen__cprogram__CFunction = (codegen__cprogram__CFunction){ .header = { (const void*)&methods_codegen__cprogram__CFunction, place_2 }, .name = value, .text = copy_2, .uses = list };
@@ -64287,10 +64305,10 @@ static Opt_s std__os__process__internal__Child_read(std__os__process__internal__
     LarCloneMap clones = lar_clone_map();
     LarString copy = clone_s(stringOfRange(&line65000130_temps, ((Slice_u8){ ((self)->pending)->items, ((self)->pending)->length }), (self)->taken, ((int32_t)((uint32_t)((self)->taken) + (uint32_t)(count)))), lar_result_memory, &clones);
     lar_clone_done(&clones);
-    LarString text_8361 = copy;
+    LarString text_8362 = copy;
     lar_memory_free(&line65000130_temps);
     (self)->taken = ((int32_t)((uint32_t)((self)->taken) + (uint32_t)(count)));
-    return ((Opt_s){ .has = true, .value = text_8361 });
+    return ((Opt_s){ .has = true, .value = text_8362 });
 }
 
 static LarString std__os__process__internal__Child_readAll(std__os__process__internal__Child* self_, LarMemory* lar_result_memory, int32_t ms) {
@@ -64303,10 +64321,10 @@ static LarString std__os__process__internal__Child_readAll(std__os__process__int
     LarCloneMap clones = lar_clone_map();
     LarString copy = clone_s(stringOfRange(&line65000139_temps, ((Slice_u8){ ((self)->pending)->items, ((self)->pending)->length }), (self)->taken, ((self)->pending)->length), lar_result_memory, &clones);
     lar_clone_done(&clones);
-    LarString text_8365 = copy;
+    LarString text_8366 = copy;
     lar_memory_free(&line65000139_temps);
     (self)->taken = ((self)->pending)->length;
-    return text_8365;
+    return text_8366;
 }
 
 static bool std__os__process__internal__Child_fill(std__os__process__internal__Child* self_, int64_t until) {
@@ -64418,7 +64436,7 @@ static int32_t std__os__process__ProcessOutput_read(std__os__process__ProcessOut
     return (((self)->process == NULL) ? 0 : std__os__process__internal__Child_readInto__dispatch((std__os__process__internal__Child*)((std__os__process__internal__Child*)lar_unwrap((void*)((self)->process), LINE(64000094))), buffer));
 }
 
-static void project__libraries__Lock_read(project__libraries__Lock* self_, List_s* problems_8390) {
+static void project__libraries__Lock_read(project__libraries__Lock* self_, List_s* problems_8391) {
     project__libraries__Lock* self = (project__libraries__Lock*)self_;
     (void)self;
     LarError err;
@@ -64475,9 +64493,9 @@ static void project__libraries__Lock_read(project__libraries__Lock* self_, List_
         lar_text_builder_add(&text, "cannot read ", 12);
         lar_text_builder_str(&text, (self)->path);
         LarCloneMap clones_2 = lar_clone_map();
-        LarString copy_2 = clone_s(lar_text_builder_finish(&text), (problems_8390)->mem, &clones_2);
+        LarString copy_2 = clone_s(lar_text_builder_finish(&text), (problems_8391)->mem, &clones_2);
         lar_clone_done(&clones_2);
-        List_s_push(problems_8390, copy_2);
+        List_s_push(problems_8391, copy_2);
         lar_memory_free(&line63000055_temps);
     } else {
         lar_panic("uncaught error", 0);
@@ -64567,7 +64585,7 @@ static void project__libraries__Lock_add(project__libraries__Lock* self_, LarStr
     lar_memory_free(&memory);
 }
 
-static void project__libraries__Lock_write(project__libraries__Lock* self_, List_s* problems_8409) {
+static void project__libraries__Lock_write(project__libraries__Lock* self_, List_s* problems_8410) {
     project__libraries__Lock* self = (project__libraries__Lock*)self_;
     (void)self;
     LarError err;
@@ -64601,9 +64619,9 @@ static void project__libraries__Lock_write(project__libraries__Lock* self_, List
         lar_text_builder_add(&text_2, "cannot write ", 13);
         lar_text_builder_str(&text_2, (self)->path);
         LarCloneMap clones = lar_clone_map();
-        LarString copy = clone_s(lar_text_builder_finish(&text_2), (problems_8409)->mem, &clones);
+        LarString copy = clone_s(lar_text_builder_finish(&text_2), (problems_8410)->mem, &clones);
         lar_clone_done(&clones);
-        List_s_push(problems_8409, copy);
+        List_s_push(problems_8410, copy);
         lar_memory_free(&line63000084_temps);
     } else {
         lar_panic("uncaught error", 0);
@@ -69722,9 +69740,9 @@ static void init_globals(void) {
     LarTable* table_16 = lar_table_new(&lar_default_memory, LINE(54000014));
     codegen__expressions__clone__cloneSeen = lar_any_t(table_16);
     codegen__expressions__lazyPre = lar_string("", 0);
-    List_semantics__types__Type* list_41 = List_semantics__types__Type_new(&lar_default_memory, LINE(52000373));
+    List_semantics__types__Type* list_41 = List_semantics__types__Type_new(&lar_default_memory, LINE(52000378));
     codegen__expressions__boxTypes = list_41;
-    LarTable* table_17 = lar_table_new(&lar_default_memory, LINE(52000374));
+    LarTable* table_17 = lar_table_new(&lar_default_memory, LINE(52000379));
     codegen__expressions__boxSeen = lar_any_t(table_17);
     LarMemory* place_17 = &lar_default_memory;
     codegen__gen__Generation* new_codegen__gen__Generation = (codegen__gen__Generation*)lar_memory_alloc(place_17, sizeof(codegen__gen__Generation), LINE(49000099));
