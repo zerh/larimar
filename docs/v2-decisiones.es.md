@@ -58,6 +58,11 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
   de una variable de `Table` a mapa no cambia sus datos. Leer da `V?`; `m[k] += v` en mapas de números
   empieza en 0; un mapa no guarda `null`; se recorre sin orden fijo. `Table` queda para datos de forma
   desconocida.
+- **Mapas y tablas resisten "hash flooding"** (implementado): semilla propia por mapa (un secreto del
+  proceso, del azar del sistema, mezclado con su dirección) y un hash rápido; si una inserción mira más de
+  128 casillas (con el mapa a menos de la mitad, eso no pasa por azar), el mapa pasa a SipHash-1-3 con su
+  semilla como clave, para siempre. Es la "amortized hashing strategy" que se propuso para Rust. El orden
+  de un `for` sobre un mapa puede cambiar entre ejecuciones; el de `Table` no (orden de inserción).
 - **Serialización deducida**: se serializan los primitivos, los textos, las listas y las instancias cuyos
   campos son serializables. No se marca nada.
 - **Las funciones estáticas se escriben fuera del tipo** (`function Tipo.f()`), también en interfaces.

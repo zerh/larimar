@@ -225,7 +225,7 @@ public function define(out: StringBuilder, t: Type): void {
     }
     if (t.kind == TypeKind.Map) {         // open addressing: slots of hash (0 empty, 1 removed), key and value, together
         let n: String = structName(t);
-        out.add("struct ${n} { struct ${n}_Slot* at; int32_t length; int32_t used; int32_t slots; LarMemory* mem; };\n");
+        out.add("struct ${n} { struct ${n}_Slot* at; int32_t length; int32_t used; int32_t slots; uint64_t seed; bool secure; LarMemory* mem; };\n");
         return;
     }
     if (t.kind == TypeKind.Opt && !optIsPointer(t)) {

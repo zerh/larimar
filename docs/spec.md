@@ -301,8 +301,8 @@ is an error: an entry that holds nothing is an entry that is not there).
   there: counting is `counts[word] += 1`. On other maps it is an error.
 - A key is copied into the map's memory when its entry is added. Values follow the lifetime rule like the
   elements of a list ([§15](#15-the-lifetime-rule)).
-- `for (k, v in m)` and `for (v in m)` go over the entries, in no particular order; adding or removing
-  entries meanwhile is a panic. The methods are in [§23.5](#235-methods-of-arrays-and-lists).
+- `for (k, v in m)` and `for (v in m)` go over the entries, in no particular order, which can change from
+  one run of the program to the next; adding or removing entries meanwhile is a panic. The methods are in [§23.5](#235-methods-of-arrays-and-lists).
 - A thread cannot use a map of another thread ([§18.5](#185-what-a-thread-can-use)), like a list.
 
 ### 5.4 Optional types

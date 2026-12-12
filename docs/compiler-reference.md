@@ -6,7 +6,7 @@ Cada módulo de `src/`, con su descripción y **todas** sus funciones, clases y 
 
 Para la visión de conjunto (fases, datos que pasan de una a otra, recetas), ver la guía de mantenimiento. Aquí está el detalle.
 
-**54 módulos, 1171 funciones y métodos** (608 con comentario, 563 sin él).
+**54 módulos, 1172 funciones y métodos** (610 con comentario, 562 sin él).
 
 ## Módulos
 
@@ -24,7 +24,7 @@ Para la visión de conjunto (fases, datos que pasan de una a otra, recetas), ver
 - [`src/compiler/semantics/analyzer/classes.lar`](#semantics-analyzer-classes) — 15 funciones
 - [`src/compiler/semantics/analyzer/declarations.lar`](#semantics-analyzer-declarations) — 26 funciones
 - [`src/compiler/semantics/analyzer/flow.lar`](#semantics-analyzer-flow) — 43 funciones
-- [`src/compiler/semantics/analyzer/narrowing.lar`](#semantics-analyzer-narrowing) — 14 funciones
+- [`src/compiler/semantics/analyzer/narrowing.lar`](#semantics-analyzer-narrowing) — 15 funciones
 - [`src/compiler/semantics/analyzer/order.lar`](#semantics-analyzer-order) — 8 funciones
 - [`src/compiler/semantics/analyzer/places.lar`](#semantics-analyzer-places) — 12 funciones
 - [`src/compiler/semantics/analyzer/statements.lar`](#semantics-analyzer-statements) — 24 funciones
@@ -1509,7 +1509,7 @@ Does the body of the lambda call name.clone()? (It runs when the lambda is calle
 
 ## semantics.analyzer.narrowing
 
-`src/compiler/semantics/analyzer/narrowing.lar` · 280 líneas · 14 funciones
+`src/compiler/semantics/analyzer/narrowing.lar` · 290 líneas · 15 funciones
 semantics.analyzer.narrowing: where a T? variable is known not to be null.
 
 `public function nonNull(c: Expr in default, onTrue: bool): Symbol[*]`  
@@ -1543,20 +1543,24 @@ The variables a body assigns somewhere (not inside lambdas).
 `public function analyzeFor(f: ForStmt in default): void`
 <sub>línea 122</sub>
 
+`function splitsOnly(iterable: Expr in default, type: Type in default): bool`  
+text.split("x") (a separator written as a literal, not empty) gone over by a for: no list is needed.  
+<sub>línea 208</sub>
+
 `function loopBody(body: Stmt[*] in default): void`
-<sub>línea 206</sub>
+<sub>línea 216</sub>
 
 `public function analyzeThrow(t: ThrowStmt in default): void`
-<sub>línea 215</sub>
+<sub>línea 225</sub>
 
 `public function requireHandled(enumInfo: EnumInfo, line: int32, what: String): void`
-<sub>línea 228</sub>
+<sub>línea 238</sub>
 
 `public function analyzeTry(t: TryStmt in default): void`
-<sub>línea 244</sub>
+<sub>línea 254</sub>
 
 `function hasEnum(list: EnumInfo[*], enumInfo: EnumInfo): bool`
-<sub>línea 274</sub>
+<sub>línea 284</sub>
 
 ---
 
@@ -2711,7 +2715,7 @@ A function has its body: only what the compiler writes, in std.lang (and std.mem
 
 ## semantics.types
 
-`src/compiler/semantics/types.lar` · 1055 líneas · 92 funciones
+`src/compiler/semantics/types.lar` · 1056 líneas · 92 funciones
 semantics.types: what the analyzer knows. Types, regions (where data lives), scopes, symbols,
 the information about declarations, and the per-node facts the generator reads.
 It follows Types.java and Analysis.java of the Java version.
@@ -3015,103 +3019,103 @@ The parameters of a callback type that are void*.
 ### class `CatchInfo`
 
 `public function structOf(name: String): StructInfo?`
-<sub>línea 850</sub>
+<sub>línea 851</sub>
 
 `public function classOf(name: String): ClassInfo?`
-<sub>línea 855</sub>
+<sub>línea 856</sub>
 
 `public function interfaceOf(name: String): InterfaceInfo?`
-<sub>línea 860</sub>
+<sub>línea 861</sub>
 
 `public function enumOf(name: String): EnumInfo?`
-<sub>línea 865</sub>
+<sub>línea 866</sub>
 
 `public function functionOf(name: String): FunctionInfo?`
-<sub>línea 870</sub>
+<sub>línea 871</sub>
 
 `public function isExternTypeName(name: String): bool`
-<sub>línea 875</sub>
+<sub>línea 876</sub>
 
 `public function isResource(type: Type): bool`  
 An extern type declared `released by`: a resource that lives in a memory.  
-<sub>línea 878</sub>
+<sub>línea 879</sub>
 
 `public function platformCondition(p: String): String`  
 The C condition of a platform, for #if.  
-<sub>línea 885</sub>
+<sub>línea 886</sub>
 
 `public function platformWithin(inner: String, outer: String): bool`  
 Code that runs only on `inner` also runs where `outer` holds? (macos and linux are unix)  
-<sub>línea 895</sub>
+<sub>línea 896</sub>
 
 `public function nativeOwner(owner: String): Type in default`  
 The type whose methods a native type declares: one the compiler knows (String), or one of C.  
-<sub>línea 901</sub>
+<sub>línea 902</sub>
 
 `public function externInfoOf(name: String): ExternTypeInfo?`
-<sub>línea 908</sub>
+<sub>línea 909</sub>
 
 `public function externStructC(type: Type): String`  
 The C struct a `native struct X { ... }` describes ("" for other types).  
-<sub>línea 914</sub>
+<sub>línea 915</sub>
 
 `public function isExternStruct(type: Type): bool`
-<sub>línea 920</sub>
+<sub>línea 921</sub>
 
 `public function isCValue(type: Type): bool`  
 What can cross to C and back: numbers, bool, String (const char*), extern types, C structs and C pointers.  
-<sub>línea 923</sub>
+<sub>línea 924</sub>
 
 `public function pointable(type: Type): bool`  
 What a C pointer can point to: numbers, bool, C structs, extern types that are not resources, pointers.  
-<sub>línea 929</sub>
+<sub>línea 930</sub>
 
 `public function structMethod(structInfo: StructInfo, n: String, op: bool, arity: int32): MethodInfo?`
-<sub>línea 934</sub>
+<sub>línea 935</sub>
 
 `public function structField(structInfo: StructInfo, n: String): FieldInfo?`
-<sub>línea 941</sub>
+<sub>línea 942</sub>
 
 `public function interfaceMethod(interfaceInfo: InterfaceInfo, n: String): MethodInfo?`
-<sub>línea 948</sub>
+<sub>línea 949</sub>
 
 `public function variantOf(enumInfo: EnumInfo, name: String): VariantInfo?`  
 A variant by name; a module prefix never names a variant.  
-<sub>línea 956</sub>
+<sub>línea 957</sub>
 
 `public function enumSimple(enumInfo: EnumInfo): bool`
-<sub>línea 966</sub>
+<sub>línea 967</sub>
 
 `public function parentOf(classInfo: ClassInfo): ClassInfo?`
-<sub>línea 973</sub>
+<sub>línea 974</sub>
 
 `public function syncField(classInfo: ClassInfo in default): String`  
 Where the lock of a synchronized class is in its C struct: the first synchronized class of the chain has it.  
-<sub>línea 978</sub>
+<sub>línea 979</sub>
 
 `public function chain(name: String in default): ClassInfo[*]`  
 Root first; safe on broken hierarchies.  
-<sub>línea 984</sub>
+<sub>línea 985</sub>
 
 `public function findField(cls: String in default, field: String): FieldInfo?`
-<sub>línea 1004</sub>
+<sub>línea 1005</sub>
 
 `public function findMethod(cls: String in default, name: String, op: bool, arity: int32): MethodInfo?`  
 The most derived definition (operators match by arity).  
-<sub>línea 1014</sub>
+<sub>línea 1015</sub>
 
 `public function allFields(cls: String in default): FieldInfo[*]`
-<sub>línea 1026</sub>
+<sub>línea 1027</sub>
 
 `public function isSubclass(sub: String in default, sup: String): bool`
-<sub>línea 1034</sub>
+<sub>línea 1035</sub>
 
 `public function implementor(cls: String in default, iface: String): String`  
 The ancestor (or the class itself) that declares `implements iface`, or "".  
-<sub>línea 1042</sub>
+<sub>línea 1043</sub>
 
 `public function classDepth(name: String in default): int32`
-<sub>línea 1054</sub>
+<sub>línea 1055</sub>
 
 ---
 
@@ -3435,7 +3439,7 @@ String or String?: a char* in C.
 
 ## codegen.expressions.calls
 
-`src/compiler/codegen/expressions/calls.lar` · 514 líneas · 24 funciones
+`src/compiler/codegen/expressions/calls.lar` · 520 líneas · 24 funciones
 codegen.expressions.calls: calls.
 
 `public function receiver(call: Call): Expr`  
@@ -3451,80 +3455,81 @@ The name of the method called: f in a.f(...).
 
 `function first(x: String, xs: String[*]): String[*]`  
 x, then the items of xs.  
-<sub>línea 132</sub>
+<sub>línea 137</sub>
 
-`function isBuilderAdd(call: Call, callInfo: CallInfo): bool`
-<sub>línea 138</sub>
+`function isBuilderAdd(call: Call, callInfo: CallInfo): bool`  
+add or addLine of std.lang's StringBuilder: its text is the runtime's text builder (buf).  
+<sub>línea 144</sub>
 
 `public function args(asg: Expr[*] in default, memParams: bool[*]): String[*]`
-<sub>línea 145</sub>
+<sub>línea 151</sub>
 
 `function writtenParams(functionInfo: FunctionInfo): Type[*]`  
 The parameters of a C function that a call writes (not the memory of the call, when C takes it first).  
-<sub>línea 155</sub>
+<sub>línea 161</sub>
 
 `function externArgsAs(asg: Expr[*] in default, varargs: bool, params: Type[*]?): String[*]`  
 The arguments as C takes them, for C parameters of these types (a T[] is two: its elements and their count).  
-<sub>línea 164</sub>
+<sub>línea 170</sub>
 
 `function itemsOf(at: Type, obj: Expr in default): String[*] in default`  
 The elements of an array as C: items and length.  
-<sub>línea 210</sub>
+<sub>línea 216</sub>
 
 `function popCall(call: Call in default, obj: Expr in default, at: Type in default): String`  
 The last element; the length goes down by one.  
-<sub>línea 221</sub>
+<sub>línea 227</sub>
 
 `function removeCall(call: Call in default, obj: Expr in default, at: Type in default): String`  
 The element at a position; the ones after it move back one place (the order stays).  
-<sub>línea 227</sub>
+<sub>línea 233</sub>
 
 `function bytesCall(call: Call in default, b: CallInfo in default): String`  
 Memory.read and Memory.write: a plain value copied from or to bytes, inside their length.  
-<sub>línea 237</sub>
+<sub>línea 243</sub>
 
 `function swapRemoveCall(call: Call in default, obj: Expr in default, at: Type in default): String`  
 The element at a position; the last one takes its place (the order changes).  
-<sub>línea 254</sub>
+<sub>línea 260</sub>
 
 `function swapCall(call: Call in default, obj: Expr in default, at: Type in default): String`  
 Two elements change places.  
-<sub>línea 264</sub>
+<sub>línea 270</sub>
 
 `function joinCall(call: Call in default, obj: Expr in default, at: Type in default): String`
-<sub>línea 275</sub>
+<sub>línea 281</sub>
 
 `function containsCall(call: Call in default, obj: Expr in default, at: Type in default): String`  
 A loop that stops at the first element equal to the value.  
-<sub>línea 281</sub>
+<sub>línea 287</sub>
 
 `function builtin(call: Call in default, b: CallInfo in default): String`
-<sub>línea 293</sub>
+<sub>línea 299</sub>
 
 `function printCall(call: Call in default, newline: bool): String`
-<sub>línea 334</sub>
+<sub>línea 340</sub>
 
 `function stringMethod(call: Call in default): String`
-<sub>línea 348</sub>
+<sub>línea 354</sub>
 
 `function splitText(call: Call in default, s: String, sep: String, isLines: bool): String`  
 split, lines: views of the text in a new list.  
-<sub>línea 363</sub>
+<sub>línea 369</sub>
 
 `public function lines(text: String in default): void`  
 Several lines of C, each written like line() does (a final newline adds no empty line).  
-<sub>línea 394</sub>
+<sub>línea 400</sub>
 
 `function anyRemoveIf(call: Call in default): String`  
 Keeps the entries for which the lambda says false; returns how many were removed.  
-<sub>línea 402</sub>
+<sub>línea 408</sub>
 
 `function sortList(call: Call in default, at: Type in default): String`  
 list.sort(...): a merge sort, bottom up, in place (stable: of two equal elements the first stays first), with a buffer for one copy of the elements while it runs.  
-<sub>línea 447</sub>
+<sub>línea 453</sub>
 
 `function mapFilter(call: Call in default, b: CallInfo): String`
-<sub>línea 486</sub>
+<sub>línea 492</sub>
 
 ---
 
@@ -3821,7 +3826,7 @@ Like Java's stripIndent().strip(): removes the common indentation and the blank 
 
 ## codegen.gen.classes
 
-`src/compiler/codegen/gen/classes.lar` · 416 líneas · 28 funciones
+`src/compiler/codegen/gen/classes.lar` · 441 líneas · 28 funciones
 codegen.gen.classes: classes, interfaces and closures in C; globals and the entry point.
 
 `function errParam(throwsOut: bool): String`
@@ -3900,22 +3905,22 @@ For each class that declares `implements I`: thunks plus a table.
 <sub>línea 224</sub>
 
 `public function initGlobals(): String`
-<sub>línea 328</sub>
+<sub>línea 353</sub>
 
 `public function mainWrapper(): String`
-<sub>línea 350</sub>
+<sub>línea 375</sub>
 
 `public function clonePrototypes(): String`
-<sub>línea 393</sub>
+<sub>línea 418</sub>
 
 `public function classClone(out: StringBuilder, classInfo: ClassInfo in default): void`
-<sub>línea 399</sub>
+<sub>línea 424</sub>
 
 ---
 
 ## codegen.gen.statements
 
-`src/compiler/codegen/gen/statements.lar` · 685 líneas · 32 funciones
+`src/compiler/codegen/gen/statements.lar` · 702 líneas · 32 funciones
 codegen.gen.statements: bodies and statements, switch included.
 
 `function usesErrors(body: Stmt[*] in default): bool`
@@ -4015,17 +4020,17 @@ Opens the block of a loop body.
 <sub>línea 455</sub>
 
 `public function throwStmt(t: ThrowStmt in default): void`
-<sub>línea 551</sub>
+<sub>línea 568</sub>
 
 `public function propagate(): void`  
 Sends the current error to the innermost try, or to the caller.  
-<sub>línea 560</sub>
+<sub>línea 577</sub>
 
 `function tryStmt(t: TryStmt in default): void`
-<sub>línea 576</sub>
+<sub>línea 593</sub>
 
 `public function switchCode(switchExpr: SwitchExpr in default, isExpr: bool): String`
-<sub>línea 616</sub>
+<sub>línea 633</sub>
 
 ---
 

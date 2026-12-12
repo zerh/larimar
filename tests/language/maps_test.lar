@@ -1,5 +1,5 @@
 // Maps from String to a value: V[String] (SPEC §5.8).
-import tests.support.compiler { failsWith, panics, runs };
+import tests.support.compiler { failsWith, panics, runs, runsDefining };
 
 test function mapsWork(): void {
     runs("tests/cases/language/maps.lar", [
@@ -100,4 +100,30 @@ test function aMapHasItsMethods(): void {
             return 0;
         }
         """, "A map has length, containsKey, remove, clear and clone");
+}
+
+// Keys chosen to collide make a map or a table turn to SipHash, keyed by its seed. LAR_MAP_PROBES 1 takes
+// that path at once, on every map and table: what they hold must not change.
+test function aMapThatTurnsToSipHashKeepsItsEntries(): void {
+    runsDefining("tests/cases/language/maps.lar", "#define LAR_MAP_PROBES 1", [
+        "3 3 2 -1",
+        "web 80, api 8080, has db false",
+        "removed web true, again false, length 2",
+        "total 13512 values 2",
+        "ana 1 true",
+        "7 true",
+        "2",
+        "5 4",
+        "2",
+        "value k",
+        "true",
+        "1",
+        "0 3 3 true",
+        "50005 2500000020 99999 4",
+    ]);
+}
+
+test function aTableThatTurnsToSipHashKeepsItsEntries(): void {
+    runs("tests/cases/language/table_many_keys.lar", ["false true 133326667 k1"]);
+    runsDefining("tests/cases/language/table_many_keys.lar", "#define LAR_MAP_PROBES 1", ["false true 133326667 k1"]);
 }

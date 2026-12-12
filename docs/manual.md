@@ -544,6 +544,9 @@ true 007 ababab 72
   long as the original, and the lifetime rule checks it.
 - **What creates new text** goes, like interpolation, where it belongs or to the memory you say with
   `in`: `s.toUpperCase() in memory`. The lists of `split`, `lines` and `codePoints` too.
+- `for (w in text.split(","))` with a written separator makes no list: the loop finds the parts one after
+  another, as views. Keep the list in a variable only when you need it twice.
+- `sb.add("a ${x}")` writes the parts straight into the `StringBuilder`, with no text in between.
 - `toUpperCase`, `toLowerCase` and `equalsIgnoreCase` change only ASCII letters.
 - A `String` is not modified: `s[0] = 65` is an error. To build text there is `StringBuilder`.
 - `length` is read without parentheses, here and everywhere (lists, arrays, `Table`, memories,
@@ -1440,6 +1443,10 @@ a: 3
   entries during the loop is a panic; changing values is fine.
 - The key is copied into the map's memory when its entry is added; values follow the lifetime rule, like
   the elements of a list.
+- Each map and each `Table` has its own random seed for its hash. Keys chosen to collide (someone filling a
+  server's table on purpose, "hash flooding") do not slow it down: when an insertion has to look at too
+  many places, the map turns to SipHash, keyed with its seed, as Rust's `HashMap` uses always. That is also
+  why the order of a `for` over a map can change from one run to the next.
 
 A map is typed, so it is faster and smaller than a `Table` used as one: in a count of 10 million words,
 `int32[String]` took half the time of `Table`. Use `Table` for data whose shape you don't know (JSON),

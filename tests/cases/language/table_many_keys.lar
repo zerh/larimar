@@ -1,0 +1,16 @@
+// A Table with many named entries: added, read, removed and added again, in order.
+function main(): int32 {
+    let t: Table = {};
+    for (i in 0..20000) { t["k${i}"] = i; }
+    for (i in 0..20000) {
+        if (i % 3 == 0) { t.remove("k${i}"); }
+    }
+    let sum: int64 = 0;
+    let first: String = "";
+    for (name, v in t.fields) {
+        if (first == "") { first = name.clone(); }
+        if (v is int64 n) { sum += n; }
+    }
+    println("${t.containsKey("k3")} ${t.containsKey("k4")} ${sum} ${first}");
+    return 0;
+}

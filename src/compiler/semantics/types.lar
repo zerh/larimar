@@ -831,6 +831,7 @@ public class ForInfo {
     let range: bool = false;
     let any: int32 = 0;                  // 1: positions of a Table; 2: its named entries
     let map: bool = false;               // the entries of a map: for (key, value in m)
+    let split: bool = false;             // for (part in text.split(",")): the parts one by one, with no list
     let elemType: Type? = null;
     let index: Symbol? = null;
     let value: Symbol? = null;

@@ -72,16 +72,24 @@ static inline void lar_text_builder_add(LarTextBuilder* b, const char* s, int32_
 static inline void lar_text_builder_str(LarTextBuilder* b, LarString s) { lar_text_builder_add(b, s.ptr, s.len); }
 static inline void lar_text_builder_add_c(LarTextBuilder* b, const char* s) { lar_text_builder_add(b, s, (int32_t)strlen(s)); }
 
+/* The digits of an integer, written from the end of t[24]; with a '-' in front when negative. Its first byte. */
+static inline int lar_digits(char* t, uint64_t u, bool negative) {
+    int i = 24;
+    do { t[--i] = (char)('0' + u % 10); u /= 10; } while (u != 0);
+    if (negative) t[--i] = '-';
+    return i;
+}
+
 static inline void lar_text_builder_i64(LarTextBuilder* b, int64_t v) {
-    char t[32];
-    int n = snprintf(t, sizeof t, "%lld", (long long)v);
-    lar_text_builder_add(b, t, n);
+    char t[24];
+    int i = lar_digits(t, v < 0 ? (uint64_t)0 - (uint64_t)v : (uint64_t)v, v < 0);
+    lar_text_builder_add(b, t + i, 24 - i);
 }
 
 static inline void lar_text_builder_u64(LarTextBuilder* b, uint64_t v) {
-    char t[32];
-    int n = snprintf(t, sizeof t, "%llu", (unsigned long long)v);
-    lar_text_builder_add(b, t, n);
+    char t[24];
+    int i = lar_digits(t, v, false);
+    lar_text_builder_add(b, t + i, 24 - i);
 }
 
 /* The text of a decimal: the fewest digits that read back as the same value (17 at most for a float64,

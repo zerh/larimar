@@ -1,11 +1,11 @@
 // semantics.analyzer.narrowing: where a T? variable is known not to be null.
 
 import syntax.ast {
-    allStmts, AssignStmt, Binary, BlockStmt, BreakStmt, ContinueStmt, Expr, ForStmt, Ident, IfStmt, IntLit, IsExpr,
-    Lambda, NullLit, Param, Stmt, ThrowStmt, TryStmt, Unary
+    allStmts, AssignStmt, Binary, BlockStmt, BreakStmt, Call, ContinueStmt, Expr, ForStmt, Ident, IfStmt, IntLit, IsExpr,
+    Lambda, Member, NullLit, Param, Stmt, StringLit, ThrowStmt, TryStmt, Unary
 };
 import semantics.types {
-    CatchInfo, declared, EnumInfo, enumOf, ForInfo, Frame, FrameKind, isEnumT, isError, isInteger, isOpt,
+    ArrayKind, BuiltinKind, CallInfo, CatchInfo, declared, EnumInfo, enumOf, ForInfo, isArray, Frame, FrameKind, isEnumT, isError, isInteger, isOpt,
     meet, named, NamedKind, P_GLOBAL, P_RESULT, P_TEMP, R_STATIC, SwitchInfo, Symbol, SymbolKind, T_ANY,
     T_BYTE, T_ERROR, T_INT32, T_STRING, Type, TypeKind
 };
@@ -179,6 +179,7 @@ public function analyzeFor(f: ForStmt in default): void {
         popScope();
         return;
     }
+    info.split = splitsOnly(f.iterable, type);
     let elem: Type = T_ERROR;
     if (type.kind == TypeKind.Array) {
         elem = type.elem!;
@@ -201,6 +202,15 @@ public function analyzeFor(f: ForStmt in default): void {
     info.value = v;
     loopBody(f.body);
     popScope();
+}
+
+/** text.split("x") (a separator written as a literal, not empty) gone over by a for: no list is needed. */
+function splitsOnly(iterable: Expr in default, type: Type in default): bool {
+    if (!(iterable is Call c) || !(c.callee is Member m) || m.name != "split" || c.args.length != 1) { return false; }
+    if (m.object.ty == null || m.object.ty! != T_STRING || !isArray(type, ArrayKind.Growable)) { return false; }
+    let call: CallInfo? = c.call;
+    if (call == null || call.builtin != BuiltinKind.StringMethod) { return false; }
+    return c.args[0] is StringLit sep && sep.exprs.length == 0 && sep.texts[0].length > 0 && c.args[0].conversionOf == null;
 }
 
 function loopBody(body: Stmt[*] in default): void {

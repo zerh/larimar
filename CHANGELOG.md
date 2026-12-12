@@ -13,6 +13,16 @@ open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
   addressing with each slot's hash, key and value together, in the map's memory: 10 million updates of
   50,000 words took 32 ns each, against 65 with `Table`, 44 with Rust's `HashMap` and 57 with Go's `map`
   (same machine).
+- **Text is built and cut faster.** `for (w in text.split(","))` (a written separator) goes over the parts
+  with no list; `sb.add("a ${x}")` writes the parts straight into the builder, and `sb.add(s)` copies `s`
+  without making a C string of it first; integers become text without `snprintf`; text search finds the
+  first byte with `memchr`. The count of 5 million words with a map went from 0.87 s and 340 MB to
+  0.29 s and 109 MB (Rust: 0.38 s, 66 MB; same machine).
+- **Maps and tables resist hash flooding.** Each map and `Table` has its own seed (a secret of the process,
+  from the system's randomness, mixed with its address), and keys are hashed 8 bytes at a time instead of
+  FNV's one. When an insertion looks at more than 128 slots, which data does not do by chance but chosen
+  keys can, it turns to SipHash-1-3 keyed with its seed. The common case got faster: 27 ns per update of a
+  map (was 32) and 60 with `Table` (was 65), in the same count of 10 million words.
 - **Writing a computed element of a `T[N]` field is no longer lost**: the address of the field is kept,
   not a copy (`self.items[(self.head + self.count) % N] = v` in a synchronized class wrote to the copy).
 - **`in` goes next to the type.** `let s: Session in conn = Session(client);`, a parameter

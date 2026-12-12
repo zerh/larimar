@@ -31,6 +31,7 @@
         LarAny* items; int32_t length, capacity;
         LarString* keys; LarAny* values; int32_t count, cap, dead;
         int32_t* slots; int32_t nslots;          /* slot -> entry + 1; 0 is empty */
+        uint64_t seed; bool secure;              /* its hash (runtime.map); secure: SipHash, after keys chosen to collide */
     };
 
     static inline LarAny lar_any_null(void) { LarAny a; memset(&a, 0, sizeof a); return a; }
@@ -64,6 +65,7 @@
     static inline LarTable* lar_table_new(LarMemory* mem, int line) {
         LarTable* t = (LarTable*)lar_memory_alloc(mem, sizeof(LarTable), line);
         t->mem = mem;
+        t->seed = lar_hash_seed(t);
         return t;
     }
 
@@ -89,16 +91,12 @@
         t->items[t->length++] = v;
     }
 
-    static inline uint32_t lar_string_hash(LarString s) {
-        uint32_t h = 2166136261u;
-        for (int32_t i = 0; i < s.len; i++) { h ^= (uint8_t)s.ptr[i]; h *= 16777619u; }
-        return h;
-    }
+    static inline uint32_t lar_table_hash(const LarTable* t, LarString s) { return lar_map_hash(s, t->seed, t->secure); }
 
     static inline int32_t lar_table_find(const LarTable* t, LarString key) {
         if (t->nslots == 0) return -1;
         uint32_t mask = (uint32_t)t->nslots - 1;
-        for (uint32_t i = lar_string_hash(key) & mask;; i = (i + 1) & mask) {
+        for (uint32_t i = lar_table_hash(t, key) & mask;; i = (i + 1) & mask) {
             int32_t e = t->slots[i];
             if (e == 0) return -1;
             if (lar_string_eq(t->keys[e - 1], key)) return e - 1;
@@ -110,7 +108,7 @@
         uint32_t mask = (uint32_t)nslots - 1;
         for (int32_t e = 0; e < t->count; e++) {
             if (t->keys[e].len < 0) continue;
-            uint32_t i = lar_string_hash(t->keys[e]) & mask;
+            uint32_t i = lar_table_hash(t, t->keys[e]) & mask;
             while (slots[i] != 0) i = (i + 1) & mask;
             slots[i] = e + 1;
         }
@@ -156,9 +154,14 @@
             lar_table_index(t, t->nslots ? t->nslots * 2 : 16, line);
         } else {
             uint32_t mask = (uint32_t)t->nslots - 1;
-            uint32_t i = lar_string_hash(key) & mask;
-            while (t->slots[i] != 0) i = (i + 1) & mask;
+            uint32_t i = lar_table_hash(t, key) & mask;
+            int32_t probes = 0;
+            while (t->slots[i] != 0) { i = (i + 1) & mask; probes++; }
             t->slots[i] = e + 1;
+            if (probes > LAR_MAP_PROBES && !t->secure) {      /* at most half full: not chance, chosen keys */
+                t->secure = true;
+                lar_table_rehash(t);
+            }
         }
     }
 
@@ -190,7 +193,7 @@
         uint32_t mask = (uint32_t)t->nslots - 1;
         for (int32_t e = 0; e < t->count; e++) {
             if (t->keys[e].len < 0) continue;
-            uint32_t i = lar_string_hash(t->keys[e]) & mask;
+            uint32_t i = lar_table_hash(t, t->keys[e]) & mask;
             while (t->slots[i] != 0) i = (i + 1) & mask;
             t->slots[i] = e + 1;
         }

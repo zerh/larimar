@@ -546,6 +546,9 @@ true 007 ababab 72
   tanto como el original, y la regla de vida lo comprueba.
 - **Lo que crea texto nuevo** va, como la interpolación, donde corresponda o a la memoria que digas
   con `in`: `s.toUpperCase() in memory`. Las listas de `split`, `lines` y `codePoints` también.
+- `for (w in texto.split(","))` con un separador escrito no crea la lista: el bucle encuentra las partes
+  una tras otra, como vistas. Guarda la lista en una variable solo si la necesitas dos veces.
+- `sb.add("a ${x}")` escribe las partes directo en el `StringBuilder`, sin un texto intermedio.
 - `toUpperCase`, `toLowerCase` y `equalsIgnoreCase` cambian solo letras ASCII.
 - Un `String` no se modifica: `s[0] = 65` es un error. Para construir texto está `StringBuilder`.
 - `length` se lee sin paréntesis, aquí y en todo (listas, arrays, `Table`, memorias, `StringBuilder`): lo
@@ -1439,6 +1442,11 @@ a: 3
   durante el recorrido es un panic; cambiar valores sí se puede.
 - La clave se copia a la memoria del mapa cuando se agrega su entrada; los valores siguen la regla de
   vidas, como los elementos de una lista.
+- Cada mapa y cada `Table` tiene su propia semilla aleatoria para el hash. Claves elegidas para chocar
+  (alguien que llena a propósito una tabla de un servidor, "hash flooding") no lo vuelven lento: cuando una
+  inserción tiene que mirar demasiados lugares, el mapa pasa a SipHash con su semilla como clave, el que
+  usa siempre el `HashMap` de Rust. Por eso también el orden de un `for` sobre un mapa puede cambiar de una
+  ejecución a otra.
 
 Un mapa tiene tipo, así que es más rápido y más chico que una `Table` usada como mapa: contando 10
 millones de palabras, `int32[String]` tardó la mitad que `Table`. Usa `Table` para datos de forma

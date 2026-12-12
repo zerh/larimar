@@ -71,8 +71,13 @@ public function caseFile(name: String, source: String): String {
 public function runs(file: String, output: String[]): void { runsWith(file, [], output); }
 
 /** The same, with arguments for the program. */
-public function runsWith(file: String, args: String[], output: String[]): void {
-    let r: Ran? = run(file, args);
+public function runsWith(file: String, args: String[], output: String[]): void { expect(run(file, args, ""), output); }
+
+/** The same, with a line of C before the program's C (#define LAR_MAP_PROBES 1: the runtime's paths for attacks, always). */
+public function runsDefining(file: String, cLine: String, output: String[]): void { expect(run(file, [], cLine), output); }
+
+function expect(ran: Ran?, output: String[]): void {
+    let r: Ran? = ran;
     if (r == null) { return; }
     if (r!.memory) {
         fail("memory error at run time:\n${head(r!.err, 20)}");
@@ -97,7 +102,7 @@ public function runsWith(file: String, args: String[], output: String[]): void {
 
 /** The program compiles, and stops when it runs (a panic: exit 101) with a message that contains `wanted`. */
 public function panics(file: String, wanted: String): void {
-    let r: Ran? = run(file, []);
+    let r: Ran? = run(file, [], "");
     if (r == null) { return; }
     if (r!.code != 101 || !r!.err.contains(wanted)) {
         fail("expected a panic containing: ${wanted} (exit ${r!.code})\n${head(r!.err, 5)}");
@@ -110,7 +115,7 @@ public function memoryError(file: String): void {
         skip("needs the sanitizers");
         return;
     }
-    let r: Ran? = run(file, []);
+    let r: Ran? = run(file, [], "");
     if (r == null) { return; }
     check(r!.memory, "expected the sanitizers to report a memory error (exit ${r!.code})");
 }
@@ -170,13 +175,14 @@ class Ran {
 }
 
 /** Compiles the program (Larimar, then C) and runs it; null when it does not compile (the test failed). */
-function run(file: String, args: String[]): Ran? {
+function run(file: String, args: String[], cLine: String): Ran? {
     let c: String = generatedC(file);
     if (c == "") { return null; }
     let stem: String = Paths.stem(file);
     let exe: String = place(windows() ? "${stem}.exe" : stem);
     let log: String = place("${stem}.cc.txt");
     let cFile: String = place("${stem}.c");
+    if (cLine != "" && !write(cFile, "${cLine}\n${c}")) { return null; }
     if (os.runCommand("${cCommand(c, cFile, exe)} > ${quote(log)} 2>&1") != 0) {
         fail("the C compiler failed:\n${head(read(log), 20)}");
         return null;

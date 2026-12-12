@@ -48,11 +48,16 @@ public function call(c: Call in default): String {
         return "call_Closure_${callInfo.type!.funcId}(${all.join(", ")})";
     }
     if (callInfo.kind == CallK.Method && isBuilderAdd(c, callInfo)) {
-        // builder.add("... ${x}"): the parts go straight into the builder, no temporary text
+        // builder.add("... ${x}"): the parts go straight into the builder, no temporary text; builder.add(s): s as it is
         let b: String = hoist("StringBuilder*", value(receiver(c)));
-        line("if (!${b}->_sb.buf) ${b}->_sb = lar_text_builder_mem(lar_object_mem(${b}), LINE(${c.line}));");
-        if (c.args[0] is StringLit s) { appendPieces(s, "&${b}->_sb"); }
-        if (callInfo.method!.name == "addLine") { line("lar_text_builder_add(&${b}->_sb, \"\\n\", 1);"); }
+        let text: String = "${b}->buf";
+        let arg: Expr = c.args[0];
+        if (arg is StringLit s && s.exprs.length > 0) {
+            appendPieces(s, text);
+        } else {
+            line("lar_text_builder_str(${text}, ${value(arg)});");
+        }
+        if (callInfo.method!.name == "addLine") { line("lar_text_builder_add(${text}, \"\\n\", 1);"); }
         return "";
     }
     let callExpr: String = "";
@@ -135,11 +140,12 @@ function first(x: String, xs: String[*]): String[*] {
     return out;
 }
 
+/** add or addLine of std.lang's StringBuilder: its text is the runtime's text builder (buf). */
 function isBuilderAdd(call: Call, callInfo: CallInfo): bool {
     let mi: MethodInfo = callInfo.method!;
     let classInfo: ClassInfo? = classOf(mi.owner);
-    if (classInfo == null || !classInfo.builder || !(mi.name == "add" || mi.name == "addLine")) { return false; }
-    return call.args[0] is StringLit s && s.exprs.length > 0 && s.conversionOf == null;
+    if (classInfo == null || classInfo.name != "StringBuilder" || !classInfo.decl.builtin || !(mi.name == "add" || mi.name == "addLine")) { return false; }
+    return call.args.length == 1 && call.args[0].conversionOf == null;
 }
 
 public function args(asg: Expr[*] in default, memParams: bool[*]): String[*] {

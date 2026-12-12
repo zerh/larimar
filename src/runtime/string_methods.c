@@ -19,8 +19,14 @@ static inline uint8_t lar_string_byte(LarString s, int64_t i, int line) { return
 static inline int32_t lar_string_find(LarString s, LarString t, int64_t from) {
     if (from < 0) from = 0;
     if (from > s.len) return -1;
-    for (int64_t i = from; i + t.len <= s.len; i++) {
-        if (memcmp(s.ptr + i, t.ptr, (size_t)t.len) == 0) return (int32_t)i;
+    if (t.len == 0) return (int32_t)from;
+    const char* p = s.ptr + from;
+    const char* end = s.ptr + s.len - t.len + 1;          /* one past the last place t can start */
+    while (p < end) {                                      /* its first byte with memchr, then the rest */
+        const char* q = (const char*)memchr(p, (unsigned char)t.ptr[0], (size_t)(end - p));
+        if (!q) return -1;
+        if (memcmp(q + 1, t.ptr + 1, (size_t)(t.len - 1)) == 0) return (int32_t)(q - s.ptr);
+        p = q + 1;
     }
     return -1;
 }

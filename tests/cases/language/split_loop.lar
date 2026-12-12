@@ -1,0 +1,25 @@
+// A for over text.split("x") goes over the parts with no list; StringBuilder.add writes straight into its text.
+function main(): int32 {
+    let parts: int32 = 0;
+    for (w in "a,b,,c,".split(",")) {
+        parts += 1;
+        if (w == "") { continue; }
+        print("[${w}]");
+    }
+    println(" ${parts}");
+    for (i, w in "x--y--z".split("--")) { print("${i}:${w} "); }
+    println("");
+    for (w in "".split(",")) { println("empty [${w}]"); }
+    for (w in "abc".split(" ")) { if (w == "abc") { break; } }
+    let sb: StringBuilder = {};
+    for (i in 0..3) { sb.add("n${i},"); }
+    let s: String = "plain";
+    sb.add(s);
+    sb.addLine("!");
+    sb.add("${1.5} ${true}");
+    print(sb.toString());
+    println("|${sb.length}");
+    let list: String[*] = "q r".split(" ");
+    println("${list.length} ${"hello world".indexOf("wor") ?? -1} ${"aaa".indexOf("b") ?? -1} ${"abcab".indexOf("ab", 1) ?? -1}");
+    return 0;
+}

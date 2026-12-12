@@ -253,19 +253,28 @@ public function collectionHelpers(out: StringBuilder, type: Type in default): vo
         let some: String = optIsPointer(o) ? "m->at[i].value" : "(${cType(o)}){ .has = true, .value = m->at[i].value }";
         out.add("""
             typedef struct ${n}_Slot { uint32_t hash; LarString key; ${e} value; } ${n}_Slot;
-            static inline ${n}* ${n}_new(LarMemory* mem, int line) { ${n}* m = (${n}*)lar_memory_alloc(mem, sizeof(${n}), line); m->mem = mem; return m; }
-            static inline int32_t ${n}_find(const ${n}* m, LarString k, uint32_t h) {
+            static inline ${n}* ${n}_new(LarMemory* mem, int line) {
+                ${n}* m = (${n}*)lar_memory_alloc(mem, sizeof(${n}), line);
+                m->mem = mem;
+                m->seed = lar_hash_seed(m);
+                return m;
+            }
+            static inline uint32_t ${n}_hash(const ${n}* m, LarString k) { return lar_map_hash(k, m->seed, m->secure); }
+            /* The slot of key k (hash h), or -1; *probes: how many slots it looked at. */
+            static inline int32_t ${n}_find(const ${n}* m, LarString k, uint32_t h, int32_t* probes) {
                 if (m->slots == 0) return -1;
                 uint32_t mask = (uint32_t)m->slots - 1;
                 for (uint32_t i = h & mask;; i = (i + 1) & mask) {
                     const ${n}_Slot* s = &m->at[i];
+                    *probes += 1;
                     if (s->hash == 0) return -1;
                     if (s->hash == h && s->key.len == k.len && memcmp(s->key.ptr, k.ptr, (size_t)k.len) == 0) return (int32_t)i;
                 }
             }
-            static void ${n}_rehash(${n}* m, int line) {
+            /* New slots, at least `least` of them; anew: the keys are hashed again (the map turned to SipHash). */
+            static void ${n}_rehash(${n}* m, int32_t least, bool anew, int line) {
                 int32_t ns = 8;
-                while ((int64_t)ns * 3 < ((int64_t)m->length + 1) * 8) ns *= 2;        /* after it, at most 3/8 full */
+                while (ns < least || (int64_t)ns * 3 < ((int64_t)m->length + 1) * 8) ns *= 2;        /* after it, at most 3/8 full */
                 ${n}_Slot* old = m->at;
                 int32_t os = m->slots;
                 m->at = (${n}_Slot*)lar_memory_alloc(m->mem, sizeof(${n}_Slot) * (size_t)ns, line);
@@ -274,17 +283,29 @@ public function collectionHelpers(out: StringBuilder, type: Type in default): vo
                 uint32_t mask = (uint32_t)ns - 1;
                 for (int32_t i = 0; i < os; i++) {
                     if (old[i].hash < 2) continue;
-                    uint32_t j = old[i].hash & mask;
+                    uint32_t h = anew ? ${n}_hash(m, old[i].key) : old[i].hash;
+                    uint32_t j = h & mask;
                     while (m->at[j].hash != 0) j = (j + 1) & mask;
                     m->at[j] = old[i];
+                    m->at[j].hash = h;
                 }
             }
             /* The value of key k, made (zero, with a copy of k in the map's memory) when it is not there. */
             static inline ${e}* ${n}_slot(${n}* m, LarString k, int line) {
-                uint32_t h = lar_map_hash(k);
-                int32_t i = ${n}_find(m, k, h);
+                uint32_t h = ${n}_hash(m, k);
+                int32_t probes = 0;
+                int32_t i = ${n}_find(m, k, h, &probes);
                 if (i >= 0) return &m->at[i].value;
-                if ((int64_t)(m->used + 1) * 4 > (int64_t)m->slots * 3) ${n}_rehash(m, line);
+                if (probes > LAR_MAP_PROBES && !m->secure) {
+                    if ((int64_t)m->used * 2 < (int64_t)m->slots) {          /* not chance: chosen keys */
+                        m->secure = true;
+                        ${n}_rehash(m, m->slots, true, line);
+                        h = ${n}_hash(m, k);
+                    } else {                                                  /* maybe chance: more room first */
+                        ${n}_rehash(m, m->slots * 2, false, line);
+                    }
+                }
+                if ((int64_t)(m->used + 1) * 4 > (int64_t)m->slots * 3) ${n}_rehash(m, 0, false, line);
                 uint32_t mask = (uint32_t)m->slots - 1;
                 uint32_t j = h & mask;
                 while (m->at[j].hash >= 2) j = (j + 1) & mask;
@@ -296,14 +317,18 @@ public function collectionHelpers(out: StringBuilder, type: Type in default): vo
                 m->length++;
                 return &s->value;
             }
+            static inline int32_t ${n}_at(const ${n}* m, LarString k) {
+                int32_t probes = 0;
+                return ${n}_find(m, k, ${n}_hash(m, k), &probes);
+            }
             static inline ${cType(o)} ${n}_get(const ${n}* m, LarString k) {
-                int32_t i = ${n}_find(m, k, lar_map_hash(k));
+                int32_t i = ${n}_at(m, k);
                 if (i < 0) return ${none};
                 return ${some};
             }
-            static inline bool ${n}_has(const ${n}* m, LarString k) { return ${n}_find(m, k, lar_map_hash(k)) >= 0; }
+            static inline bool ${n}_has(const ${n}* m, LarString k) { return ${n}_at(m, k) >= 0; }
             static inline bool ${n}_remove(${n}* m, LarString k) {
-                int32_t i = ${n}_find(m, k, lar_map_hash(k));
+                int32_t i = ${n}_at(m, k);
                 if (i < 0) return false;
                 m->at[i].hash = 1;
                 m->length--;
