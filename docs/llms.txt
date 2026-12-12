@@ -1,0 +1,119 @@
+# Larimar
+
+> Larimar is a statically typed, compiled language that translates to C99. Memory is managed with
+> regions ("memories"): no garbage collector, nothing freed one by one. Files end in `.lar`. This page is
+> the short version for AI assistants and newcomers who know other languages: what is written differently
+> here. The full rules are in the specification; when they disagree, the specification wins.
+
+- Specification: https://zerh.github.io/larimar/spec.md (normative)
+- Manual (English): https://zerh.github.io/larimar/manual.md
+- Standard library reference: https://zerh.github.io/larimar/std-reference.md
+
+## Rules that differ from other languages
+
+- **Types are always written.** `let n: int32 = 0;` There is no `var`, no `:=`, no inference in `let`.
+- **No generics.** The collections are part of the language: `T[N]` (array of capacity N), `T[*]` (list
+  that grows), `T[]` (in a parameter: any array or list, borrowed), `V[String]` (map from texts), `Table`
+  (dynamic, like JSON). There is no `List<T>`, `ArrayList`, `HashMap` or `Vec`.
+- **No constructors, no `new`.** Objects are literals: `User { name: "Ana" }`, or `{ name: "Ana" }` when
+  the type is known. Fields with a default value may be left out. A function validates and returns a literal.
+- **`override` is required** on a method that overrides one of its parent or implements an interface's.
+- **`as` only converts numbers** (`x as int64`). Asking for a type is `is`: `if (a is Dog d) { ... }`,
+  `t.port is int32 p ? p : 80`.
+- **Optionals:** `T?` may be `null`; other types never are. Read with `x ?? default`, `x!` (panics on null),
+  `if (x != null) { ... }` (narrowed inside) or `is`.
+- **Errors are enum values.** `throw ParseError.Empty;` A function that throws says it:
+  `function parse(s: String): int32 throws ParseError`. The caller handles it with
+  `try { ... } catch (ParseError e) { ... }` or declares the same `throws`. Bugs (an index out of range,
+  `!` on null) are panics, not errors.
+- **Enums can carry data.** Declared `enum Shape { Circle(radius: float64), Square(side: float64) }`, made
+  as `Shape.Circle { radius: 1.0 }` or `Shape.Circle(1.0)`, taken apart in a `switch`:
+  `case Circle { radius } -> ...`.
+- **`switch` is an expression** with `->` arms ending in `;` and must cover every case (or have `default`).
+- **Strings are immutable** and interpolated with `${...}`: `"total ${n}"`. Cutting (`substring`, `trim`,
+  `split`, `lines`) gives views that share the bytes. To build text: `StringBuilder` (`sb.add(...)`,
+  `sb.toString()`).
+- **`for` has three forms**, no C-style `for (;;)`: `for (i in 0..n)`, `for (x in list)`,
+  `for (i, x in list)`. Over a map: `for (key, value in m)`. Over a `Table`'s names: `for (name, v in t.fields)`.
+- **`length` is read without parentheses** (`list.length`, `text.length`); calls have them.
+- **Lambdas:** `(x: int32) -> x * 2` or `(a: int32, b: int32) -> { return a + b; }`. A function type is
+  `(int32) -> bool`. A lambda can stand for an interface of one method.
+- **Modules:** `import std.text { isDigit };`, `import std.io.path as Paths;`. Names are private unless
+  declared `public`.
+- **The entry point** is `function main(): int32 { ...; return 0; }`.
+
+## Memory: where values live
+
+- A value is created where it goes: assigned to a variable, it lives in that variable's block; passed as an
+  argument, where the parameter says; returned, where the result says. When the block ends, its memory is
+  freed whole. Globals live in the default memory, for the whole program.
+- When something must outlive the place it was made in, copy it with `.clone()`. The compiler says when:
+  its lifetime errors name the fix ("Use .clone()", "make it where it goes").
+- `in` goes **next to the type**, never after a value:
+  `let m: byte[*] in heap = [];` creates a memory of your own; `let users: User[*] in m = [];` puts a list in
+  it; a parameter `p: T in self` lives as long as the object; a result `function load(): Config in default`
+  lives for the whole program.
+- A method's text views say so in the signature (`in self`); `toSomething()` names a copy.
+
+## Classes, structs, interfaces
+
+```
+struct Point { let x: int32; let y: int32; }        // a value: copied on assignment
+
+interface Named { function name(): String; }
+
+class User implements Named {                         // a reference, lives in a memory
+    let first: String;
+    let age: int32 = 0;
+    override function name(): String { return self.first; }
+}
+
+synchronized class Counter {                          // shared by threads: its methods take its lock
+    let n: int64 = 0;
+    function add(k: int64): void { self.n += k; }
+    function take(): int64 wait until (self.n > 0) { self.n -= 1; return self.n; }
+}
+```
+
+## A complete program
+
+```
+enum Shape { Circle(radius: float64), Square(side: float64) }
+
+function area(s: Shape): float64 {
+    return switch (s) {
+        case Circle { radius } -> 3.14159 * radius * radius;
+        case Square { side } -> side * side;
+    };
+}
+
+function main(): int32 {
+    let xs: int32[*] = [3, 1, 2];
+    xs.sort();
+    let doubled: int32[*] = xs.map((x: int32) -> x * 2);
+    let ages: int32[String] = { ana: 30 };            // a map, written like a Table
+    ages["eva"] = 25;
+    let maybe: int32? = ages["zoe"];                  // reading a map gives an optional
+    let counts: int64[String] = {};
+    for (w in "a b a".split(" ")) { counts[w] += 1; } // a missing number entry starts at 0
+    let config: Table = { port: 8080, name: "srv" };
+    let port: int32 = config.port is int32 p ? p : 80;
+    println("${doubled[0]} ${maybe ?? -1} ${counts["a"] ?? 0} ${port} ${area(Shape.Circle { radius: 1.0 })}");
+    return 0;
+}
+```
+
+## Threads, tests, projects
+
+- A thread: `let t: Thread in mem = { run: () -> { ... } }; t.start(); t.join();`. Data two threads use at
+  once goes in a `synchronized class`.
+- A test: `test function sumsWork(): void { check(1 + 1 == 2, "sum"); }` with `import std.test { check };`,
+  run by `larimar test`.
+- A project is a folder with `larimar.toml` (`[project] name = "app"`, `main = "src/main.lar"`; C options in
+  `[c]`, such as `flags = ["-O2"]`). Commands: `larimar new <name>`, `larimar run`, `larimar build`,
+  `larimar test`, `larimar check` (`--json` for tools).
+
+## Working with the compiler
+
+Run `larimar check` after each change: its messages say what is wrong and usually how to fix it. Do not
+guess syntax from other languages; look it up in the manual or the specification.

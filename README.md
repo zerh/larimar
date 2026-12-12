@@ -3,9 +3,9 @@
 Larimar is a programming language that compiles to C99: classes, interfaces, lambdas, threads and
 modules, with **memory without a garbage collector and without `free`**. Every value lives in a memory
 (the block that created it, an object, a memory of your own), and the compiler checks that nothing
-outlives what it points to. Work that runs apart is a `Task`, the same in a thread or in another
-process, and talks through channels; C libraries are reached through native interfaces. The compiler is
-written in Larimar.
+outlives what it points to. Threads run in parallel and share synchronized objects; other programs
+run as processes that talk through their input and output; C libraries are reached through native
+interfaces. The compiler is written in Larimar.
 
 > **Larimar 2** (in progress, branch `v2`): what changes and why is in
 > [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
@@ -32,7 +32,9 @@ their own C compiler (tcc), so `larimar hello.lar` runs a file at once.
 
 - [Manual](docs/manual.md) ([en español](docs/manual.es.md)): the language with examples, projects,
   other programs, libraries, the editor and the tests.
-- [Specification](docs/spec.md) (language 1.4): when it and the manual disagree, it wins.
+- [Specification](docs/spec.md) (language 2.0): when it and the manual disagree, it wins.
+- [Larimar for AI assistants](docs/llms.txt): the rules that differ from other languages, in one page
+  (also for people who know other languages).
 - [Bibliotecas en Larimar](docs/libraries.es.md) (in Spanish): every scenario of writing, publishing and
   using a library, each with its code and the output it gave.
 - [Changelog](CHANGELOG.md) and [how to contribute](CONTRIBUTING.md): how the compiler is organized, with
@@ -40,34 +42,45 @@ their own C compiler (tcc), so `larimar hello.lar` runs a file at once.
   [how libraries and tasks are made inside](docs/compiler-libraries.es.md) (in Spanish) and
   [the C of the standard library](docs/std-c.md).
 
-## Tasks and channels
+## Threads and other programs
 
 ```ts
-import std.task { Task, Channel };
-import std.os.process { Process };
+import std.os.process { Process, ProcessError };
+import std.io { IoError };
 
-class Progress { let done: int32; }
-
-class Resize implements Task {
-    let files: String[*];
-    override function run(padre: Channel in self): void {
-        for (i, f in self.files) { padre.send(Progress { done: i + 1 }); }
-    }
+synchronized class Total {
+    let sum: int64 = 0;
+    function add(n: int64): void { self.sum += n; }
+    function get(): int64 { return self.sum; }
 }
 
 function main(): int32 {
-    let p: Process = { task: Resize { files: ["a.jpg", "b.jpg"] } };     // or a Thread: the same task
-    p.channel().on(Progress, (m) -> println("${m.done}"));
-    p.start();
-    p.join();
+    let total: Total = {};
+    {
+        let workers: byte[*] in heap = [];
+        for (w in 0..4) {
+            let t: Thread in workers = { run: () -> { for (k in 0..1000) { total.add(k as int64); } } };
+            t.start();
+        }
+    }                                                   // the threads end with their memory
+    println("${total.get()}");
+    let git: Process = { program: "git", args: ["--version"] };
+    try {
+        git.start();
+        println(git.stdout.readLine() ?? "");           // stdout is a stream, like a file
+        git.join();
+    } catch (ProcessError e) {
+        println("git did not run");
+    } catch (IoError e) {
+        println("could not read git");
+    }
     return 0;
 }
 ```
 
-A `Task` takes its data with it and runs in a `Thread` or, the same, in a copy of the program (`Process`,
-`ProcessPool`), where a panic is an error here and not a crash. A `SharedTask` runs only in threads and may
-share objects of synchronized classes. What travels (a task, a message) is data: classes and structs whose
-fields are data, deduced by the compiler with nothing to mark.
+Output: `1998000` and the version of git. Threads run in parallel and share what lives in a
+`synchronized class`, whose methods take its lock (`wait until (condition)` waits inside one). Another
+program runs as a `Process`: its `stdin` and `stdout` are streams, read and written like files.
 
 ## C
 
