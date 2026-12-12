@@ -438,3 +438,15 @@ test function forOverSplitMakesNoList(): void {
     let c: String = generatedC("tests/cases/language/split_loop.lar");
     check(c.split("= List_s_new(").length == 2, "only the split kept in a variable makes a list");
 }
+
+// a[i] in for (i in 0..a.length) needs no check when a keeps its length; lines() in a for makes no list;
+// a StringBuilder grows in place, and what toString gave out stays as it was.
+test function loopsAndBuilders(): void {
+    runs("tests/cases/language/loops_inside.lar", ["60 30 15", "0:one|1:two|2:|3:three|", "1000 1001 z 1000"]);
+    let c: String = generatedC("tests/cases/language/loops_inside.lar");
+    check(!c.contains("lar_index("), "every index here is kept inside by its loop");
+}
+
+test function aListThatShrinksKeepsItsCheck(): void {
+    panics("tests/cases/language/loop_shrinks.lar", "index 2 out of range (length 1)");
+}

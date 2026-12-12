@@ -86,7 +86,7 @@ class JsonParser {
         while (true) {
             self.space();
             if (self.pos >= self.text.length || self.text[self.pos] != '"') { self.fail("expected a name in quotes"); }
-            let key: String = self.string();
+            let key: String = self.name();
             self.space();
             if (self.pos >= self.text.length || self.text[self.pos] != ':') { self.fail("expected ':'"); }
             self.pos += 1;
@@ -131,7 +131,34 @@ class JsonParser {
         return a;
     }
 
+    /** The name of an entry: a view of the text when it has no escapes (the table keeps its own copy). */
+    function name(): String throws JsonError {
+        let start: int32 = self.pos + 1;
+        let end: int32 = self.plainEnd(start);
+        if (end < 0) { return self.string(); }
+        self.pos = end + 1;
+        return self.text.substring(start, end);
+    }
+
+    /** Where a string that starts at `from` ends (its closing quote), when it has no escapes; -1 otherwise. */
+    function plainEnd(from: int32): int32 {
+        let i: int32 = from;
+        while (i < self.text.length) {
+            let c: byte = self.text[i];
+            if (c == '"') { return i; }
+            if (c == '\\' || c < 0x20) { return -1; }
+            i += 1;
+        }
+        return -1;
+    }
+
     function string(): String throws JsonError {
+        let end: int32 = self.plainEnd(self.pos + 1);
+        if (end >= 0) {                                    /* no escapes: copied once, straight from the text */
+            let plain: String = self.text.substring(self.pos + 1, end).clone();
+            self.pos = end + 1;
+            return plain;
+        }
         self.pos += 1;
         let start: int32 = self.pos;
         let sb: StringBuilder = {};

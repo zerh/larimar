@@ -358,6 +358,7 @@ public class Index extends Expr {
     let object: Expr;
     let index: Expr;
     let mapUpdate: bool = false;        // m[k] += v on a map: the entry, made (at 0) if it is not there (the analyzer sets it)
+    let unchecked: bool = false;        // a[i] in for (i in 0..a.length) where a keeps its length: always inside (the analyzer sets it)
 }
 
 public class Call extends Expr {

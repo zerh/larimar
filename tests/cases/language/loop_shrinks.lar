@@ -1,0 +1,10 @@
+// A list that may shrink inside the loop keeps the check of its index.
+function main(): int32 {
+    let shrinking: int64[*] = [1, 2, 3];
+    let seen: int64 = 0;
+    for (i in 0..shrinking.length) {
+        seen += shrinking[i];
+        shrinking.pop();
+    }
+    return 0;
+}

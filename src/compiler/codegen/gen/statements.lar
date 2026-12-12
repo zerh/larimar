@@ -510,13 +510,16 @@ function forStmt(f: ForStmt in default): void {
         let start: String = tmp("start");
         let found: String = tmp("found");
         let count: String = tmp("index");
+        let isLines: bool = m.name == "lines";      // lines(): by "\n", without a final "\r", and no empty line after the last "\n"
         line("LarString ${text} = ${value(m.object)};");
-        line("LarString ${sep} = ${value(c.args[0])};");
-        line("for (int32_t ${start} = 0, ${found} = lar_string_find(${text}, ${sep}, 0), ${count} = 0; ${start} >= 0; ${start} = ${found} < 0 ? -1 : ${found} + ${sep}.len, ${found} = ${start} < 0 ? -1 : lar_string_find(${text}, ${sep}, ${start}), ${count}++) {");
+        line("LarString ${sep} = ${isLines ? "lar_string(\"\\n\", 1)" : value(c.args[0])};");
+        let more: String = isLines ? "${start} >= 0 && !(${found} < 0 && ${start} == ${text}.len)" : "${start} >= 0";
+        line("for (int32_t ${start} = 0, ${found} = lar_string_find(${text}, ${sep}, 0), ${count} = 0; ${more}; ${start} = ${found} < 0 ? -1 : ${found} + ${sep}.len, ${found} = ${start} < 0 ? -1 : lar_string_find(${text}, ${sep}, ${start}), ${count}++) {");
         generation.writing.indent += 1;
         let ix: Symbol? = info.index;
         if (ix != null) { line("int32_t ${ix.cName} = ${count};"); }
         line("LarString ${v.cName} = lar_string(${text}.ptr + ${start}, (${found} < 0 ? ${text}.len : ${found}) - ${start});");
+        if (isLines) { line("if (${v.cName}.len > 0 && ${v.cName}.ptr[${v.cName}.len - 1] == '\\r') ${v.cName}.len--;"); }
         if (ix != null && !ix.used) { line("(void)${ix.cName};"); }
         if (!v.used) { line("(void)${v.cName};"); }
         line("(void)${count};");

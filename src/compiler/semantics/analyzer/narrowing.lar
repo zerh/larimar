@@ -1,11 +1,11 @@
 // semantics.analyzer.narrowing: where a T? variable is known not to be null.
 
 import syntax.ast {
-    allStmts, AssignStmt, Binary, BlockStmt, BreakStmt, Call, ContinueStmt, Expr, ForStmt, Ident, IfStmt, IntLit, IsExpr,
+    allExprs, allStmts, AssignStmt, Binary, BlockStmt, BreakStmt, Call, ContinueStmt, Expr, ForStmt, Ident, IfStmt, Index, IntLit, IsExpr,
     Lambda, Member, NullLit, Param, Stmt, StringLit, ThrowStmt, TryStmt, Unary
 };
 import semantics.types {
-    ArrayKind, BuiltinKind, CallInfo, CatchInfo, declared, EnumInfo, enumOf, ForInfo, isArray, Frame, FrameKind, isEnumT, isError, isInteger, isOpt,
+    ArrayKind, BuiltinKind, CallInfo, CallK, CatchInfo, declared, EnumInfo, enumOf, ForInfo, isArray, Frame, FrameKind, isEnumT, isError, isInteger, isOpt,
     meet, named, NamedKind, P_GLOBAL, P_RESULT, P_TEMP, R_STATIC, SwitchInfo, Symbol, SymbolKind, T_ANY,
     T_BYTE, T_ERROR, T_INT32, T_STRING, Type, TypeKind
 };
@@ -135,6 +135,7 @@ public function analyzeFor(f: ForStmt in default): void {
         v.immutable = true;
         info.value = v;
         loopBody(f.body);
+        markInside(f, v);
         popScope();
         return;
     }
@@ -204,13 +205,57 @@ public function analyzeFor(f: ForStmt in default): void {
     popScope();
 }
 
-/** text.split("x") (a separator written as a literal, not empty) gone over by a for: no list is needed. */
+/** text.split("x") (a separator written as a literal, not empty) or text.lines() gone over by a for: no list is needed. */
 function splitsOnly(iterable: Expr in default, type: Type in default): bool {
-    if (!(iterable is Call c) || !(c.callee is Member m) || m.name != "split" || c.args.length != 1) { return false; }
+    if (!(iterable is Call c) || !(c.callee is Member m) || !(m.name == "split" || m.name == "lines")) { return false; }
     if (m.object.ty == null || m.object.ty! != T_STRING || !isArray(type, ArrayKind.Growable)) { return false; }
     let call: CallInfo? = c.call;
     if (call == null || call.builtin != BuiltinKind.StringMethod) { return false; }
-    return c.args[0] is StringLit sep && sep.exprs.length == 0 && sep.texts[0].length > 0 && c.args[0].conversionOf == null;
+    if (m.name == "lines") { return c.args.length == 0; }
+    return c.args.length == 1 && c.args[0] is StringLit sep && sep.exprs.length == 0 && sep.texts[0].length > 0 && c.args[0].conversionOf == null;
+}
+
+/**
+ * for (i in 0..a.length), with a start that is a literal >= 0 and `a` a local variable or parameter whose
+ * length cannot change in the loop: every a[i] in it is inside, and needs no check. The length cannot change
+ * when nothing assigns `a`, nothing calls push, pop, remove, swapRemove or clear on it, and, for a list
+ * (others may reach it), the body calls nothing that could reach it either: no function, method or lambda.
+ */
+function markInside(f: ForStmt in default, index: Symbol in default): void {
+    if (!(f.iterable is IntLit)) { return; }                 // a literal: never negative (a minus sign is an operator)
+    if (!(f.rangeEnd is Member end) || end.name != "length" || !(end.object is Ident a)) { return; }
+    let arr: Symbol? = a.symbol;
+    if (arr == null || !(arr.kind == SymbolKind.Local || arr.kind == SymbolKind.Param) || arr.type.kind != TypeKind.Array) { return; }
+    let list: bool = arr.type.arrayKind == ArrayKind.Growable;
+    let statements: Stmt[*] in default = [];
+    allStmts(f.body, statements);
+    for (s in statements) {
+        if (s is AssignStmt asg && asg.target is Ident t && t.symbol != null && t.symbol! == arr) { return; }
+    }
+    let all: Expr[*] in default = [];
+    allExprs(f.body, true, all);
+    for (e in all) {
+        if (e is Lambda) { return; }
+        if (!(e is Call c)) { continue; }
+        let info: CallInfo? = c.call;
+        if (info == null) { return; }
+        if (info.kind != CallK.Builtin) {
+            if (list) { return; }               // it might reach the list through another name
+            continue;
+        }
+        let k: BuiltinKind = info.builtin;
+        let shrinks: bool = k == BuiltinKind.Push || k == BuiltinKind.Pop || k == BuiltinKind.Remove
+            || k == BuiltinKind.SwapRemove || k == BuiltinKind.Clear;
+        if (!shrinks) { continue; }
+        if (list) { return; }                   // another list may be this one
+        if (c.callee is Member cm && cm.object is Ident o && o.symbol != null && o.symbol! == arr) { return; }
+    }
+    for (e in all) {
+        if (e is Index x && x.object is Ident o && o.symbol != null && o.symbol! == arr
+            && x.index is Ident i && i.symbol != null && i.symbol! == index) {
+            x.unchecked = true;
+        }
+    }
 }
 
 function loopBody(body: Stmt[*] in default): void {

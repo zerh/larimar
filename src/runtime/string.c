@@ -41,27 +41,70 @@ static inline LarString lar_string_clone(LarString s, LarMemory* m, int line) {
 static inline void lar_print(LarString s) { fwrite(s.ptr, 1, (size_t)s.len, stdout); }
 static inline void lar_println(LarString s) { lar_print(s); fputc('\n', stdout); }
 
-/* String builder used by interpolation. */
-typedef struct LarTextBuilder { LarMemory* mem; char* buf; int32_t len; int32_t cap; int line; } LarTextBuilder;
+/* A buffer a StringBuilder gave out (toString) before it grew: kept until the builder's memory is freed. */
+typedef struct LarTextOld { struct LarTextOld* next; char* buf; } LarTextOld;
+
+/* String builder used by interpolation, in a memory. A StringBuilder's (own) keeps its text apart, in the C
+   heap: while no view of it was given out it grows in place (realloc), with no old copies left behind. */
+typedef struct LarTextBuilder {
+    LarMemory* mem; char* buf; int32_t len; int32_t cap; int line;
+    bool own; bool viewed; LarTextOld* old;
+} LarTextBuilder;
 
 static inline LarTextBuilder lar_text_builder_mem(LarMemory* m, int line) {
     LarTextBuilder b;
+    memset(&b, 0, sizeof b);
     b.mem = m;
-    b.len = 0;
     b.cap = 32;
     b.line = line;
     b.buf = (char*)lar_memory_alloc(m, 32, line);
     return b;
 }
 
+/* The buffer of an own builder becomes an old one (a view of it may be in use); a new one takes its place. */
+static void lar_text_builder_retire(LarTextBuilder* b, char* next) {
+    LarTextOld* o = (LarTextOld*)malloc(sizeof(LarTextOld));
+    if (!o) lar_panic("memory is full", b->line);
+    o->buf = b->buf;
+    o->next = b->old;
+    b->old = o;
+    b->buf = next;
+    b->viewed = false;
+}
+
+static void lar_text_builder_final(void* p) {
+    LarTextBuilder* b = (LarTextBuilder*)p;
+    free(b->buf);
+    while (b->old) {
+        LarTextOld* o = b->old;
+        b->old = o->next;
+        free(o->buf);
+        free(o);
+    }
+}
+
 static inline void lar_text_builder_add(LarTextBuilder* b, const char* s, int32_t n) {
     if (n <= 0) return;
     if ((int64_t)b->len + n + 1 > (int64_t)b->cap) {
         int32_t nc = b->cap;
-        while ((int64_t)b->len + n + 1 > (int64_t)nc) nc *= 2;
-        char* nb = (char*)lar_memory_try_realloc(b->mem, b->buf, (size_t)b->cap, (size_t)nc);
-        if (!nb) lar_panic("memory is full", b->line);
-        b->buf = nb;
+        while ((int64_t)b->len + n + 1 > (int64_t)nc) {
+            if (nc > INT32_MAX / 2) lar_panic("text is too large", b->line);
+            nc *= 2;
+        }
+        if (b->own && !b->viewed) {                 /* nobody sees this buffer: it may move */
+            char* nb = (char*)realloc(b->buf, (size_t)nc);
+            if (!nb) lar_panic("memory is full", b->line);
+            b->buf = nb;
+        } else if (b->own) {                        /* a view of it is out there: it stays */
+            char* nb = (char*)malloc((size_t)nc);
+            if (!nb) lar_panic("memory is full", b->line);
+            memcpy(nb, b->buf, (size_t)b->len + 1);
+            lar_text_builder_retire(b, nb);
+        } else {
+            char* nb = (char*)lar_memory_try_realloc(b->mem, b->buf, (size_t)b->cap, (size_t)nc);
+            if (!nb) lar_panic("memory is full", b->line);
+            b->buf = nb;
+        }
         b->cap = nc;
     }
     memcpy(b->buf + b->len, s, (size_t)n);

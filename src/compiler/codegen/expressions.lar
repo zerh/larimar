@@ -640,10 +640,12 @@ function index(indexExpr: Index in default): String {
     let idx: String = expr(indexExpr.index);
     if (objectType.arrayKind == ArrayKind.Fixed) {
         let p: String = isPure(indexExpr.object) || isLvalueExpr(indexExpr.object) ? "&${paren(expr(indexExpr.object))}" : hoistAddr(cType(objectType), expr(indexExpr.object));
+        if (indexExpr.unchecked) { return "${paren(p)}->items[${idx}]"; }       // the loop keeps it inside
         return "${paren(p)}->items[lar_index((int64_t)(${idx}), ${paren(p)}->length, LINE(${indexExpr.line}))]";
     }
     let v: String = hoistIfNeeded(cType(objectType), expr(indexExpr.object), indexExpr.object);
     let dot: String = objectType.arrayKind == ArrayKind.Slice ? "." : "->";
+    if (indexExpr.unchecked) { return "${v}${dot}items[${idx}]"; }
     return "${v}${dot}items[lar_index((int64_t)(${idx}), ${v}${dot}length, LINE(${indexExpr.line}))]";
 }
 

@@ -348,34 +348,29 @@ native type TextBuf = TextBuf*;
 native function text_buf_new(m: byte[*]): TextBuf {
     TextBuf* b = (TextBuf*)lar_memory_alloc(m, sizeof(TextBuf), 0);
     b->mem = m;
+    b->own = true;                                    /* its text in the C heap, freed with the builder's memory */
     b->cap = 32;
-    b->buf = (char*)lar_memory_alloc(m, (size_t)b->cap, 0);
+    b->buf = (char*)malloc((size_t)b->cap);
+    if (!b->buf) lar_panic("memory is full", 0);
+    b->buf[0] = 0;
+    lar_memory_on_free(m, lar_text_builder_final, b, 0);
     return b;
 }
 
-native function text_buf_add(b: TextBuf, text: String): void {
-    int32_t n = (int32_t)strlen(text);
-    if (n > INT32_MAX - b->len) lar_panic("text is too large", 0);
-    int32_t need = b->len + n + 1;
-    if (need > b->cap) {
-        int32_t cap = b->cap;
-        while (cap < need) {
-            if (cap > INT32_MAX / 2) { cap = need; break; }
-            cap *= 2;
-        }
-        char* next = (char*)lar_memory_alloc(b->mem, (size_t)cap, 0);
-        if (b->len > 0) memcpy(next, b->buf, (size_t)b->len);
-        b->buf = next;
-        b->cap = cap;
-    }
-    if (n > 0) memcpy(b->buf + b->len, text, (size_t)n);
-    b->len += n;
-    b->buf[b->len] = 0;
-}
+native function text_buf_add(b: TextBuf, text: String): void { lar_text_builder_add(b, text, (int32_t)strlen(text)); }
 
 native function text_buf_length(b: TextBuf): int32 { return b->len; }
-native function text_buf_view(b: TextBuf): String { return b->buf; }
-native function text_buf_clear(b: TextBuf): void { b->len = 0; if (b->buf) b->buf[0] = 0; }
+native function text_buf_view(b: TextBuf): String { b->viewed = true; return b->buf; }
+native function text_buf_clear(b: TextBuf): void {
+    if (b->viewed) {                                  /* the text given out stays as it was */
+        char* next = (char*)malloc(32);
+        if (!next) lar_panic("memory is full", 0);
+        lar_text_builder_retire(b, next);
+        b->cap = 32;
+    }
+    b->len = 0;
+    b->buf[0] = 0;
+}
 
 public class StringBuilder {
     let buf: TextBuf = text_buf_new();

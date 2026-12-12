@@ -13,6 +13,12 @@ open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
   addressing with each slot's hash, key and value together, in the map's memory: 10 million updates of
   50,000 words took 32 ns each, against 65 with `Table`, 44 with Rust's `HashMap` and 57 with Go's `map`
   (same machine).
+- **Less memory and fewer checks.** A `StringBuilder` keeps its text apart and grows it in place while no
+  `toString()` view of it is out (one that is out stays as it was, also after `clear()`); `for (l in
+  text.lines())` makes no list, like `split`; in `for (i in 0..a.length)` the `a[i]` need no check when `a`
+  keeps its length (nothing assigns, pushes, pops, removes or clears it, and for a list nothing is called);
+  `Json.parse` copies a string without escapes once, and reads names as views. JSON of 200,000 records:
+  0.43 s and 306 MB before, 0.30 s and 227 MB now (Rust: 0.38 s, 236 MB); the count of words: 110 to 66 MB.
 - **Text is built and cut faster.** `for (w in text.split(","))` (a written separator) goes over the parts
   with no list; `sb.add("a ${x}")` writes the parts straight into the builder, and `sb.add(s)` copies `s`
   without making a C string of it first; integers become text without `snprintf`; text search finds the

@@ -1,0 +1,31 @@
+// a[i] in for (i in 0..a.length) where a keeps its length needs no check; where it may shrink, it keeps it.
+function sum(xs: int64[]): int64 {
+    let s: int64 = 0;
+    for (i in 0..xs.length) { s += xs[i]; }
+    return s;
+}
+
+function main(): int32 {
+    let fixed: int32[8] = [1, 2, 3];
+    let total: int32 = 0;
+    for (i in 0..fixed.length) {
+        fixed[i] = fixed[i] * 10;
+        total += fixed[i];
+    }
+    let list: int64[*] = [4, 5, 6];
+    let doubled: int64 = 0;
+    for (i in 0..list.length) { doubled += list[i] * 2; }
+    println("${total} ${doubled} ${sum(list)}");
+    for (n, line in "one\r\ntwo\n\nthree\n".lines()) { print("${n}:${line}|"); }
+    println("");
+    for (line in "".lines()) { println("never"); }
+    let sb: StringBuilder = {};
+    for (i in 0..1000) { sb.add("x"); }
+    let first: String = sb.toString();
+    sb.add("y");
+    let second: String = sb.toString();
+    sb.clear();
+    sb.add("z");
+    println("${first.length} ${second.length} ${sb.toString()} ${first.length}");
+    return 0;
+}
