@@ -56,9 +56,9 @@ public class Stmt extends Node {
     let blockMemory: String = "";
 }
 
-// ---- types as written: int32, Point, (int32) -> bool, T[16], T[], T[*], T?, T* (C) ---------
+// ---- types as written: int32, Point, (int32) -> bool, T[16], T[], T[*], T[String], T?, T* (C) ---------
 
-public enum TypeRefKind { Named, Func, Fixed, Infer, Growable, Opt, Ptr }
+public enum TypeRefKind { Named, Func, Fixed, Infer, Growable, Opt, Ptr, Map }
 
 public class TypeRef extends Node {
     let kind: TypeRefKind;
@@ -357,6 +357,7 @@ public class Member extends Expr {
 public class Index extends Expr {
     let object: Expr;
     let index: Expr;
+    let mapUpdate: bool = false;        // m[k] += v on a map: the entry, made (at 0) if it is not there (the analyzer sets it)
 }
 
 public class Call extends Expr {

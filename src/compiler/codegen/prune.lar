@@ -121,7 +121,7 @@ function flushHeader(pieces: Piece[*], lines: String[*]): void {
 // ---- the runtime ----------------------------------------------------------------------------------
 
 /** The runtime's files, in runtime/ (beside std/), in the order their C is written. */
-let runtimeFiles: String[*] = ["base", "threads", "panic", "memory", "thread", "string", "string_methods", "integer", "class", "any"];
+let runtimeFiles: String[*] = ["base", "threads", "panic", "memory", "thread", "string", "string_methods", "map", "integer", "class", "any"];
 
 /** The runtime's C, read once from runtime/ (an #error line for C if a file is missing). */
 let runtimeRead: String? = null;

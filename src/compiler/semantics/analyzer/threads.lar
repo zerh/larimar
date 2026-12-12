@@ -58,6 +58,7 @@ function sendableIn(t: Type in default, visiting: Table): bool {
     if (t.kind == TypeKind.Prim) { return true; }
     if (t.kind == TypeKind.Opt) { return sendableIn(t.elem!, visiting); }
     if (t.kind == TypeKind.Array) { return t.arrayKind == ArrayKind.Fixed && sendableIn(t.elem!, visiting); }
+    if (t.kind == TypeKind.Map) { return false; }              // like a list: it is changed in place
     if (t.kind == TypeKind.Func) { return t.safe; }
     if (visiting.contains(t.name)) { return true; }
     visiting[t.name] = true;

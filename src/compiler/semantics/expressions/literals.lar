@@ -2,7 +2,7 @@
 
 import syntax.ast { ArrayLit, Call, Cast, Expr, ExprStmt, Ident, Lambda, Member, NullLit, ObjectLit, Param, ReturnStmt };
 import semantics.types {
-    allFields, ArrayKind, arrayTypeOf, ClassInfo, classOf, declared, EnumInfo, enumOf, externInfoOf,
+    mapTypeOf,     allFields, ArrayKind, arrayTypeOf, ClassInfo, classOf, declared, EnumInfo, enumOf, externInfoOf,
     FieldInfo, FrameKind, hasBigCaptures, InterfaceInfo, interfaceMethod, interfaceOf, isClass, isEnumT,
     isError, isExternT, isNumeric, isOpt, isPtr, isResource, isStruct, LambdaInfo, meet, MethodInfo, named,
     NamedKind, newOwner, optionalOf, P_TEMP, Place, PlaceKind, R_STATIC, Region, Scope, StructInfo,
@@ -152,6 +152,7 @@ public function checkObjectLit(literal: ObjectLit in default, expected: Type? in
     let exp: Type? = expected;
     if (exp != null && isOpt(exp)) { exp = exp.elem; }
     if (literal.typeName == "" && exp != null && exp == T_ANY) { return checkAnyLit(literal, place); }
+    if (literal.typeName == "" && exp != null && exp.kind == TypeKind.Map) { return checkMapLit(literal, exp, place); }
     let positional: bool = false;
     for (fi in literal.fields) {
         if (fi.name == "") {
@@ -229,6 +230,29 @@ function checkAnyLit(literal: ObjectLit in default, place: Place in default): Ty
     return T_ANY;
 }
 
+/** { name: v, other: w }: a map, written like a Table with only named entries. */
+function checkMapLit(literal: ObjectLit in default, mapType: Type in default, place: Place in default): Type {
+    literal.place = place;
+    let placed: Region = placeRegion(place);
+    let seen: Table in default = {};
+    for (fi in literal.fields) {
+        if (fi.name == "" || fi.shorthand) {
+            error(fi.line, "Every entry of a map has a name: { name: value }.");
+            check(fi.value, null, P_TEMP);
+            continue;
+        }
+        if (seen.contains(fi.name)) { error(fi.line, "Entry '${fi.name}' is given twice."); }
+        seen[fi.name] = true;
+        let v: Expr = fi.value;
+        coerce(v, mapType.elem!, place, "Entry '${fi.name}'");
+        if (hasRefs(mapType.elem!)) {
+            lifetime(regionOf(v), placed, fi.line, "This entry lives in {v}, but the map lives in {st}, which lives longer. Use .clone(){hint}.");
+        }
+    }
+    setRegion(literal, placed);
+    return mapTypeOf(mapType.elem!);            // the type itself (types are kept for the whole compilation)
+}
+
 /** objRegion != null: a class object, whose fields must not reference shorter-lived data. */
 function checkFieldInits(literal: ObjectLit in default, fields: FieldInfo[*] in default, typeName: String, place: Place in default, objRegion: Region? in default): void {
     let seen: Table in default = {};
@@ -264,6 +288,11 @@ function checkFieldInits(literal: ObjectLit in default, fields: FieldInfo[*] in 
 public function checkArrayLit(a: ArrayLit in default, expected: Type? in default, place: Place in default): Type {
     let exp: Type? = expected;
     if (exp != null && isOpt(exp)) { exp = exp.elem; }
+    if (exp != null && exp.kind == TypeKind.Map) {
+        error(a.line, "A map is written like a Table: {} (empty) or { name: value, other: value }.");
+        for (x in a.elems) { check(x, null, P_TEMP); }
+        return T_ERROR;
+    }
     if (exp == null || exp.kind != TypeKind.Array) {
         if (expected == null) {
             error(a.line, "Cannot infer the type of this array; give the variable a type, e.g. let xs: int32[] = [1, 2, 3];");

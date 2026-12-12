@@ -12,7 +12,7 @@ import semantics.types {
     FieldInfo, findField, findMethod, Frame, FrameKind, FunctionInfo, functionTypeOf, hasThreadSafe,
     interfaceMethod, interfaceOf, isByteArray, isClass, isEnumT, isError, isExternStruct, isExternT,
     isExternTypeName, isFloat, isInteger, isMemory, isNumeric, isOpt, isPrimName, isPtr, isResource,
-    isStruct, maxText, MemberInfo, MemberKind, MemoryKind, MethodInfo, minOf, named, NamedKind, optionalOf,
+    isStruct, mapTypeOf, maxText, MemberInfo, MemberKind, MemoryKind, MethodInfo, minOf, named, NamedKind, optionalOf,
     P_GLOBAL, P_TEMP, Place, PlaceKind, platformWithin, pointable, pointerTo, primByName, R_STATIC,
     rMemory, rStaticMemory, Scope, structField, structMethod, structOf, Symbol, SymbolKind, T_ANY, T_BOOL,
     T_BYTE, T_ERROR, T_FLOAT32, T_FLOAT64, T_INT32, T_INT64, T_NULL, T_STRING, T_VOID, Type, TypeKind,
@@ -59,6 +59,7 @@ public function resolveType(typeRef: TypeRef in default): Type {
         case Func -> resolveFunctionType(typeRef);
         case Fixed -> resolveFixedType(typeRef);
         case Growable -> resolveListType(typeRef);
+        case Map -> resolveMapType(typeRef);
         case Opt -> resolveOptionalType(typeRef);
         case Infer -> wrong(typeRef.line, "T[] (capacity taken from the value) is only valid for parameters and for variables with an initializer.");
         case Ptr -> resolvePointerType(typeRef);
@@ -88,6 +89,15 @@ function resolveFixedType(typeRef: TypeRef in default): Type {
 function resolveListType(typeRef: TypeRef in default): Type {
     let elem: Type = resolveValue(typeRef.inner!, "A list element");
     return isError(elem) ? T_ERROR : arrayTypeOf(elem, ArrayKind.Growable, 0);
+}
+
+function resolveMapType(typeRef: TypeRef in default): Type {
+    let elem: Type = resolveValue(typeRef.inner!, "A map value");
+    if (isOpt(elem)) {
+        error(typeRef.line, "A map does not hold null: ${elem.elem!.text}[String] has no entry where there is nothing (remove it), and reading one that is not there gives null.");
+        return T_ERROR;
+    }
+    return isError(elem) ? T_ERROR : mapTypeOf(elem);
 }
 
 function resolveOptionalType(typeRef: TypeRef in default): Type {
@@ -159,6 +169,9 @@ public function note(type: Type in default): void {
     } else if (type.kind == TypeKind.Array) {
         note(type.elem!);
         if (type.arrayKind != ArrayKind.Slice) { note(arrayTypeOf(type.elem!, ArrayKind.Slice, 0)); }
+    } else if (type.kind == TypeKind.Map) {
+        note(type.elem!);
+        note(optionalOf(type.elem!));          // what reading an entry gives
     } else if (type.kind == TypeKind.Opt || type.kind == TypeKind.Ptr) {
         note(type.elem!);
     }
@@ -377,7 +390,7 @@ function checkMember(m: Member in default, place: Place in default): Type {
         m.member = MemberInfo { kind: MemberKind.AnyKey, key: m.name };
         return T_ANY;
     }
-    if (m.name == "length" && (ot.kind == TypeKind.Array || ot == T_STRING)) {
+    if (m.name == "length" && (ot.kind == TypeKind.Array || ot.kind == TypeKind.Map || ot == T_STRING)) {
         m.member = MemberInfo { kind: MemberKind.Length, objectType: ot };
         setRegion(m, R_STATIC);
         return T_INT32;
@@ -440,6 +453,7 @@ function checkMember(m: Member in default, place: Place in default): Type {
 /** A value read without parentheses: the length of a String, an array, a list or a Table, or a native let. */
 public function isProperty(type: Type in default, name: String): bool {
     if (type.kind == TypeKind.Array) { return name == "length" || name == "last"; }
+    if (type.kind == TypeKind.Map) { return name == "length"; }
     if (type == T_STRING || type == T_ANY) { return name == "length"; }
     let mi: MethodInfo? = type.kind == TypeKind.Named ? methodOf(type, name) : null;
     return mi != null && mi.decl.isProperty;
@@ -490,6 +504,12 @@ function checkIndex(indexExpr: Index in default): Type {
         if (!isError(it) && !isInteger(it) && it != T_STRING) { error(line, "A Table is indexed by position (an integer) or by name (a String), got ${it.text}."); }
         setRegion(indexExpr, regionOf(indexExpr.object));
         return T_ANY;
+    }
+    if (objectType.kind == TypeKind.Map) {
+        if (!isError(it) && it != T_STRING) { error(line, "A map is read by its key, a String, got ${it.text}."); }
+        setRegion(indexExpr, hasRefs(objectType.elem!) ? regionOf(indexExpr.object) : R_STATIC);
+        if (indexExpr.mapUpdate) { return objectType.elem!; }      // m[k] += v: an entry that is not there starts at 0
+        return noted(optionalOf(objectType.elem!));                  // an entry may not be there
     }
     if (!isError(it) && !isInteger(it)) { error(line, "An index must be an integer, got ${it.text}."); }
     if (isError(objectType)) { return T_ERROR; }

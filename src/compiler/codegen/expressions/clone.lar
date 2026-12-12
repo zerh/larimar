@@ -36,6 +36,7 @@ public function needsDeepClone(t: Type): bool {
         return false;
     }
     if (t.kind == TypeKind.Array) { return t.arrayKind == ArrayKind.Growable || (t.arrayKind == ArrayKind.Fixed && needsDeepClone(t.elem!)); }
+    if (t.kind == TypeKind.Map) { return true; }
     return t.kind == TypeKind.Opt ? needsDeepClone(t.elem!) : false;
 }
 
@@ -58,7 +59,7 @@ public function requireClone(t: Type in default): void {
             }
         }
     }
-    if (t.kind == TypeKind.Array || t.kind == TypeKind.Opt) { requireClone(t.elem!); }
+    if (t.kind == TypeKind.Array || t.kind == TypeKind.Opt || t.kind == TypeKind.Map) { requireClone(t.elem!); }
 }
 
 public function cloneHeader(type: Type): String {
@@ -158,6 +159,13 @@ function cloneBody(out: StringBuilder, t: Type in default): void {
         let n: String = structName(t);
         out.add("    ${n}* r = ${n}_new(mem, 0);\n");
         out.add("    for (int32_t i = 0; i < v->length; i++) ${n}_add(r, ${cloneOf(t.elem!, "v->items[i]")}, 0);\n");
+        out.add("    return r;\n");
+        return;
+    }
+    if (t.kind == TypeKind.Map) {
+        let n: String = structName(t);
+        out.add("    ${n}* r = ${n}_new(mem, 0);\n");
+        out.add("    for (int32_t i = 0; i < v->slots; i++) if (v->at[i].hash >= 2) *${n}_slot(r, v->at[i].key, 0) = ${cloneOf(t.elem!, "v->at[i].value")};\n");
         out.add("    return r;\n");
         return;
     }

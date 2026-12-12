@@ -9,7 +9,7 @@ import syntax.ast { Expr, Stmt, Param, FunctionDecl, ExternFunctionDecl, ExternT
 // Types. Each type exists once (they are interned by their text), so == compares them.
 // =====================================================================================
 
-public enum TypeKind { Prim, Named, Func, Array, Opt, Null, Err, Ptr }
+public enum TypeKind { Prim, Named, Func, Array, Opt, Null, Err, Ptr, Map }
 public enum NamedKind { Struct, Class, Interface, Enum, Extern }
 public enum ArrayKind { Fixed, Slice, Growable }
 
@@ -17,7 +17,7 @@ public class Type {
     let kind: TypeKind;
     let name: String = "";            // Prim, Named
     let namedKind: NamedKind = NamedKind.Struct;
-    let elem: Type? = null;           // Array: element; Opt: inner; Func: return type; Ptr: what it points to
+    let elem: Type? = null;           // Array: element; Map: value; Opt: inner; Func: return type; Ptr: what it points to
     let arrayKind: ArrayKind = ArrayKind.Fixed;
     let size: int64 = 0;              // Fixed arrays (-1: taken from the value)
     let params: Type[*] = [];         // Func
@@ -143,7 +143,7 @@ public function functionTypeOf(params: Type[*] in default, ret: Type in default,
 /** Is there a `thread safe` function type in t (itself, or the element of an optional or an array)? */
 public function hasThreadSafe(type: Type in default): bool {
     if (type.kind == TypeKind.Func) { return type.safe; }
-    if (type.kind == TypeKind.Opt || type.kind == TypeKind.Array) { return hasThreadSafe(type.elem!); }
+    if (type.kind == TypeKind.Opt || type.kind == TypeKind.Array || type.kind == TypeKind.Map) { return hasThreadSafe(type.elem!); }
     return false;
 }
 
@@ -152,6 +152,7 @@ public function cTypeOf(type: Type in default): Type {
     if (type.kind == TypeKind.Func && type.safe) { return type.plain!; }
     if (type.kind == TypeKind.Opt && hasThreadSafe(type)) { return optionalOf(cTypeOf(type.elem!)); }
     if (type.kind == TypeKind.Array && hasThreadSafe(type)) { return arrayTypeOf(cTypeOf(type.elem!), type.arrayKind, type.size); }
+    if (type.kind == TypeKind.Map && hasThreadSafe(type)) { return mapTypeOf(cTypeOf(type.elem!)); }
     return type;
 }
 
@@ -165,6 +166,15 @@ public function arrayTypeOf(elem: Type in default, arrayKind: ArrayKind, size: i
     };
     return intern(Type { kind: TypeKind.Array, elem, arrayKind, size, text });
 }
+
+/** V[String]: a map from texts to values of V. */
+public function mapTypeOf(elem: Type in default): Type in default {
+    let e: String = elem.text;
+    if (elem.kind == TypeKind.Func || elem.kind == TypeKind.Opt) { e = "(${e})"; }
+    return intern(Type { kind: TypeKind.Map, elem, text: "${e}[String]" });
+}
+
+public function isMap(type: Type): bool { return type.kind == TypeKind.Map; }
 
 public function optionalOf(inner: Type in default): Type in default {
     let e: String = inner.text;
@@ -204,10 +214,10 @@ public function isByteArray(type: Type): bool { return type.kind == TypeKind.Arr
 public function isOpt(type: Type): bool { return type.kind == TypeKind.Opt; }
 public function isArray(type: Type, arrayKind: ArrayKind): bool { return type.kind == TypeKind.Array && type.arrayKind == arrayKind; }
 
-/** An optional that is a pointer in C (null is NULL): classes, extern types, T[*]. */
+/** An optional that is a pointer in C (null is NULL): classes, extern types, T[*], V[String]. */
 public function optIsPointer(o: Type): bool {
     let type: Type = o.elem!;
-    return isClass(type) || type == T_OBJECT || isExternT(type) || isArray(type, ArrayKind.Growable);
+    return isClass(type) || type == T_OBJECT || isExternT(type) || isArray(type, ArrayKind.Growable) || isMap(type);
 }
 
 /** The smallest and largest value of an integer type; for uint64 the largest is kept apart. */
@@ -736,7 +746,7 @@ public class Conversion {
 }
 
 public enum CallK { Direct, Closure, Method, InterfaceMethod, Super, EnumCtor, NativeMethod, Builtin, StaticMethod }
-public enum BuiltinKind { None, Print, Println, Panic, Release, Push, Pop, Remove, SwapRemove, Swap, Clear, Map, Filter, Clone, AnyLength, AnyPush, AnyRemove, AnyRemoveAt, AnyClear, AnyRemoveIf, AnyContains, AnyContainsKey, Wait, StringMethod, Join, Contains, Sort, MemLimit, MemSizeof, MemRead, MemWrite }
+public enum BuiltinKind { None, Print, Println, Panic, Release, Push, Pop, Remove, SwapRemove, Swap, Clear, Map, Filter, Clone, AnyLength, AnyPush, AnyRemove, AnyRemoveAt, AnyClear, AnyRemoveIf, AnyContains, AnyContainsKey, Wait, StringMethod, Join, Contains, Sort, MemLimit, MemSizeof, MemRead, MemWrite, MapContainsKey, MapRemove, MapClear }
 
 public class CallInfo {
     let kind: CallK;
@@ -820,6 +830,7 @@ public class SwitchInfo {
 public class ForInfo {
     let range: bool = false;
     let any: int32 = 0;                  // 1: positions of a Table; 2: its named entries
+    let map: bool = false;               // the entries of a map: for (key, value in m)
     let elemType: Type? = null;
     let index: Symbol? = null;
     let value: Symbol? = null;

@@ -1230,6 +1230,8 @@ There are three ways to group elements of the same type:
 | `T[]` | in a parameter: any array, borrowed | where the original is |
 | `T[*]` | a list that grows | in a memory |
 
+And one way to find values by a name: `V[String]`, a map ([below](#maps-vstring)).
+
 ### `T[N]`
 
 ```ts
@@ -1397,6 +1399,51 @@ Output: `ana eva luis | Eva`
 For several criteria, the comparator chains them:
 `a.age != b.age ? a.age - b.age : a.name.compareTo(b.name)`. Without a comparator, a list of objects is
 an error: `User has no natural order: give sort() a comparator ...`.
+
+### Maps: `V[String]`
+
+A map keeps one value for each key, a `String`. It lives in a memory, like a list, and is written like a
+`Table` with named entries: `{}` is an empty one. If you change the type of a variable from `Table` to
+`int32[String]`, the same literal still works.
+
+```ts
+function main(): int32 {
+    let ports: int32[String] = { web: 80, api: 8080 };    // written like a Table
+    ports["db"] = 5432;                                    // adds or replaces
+    let web: int32 = ports["web"] ?? 0;                    // reading gives int32?: it may not be there
+    println("${ports.length} ${web} ${ports["mail"] ?? -1} ${ports.containsKey("db")}");
+
+    let counts: int32[String] = {};
+    for (w in "a b a c a".split(" ")) { counts[w] += 1; }   // an entry that is not there starts at 0
+    for (word, n in counts) {
+        if (n > 1) { println("${word}: ${n}"); }
+    }
+    ports.remove("web");
+    println("${ports.length}");
+    return 0;
+}
+```
+
+Output:
+
+```
+3 80 -1 true
+a: 3
+2
+```
+
+- Reading `m[k]` gives an optional (`V?`): use `??`, `!` or `is`. A map does not hold `null` values
+  (`int32?[String]` is an error): an entry that holds nothing is an entry that is not there.
+- `m[k] += v` on a map of numbers starts at 0 when the entry is not there. On other maps, read it first.
+- `containsKey(k)`, `remove(k)` (`true` if it was there), `clear()`, `length` and `clone()`.
+- `for (k, v in m)` and `for (v in m)` go over the entries in no particular order. Adding or removing
+  entries during the loop is a panic; changing values is fine.
+- The key is copied into the map's memory when its entry is added; values follow the lifetime rule, like
+  the elements of a list.
+
+A map is typed, so it is faster and smaller than a `Table` used as one: in a count of 10 million words,
+`int32[String]` took half the time of `Table`. Use `Table` for data whose shape you don't know (JSON),
+and a map when every value has the same type.
 
 ---
 

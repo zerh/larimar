@@ -8,7 +8,7 @@ import syntax.parser.expressions { coalesce, optionalFollows };
 
 /**
  * ( qualified NAME | ( Type ) | ( [ Type ( , Type )* ] ) -> Type ) suffix*
- *     suffix: [ ] | [ * ] | [ expression ] | ? | *          and after a function type: [ thread safe ]
+ *     suffix: [ ] | [ * ] | [ String ] | [ expression ] | ? | *          and after a function type: [ thread safe ]
  */
 public function type(parser: Parser in default): TypeRef in default {
     let start: Token = parser.current();
@@ -38,6 +38,10 @@ public function type(parser: Parser in default): TypeRef in default {
                 parser.advance();
                 parser.advance();
                 base = TypeRef { line, kind: TypeRefKind.Growable, inner: base };
+            } else if (parser.at(TokenType.Ident) && parser.current().text == "String" && parser.next().kind == TokenType.RBracket) {
+                parser.advance();                 // V[String]: a map (String is a type, never a capacity)
+                parser.advance();
+                base = TypeRef { line, kind: TypeRefKind.Map, inner: base };
             } else {
                 base = TypeRef { line, kind: TypeRefKind.Fixed, inner: base, size: coalesce(parser) };
                 parser.expect(TokenType.RBracket, "Expected ']' after array capacity");

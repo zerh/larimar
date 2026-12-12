@@ -1,7 +1,7 @@
 // semantics.analyzer.statements: the bodies of functions and methods, statement by statement.
 
 import syntax.ast {
-    ArrayLit, AssignStmt, BlockStmt, BoolLit, BreakStmt, Call, ContinueStmt, Expr, ExprStmt, ForStmt, Ident, IfStmt,
+    ArrayLit, AssignStmt, Binary, BlockStmt, BoolLit, BreakStmt, Call, ContinueStmt, Expr, ExprStmt, ForStmt, Ident, IfStmt,
     Index, Member, Param, PL_DEFAULT, PL_HEAP, PL_MEMORY, Placed, ReturnStmt, Stmt, SwitchStmt, ThrowStmt, TypeRefKind, TryStmt, TypeRef, VarDecl,
     SelfExpr, WhileStmt
 };
@@ -10,7 +10,7 @@ import semantics.types {
     FrameKind, FunctionInfo, isArray, isClass, isError, isInteger, isMemory, isMemParam, isPtr, meet,
     MemberInfo, MemberKind, MemoryKind, MethodInfo, newScope, P_GLOBAL, P_RESULT, P_TEMP, Place, PlaceKind, R_STATIC,
     rCaller, Region, RegionKind, rLocal, rMemory, rStaticMemory, Scope, StructInfo, structOf, SwitchInfo,
-    Symbol, SymbolKind, T_ANY, T_BOOL, T_BYTE, T_ERROR, T_INT64, T_STRING, T_VOID, Type, TypeKind,
+    isNumeric, Symbol, SymbolKind, T_ANY, T_BOOL, T_BYTE, T_ERROR, T_INT64, T_STRING, T_VOID, Type, TypeKind,
     variableRegion
 };
 import semantics.linker { linking };
@@ -456,11 +456,20 @@ function analyzeAssign(asg: AssignStmt in default): void {
             }
         }
     } else if (target is Index x) {
+        x.mapUpdate = asg.value is Binary b && b.left == target;      // on a map: m[k] += v
         tt = check(x, null, P_TEMP);
         let ot: Type = typeOf(x.object);
         storage = storageRegion(x.object);
         if (ot == T_STRING) { error(asg.line, "A String cannot be changed; build a new one (replace, substring, a StringBuilder or interpolation)."); }
-        if (ot == T_ANY) {
+        if (ot.kind == TypeKind.Map) {
+            tt = ot.elem!;                    // what is written is a value; reading gives an optional
+            if (x.mapUpdate && !isNumeric(tt)) {
+                error(asg.line, "${asg.value is Binary op ? op.op : "+"}= on an entry that may not be there works on maps of numbers (it starts at 0). Here read it first: m[k] = (m[k] ?? ...) ...");
+                if (asg.value is Binary rest) { check(rest.right, null, P_TEMP); }
+                return;
+            }
+            place = Place { kind: PlaceKind.OfList, expr: x.object };
+        } else if (ot == T_ANY) {
             place = Place { kind: PlaceKind.OfAny, expr: x.object };
         } else if (isArray(ot, ArrayKind.Growable)) {
             place = Place { kind: PlaceKind.OfList, expr: x.object };

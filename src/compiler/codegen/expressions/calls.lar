@@ -323,6 +323,9 @@ function builtin(call: Call in default, b: CallInfo in default): String {
         case Contains -> containsCall(call, obj, at);
         case AnyContains -> "lar_any_contains(${expr(obj)}, ${value(call.args[0])})";
         case AnyContainsKey -> "lar_any_contains_key(${expr(obj)}, ${value(call.args[0])})";
+        case MapContainsKey -> "${structName(at)}_has(${expr(obj)}, ${value(call.args[0])})";
+        case MapRemove -> "${structName(at)}_remove(${expr(obj)}, ${value(call.args[0])})";
+        case MapClear -> "${structName(at)}_clear(${expr(obj)})";
         case Wait -> "lar_sync_wait(self->${syncField(classOf(b.receiverType!.name)!)})";
         default -> cloneCall(call, b);
     };

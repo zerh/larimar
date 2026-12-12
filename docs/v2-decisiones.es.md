@@ -52,6 +52,12 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
 - **`as` convierte, `is` pregunta.** `as` solo entre números y entre punteros, y nunca falla. Bajar de
   clase o leer un valor de un `Table` es con `is`.
 - **`Any` se llama `Table`**, y es el mapa del lenguaje: puede guardar objetos. **No hay genéricos.**
+- **Mapas con tipo: `V[String]`** (implementado), al lado de `T[N]` y `T[*]`, como `int[string]` en D.
+  Entre corchetes, `String` siempre es la clave (nunca una capacidad); claves enteras chicas ya son un
+  arreglo. Se escriben como una `Table` con entradas con nombre (`{ web: 80 }`), así que cambiar el tipo
+  de una variable de `Table` a mapa no cambia sus datos. Leer da `V?`; `m[k] += v` en mapas de números
+  empieza en 0; un mapa no guarda `null`; se recorre sin orden fijo. `Table` queda para datos de forma
+  desconocida.
 - **Serialización deducida**: se serializan los primitivos, los textos, las listas y las instancias cuyos
   campos son serializables. No se marca nada.
 - **Las funciones estáticas se escriben fuera del tipo** (`function Tipo.f()`), también en interfaces.

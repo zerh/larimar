@@ -155,6 +155,9 @@ function typeJson(type: Type): String {
             let k: String = type.arrayKind == ArrayKind.Growable ? "list" : type.arrayKind == ArrayKind.Slice ? "slice" : "array";
             return "{\"k\":\"${k}\",\"elem\":${typeJson(type.elem!)},\"text\":${Json.quote(decode(type.text))}}";
         }
+        case Map -> {
+            return "{\"k\":\"map\",\"elem\":${typeJson(type.elem!)},\"text\":${Json.quote(decode(type.text))}}";
+        }
         case Opt -> {
             return "{\"k\":\"opt\",\"ptr\":${optIsPointer(type)},\"elem\":${typeJson(type.elem!)}}";
         }

@@ -1230,6 +1230,8 @@ Hay tres formas de agrupar elementos del mismo tipo:
 | `T[]` | en un parámetro: cualquier arreglo, prestado | donde esté el original |
 | `T[*]` | lista que crece | en una memoria |
 
+Y una forma de encontrar valores por un nombre: `V[String]`, un mapa ([más abajo](#mapas-vstring)).
+
 ### `T[N]`
 
 ```ts
@@ -1396,6 +1398,51 @@ Salida: `ana eva luis | Eva`
 Para varios criterios, el comparador los encadena:
 `a.age != b.age ? a.age - b.age : a.name.compareTo(b.name)`. Sin comparador, una lista de objetos es un
 error: `User has no natural order: give sort() a comparator ...`.
+
+### Mapas: `V[String]`
+
+Un mapa guarda un valor por cada clave, un `String`. Vive en una memoria, como una lista, y se escribe
+como una `Table` con entradas con nombre: `{}` es uno vacío. Si cambias el tipo de una variable de
+`Table` a `int32[String]`, el mismo literal sigue sirviendo.
+
+```ts
+function main(): int32 {
+    let ports: int32[String] = { web: 80, api: 8080 };    // se escribe como una Table
+    ports["db"] = 5432;                                    // agrega o reemplaza
+    let web: int32 = ports["web"] ?? 0;                    // leer da int32?: puede no estar
+    println("${ports.length} ${web} ${ports["mail"] ?? -1} ${ports.containsKey("db")}");
+
+    let counts: int32[String] = {};
+    for (w in "a b a c a".split(" ")) { counts[w] += 1; }   // una entrada que no está empieza en 0
+    for (word, n in counts) {
+        if (n > 1) { println("${word}: ${n}"); }
+    }
+    ports.remove("web");
+    println("${ports.length}");
+    return 0;
+}
+```
+
+Salida:
+
+```
+3 80 -1 true
+a: 3
+2
+```
+
+- Leer `m[k]` da un opcional (`V?`): usa `??`, `!` o `is`. Un mapa no guarda valores `null`
+  (`int32?[String]` es un error): una entrada que no guarda nada es una entrada que no está.
+- `m[k] += v` en un mapa de números empieza en 0 cuando la entrada no está. En otros mapas, léela antes.
+- `containsKey(k)`, `remove(k)` (`true` si estaba), `clear()`, `length` y `clone()`.
+- `for (k, v in m)` y `for (v in m)` recorren las entradas sin un orden fijo. Agregar o quitar entradas
+  durante el recorrido es un panic; cambiar valores sí se puede.
+- La clave se copia a la memoria del mapa cuando se agrega su entrada; los valores siguen la regla de
+  vidas, como los elementos de una lista.
+
+Un mapa tiene tipo, así que es más rápido y más chico que una `Table` usada como mapa: contando 10
+millones de palabras, `int32[String]` tardó la mitad que `Table`. Usa `Table` para datos de forma
+desconocida (JSON) y un mapa cuando todos los valores son del mismo tipo.
 
 ---
 

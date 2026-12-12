@@ -1265,6 +1265,14 @@ function typeMembers(items: Items, t: Type): void {
         add(items, "clone", CK_METHOD, "clone(): ${typeText(t)}", "");
         return;
     }
+    if (t.kind == TypeKind.Map) {
+        add(items, "length", CK_PROPERTY, "length: int32", "");
+        add(items, "containsKey", CK_METHOD, "containsKey(key: String): bool", "");
+        add(items, "remove", CK_METHOD, "remove(key: String): bool", "");
+        add(items, "clear", CK_METHOD, "clear(): void", "");
+        add(items, "clone", CK_METHOD, "clone(): ${typeText(t)}", "");
+        return;
+    }
     if (t.kind == TypeKind.Prim) {
         for (m in declared.nativeMethods) {
             if (m.owner == t.name && !m.isOperator) { memberItem(items, m); }

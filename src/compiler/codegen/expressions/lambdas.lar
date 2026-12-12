@@ -3,7 +3,7 @@
 import syntax.ast { ArrayLit, Expr, Lambda, ObjectLit };
 import semantics.types {
     ArrayKind, ClassInfo, hasBigCaptures, classOf, Conversion, FieldInfo, hasCapture, InterfaceInfo, interfaceOf, LambdaInfo, NamedKind,
-    parentOf, StructInfo, structOf, Symbol, SymbolKind, syncField, T_ANY, T_VOID, Type, VariantInfo
+    parentOf, StructInfo, structOf, Symbol, SymbolKind, syncField, T_ANY, T_VOID, Type, TypeKind, VariantInfo
 };
 import codegen.gen { Block, generation, line, tmp };
 import codegen.gen.classes { lambdaHeader, paramCTypes };
@@ -93,6 +93,16 @@ public function objectLit(literal: ObjectLit in default, type: Type in default):
             }
         }
         return "lar_any_t(${table})";
+    }
+    if (type.kind == TypeKind.Map) {
+        let n: String = structName(type);
+        let m: String = tmp("map");
+        line("${cType(type)} ${m} = ${n}_new(${placeMem(literal)}, LINE(${literal.line}));");
+        for (fi in literal.fields) {
+            let v: String = hoist(cType(type.elem!), value(fi.value));
+            line("*${n}_slot(${m}, ${stringLiteral(fi.name)}, LINE(${fi.line})) = ${v};");
+        }
+        return m;
     }
     let variant: VariantInfo? = literal.variant;
     if (variant != null) {

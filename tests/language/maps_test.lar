@@ -1,0 +1,103 @@
+// Maps from String to a value: V[String] (SPEC §5.8).
+import tests.support.compiler { failsWith, panics, runs };
+
+test function mapsWork(): void {
+    runs("tests/cases/language/maps.lar", [
+        "3 3 2 -1",
+        "web 80, api 8080, has db false",
+        "removed web true, again false, length 2",
+        "total 13512 values 2",
+        "ana 1 true",
+        "7 true",
+        "2",
+        "5 4",
+        "2",
+        "value k",
+        "true",
+        "1",
+        "0 3 3 true",
+        "50005 2500000020 99999 4",
+    ]);
+}
+
+test function aMapCannotChangeWhileGoneOver(): void {
+    panics("tests/cases/language/map_changed_while_iterating.lar", "a map cannot gain or lose entries while it is being gone over");
+}
+
+test function readingGivesAnOptional(): void {
+    failsWith(raw"""
+        function main(): int32 {
+            let m: int32[String] = { a: 1 };
+            let n: int32 = m["a"];
+            return n;
+        }
+        """, "expected int32 but got int32?");
+}
+
+test function aMapDoesNotHoldNull(): void {
+    failsWith(raw"""
+        function main(): int32 {
+            let m: int32?[String] = {};
+            return 0;
+        }
+        """, "A map does not hold null");
+}
+
+test function updatingStartsAtZeroOnlyForNumbers(): void {
+    failsWith(raw"""
+        function main(): int32 {
+            let m: String[String] = {};
+            m["a"] += "b";
+            return 0;
+        }
+        """, "works on maps of numbers");
+}
+
+test function aMapIsWrittenLikeATable(): void {
+    failsWith(raw"""
+        function main(): int32 {
+            let m: int32[String] = [];
+            return 0;
+        }
+        """, "A map is written like a Table");
+    failsWith(raw"""
+        function main(): int32 {
+            let m: int32[String] = { 1, 2 };
+            return 0;
+        }
+        """, "Every entry of a map has a name");
+}
+
+test function theKeyIsAString(): void {
+    failsWith(raw"""
+        function main(): int32 {
+            let m: int32[String] = {};
+            let v: int32? = m[3];
+            return 0;
+        }
+        """, "A map is read by its key, a String");
+}
+
+test function whatAMapHoldsLivesAsLongAsIt(): void {
+    failsWith(raw"""
+        let cache: String[String] = {};
+        function remember(k: String): void {
+            let local: String = "value ${k}";
+            cache[k] = local;
+        }
+        function main(): int32 {
+            remember("a");
+            return 0;
+        }
+        """, "local.clone()");
+}
+
+test function aMapHasItsMethods(): void {
+    failsWith(raw"""
+        function main(): int32 {
+            let m: int32[String] = {};
+            m.push(1);
+            return 0;
+        }
+        """, "A map has length, containsKey, remove, clear and clone");
+}

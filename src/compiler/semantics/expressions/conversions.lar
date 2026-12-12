@@ -70,7 +70,7 @@ function hasRefsIn(type: Type, visiting: Table): bool {
     if (type == T_STRING || type == T_ANY || type == T_OBJECT) { return true; }
     return switch (type.kind) {
         case Prim, Null, Ptr, Err -> false;                  // a C pointer: C owns what it points to
-        case Func -> true;
+        case Func, Map -> true;
         case Opt -> hasRefsIn(type.elem!, visiting);
         case Array -> type.arrayKind != ArrayKind.Fixed || hasRefsIn(type.elem!, visiting);
         case Named -> switch (type.namedKind) {

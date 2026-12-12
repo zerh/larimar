@@ -1,0 +1,6 @@
+// A map cannot gain or lose entries while a for goes over it.
+function main(): int32 {
+    let m: int32[String] = { a: 1, b: 2 };
+    for (k, v in m) { m["c${v}"] = v; }
+    return 0;
+}

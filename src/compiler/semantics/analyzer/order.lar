@@ -59,7 +59,7 @@ public function computeTypeOrder(): void {
     let snapshot: Type[*] in default = [];
     for (t in declared.usedTypes) { snapshot.push(t); }
     for (t in snapshot) {
-        if (t.kind == TypeKind.Func || t.kind == TypeKind.Array || t.kind == TypeKind.Opt) { nodes.push(t); }
+        if (t.kind == TypeKind.Func || t.kind == TypeKind.Array || t.kind == TypeKind.Map || t.kind == TypeKind.Opt) { nodes.push(t); }
     }
     let path: Type[*] in default = [];
     for (t in nodes) { visitType(t, path); }

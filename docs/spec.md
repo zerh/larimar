@@ -5,7 +5,8 @@
 > **Larimar 2.** This version changes the language: `as` only converts and `is` asks (§10.10, §17.3);
 > `Any` is called `Table` (§17); lambdas can be one expression (§10.13); static functions are written
 > outside their type (§8.2); threads are those of version 1, and a `Task` runs only in a `Thread` (§18);
-> a program reaches C through native interfaces that run in its own process (Appendix D).
+> a program reaches C through native interfaces that run in its own process (Appendix D); maps are
+> written `V[String]` (§5.3).
 > The decisions behind it, and what is still open, are in [v2-decisiones.es.md](v2-decisiones.es.md).
 
 This document defines the Larimar programming language. It is normative: a program means what this
@@ -256,7 +257,7 @@ number: `raw""""` ... `""""`.
 
 ```
 Type  = ( qualifiedName | ( Type ) | ( [ Type ( , Type )* ] ) -> Type [ thread safe ] ) suffix*
-suffix = [ ] | [ * ] | [ expression ] | ? | *
+suffix = [ ] | [ * ] | [ String ] | [ expression ] | ? | *
 ```
 
 ### 5.1 Primitive types
@@ -284,8 +285,25 @@ bytes; `s[i]` is the `byte` at position `i`. Strings are compared by content. A 
 | `T[N]` | an array of capacity `N` (a constant expression) and a length from 0 to `N`. It is a value: it lives with its variable and is copied whole on assignment |
 | `T[]` | in a parameter: any array or list of `T`, borrowed without copying. Elements can be read and written, not added. In a variable declaration, `T[]` means `T[N]` with `N` taken from the initializer |
 | `T[*]` | a list that grows. It lives in a memory ([§14](#14-memory)) |
+| `V[String]` | a map from texts to values of `V`. It lives in a memory, like a list |
 
 Indexes are `int32` and start at 0. An index outside `0 .. length-1` is a panic.
+
+**Maps.** `V[String]` holds at most one value for each key, a `String`. Between the brackets, `String`
+is always a key type, never a capacity. `V` is any type a list can hold except an optional (`T?[String]`
+is an error: an entry that holds nothing is an entry that is not there).
+
+- A map is written like a `Table` with named entries only: `{}` is an empty one, `{ web: 80, api: 8080 }`
+  one with two entries. `[]` and entries without a name are errors.
+- `m[k]` reads the entry with key `k`: a `V?`, `null` when there is none. `m[k] = v` adds the entry or
+  replaces its value.
+- `m[k] += v` (and the other compound assignments) on a map of numbers starts from 0 when the entry is not
+  there: counting is `counts[word] += 1`. On other maps it is an error.
+- A key is copied into the map's memory when its entry is added. Values follow the lifetime rule like the
+  elements of a list ([§15](#15-the-lifetime-rule)).
+- `for (k, v in m)` and `for (v in m)` go over the entries, in no particular order; adding or removing
+  entries meanwhile is a panic. The methods are in [§23.5](#235-methods-of-arrays-and-lists).
+- A thread cannot use a map of another thread ([§18.5](#185-what-a-thread-can-use)), like a list.
 
 ### 5.4 Optional types
 
@@ -723,10 +741,11 @@ implicit conversions.
 
 - `f(a, b)` calls a function; `x.m(a)` calls a method; `x.f` reads a field. A field of an optional
   value cannot be read until it is known not to be `null` ([§12](#12-optionals-and-narrowing)).
-- `x[i]` indexes an array, a list, a `String` (a `byte`, read only) or a `Table`.
+- `x[i]` indexes an array, a list, a `String` (a `byte`, read only) or a `Table`; `m[k]` reads a map
+  ([§5.3](#53-arrays-and-lists)).
 - A call to a function that declares `throws` must be inside a `try` that catches its error type, or in a
   function that declares the same `throws` ([§16](#16-errors-and-panics)).
-- `length` is read without parentheses on strings, arrays, lists, `Table` tables, memories and
+- `length` is read without parentheses on strings, arrays, lists, maps, `Table` tables, memories and
   `StringBuilder`; `x.length()` is an error. What is a value is read without parentheses; what does
   something is called with them.
 
@@ -835,6 +854,8 @@ for ( [ NAME , ] NAME in expression [ .. expression ] ) block
 - `for (x in e)` and `for (i, x in e)`: each element of `e`, with its index (`int32`) when two names are
   given. `e` is an array, a list, a `String` (its bytes) or a `Table` (its positions).
   `for (name, v in t.fields)` goes over the named entries of a `Table` ([§17.4](#174-going-over-a-table)).
+- `for (k, v in m)` and `for (v in m)` go over the entries of a map, in no particular order
+  ([§5.3](#53-arrays-and-lists)).
 - Over a list, the length is read before each turn: elements pushed during the loop are visited.
 - The variables of a `for` cannot be assigned in its body.
 
@@ -930,7 +951,7 @@ that block always leaves.
 ### 14.1 Values that need memory
 
 Numbers, `bool`, structs, enums, `T[N]` arrays and string constants need no memory: they live in their
-variable, field or element. Class objects, `T[*]` lists, strings created at run time (interpolation, the
+variable, field or element. Class objects, `T[*]` lists, `V[String]` maps, strings created at run time (interpolation, the
 methods that create text), `Table` tables, lambdas that keep big captures and threads need memory: each one is created
 **in a memory**, and a memory is freed whole.
 
@@ -1107,7 +1128,7 @@ other, it is the local one, if one is local, and caller-any otherwise.
 | `self` | caller(self) |
 | `a.f`, `a[i]`, the read of an entry of a `Table` | the region of `a` |
 | a view of `a` (`substring`, `trim`, `bytes`, `toString` of a `StringBuilder`, the elements of `split`) | the region of `a` |
-| a value created here: an object, list or table literal, an interpolated string, `clone()`, a method of `String` or `Table` that creates text or lists | the region of the place it is created in ([§14.2](#142-automatic-memories)); with `in`, the region of that memory |
+| a value created here: an object, list, map or table literal, an interpolated string, `clone()`, a method of `String` or `Table` that creates text or lists | the region of the place it is created in ([§14.2](#142-automatic-memories)); with `in`, the region of that memory |
 | a call to a function that **creates** its result (§15.6) | the meet of the region of the place the result goes to and, for each parameter the result **flows** from, the region of its argument |
 | a call to a function that does not create its result | the meet of the regions of the arguments the result flows from, or static when there are none |
 | a method call | as a call, with the object as one more argument (`self`) |
@@ -1612,6 +1633,10 @@ when more is added or after `clear()`) and `clear()`. Created with `{}`; it grow
   positive when it goes after. Sorting is in place and **stable**. `sort()` on other element types is an
   error.
 
+**Maps** (`V[String]`): `length`, `m[k]` (a `V?`), `m[k] = v`, `m[k] += v` (numbers),
+`containsKey(k): bool`, `remove(k): bool` (`true` if the entry was there), `clear()`, `clone()` (a copy
+of the map, its keys and its values) and `for`.
+
 ### 23.6 Methods of `Table`
 
 [§17.5](#175-methods).
@@ -1691,7 +1716,7 @@ CTYPE                = [ struct ] NAME *... | c"TEXT"
 
 
 Type                 = ( qualifiedName | ( Type ) | ( [ Type ( , Type )* ] ) -> Type ) suffix* [ thread safe ]
-suffix               = [ ] | [ * ] | [ expression ] | ? | *
+suffix               = [ ] | [ * ] | [ String ] | [ expression ] | ? | *
 qualifiedName        = NAME ( . NAME )*
 
 block                = { statement* }

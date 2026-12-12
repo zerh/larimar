@@ -1,0 +1,81 @@
+// Maps from String to a value: V[String].
+class Session {
+    let user: String = "";
+    let hits: int32 = 0;
+}
+
+struct Point { let x: int32; let y: int32; }
+
+class Registry {
+    let names: int32[String] = {};
+}
+
+let cache: String[String] = {};
+
+function remember(key: String): void { cache[key] = "value ${key}"; }
+
+function fill(m: int32[String], n: int32): void {
+    for (i in 0..n) { m["n${i}"] = i; }
+}
+
+function main(): int32 {
+    // counting: an entry that is not there starts at 0
+    let counts: int64[String] = {};
+    for (w in "a b c a b a".split(" ")) { counts[w] += 1; }
+    println("${counts.length} ${counts["a"] ?? 0} ${counts["b"] ?? 0} ${counts["z"] ?? -1}");
+
+    // written like a Table; reading gives an optional
+    let ports: int32[String] = { web: 80, api: 8080 };
+    println("web ${ports["web"] ?? 0}, api ${ports["api"]!}, has db ${ports.containsKey("db")}");
+    ports["db"] = 5432;
+    ports["web"] = 81;
+    println("removed web ${ports.remove("web")}, again ${ports.remove("web")}, length ${ports.length}");
+    let total: int32 = 0;
+    for (name, port in ports) { total += port; }
+    let values: int32 = 0;
+    for (port in ports) { values += 1; }
+    println("total ${total} values ${values}");
+
+    // objects, structs and maps of maps
+    let sessions: Session[String] = {};
+    sessions["abc"] = Session { user: "ana" };
+    if (sessions["abc"] is Session s) { s.hits += 1; }
+    println("${sessions["abc"]!.user} ${sessions["abc"]!.hits} ${sessions["zzz"] == null}");
+    let points: Point[String] = { origin: Point { x: 0, y: 0 } };
+    points["far"] = Point { x: 3, y: 4 };
+    println("${points["far"]!.x + points["far"]!.y} ${points["near"] == null}");
+    let groups: int32[String][String] = {};
+    groups["g"] = { one: 1 };
+    groups["g"]!["two"] = 2;
+    println("${groups["g"]!.length}");
+
+    // a field, a parameter, a memory, a global, an optional map
+    let registry: Registry = {};
+    fill(registry.names, 5);
+    println("${registry.names.length} ${registry.names["n4"]!}");
+    let mem: byte[*] in heap = [];
+    let inMem: int64[String] in mem = { a: 1 };
+    inMem["b"] += 2;
+    println("${inMem["b"]!}");
+    remember("k");
+    println(cache["k"] ?? "none");
+    let maybe: int32[String]? = null;
+    println("${maybe == null}");
+    maybe = { x: 1 };
+    if (maybe != null) { println("${maybe!.length}"); }
+
+    // clone, clear, growing and removing many
+    let copy: int64[String] = counts.clone();
+    counts.clear();
+    println("${counts.length} ${copy.length} ${copy["a"]!} ${counts["a"] == null}");
+    let big: int32[String] = {};
+    for (i in 0..100000) { big["k${i}"] = i; }
+    for (i in 0..100000) {
+        if (i % 2 == 0) { big.remove("k${i}"); }
+    }
+    for (i in 0..10) { big["k${i}"] = i; }
+    let sum: int64 = 0;
+    for (k, v in big) { sum += v as int64; }
+    println("${big.length} ${sum} ${big["k99999"]!} ${big["k4"]!}");
+    return 0;
+}

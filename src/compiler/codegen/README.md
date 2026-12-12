@@ -145,7 +145,7 @@ runtime it uses.
   - `function samTable(out: StringBuilder, interfaceInfo: InterfaceInfo in default): void`
   - `function samThunk(out: StringBuilder, interfaceInfo: InterfaceInfo in default): void`
   - `function closureCallHelper(out: StringBuilder, functionType: Type): void`
-  - `function collectionHelpers(out: StringBuilder, type: Type): void`
+  - `function collectionHelpers(out: StringBuilder, type: Type in default): void`
   - `function initGlobals(): String`
   - `function mainWrapper(): String`
   - `function clonePrototypes(): String`

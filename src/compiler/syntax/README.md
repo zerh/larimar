@@ -126,6 +126,6 @@ per kind of node, and the errors of syntax. Nothing here knows about other files
   - `function variable(parser: Parser in default): VarDecl`: let NAME : Type [ in ( heap | default | NAME ) ] [ = expression ] ;
   - `function block(parser: Parser in default, what: String): Stmt[*]`: { statement* }
 - **`syntax.parser.types`**: types as they are written (int32, String?, T[*], (A) -> R thread safe)
-  - `function type(parser: Parser in default): TypeRef in default`: ( qualified NAME | ( Type ) | ( [ Type ( , Type )* ] ) -> Type ) suffix* suffix: [ ] | [ ] | [ expression ] | ? | and after a function type: [ thread safe ]
+  - `function type(parser: Parser in default): TypeRef in default`: ( qualified NAME | ( Type ) | ( [ Type ( , Type )* ] ) -> Type ) suffix* suffix: [ ] | [ ] | [ String ] | [ expression ] | ? | and after a function type: [ thread safe ]
 
 <!-- /api -->

@@ -7,6 +7,14 @@ Each version of the compiler (`larimar --version`) and the version of the langua
 A version that changes the language toward one way for each thing. The decisions, and what is still
 open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
 
+- **Maps: `V[String]`.** `let counts: int64[String] = {};`, written like a `Table` with named entries
+  (`{ web: 80, api: 8080 }`). `m[k]` gives a `V?`; `m[k] = v` adds or replaces; `m[k] += 1` on a map of
+  numbers starts at 0. `containsKey`, `remove`, `clear`, `length`, `clone` and `for (k, v in m)`. Open
+  addressing with each slot's hash, key and value together, in the map's memory: 10 million updates of
+  50,000 words took 32 ns each, against 65 with `Table`, 44 with Rust's `HashMap` and 57 with Go's `map`
+  (same machine).
+- **Writing a computed element of a `T[N]` field is no longer lost**: the address of the field is kept,
+  not a copy (`self.items[(self.head + self.count) % N] = v` in a synchronized class wrote to the copy).
 - **`in` goes next to the type.** `let s: Session in conn = Session(client);`, a parameter
   `c: Cita in self`, a result `function load(): Config in default`. After a value (`e in m`) it is a syntax
   error: a value is created where it goes (an assignment, in the place's memory; an argument, where its

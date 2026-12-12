@@ -335,6 +335,7 @@ function checkMethodCall(c: Call in default, callee: Member in default, expected
         return T_VOID;
     }
     if (ot.kind == TypeKind.Array) { return checkArrayMethod(c, callee, ot, expected, place); }
+    if (ot.kind == TypeKind.Map) { return checkMapMethod(c, callee, ot); }
     let mi: MethodInfo? = ot.kind == TypeKind.Named ? methodOf(ot, name) : null;
     if (mi != null) {
         for (t in callTargets(ot, mi)) { edge(currentOwner(), t.own); }
@@ -540,7 +541,7 @@ function checkClone(call: Call in default, objectType: Type in default, place: P
 function heldResource(t: Type, visiting: Table): String {
     if (isError(t)) { return ""; }
     if (isResource(t)) { return t.text; }
-    if (t.kind == TypeKind.Opt || t.kind == TypeKind.Array) { return heldResource(t.elem!, visiting); }
+    if (t.kind == TypeKind.Opt || t.kind == TypeKind.Array || t.kind == TypeKind.Map) { return heldResource(t.elem!, visiting); }
     if (t.kind != TypeKind.Named || visiting.contains(t.name)) { return ""; }
     visiting[t.name] = true;
     let fields: FieldInfo[*] = [];
@@ -642,6 +643,34 @@ function checkArrayMethod(call: Call in default, member: Member in default, at: 
         default -> {}
     }
     error(member.line, "Arrays have length, last, push, pop, remove, swapRemove, swap, clear, contains, sort, map, filter, join and clone (got '${name}').");
+    return checkAllArgs(call);
+}
+
+/** containsKey(key), remove(key) and clear() of a map (length is read without parentheses). */
+function checkMapMethod(call: Call in default, member: Member in default, mt: Type in default): Type {
+    let obj: Expr = member.object;
+    let n: int32 = call.args.length;
+    switch (member.name) {
+        case "containsKey" -> {
+            if (n != 1) { return wrong(call.line, "containsKey() takes the key."); }
+            coerce(call.args[0], T_STRING, P_TEMP, "Key of containsKey()");
+            builtinCall(call, BuiltinKind.MapContainsKey, mt);
+            return T_BOOL;
+        }
+        case "remove" -> {
+            if (n != 1) { return wrong(call.line, "remove() takes the key of the entry."); }
+            coerce(call.args[0], T_STRING, P_TEMP, "Key of remove()");
+            changesArray(call, obj, mt, BuiltinKind.MapRemove);
+            return T_BOOL;
+        }
+        case "clear" -> {
+            if (n != 0) { error(call.line, "clear() takes no arguments."); }
+            changesArray(call, obj, mt, BuiltinKind.MapClear);
+            return T_VOID;
+        }
+        default -> {}
+    }
+    error(member.line, "A map has length, containsKey, remove, clear and clone (got '${member.name}'); entries are read and written with m[key], and gone over with for (key, value in m).");
     return checkAllArgs(call);
 }
 

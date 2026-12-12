@@ -9,6 +9,7 @@ import semantics.types {
     PatternInfo, platformCondition, SwitchInfo, Symbol, T_ANY, T_STRING, T_VOID, TypeKind, Type
 };
 import codegen.expressions {
+    structName, hoistIfNeeded,
     addrOf, cType, discard, expr, forget, hoist, inOrder, isPure, lazy, lazyPre, lvalue, strip, typeCName, value, zero
 };
 import codegen.expressions.patterns { bindPattern, patternTest };
@@ -273,6 +274,10 @@ function assignTo(s: AssignStmt in default, target: Expr in default): void {
         line("lar_any_set(${obj}, ${stringLiteral(mi.key)}, ${value(s.value)}, LINE(${s.line}));");
         return;
     }
+    if (target is Index x && x.object.ty!.kind == TypeKind.Map) {
+        mapAssign(s, x);
+        return;
+    }
     if (target is Index x && x.object.ty == T_ANY) {
         let obj: String = hoist("LarAny", expr(x.object));
         let key: String = expr(x.index);
@@ -286,6 +291,28 @@ function assignTo(s: AssignStmt in default, target: Expr in default): void {
     }
     let t: String = lvalue(target);
     line("${t} = ${value(s.value)};");
+}
+
+/**
+ * m[k] = v: the value first, then its entry (made if it is not there). m[k] += v: the right side first, then
+ * the entry (at 0 when it was not there), read and written through one pointer.
+ */
+function mapAssign(s: AssignStmt in default, x: Index in default): void {
+    let mt: Type = x.object.ty!;
+    let n: String = structName(mt);
+    let m: String = hoistIfNeeded(cType(mt), expr(x.object), x.object);
+    let k: String = hoistIfNeeded("LarString", expr(x.index), x.index);
+    if (x.mapUpdate && s.value is Binary b) {
+        b.right.computed = hoist(cType(b.right.ty!), expr(b.right));
+        let entry: String = hoist("${cType(mt.elem!)}*", "${n}_slot(${m}, ${k}, LINE(${s.line}))");
+        x.computed = "(*${entry})";
+        line("*${entry} = ${value(s.value)};");
+        b.right.computed = "";
+        x.computed = "";
+        return;
+    }
+    let v: String = hoist(cType(mt.elem!), value(s.value));
+    line("*${n}_slot(${m}, ${k}, LINE(${s.line})) = ${v};");
 }
 
 function varDecl(v: VarDecl in default): void {
@@ -460,6 +487,21 @@ function forStmt(f: ForStmt in default): void {
         line("if (${size} != ${n}) lar_panic(\"a table cannot gain or lose entries while it is being iterated\", LINE(${f.line}));");
         indexVar(info.index, named ? "${table}->keys[${idx}]" : idx);
         line("LarAny ${v.cName} = ${table}->${named ? "values" : "items"}[${idx}];");
+        if (!v.used) { line("(void)${v.cName};"); }
+        generation.writing.indent -= 1;
+    } else if (info.map) {          // the slots that hold an entry; it cannot gain or lose entries meanwhile
+        let mt: Type = f.iterable.ty!;
+        let m: String = tmp("map");
+        let n: String = tmp("count");
+        let idx: String = tmp("slot");
+        line("${cType(mt)} ${m} = ${expr(f.iterable)};");
+        line("int32_t ${n} = ${m}->length;");
+        line("for (int32_t ${idx} = 0; ${idx} < ${m}->slots; ${idx}++) {");
+        generation.writing.indent += 1;
+        line("if (${m}->length != ${n}) lar_panic(\"a map cannot gain or lose entries while it is being gone over\", LINE(${f.line}));");
+        line("if (${m}->at[${idx}].hash < 2) continue;");
+        indexVar(info.index, "${m}->at[${idx}].key");
+        line("${cType(info.elemType!)} ${v.cName} = ${m}->at[${idx}].value;");
         if (!v.used) { line("(void)${v.cName};"); }
         generation.writing.indent -= 1;
     } else if (f.iterable.ty != null && f.iterable.ty! == T_STRING) {

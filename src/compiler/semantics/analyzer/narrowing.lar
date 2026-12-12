@@ -160,6 +160,25 @@ public function analyzeFor(f: ForStmt in default): void {
         popScope();
         return;
     }
+    if (type.kind == TypeKind.Map) {
+        info.map = true;
+        info.elemType = type.elem!;
+        pushScope();
+        if (f.indexName != "") {
+            let key: Symbol = declare(f.indexName, SymbolKind.Local, T_STRING, f.line);
+            key.immutable = true;
+            key.region = regionOf(f.iterable);
+            info.index = key;
+        }
+        analysis.scope.iterating = true;
+        let v: Symbol = declare(f.varName, SymbolKind.Local, type.elem!, f.line);
+        v.immutable = true;
+        v.region = hasRefs(type.elem!) ? regionOf(f.iterable) : R_STATIC;
+        info.value = v;
+        loopBody(f.body);
+        popScope();
+        return;
+    }
     let elem: Type = T_ERROR;
     if (type.kind == TypeKind.Array) {
         elem = type.elem!;

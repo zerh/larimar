@@ -59,6 +59,7 @@ public function mangle(type: Type): String {
         return type.arrayKind == ArrayKind.Slice ? "S${mangle(type.elem!)}" : "L${mangle(type.elem!)}";
     }
     if (type.kind == TypeKind.Ptr) { return "P${mangle(type.elem!)}"; }
+    if (type.kind == TypeKind.Map) { return "M${mangle(type.elem!)}"; }
     return type.kind == TypeKind.Opt ? "O${mangle(type.elem!)}" : "x";
 }
 
@@ -98,6 +99,7 @@ public function cType(type: Type): String {
     }
     if (type.kind == TypeKind.Opt) { return optIsPointer(type) ? cType(type.elem!) : "Opt_${mangle(type.elem!)}"; }
     if (type.kind == TypeKind.Ptr) { return "${cType(type.elem!)}*"; }
+    if (type.kind == TypeKind.Map) { return "Map_${mangle(type.elem!)}*"; }
     return "void";
 }
 
@@ -572,6 +574,7 @@ function member(m: Member in default): String {
             let o: String = expr(m.object);
             if (ot == T_ANY) { return "lar_any_length(${o})"; }
             if (ot == T_STRING) { return "${paren(o)}.len"; }
+            if (ot.kind == TypeKind.Map) { return "${paren(o)}->length"; }
             return ot.arrayKind == ArrayKind.Growable ? "${paren(o)}->length" : "${paren(o)}.length";
         }
         case Last -> {
@@ -631,6 +634,9 @@ function index(indexExpr: Index in default): String {
         let k: String = expr(indexExpr.index);
         return indexExpr.index.ty! == T_STRING ? "lar_any_get(${o}, ${k})" : "lar_any_at(${o}, (int64_t)(${k}))";
     }
+    if (objectType.kind == TypeKind.Map) {             // an optional: the entry may not be there
+        return "${structName(objectType)}_get(${expr(indexExpr.object)}, ${expr(indexExpr.index)})";
+    }
     let idx: String = expr(indexExpr.index);
     if (objectType.arrayKind == ArrayKind.Fixed) {
         let p: String = isPure(indexExpr.object) || isLvalueExpr(indexExpr.object) ? "&${paren(expr(indexExpr.object))}" : hoistAddr(cType(objectType), expr(indexExpr.object));
@@ -646,7 +652,7 @@ function isLvalueExpr(e: Expr): bool {
         case Ident -> e.symbol != null && e.symbol!.kind != SymbolKind.Const;
         case SelfExpr -> true;
         case Member m -> isClass(m.object.ty!) || isPtr(m.object.ty!) || (m.member != null && m.member!.objectType != null && isPtr(m.member!.objectType!)) || isLvalueExpr(m.object);
-        case Index x -> (x.object.ty!.kind == TypeKind.Array && x.object.ty!.arrayKind != ArrayKind.Fixed) || isLvalueExpr(x.object);
+        case Index x -> x.object.ty!.kind != TypeKind.Map && ((x.object.ty!.kind == TypeKind.Array && x.object.ty!.arrayKind != ArrayKind.Fixed) || isLvalueExpr(x.object));
         default -> false;
     };
 }

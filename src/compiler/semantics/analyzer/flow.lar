@@ -224,7 +224,7 @@ function lengthIsNumber(name: String): bool {
     for (p in flowParams) {
         if (p.name == name && p.type != null) {
             let typeRef: TypeRef = p.type!;
-            return (typeRef.kind == TypeRefKind.Named && typeRef.name == "String") || typeRef.kind == TypeRefKind.Fixed || typeRef.kind == TypeRefKind.Growable;
+            return (typeRef.kind == TypeRefKind.Named && typeRef.name == "String") || typeRef.kind == TypeRefKind.Fixed || typeRef.kind == TypeRefKind.Growable || typeRef.kind == TypeRefKind.Map;
         }
     }
     return false;

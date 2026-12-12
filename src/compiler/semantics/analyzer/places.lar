@@ -52,7 +52,7 @@ public function throughReference(target: Expr): bool {
 }
 
 public function isReference(type: Type): bool {
-    return isClass(type) || isInterface(type) || type == T_ANY || type == T_OBJECT || (type.kind == TypeKind.Array && type.arrayKind != ArrayKind.Fixed);
+    return isClass(type) || isInterface(type) || type == T_ANY || type == T_OBJECT || type.kind == TypeKind.Map || (type.kind == TypeKind.Array && type.arrayKind != ArrayKind.Fixed);
 }
 
 /** Where the fields or elements of `obj` are stored. */

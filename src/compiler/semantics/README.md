@@ -244,6 +244,8 @@ and its symbol; or the errors that say why not.
   - `function hasThreadSafe(type: Type in default): bool`: Is there a `thread safe` function type in t (itself, or the element of an optional or an array)?
   - `function cTypeOf(type: Type in default): Type`: The type C sees: t without `thread safe` (the same closure type), also inside optionals and arrays
   - `function arrayTypeOf(elem: Type in default, arrayKind: ArrayKind, size: int64): Type in default`
+  - `function mapTypeOf(elem: Type in default): Type in default`: V[String]: a map from texts to values of V
+  - `function isMap(type: Type): bool`
   - `function optionalOf(inner: Type in default): Type in default`
   - `function pointerTo(inner: Type in default): Type in default`: T*: a C pointer (only to numbers, C structs, extern types and other pointers)
   - `function isPtr(type: Type): bool`
@@ -261,7 +263,7 @@ and its symbol; or the errors that say why not.
   - `function isByteArray(type: Type): bool`
   - `function isOpt(type: Type): bool`
   - `function isArray(type: Type, arrayKind: ArrayKind): bool`
-  - `function optIsPointer(o: Type): bool`: An optional that is a pointer in C (null is NULL): classes, extern types, T[*]
+  - `function optIsPointer(o: Type): bool`: An optional that is a pointer in C (null is NULL): classes, extern types, T[*], V[String]
   - `function minOf(type: Type): int64`: The smallest and largest value of an integer type; for uint64 the largest is kept apart
   - `function maxOf(type: Type): int64`
   - `function maxText(type: Type): String in default`: "the largest value" as text, for messages
