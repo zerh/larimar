@@ -192,6 +192,10 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
 - La sangría del texto crudo multilínea.
 - Qué hacer ante un bloqueo mutuo por colas llenas.
 - Entregar una memoria entera a otra tarea sin copiarla (datos grandes, juegos).
+- Quitar los restos del nombre `Any` en el código del compilador y del runtime: `runtime/any.c` → `table.c`,
+  `LarAny` → `LarValue` y `lar_any_*` → `lar_value_*` (es un valor de una tabla, no la tabla: `LarTable` ya
+  existe) y `T_ANY` → `T_TABLE`. Unas 250 sustituciones mecánicas, más los scripts del depurador
+  (`tools/debuggers`) y la parte de depuración de los manuales.
 
 ## Plan futuro: placas y microcontroladores
 
