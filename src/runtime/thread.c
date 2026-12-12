@@ -82,10 +82,11 @@ static inline void lar_sync_unlock(LarSync* s) {
 }
 
 /* wait until: releases the lock completely while waiting (the others it held may have changed the
- * object: they look again too), and takes it back as it was. */
+ * object: they look again too), and takes it back as it was. Called from the method itself (depth 1), it
+ * has changed nothing yet: nobody needs to look again. */
 static inline void lar_sync_wait(LarSync* s) {
     int32_t d = s->depth;
-    if (s->waiting > 0) lar_condition_broadcast(&s->c);
+    if (d > 1 && s->waiting > 0) lar_condition_broadcast(&s->c);
     for (int32_t i = 1; i < d; i++) lar_mutex_unlock(&s->m);
     s->depth = 0;
     s->waiting++;
