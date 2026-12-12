@@ -3559,6 +3559,27 @@ de generar C. Lo que necesita el C de la
 biblioteca estándar (la biblioteca matemática, los hilos, OpenSSL) el compilador lo encuentra en el C que
 genera, y lo enlaza.
 
+**Optimizar: `flags`.** `flags` son las opciones que se le pasan al compilador de C, y el nivel de
+optimización es una de ellas. Sin `flags` el programa se compila con `-O2`, un buen valor por defecto. Los
+flags que escribes **reemplazan** ese valor, así que escribe también el nivel: `flags = ["-Wall"]` solo
+compila sin optimizar.
+
+| Flags | Para qué |
+|---|---|
+| `-O2` (por defecto) | código rápido, que compila rápido |
+| `-O3` | a veces bucles de números más rápidos (vectoriza más); mídelo antes de dejarlo |
+| `-Os` | el ejecutable más chico: para placas y aparatos pequeños |
+| `-O0` | sin optimizar: lo que más rápido compila |
+| `-march=native` | usa todo lo que tiene el procesador de esta máquina; el ejecutable puede no correr en otra |
+| `-s` | quita los nombres del ejecutable: más chico, pero un fallo no muestra nombres de funciones |
+
+Como las otras listas, los `flags` de `[c.<sistema>]` o `[c.<sistema>.<procesador>]` se **suman** a los de
+`[c]`; si en la lista quedan dos niveles, vale el último. Así, `[c.linux]` con `flags = ["-march=native"]`
+conserva el `-O2` de `[c]` y agrega las instrucciones del procesador, solo en Linux. `larimar build --debug`
+quita todo `-O` y `-s` y compila con `-g -O0`, para el depurador. Los `flags` de una biblioteca no se usan:
+el programa decide cómo se compila. El tcc incluido optimiza poco con cualquier flag: para velocidad, usa
+gcc o clang (`compiler = "gcc"`).
+
 **Paquetes.** `[dependencies]` nombra las bibliotecas escritas en Larimar que usa el proyecto, cada una
 con su carpeta: la de su proyecto, con su `larimar.toml`. `import textkit` encuentra ahí su módulo
 principal, y el programa compila el código de la biblioteca con el suyo. Una biblioteca nombra las suyas en su propio

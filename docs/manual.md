@@ -3563,6 +3563,26 @@ any C is generated.
 What the C of the standard library needs (the math library, threads, OpenSSL) the compiler finds in the
 C it generates, and links.
 
+**Optimizing: `flags`.** `flags` are the options given to the C compiler, and the optimization level is
+one of them. Without `flags` the program is built with `-O2`, which is a good default. The flags you write
+**replace** that default, so write the level too: `flags = ["-Wall"]` alone builds without optimizing.
+
+| Flags | What for |
+|---|---|
+| `-O2` (the default) | fast code, quick to build |
+| `-O3` | sometimes faster loops of numbers (it vectorizes more); measure before keeping it |
+| `-Os` | the smallest executable: for boards and small devices |
+| `-O0` | no optimizing: the fastest to build |
+| `-march=native` | uses everything the processor of this machine has; the executable may not run on another one |
+| `-s` | strips the names out of the executable: smaller, but a crash shows no function names |
+
+Like the other lists, `flags` in `[c.<system>]` or `[c.<system>.<processor>]` **add** to those of `[c]`;
+when two levels end up in the list, the last one counts. So `[c.linux]` with `flags = ["-march=native"]`
+keeps the `-O2` of `[c]` and adds the processor's instructions, only on Linux. `larimar build --debug` leaves
+out every `-O` and `-s` and builds with `-g -O0`, for the debugger. A library's own `flags` are not used:
+the program decides how it is built. The bundled tcc optimizes little whatever the flags: for speed, use
+gcc or clang (`compiler = "gcc"`).
+
 **Packages.** `[dependencies]` names the libraries written in Larimar that the project uses, each with its
 folder: the folder of its project, with its `larimar.toml`. `import textkit` finds there its main module,
 and the program compiles the library's source with its own. A library names its own libraries in its
