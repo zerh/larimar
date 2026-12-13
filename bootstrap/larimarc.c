@@ -24,6 +24,17 @@
 
 /* ---- runtime: threads (POSIX or Windows) ------------------------------ */
 
+/* A panic in a guarded call (std.net.guarded, around each request of a server) goes back to its guard
+ * instead of ending the program: it needs thread-local variables, which tcc does not have; with tcc a
+ * panic ends the program, as without a guard. */
+#if !defined(__TINYC__)
+#define LAR_GUARDS 1
+static _Thread_local int32_t lar_shared_held = 0;      /* this thread holds the lock of the default memory */
+#define LAR_SHARED_HELD(n) (lar_shared_held += (n))
+#else
+#define LAR_SHARED_HELD(n) ((void)0)
+#endif
+
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -56,8 +67,8 @@ static inline void lar_condition_destroy(LarCondition* c) { (void)c; }
 static inline void lar_condition_wait(LarCondition* c, LarMutex* m) { SleepConditionVariableCS(c, m, INFINITE); }
 static inline void lar_condition_broadcast(LarCondition* c) { WakeAllConditionVariable(c); }
 static SRWLOCK lar_shared_mutex = SRWLOCK_INIT;
-static inline void lar_shared_lock(void) { AcquireSRWLockExclusive(&lar_shared_mutex); }
-static inline void lar_shared_unlock(void) { ReleaseSRWLockExclusive(&lar_shared_mutex); }
+static inline void lar_shared_lock(void) { AcquireSRWLockExclusive(&lar_shared_mutex); LAR_SHARED_HELD(1); }
+static inline void lar_shared_unlock(void) { LAR_SHARED_HELD(-1); ReleaseSRWLockExclusive(&lar_shared_mutex); }
 #else
 #include <pthread.h>
 #include <limits.h>                                 /* PTHREAD_STACK_MIN */
@@ -80,8 +91,8 @@ static inline void lar_condition_destroy(LarCondition* c) { pthread_cond_destroy
 static inline void lar_condition_wait(LarCondition* c, LarMutex* m) { pthread_cond_wait(c, m); }
 static inline void lar_condition_broadcast(LarCondition* c) { pthread_cond_broadcast(c); }
 static pthread_mutex_t lar_shared_mutex = PTHREAD_MUTEX_INITIALIZER;
-static inline void lar_shared_lock(void) { pthread_mutex_lock(&lar_shared_mutex); }
-static inline void lar_shared_unlock(void) { pthread_mutex_unlock(&lar_shared_mutex); }
+static inline void lar_shared_lock(void) { pthread_mutex_lock(&lar_shared_mutex); LAR_SHARED_HELD(1); }
+static inline void lar_shared_unlock(void) { LAR_SHARED_HELD(-1); pthread_mutex_unlock(&lar_shared_mutex); }
 #endif
 /*
  * runtime.panic: panics: the message, the line, the exit code.
@@ -90,10 +101,32 @@ static inline void lar_shared_unlock(void) { pthread_mutex_unlock(&lar_shared_mu
 
 /* ---- runtime: panics -------------------------------------------------- */
 
+#ifdef LAR_GUARDS
+#include <setjmp.h>
+/* Where a panic goes back to in a guarded call (lar_guarded, runtime.thread): the stack above `top` is the
+ * guard's caller's; what the guarded call made lies below it. */
+typedef struct LarGuard {
+    jmp_buf back;
+    char* top;
+    int32_t syncs;              /* synchronized objects this thread held when it entered */
+    struct LarGuard* outer;
+} LarGuard;
+static _Thread_local LarGuard* lar_guard = NULL;
+static void lar_guard_unwind(LarGuard* g, char* here);
+#endif
+
 static inline void lar_panic(const char* msg, int line) {
     fflush(stdout);
     if (line > 0) fprintf(stderr, "panic [line %d]: %s\n", line, msg);
     else fprintf(stderr, "panic: %s\n", msg);
+#ifdef LAR_GUARDS
+    if (lar_guard != NULL) {                    /* a guarded call: it ends there, the program goes on */
+        LarGuard* g = lar_guard;
+        char here;
+        lar_guard_unwind(g, &here);
+        longjmp(g->back, 1);
+    }
+#endif
     exit(101);
 }
 
@@ -165,7 +198,33 @@ typedef struct LarMemory {
     bool shared;        /* used by several threads: the default memory */
     size_t limit;       /* Memory.limit: the most it may obtain from the system (0: no limit) */
     const char* name;   /* its name, for the message when it passes its limit */
+#ifdef LAR_GUARDS
+    struct LarMemory* listPrev;    /* the memories with blocks of this thread: a panic in a guarded */
+    struct LarMemory* listNext;    /* call frees those of the call (lar_guard_unwind) */
+    bool listed;
+#endif
 } LarMemory;
+
+#ifdef LAR_GUARDS
+static _Thread_local LarMemory* lar_listed = NULL;
+
+static inline void lar_memory_list(LarMemory* m) {
+    if (m->listed || m->shared) return;
+    m->listed = true;
+    m->listPrev = NULL;
+    m->listNext = lar_listed;
+    if (lar_listed) lar_listed->listPrev = m;
+    lar_listed = m;
+}
+
+static inline void lar_memory_unlist(LarMemory* m) {
+    if (!m->listed) return;
+    if (m->listPrev) m->listPrev->listNext = m->listNext;
+    else lar_listed = m->listNext;
+    if (m->listNext) m->listNext->listPrev = m->listPrev;
+    m->listed = false;
+}
+#endif
 
 static inline size_t lar_align_up(size_t n) {
     return (n + (LAR_ALIGN - 1)) & ~(size_t)(LAR_ALIGN - 1);
@@ -211,6 +270,9 @@ static inline void lar_memory_finalize(LarMemory* m) {
 }
 
 static inline void lar_memory_free(LarMemory* m) {
+#ifdef LAR_GUARDS
+    lar_memory_unlist(m);
+#endif
     lar_memory_finalize(m);
     LarMemoryBlock* c = m->chunks;
     while (c) {
@@ -265,6 +327,9 @@ static inline void* lar_memory_try_alloc_raw(LarMemory* m, size_t size) {
         m->cap = chunk;
         m->used = 0;
         m->reserved += chunk;
+#ifdef LAR_GUARDS
+        lar_memory_list(m);
+#endif
     }
     void* p = m->base + m->used;
     m->used += span;
@@ -386,13 +451,78 @@ static inline LarSync* lar_sync_new(LarMemory* mem, int line) {
     return s;
 }
 
-static inline void lar_sync_lock(LarSync* s) { lar_mutex_lock(&s->m); s->depth++; }
+#ifdef LAR_GUARDS
+#define LAR_SYNCS_KEPT 64
+static _Thread_local LarSync* lar_syncs[LAR_SYNCS_KEPT];   /* the synchronized objects this thread holds */
+static _Thread_local int32_t lar_syncs_count = 0;
+#endif
+
+static inline void lar_sync_lock(LarSync* s) {
+    lar_mutex_lock(&s->m);
+    s->depth++;
+#ifdef LAR_GUARDS
+    if (lar_syncs_count < LAR_SYNCS_KEPT) lar_syncs[lar_syncs_count] = s;
+    lar_syncs_count++;
+#endif
+}
 /* Leaving the last method of the object: whoever waits (wait until) looks at its condition again. */
 static inline void lar_sync_unlock(LarSync* s) {
+#ifdef LAR_GUARDS
+    lar_syncs_count--;
+#endif
     s->depth--;
     if (s->depth == 0 && s->waiting > 0) lar_condition_broadcast(&s->c);
     lar_mutex_unlock(&s->m);
 }
+
+#ifdef LAR_GUARDS
+/* A panic in a guarded call, before it goes back to the guard: the synchronized objects the call took are
+ * let go, the lock of the default memory too, and the memories of the call (the ones with blocks whose
+ * place is on the stack between the panic and the guard) are freed, with their finalizers. */
+static void lar_guard_unwind(LarGuard* g, char* here) {
+    while (lar_syncs_count > g->syncs) {
+        lar_syncs_count--;
+        if (lar_syncs_count < LAR_SYNCS_KEPT) {
+            LarSync* s = lar_syncs[lar_syncs_count];
+            s->depth--;
+            lar_mutex_unlock(&s->m);
+        }
+    }
+    if (lar_shared_held > 0) lar_shared_unlock();
+    for (;;) {                                  /* again from the start: a finalizer may free others */
+        LarMemory* m = lar_listed;
+        while (m && !((char*)m > here && (char*)m < g->top)) m = m->listNext;
+        if (!m) break;
+        lar_memory_free(m);
+    }
+}
+
+/* Calls run(data); a panic in it ends the call, not the program: 1 if it panicked, 0 if it returned. */
+static int32_t lar_guarded(void (*run)(void*), void* data) {
+    LarGuard g;
+    char top;
+    g.top = &top;
+    g.syncs = lar_syncs_count;
+    g.outer = lar_guard;
+    lar_guard = &g;
+    if (setjmp(g.back) == 0) {
+        run(data);
+        lar_guard = g.outer;
+        return 0;
+    }
+    lar_guard = g.outer;
+    return 1;
+}
+#else
+static int32_t lar_guarded(void (*run)(void*), void* data) {
+    run(data);
+    return 0;
+}
+#endif
+/*
+ * runtime.string: String: texts and their memory.
+ * Part of the runtime: the compiler copies into a program the C of here that it uses.
+ */
 
 /* ---- runtime: strings (immutable, always NUL-terminated) -------------- */
 
@@ -60368,13 +60498,13 @@ int32_t plugin(LarString cmd, Slice_s args) {
 }
 
 int32_t version(void) {
-    printf("larimar %.*s (language %.*s)\n", (int)(lar_string("2.2.1", 5)).len, (lar_string("2.2.1", 5)).ptr, (int)(lar_string("2.0", 3)).len, (lar_string("2.0", 3)).ptr);
+    printf("larimar %.*s (language %.*s)\n", (int)(lar_string("2.3.0", 5)).len, (lar_string("2.3.0", 5)).ptr, (int)(lar_string("2.1", 3)).len, (lar_string("2.1", 3)).ptr);
     return 0;
 }
 
 int32_t usage(void) {
     LarMemory memory = lar_memory_growable();
-    printf("larimar %.*s (language %.*s)\n\n  larimar new <name> [--library] create a project in a new folder (a program, or a library)\n  larimar build [folder]        compile the project (larimar.toml) to an executable (a library: check it;\n                                programs use it from their [dependencies])\n  larimar run [folder] [-- args] build, then run it with the arguments\n  larimar build --debug         with -g -O0 and the .lar lines, for a debugger (lldb, gdb, VS Code)\n  larimar check [file|folder]   find the errors without generating C (--json for tools)\n  larimar test [file|folder]... run the tests (tests/ by default; --only <text>, --test <name>,\n                                --list, --json, --no-sanitize)\n  larimar lsp                   language server for editors (speaks LSP on stdin/stdout)\n  larimar dap [--backend <lldb-dap>]  debugger for editors (DAP on stdin/stdout, over lldb-dap)\n  larimar <file.lar> [args]     build one file and run it (with the bundled tcc when there is one:\n                                it starts fast); its own arguments after '--' when they look like ours\n  larimar c <file.lar>          print the generated C of a file\n  larimar <file.lar> -o <out.c> write the generated C of a file\n  larimar build --cc <program>  build with that C compiler instead of the project's ('tcc': the bundled one)\n  larimar ... --target <platform>  generate the C of one platform only (linux, macos, windows, unix),\n                                with no #if: by default the same C builds on every one\n\n", (int)(lar_string("2.2.1", 5)).len, (lar_string("2.2.1", 5)).ptr, (int)(lar_string("2.0", 3)).len, (lar_string("2.0", 3)).ptr);
+    printf("larimar %.*s (language %.*s)\n\n  larimar new <name> [--library] create a project in a new folder (a program, or a library)\n  larimar build [folder]        compile the project (larimar.toml) to an executable (a library: check it;\n                                programs use it from their [dependencies])\n  larimar run [folder] [-- args] build, then run it with the arguments\n  larimar build --debug         with -g -O0 and the .lar lines, for a debugger (lldb, gdb, VS Code)\n  larimar check [file|folder]   find the errors without generating C (--json for tools)\n  larimar test [file|folder]... run the tests (tests/ by default; --only <text>, --test <name>,\n                                --list, --json, --no-sanitize)\n  larimar lsp                   language server for editors (speaks LSP on stdin/stdout)\n  larimar dap [--backend <lldb-dap>]  debugger for editors (DAP on stdin/stdout, over lldb-dap)\n  larimar <file.lar> [args]     build one file and run it (with the bundled tcc when there is one:\n                                it starts fast); its own arguments after '--' when they look like ours\n  larimar c <file.lar>          print the generated C of a file\n  larimar <file.lar> -o <out.c> write the generated C of a file\n  larimar build --cc <program>  build with that C compiler instead of the project's ('tcc': the bundled one)\n  larimar ... --target <platform>  generate the C of one platform only (linux, macos, windows, unix),\n                                with no #if: by default the same C builds on every one\n\n", (int)(lar_string("2.3.0", 5)).len, (lar_string("2.3.0", 5)).ptr, (int)(lar_string("2.1", 3)).len, (lar_string("2.1", 3)).ptr);
     List_s* list_2 = List_s_new(&memory, LINE(230));
     List_s* problems_7934 = list_2;
     List_Plugin* found = plugins(&memory, problems_7934);

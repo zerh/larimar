@@ -32,7 +32,7 @@ their own C compiler (tcc), so `larimar hello.lar` runs a file at once.
 
 - [Manual](docs/manual.md) ([en español](docs/manual.es.md)): the language with examples, projects,
   other programs, libraries, the editor and the tests.
-- [Specification](docs/spec.md) (language 2.0): when it and the manual disagree, it wins.
+- [Specification](docs/spec.md) (language 2.1): when it and the manual disagree, it wins.
 - [Larimar for AI assistants](docs/llms.txt): the rules that differ from other languages, in one page
   (also for people who know other languages).
 - [Bibliotecas en Larimar](docs/libraries.es.md) (in Spanish): every scenario of writing, publishing and

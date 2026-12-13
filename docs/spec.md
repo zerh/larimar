@@ -1,12 +1,15 @@
 # The Larimar Language Specification
 
-**Version 2.0**
+**Version 2.1**
 
 > **Larimar 2.** This version changes the language: `as` only converts and `is` asks (§10.10, §17.3);
 > `Any` is called `Table` (§17); lambdas can be one expression (§10.13); static functions are written
 > outside their type (§8.2); threads are those of version 1, and a `Task` runs only in a `Thread` (§18);
 > a program reaches C through native interfaces that run in its own process (Appendix D); maps are
 > written `V[String]` (§5.3).
+>
+> **2.1:** a panic in a guarded call (`std.net.guarded`, around each request of a server) ends that call,
+> not the program (§16.3).
 > The decisions behind it, and what is still open, are in [v2-decisiones.es.md](v2-decisiones.es.md).
 
 This document defines the Larimar programming language. It is normative: a program means what this
@@ -1282,7 +1285,8 @@ try block ( catch ( qualifiedName NAME ) block )+
 ### 16.3 Panics
 
 A panic is a failure of the program, not an expected situation. It cannot be caught. The program writes
-a message to the error output and ends with exit code **101**:
+a message to the error output and ends with exit code **101**, unless the panic happens in a guarded call
+(below):
 
 ```
 panic [src/main.lar:4]: index 5 out of range (length 3)
@@ -1305,6 +1309,19 @@ The causes:
 | `panic(message)` | the message |
 
 `panic(text)` stops the program on purpose. A function can end with `panic(...)` instead of `return`.
+
+
+**Guarded calls.** `std.net.guarded(run)` calls `run`; a panic in it, in this thread, writes its message as
+always and ends the call instead of the program, and `guarded` gives `true` (`false` when `run` returned).
+Before it ends the call:
+
+- the synchronized objects that the call took are let go;
+- the memories that the call made (those of its blocks) are freed, with what they free (§11);
+- what the call made in memories older than the call (the default memory, a memory of the caller) stays.
+
+It is for the edge of a request in a server (`TcpServer` calls each handler like this), not for the flow of
+a program, and it is not a `catch`: a panic still means a mistake. Where the C compiler has no
+thread-local variables (tcc), a panic ends the program, guarded or not.
 
 ---
 

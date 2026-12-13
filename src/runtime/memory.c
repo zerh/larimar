@@ -53,7 +53,33 @@ typedef struct LarMemory {
     bool shared;        /* used by several threads: the default memory */
     size_t limit;       /* Memory.limit: the most it may obtain from the system (0: no limit) */
     const char* name;   /* its name, for the message when it passes its limit */
+#ifdef LAR_GUARDS
+    struct LarMemory* listPrev;    /* the memories with blocks of this thread: a panic in a guarded */
+    struct LarMemory* listNext;    /* call frees those of the call (lar_guard_unwind) */
+    bool listed;
+#endif
 } LarMemory;
+
+#ifdef LAR_GUARDS
+static _Thread_local LarMemory* lar_listed = NULL;
+
+static inline void lar_memory_list(LarMemory* m) {
+    if (m->listed || m->shared) return;
+    m->listed = true;
+    m->listPrev = NULL;
+    m->listNext = lar_listed;
+    if (lar_listed) lar_listed->listPrev = m;
+    lar_listed = m;
+}
+
+static inline void lar_memory_unlist(LarMemory* m) {
+    if (!m->listed) return;
+    if (m->listPrev) m->listPrev->listNext = m->listNext;
+    else lar_listed = m->listNext;
+    if (m->listNext) m->listNext->listPrev = m->listPrev;
+    m->listed = false;
+}
+#endif
 
 static inline size_t lar_align_up(size_t n) {
     return (n + (LAR_ALIGN - 1)) & ~(size_t)(LAR_ALIGN - 1);
@@ -127,6 +153,9 @@ static inline void lar_memory_finalize(LarMemory* m) {
 }
 
 static inline void lar_memory_free(LarMemory* m) {
+#ifdef LAR_GUARDS
+    lar_memory_unlist(m);
+#endif
     lar_memory_finalize(m);
     LarMemoryBlock* c = m->chunks;
     while (c) {
@@ -188,6 +217,9 @@ static inline void* lar_memory_try_alloc_raw(LarMemory* m, size_t size) {
         m->cap = chunk;
         m->used = 0;
         m->reserved += chunk;
+#ifdef LAR_GUARDS
+        lar_memory_list(m);
+#endif
     }
     void* p = m->base + m->used;
     m->used += span;

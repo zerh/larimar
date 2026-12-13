@@ -161,6 +161,8 @@ native function lar_net_kq_arm(k: int64, fd: int64): int32;
 // Lends a socket to another thread: freeing this one's memory does not close it (1); 0 where it cannot
 // (Windows, or a number too large): then a copy is lent (lar_net_dup).
 native function lar_net_lend(n: int64): int32;
+// A call that a panic ends without ending the program (runtime.thread): 1 if it panicked.
+native function lar_guarded(run: (void*) -> void, data: void*): int32;
 native function lar_net_kq_wait(k: int64, got: int64[], ms: int32): int32;
 native function lar_net_kq_close(k: int64): void;
 
@@ -892,6 +894,25 @@ function lend(s: Socket): int64 {
     return n;
 }
 
+/**
+ * Runs one request of a server: a panic in it (an index out of range, '!' on null...) ends that request,
+ * not the program; its message is written as always, and guarded gives true. What the request made in its
+ * own memories is freed, and the synchronized objects it held are let go. TcpServer calls each handler like
+ * this; a framework uses it to answer 500. It is for the edge of a request, not for the flow of a program:
+ * a panic is still a mistake to fix. (Programs compiled with tcc end at a panic, as before.)
+ */
+public function guarded(run: () -> void): bool {
+    let call: (void*) -> void = (data) -> { run(); };
+    return lar_guarded(call, call) != 0;
+}
+
+/** Closes a connection after a panic in its handler, whatever state it is in. */
+function closeQuietly(c: TcpSocket): void {
+    try {
+        c.close();
+    } catch (IoError e) {}
+}
+
 /** Closes a socket known only by its number. */
 function closeNumber(n: int64): void {
     let s: Socket? = lar_net_adopt(n);
@@ -912,12 +933,17 @@ function serveConnections(queue: Handoff, returns: Returns, limits: Limits, prov
         client.writeLimit = limits.write;
         if (provider == null) {
             client.deadline = limits.request > 0 ? Time.monotonic() + (limits.request as int64) : 0;
-            handler.handle(client);
+            if (guarded(() -> { handler.handle(client); })) {     // a panic in the handler: this connection ends
+                closeQuietly(client);
+                continue;
+            }
             let served: int32 = 1;                        // at most SERVED_IN_A_ROW, so the others get their turn
             while (limits.keepAlive && limits.wait > 0 && served < SERVED_IN_A_ROW && client.isOpen()
                 && queue.idle() && lar_net_readable(client.socket!, limits.wait) != 0) {
                 client.deadline = limits.request > 0 ? Time.monotonic() + (limits.request as int64) : 0;
-                handler.handle(client);                   // its next request came at once: served here
+                if (guarded(() -> { handler.handle(client); })) {   // its next request came at once: served here
+                    closeQuietly(client);
+                }
                 served += 1;
             }
             if (limits.keepAlive && client.isOpen()) {   // it waits for its next request in the server's thread
@@ -933,7 +959,7 @@ function serveConnections(queue: Handoff, returns: Returns, limits: Limits, prov
         client.writeLimit = limits.write;
         while (true) {
             client.deadline = limits.request > 0 ? Time.monotonic() + (limits.request as int64) : 0;
-            handler.handle(secure);
+            if (guarded(() -> { handler.handle(secure); })) { break; }     // a panic in the handler: closed
             if (!limits.keepAlive || !secure.isOpen()) { break; }
             let wait: int32 = limits.idle > 0 ? limits.idle : -1;
             if (lar_net_readable(client.socket!, wait) == 0) { break; }   // idle too long: closed
@@ -1105,7 +1131,7 @@ function serveDatagrams(n: int64, family: int32, maxSize: int32, signal: StopSig
             let got: Datagram = socket.receive(data);
             let bytes: byte[*] = [];
             for (i in 0..got.length) { bytes.push(data[i]); }
-            handler.handle(socket, bytes, got.from);
+            guarded(() -> { handler.handle(socket, bytes, got.from); });   // a panic drops that datagram
         } catch (NetError e) {}                           // a timeout: look at the signal again
     }
 }

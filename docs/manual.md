@@ -1996,6 +1996,8 @@ a message that says the file and the line, and the exit code **101**:
 | the system gives no more memory | `panic: out of memory: ...` |
 
 These failures are not caught with `catch`: they mean an error in the program, not an expected situation.
+A server is the exception: a panic in the handler of a request ends that request, not the server (see
+*Servers*, the limits).
 
 The program can also stop like this on purpose, with **`panic("message")`**, when it finds something
 that should never happen:
@@ -3141,6 +3143,12 @@ client cannot hold its threads; a limit of `0` means none:
 | `handshakeTimeout` | 10000 ms | the TLS handshake |
 
 When a limit is passed, the read or the write throws `IoError.TimedOut`.
+
+**A panic in a handler** (an index out of range, `!` on null...) ends that connection, not the server: its
+message goes to the error output as always, what the request made in its own memories is freed, the
+synchronized objects it held are let go, and the thread goes on with the next connection. A framework
+that wants to answer 500 calls its code with `std.net.guarded(() -> { ... })`, which gives `true` after
+a panic. (With tcc, a panic still ends the program.)
 
 **Kept connections.** With `keepAlive: true`, the connection does not close when the handler returns:
 when the client sends again, the handler is called again with it, and it ends with `client.close()`. A

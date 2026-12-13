@@ -1995,6 +1995,8 @@ detiene con un mensaje que dice el archivo y la línea, y el código de salida *
 | el sistema no da más memoria | `panic: out of memory: ...` |
 
 Estos fallos no se capturan con `catch`: indican un error del programa, no una situación esperada.
+Un servidor es la excepción: un panic en el handler de una petición termina esa petición, no el servidor
+(ver *Servidores*, los límites).
 
 El programa también puede detenerse así a propósito, con **`panic("mensaje")`**, cuando encuentra algo que
 no debería pasar nunca:
@@ -3138,6 +3140,12 @@ cliente lento o malicioso no retenga sus hilos; un límite de `0` es ninguno:
 | `handshakeTimeout` | 10000 ms | el *handshake* TLS |
 
 Cuando se pasa un límite, la lectura o la escritura lanza `IoError.TimedOut`.
+
+**Un panic en un handler** (un índice fuera de rango, `!` sobre null...) termina esa conexión, no el
+servidor: su mensaje va a la salida de errores como siempre, lo que la petición creó en sus propias
+memorias se libera, los objetos synchronized que tenía se sueltan, y el hilo sigue con la siguiente
+conexión. Un framework que quiera responder 500 llama a su código con `std.net.guarded(() -> { ... })`,
+que da `true` después de un panic. (Con tcc, un panic sigue terminando el programa.)
 
 **Conexiones mantenidas.** Con `keepAlive: true`, la conexión no se cierra al volver el handler: cuando
 el cliente envía otra vez, el handler se llama de nuevo con ella, y se termina con `client.close()`. Una

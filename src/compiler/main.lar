@@ -35,10 +35,10 @@ import std.encoding.toml as Toml;
 import std.encoding.toml { TomlError };
 import std.os.process { Process, ProcessError };
 
-const VERSION: String = "2.2.1";
+const VERSION: String = "2.3.0";
 
 /** The version of the language this compiler implements (docs/spec.md). */
-const LANGUAGE: String = "2.0";
+const LANGUAGE: String = "2.1";
 
 /** Set when a command fails; main prints it as "larimar: ...". */
 let toolError: String = "";

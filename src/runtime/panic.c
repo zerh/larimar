@@ -5,6 +5,20 @@
 
 /* ---- runtime: panics -------------------------------------------------- */
 
+#ifdef LAR_GUARDS
+#include <setjmp.h>
+/* Where a panic goes back to in a guarded call (lar_guarded, runtime.thread): the stack above `top` is the
+ * guard's caller's; what the guarded call made lies below it. */
+typedef struct LarGuard {
+    jmp_buf back;
+    char* top;
+    int32_t syncs;              /* synchronized objects this thread held when it entered */
+    struct LarGuard* outer;
+} LarGuard;
+static _Thread_local LarGuard* lar_guard = NULL;
+static void lar_guard_unwind(LarGuard* g, char* here);
+#endif
+
 static inline void lar_panic(const char* msg, int line) {
     fflush(stdout);
 #ifdef LAR_FILES
@@ -14,6 +28,14 @@ static inline void lar_panic(const char* msg, int line) {
     if (line > 0) fprintf(stderr, "panic [line %d]: %s\n", line, msg);
 #endif
     else fprintf(stderr, "panic: %s\n", msg);
+#ifdef LAR_GUARDS
+    if (lar_guard != NULL) {                    /* a guarded call: it ends there, the program goes on */
+        LarGuard* g = lar_guard;
+        char here;
+        lar_guard_unwind(g, &here);
+        longjmp(g->back, 1);
+    }
+#endif
     exit(101);
 }
 

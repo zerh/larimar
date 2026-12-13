@@ -1,0 +1,32 @@
+// std.net.guarded: a panic in it ends the call, not the program; the synchronized object it held is let
+// go, and the memory it made is freed (the same call many times does not grow the program).
+import std.net { guarded };
+
+synchronized class Counter {
+    let n: int32 = 0;
+    function add(fail: bool): int32 {
+        self.n += 1;
+        if (fail) {
+            let xs: int32[*] = [];
+            return xs[3];
+        }
+        return self.n;
+    }
+}
+
+function main(): int32 {
+    let c: Counter in default = {};
+    println("returned: ${guarded(() -> { c.add(false); })}");
+    println("panicked: ${guarded(() -> { c.add(true); })}");
+    let failures: int32 = 0;
+    for (i in 0..2000) {
+        if (guarded(() -> {
+            let big: String[*] = [];
+            for (j in 0..100) { big.push("item ${j}"); }
+            c.add(true);
+        })) { failures += 1; }
+    }
+    println("failures: ${failures}");
+    println("still here: ${c.add(false)}");
+    return 0;
+}
