@@ -2,7 +2,19 @@
 
 /* PosixNet */
 typedef int LarSocket;
-static int32_t lar_socket_close(LarSocket s) { return (int32_t)close(s); }
+/* A socket "lent" by a thread to another (a server's loop, its workers) is not closed when the memory
+   of the one that lends it is freed: the mark is set by its owner just before, and cleared here. */
+#define LAR_NET_LENDABLE 65536
+static unsigned char lar_net_lent[LAR_NET_LENDABLE];
+static int32_t lar_socket_close(LarSocket s) {
+    if (s >= 0 && s < LAR_NET_LENDABLE && lar_net_lent[s]) { lar_net_lent[s] = 0; return 0; }
+    return (int32_t)close(s);
+}
+static int lar_net_lend(long long n) {
+    if (n < 0 || n >= LAR_NET_LENDABLE) return 0;
+    lar_net_lent[n] = 1;
+    return 1;
+}
 static long long lar_net_dup(int s) { return (long long)dup(s); }
 static int lar_net_adopt(long long n) { return (int)n; }
 static int lar_net_readable(int s, int ms) {
@@ -42,6 +54,14 @@ static int lar_net_kq_add(long long k, long long fd) {
     e.data.u64 = (unsigned long long)fd;
     return epoll_ctl((int)k, EPOLL_CTL_ADD, (int)fd, &e);
 }
+/* a kept connection: one event, then it waits to be armed again (EPOLLONESHOT), without taking it out */
+static int lar_net_kq_arm(long long k, long long fd) {
+    struct epoll_event e;
+    e.events = EPOLLIN | EPOLLONESHOT;
+    e.data.u64 = (unsigned long long)fd;
+    if (epoll_ctl((int)k, EPOLL_CTL_MOD, (int)fd, &e) == 0) return 0;
+    return epoll_ctl((int)k, EPOLL_CTL_ADD, (int)fd, &e);
+}
 static int lar_net_kq_del(long long k, long long fd) {
     struct epoll_event e;
     e.events = 0;
@@ -66,6 +86,11 @@ static int lar_net_kq_add(long long k, long long fd) {
     EV_SET(&c, (uintptr_t)fd, EVFILT_READ, EV_ADD, 0, 0, NULL);
     return kevent((int)k, &c, 1, NULL, 0, NULL);
 }
+static int lar_net_kq_arm(long long k, long long fd) {
+    struct kevent c;
+    EV_SET(&c, (uintptr_t)fd, EVFILT_READ, EV_ADD | EV_ONESHOT, 0, 0, NULL);
+    return kevent((int)k, &c, 1, NULL, 0, NULL);
+}
 static int lar_net_kq_del(long long k, long long fd) {
     struct kevent c;
     EV_SET(&c, (uintptr_t)fd, EVFILT_READ, EV_DELETE, 0, 0, NULL);
@@ -84,6 +109,7 @@ static int lar_net_kq_wait(long long k, long long* got, int count, int ms) {
 static long long lar_net_kq_new(void) { return -1; }
 static int lar_net_kq_add(long long k, long long fd) { (void)k; (void)fd; return -1; }
 static int lar_net_kq_del(long long k, long long fd) { (void)k; (void)fd; return -1; }
+static int lar_net_kq_arm(long long k, long long fd) { (void)k; (void)fd; return -1; }
 static int lar_net_kq_wait(long long k, long long* got, int count, int ms) { (void)k; (void)got; (void)count; (void)ms; return 0; }
 #endif
 static void lar_net_kq_close(long long k) { if (k >= 0) close((int)k); }

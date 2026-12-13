@@ -55,6 +55,9 @@ static void lar_net_wake_close(long long n) { closesocket((SOCKET)n); }
 static long long lar_net_kq_new(void) { return -1; }
 static int lar_net_kq_add(long long k, long long fd) { (void)k; (void)fd; return -1; }
 static int lar_net_kq_del(long long k, long long fd) { (void)k; (void)fd; return -1; }
+static int lar_net_kq_arm(long long k, long long fd) { (void)k; (void)fd; return -1; }
+/* SOCKET values are not small numbers: a socket is lent as a copy (lar_net_dup) */
+static int lar_net_lend(long long n) { (void)n; return 0; }
 static int lar_net_kq_wait(long long k, long long* got, int count, int ms) { (void)k; (void)got; (void)count; (void)ms; return 0; }
 static void lar_net_kq_close(long long k) { (void)k; }
 /* which of these sockets (numbers) can be read (or were closed) within ms: 1 in ready[i] */

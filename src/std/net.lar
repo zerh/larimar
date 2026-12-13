@@ -157,6 +157,10 @@ native function lar_net_wake_close(n: int64): void;
 native function lar_net_kq_new(): int64;
 native function lar_net_kq_add(k: int64, fd: int64): int32;
 native function lar_net_kq_del(k: int64, fd: int64): int32;
+native function lar_net_kq_arm(k: int64, fd: int64): int32;
+// Lends a socket to another thread: freeing this one's memory does not close it (1); 0 where it cannot
+// (Windows, or a number too large): then a copy is lent (lar_net_dup).
+native function lar_net_lend(n: int64): int32;
 native function lar_net_kq_wait(k: int64, got: int64[], ms: int32): int32;
 native function lar_net_kq_close(k: int64): void;
 
@@ -745,7 +749,7 @@ function acceptInto(listener: TcpListener, signal: StopSignal, queue: Handoff, r
             if (first == 2 && loop.isReady(1)) { lar_net_wake_drain(wake); }   // a worker gave one back
             if (loop.isReady(0)) {
                 let client: TcpSocket = listener.accept();
-                let n: int64 = lar_net_dup(client.socket!);
+                let n: int64 = lend(client.socket!);
                 if (n >= 0 && !queue.put(n)) { closeNumber(n); }    // every worker busy and the queue full
             }                                           // this copy closes; the worker has its own
             let i: int32 = loop.count() - 1;
@@ -780,7 +784,7 @@ class KernelLoop {
     let count: int32 = 0;
 
     function watch(n: int64, kept: bool): void {
-        if (lar_net_kq_add(self.handle, n) != 0) {
+        if ((kept ? lar_net_kq_arm(self.handle, n) : lar_net_kq_add(self.handle, n)) != 0) {
             if (kept) { closeNumber(n); }
             return;
         }
@@ -790,9 +794,12 @@ class KernelLoop {
         self.since[i] = Time.monotonic() + 1;
     }
 
-    /** Stops watching a kept one (before it goes to a worker, or is closed). */
+    /**
+     * Stops counting a kept one as waiting (before it goes to a worker, or is closed). It is armed for one
+     * event (EPOLLONESHOT): after it, the kernel no longer reports it until watch arms it again, and
+     * closing it takes it out.
+     */
     function unwatch(n: int64): void {
-        lar_net_kq_del(self.handle, n);
         let i: int32 = n as int32;
         if (i < self.since.length) { self.since[i] = 0; }
     }
@@ -831,8 +838,8 @@ function acceptWithKernel(k: KernelLoop, listener: TcpListener, signal: StopSign
                 let n: int64 = k.got[j];
                 if (n == listening) {
                     let client: TcpSocket = listener.accept();
-                    let copy: int64 = lar_net_dup(client.socket!);
-                    if (copy >= 0 && !queue.put(copy)) { closeNumber(copy); }
+                    let n2: int64 = lend(client.socket!);
+                    if (n2 >= 0 && !queue.put(n2)) { closeNumber(n2); }
                 } else if (n == wake) {
                     lar_net_wake_drain(wake);
                 } else if (k.isKept(n)) {               // it sent its next request
@@ -874,6 +881,17 @@ function closeKept(loop: EventLoop, first: int32): void {
     for (i in first..loop.count()) { closeNumber(loop.socket(i)); }
 }
 
+/**
+ * The number of a socket to give to another thread: the same one, lent (this thread lets go of it here,
+ * without closing it), or a copy where it cannot be lent.
+ */
+function lend(s: Socket): int64 {
+    let n: int64 = lar_net_number(s);
+    if (lar_net_lend(n) == 0) { return lar_net_dup(s); }
+    release(s);                                         // now, before another thread can have it: it stays open
+    return n;
+}
+
 /** Closes a socket known only by its number. */
 function closeNumber(n: int64): void {
     let s: Socket? = lar_net_adopt(n);
@@ -903,8 +921,7 @@ function serveConnections(queue: Handoff, returns: Returns, limits: Limits, prov
                 served += 1;
             }
             if (limits.keepAlive && client.isOpen()) {   // it waits for its next request in the server's thread
-                let copy: int64 = lar_net_dup(client.socket!);
-                if (copy >= 0) { returns.put(copy); }
+                returns.put(lend(client.socket!));
             }
             continue;
         }

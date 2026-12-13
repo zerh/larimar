@@ -7,6 +7,10 @@ Each version of the compiler (`larimar --version`) and the version of the langua
 A version that changes the language toward one way for each thing. The decisions, and what is still
 open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
 
+- **`TcpServer` gives its connections between its threads without copying them.** A connection that goes
+  from the loop to a worker and back is the same socket, lent, not a copy (`dup`) closed after each
+  request (on Unix; Windows still copies), and epoll and kqueue arm it for one event instead of adding and
+  taking it out each time.
 - **`TcpServer`: epoll and `keepAliveWait`.** Its loop uses epoll on Linux and kqueue on macOS and the
   BSDs (poll on Windows): a wait gives only the sockets that are ready, so thousands of kept connections
   cost what a few do. And a thread that served a request waits `keepAliveWait` (1 ms) for the next one of
