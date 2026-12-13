@@ -42,6 +42,8 @@ static inline void lar_shared_lock(void) { AcquireSRWLockExclusive(&lar_shared_m
 static inline void lar_shared_unlock(void) { ReleaseSRWLockExclusive(&lar_shared_mutex); }
 #else
 #include <pthread.h>
+#include <limits.h>                                 /* PTHREAD_STACK_MIN */
+#include <unistd.h>                                 /* sysconf */
 typedef pthread_mutex_t LarMutex;                  /* recursive */
 typedef pthread_cond_t LarCondition;
 typedef pthread_t LarThreadHandle;

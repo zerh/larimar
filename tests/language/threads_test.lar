@@ -232,3 +232,8 @@ test function aFunctionOfASynchronizedObjectIsThreadSafe(): void {
         }
         """, "This 'thread safe' lambda can reach global 'seen'");
 }
+
+// stackSize: a small stack, a size under the minimum (raised to it), the default, and a ThreadPool.
+test function threadStackSize(): void {
+    runs("tests/cases/language/thread_stack.lar", ["light 200", "tiny 20", "plain 1000", "pool 100"]);
+}

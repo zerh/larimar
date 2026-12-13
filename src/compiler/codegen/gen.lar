@@ -296,7 +296,7 @@ public function emitC(): CProgram {
             methods.add("    ${c.name}* self = (${c.name}*)self_;\n");
             methods.add("    (void)self;\n");
             if (c.thread && m.name == "start") {
-                methods.add("    lar_thread_start(&self->_thread, lar_object_mem(self), Thread__entry, self, 0);\n}\n\n");
+                methods.add("    lar_thread_start(&self->_thread, lar_object_mem(self), Thread__entry, self, self->stackSize, 0);\n}\n\n");
                 continue;
             }
             if (c.thread && m.name == "join") {

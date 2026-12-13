@@ -546,6 +546,8 @@ public class TcpServer {
     let host: String = "127.0.0.1";
     let port: int32 = 0;
     let threads: int32 = 1;
+    /** The stack of each thread in bytes, as in Thread (0: the size of the system). */
+    let stackSize: int64 = 0;
     let stop: StopSignal? = null;
     let tls: OpenSslProvider? = null;
     /** How long a client has to finish the TLS handshake (ms). */
@@ -575,7 +577,7 @@ public class TcpServer {
         {
             let workers: byte[*] in heap = [];            // freed at the '}': it waits for the threads
             for (i in 0..(self.threads > 1 ? self.threads : 1)) {
-                let t: Thread in workers = { run: () -> { serveConnections(queue, returns, limits, provider, handler); } };
+                let t: Thread in workers = { run: () -> { serveConnections(queue, returns, limits, provider, handler); }, stackSize: self.stackSize };
                 t.start();
             }
             acceptInto(listener, signal, queue, returns, limits);
@@ -866,6 +868,8 @@ public class UdpServer {
     let host: String = "127.0.0.1";
     let port: int32 = 0;
     let threads: int32 = 1;
+    /** The stack of each thread in bytes, as in Thread (0: the size of the system). */
+    let stackSize: int64 = 0;
     let stop: StopSignal? = null;
     /** The largest datagram it takes whole (bytes); the rest of a bigger one is lost. */
     let maxSize: int32 = 65507;
@@ -883,7 +887,7 @@ public class UdpServer {
         let workers: byte[*] in heap = [];                // freed when run returns: it waits for the threads
         for (i in 0..(self.threads > 1 ? self.threads : 1)) {
             let n: int64 = lar_net_dup(socket.socket!);
-            let t: Thread in workers = { run: () -> { serveDatagrams(n, family, maxSize, signal, handler); } };
+            let t: Thread in workers = { run: () -> { serveDatagrams(n, family, maxSize, signal, handler); }, stackSize: self.stackSize };
             t.start();
         }
     }

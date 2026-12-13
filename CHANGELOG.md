@@ -7,6 +7,9 @@ Each version of the compiler (`larimar --version`) and the version of the langua
 A version that changes the language toward one way for each thing. The decisions, and what is still
 open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
 
+- **Lighter threads: `stackSize`.** `Thread`, `ThreadPool`, `TcpServer` and `UdpServer` take an optional
+  stack size in bytes (`stackSize: 64 * 1024`); 0, the default, keeps the size of the system. Less than
+  the minimum of the system is raised to it.
 - **Maps: `V[String]`.** `let counts: int64[String] = {};`, written like a `Table` with named entries
   (`{ web: 80, api: 8080 }`). `m[k]` gives a `V?`; `m[k] = v` adds or replaces; `m[k] += 1` on a map of
   numbers starts at 0. `containsKey`, `remove`, `clear`, `length`, `clone` and `for (k, v in m)`. Open

@@ -62,6 +62,8 @@ synchronized class TaskQueue {
 public class ThreadPool {
     let threads: int32 = 4;
     let queue: int32 = 0;
+    /** The stack of each thread in bytes, as in Thread (0: the size of the system). */
+    let stackSize: int64 = 0;
     let tasks: TaskQueue = {};
     let workers: Thread[*] = [];
     let bounded: bool = false;
@@ -81,7 +83,7 @@ public class ThreadPool {
                     next!();
                     q.done();
                 }
-            } });
+            }, stackSize: self.stackSize });
             self.workers[self.workers.length - 1].start();
         }
     }

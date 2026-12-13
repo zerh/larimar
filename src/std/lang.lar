@@ -12,6 +12,12 @@ public interface Task { function run(): void; }
 public class Thread {
     let run: Task;
     let name: String = "";
+    /**
+     * The size of its stack in bytes; 0 (the default) is the size of the system (8 MB on Linux, 1 MB on
+     * Windows). A smaller one makes the thread lighter: 64 * 1024 is enough for most work (TLS included);
+     * less than the minimum of the system is raised to it.
+     */
+    let stackSize: int64 = 0;
 
     /** Starts it (the compiler writes it). */
     function start(): void;

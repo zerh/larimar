@@ -1,0 +1,16 @@
+// Threads with a small stack: a size under the minimum of the system is raised to it; 0 is the size of the system.
+import std.thread { ThreadPool };
+
+function depth(n: int32): int32 { if (n == 0) { return 0; } return 1 + depth(n - 1); }
+
+function main(): void {
+    let light: Thread = { run: () -> { println("light ${depth(200)}"); }, stackSize: 64 * 1024 };
+    let tiny: Thread = { run: () -> { println("tiny ${depth(20)}"); }, stackSize: 1 };
+    let plain: Thread = { run: () -> { println("plain ${depth(1000)}"); } };
+    light.start(); light.join();
+    tiny.start(); tiny.join();
+    plain.start(); plain.join();
+    let pool: ThreadPool = { threads: 2, stackSize: 64 * 1024 };
+    pool.submit(() -> { println("pool ${depth(100)}"); });
+    pool.wait();
+}

@@ -2246,6 +2246,15 @@ worker.join();        // it waits for it to end
   longer than its memory, and everything it uses keeps existing while it runs. Threads in the default
   memory are waited for when the program ends.
 - `start()` starts the thread (only once) and `join()` waits for it to end.
+- **Lighter threads: `stackSize`.** Optionally, the size of its stack in bytes:
+  `{ run: ..., stackSize: 64 * 1024 }`. Without it, the thread has the stack of the system (8 MB on Linux and
+  macOS, 1 MB on Windows), which is reserved but only used as needed; a smaller one lets many more threads
+  exist at once. 64 KB is recommended, and enough for most work, TLS included (a deep recursion, or big
+  fixed arrays in locals, needs more); without TLS, less can do, down to the minimum of the system (16 KB
+  on Linux x86-64 and macOS, 128 KB on Linux ARM64): less than that is raised to it, and the size is rounded up to whole pages (64 KB steps on Windows).
+  There is no maximum of its own: the system says no when it cannot give it. A thread that goes past its
+  stack ends the program. `ThreadPool`, `TcpServer` and `UdpServer` take the same `stackSize` for their
+  threads.
 
 ### Sharing data: `synchronized class`
 

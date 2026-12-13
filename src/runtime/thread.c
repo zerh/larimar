@@ -31,16 +31,41 @@ static inline void lar_thread_join(LarThread* t) {
 
 static inline void lar_thread_final(void* p) { lar_thread_join((LarThread*)p); }
 
+/* The stack of a thread: 0 is the size of the system; one under the minimum of the system is raised to it,
+ * and the size is rounded up to whole pages. */
+#if defined(_WIN32) && !defined(STACK_SIZE_PARAM_IS_A_RESERVATION)
+#define STACK_SIZE_PARAM_IS_A_RESERVATION 0x00010000
+#endif
+static inline size_t lar_thread_stack(int64_t size) {
+    if (size <= 0) return 0;
+#ifdef _WIN32
+    int64_t page = 64 * 1024;                          /* Windows reserves stacks in 64 KB steps */
+#else
+    int64_t page = (int64_t)sysconf(_SC_PAGESIZE);
+    if (page <= 0) page = 4096;
+#ifdef PTHREAD_STACK_MIN
+    if (size < (int64_t)PTHREAD_STACK_MIN) size = (int64_t)PTHREAD_STACK_MIN;
+#endif
+#endif
+    return (size_t)((size + page - 1) / page * page);
+}
+
 /* The thread is waited for before the memory of its Thread object is freed. */
-static inline void lar_thread_start(LarThread* t, LarMemory* mem, void (*fn)(void*), void* arg, int line) {
+static inline void lar_thread_start(LarThread* t, LarMemory* mem, void (*fn)(void*), void* arg, int64_t stack, int line) {
     if (t->state != 0) lar_panic("this thread was already started", line);
     t->fn = fn;
     t->arg = arg;
+    size_t size = lar_thread_stack(stack);
 #ifdef _WIN32
-    t->handle = CreateThread(NULL, 0, lar_thread_main, t, 0, NULL);
+    t->handle = CreateThread(NULL, size, lar_thread_main, t, size ? STACK_SIZE_PARAM_IS_A_RESERVATION : 0, NULL);
     if (t->handle == NULL) lar_panic("the system could not create a thread", line);
 #else
-    if (pthread_create(&t->handle, NULL, lar_thread_main, t) != 0) lar_panic("the system could not create a thread", line);
+    pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    if (size) pthread_attr_setstacksize(&attr, size);
+    int failed = pthread_create(&t->handle, &attr, lar_thread_main, t);
+    pthread_attr_destroy(&attr);
+    if (failed) lar_panic(size ? "the system could not create a thread with that stackSize" : "the system could not create a thread", line);
 #endif
     t->state = 1;
     lar_memory_on_free(mem, lar_thread_final, t, line);

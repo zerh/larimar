@@ -60,6 +60,8 @@ static inline void lar_shared_lock(void) { AcquireSRWLockExclusive(&lar_shared_m
 static inline void lar_shared_unlock(void) { ReleaseSRWLockExclusive(&lar_shared_mutex); }
 #else
 #include <pthread.h>
+#include <limits.h>                                 /* PTHREAD_STACK_MIN */
+#include <unistd.h>                                 /* sysconf */
 typedef pthread_mutex_t LarMutex;                  /* recursive */
 typedef pthread_cond_t LarCondition;
 typedef pthread_t LarThreadHandle;
@@ -337,6 +339,27 @@ static inline void lar_memory_on_free(LarMemory* m, void (*fn)(void*), void* p, 
 static LarMemory lar_default_memory = { NULL, 0, 0, 0, 0, 0, NULL, NULL, 0, true, NULL, true };
 
 /* ---- runtime: Thread and synchronized objects ------------------------- */
+
+/* The stack of a thread: 0 is the size of the system; a smaller one is raised to 32 KB or the minimum of the
+ * system, and rounded up to whole pages. */
+#define LAR_STACK_MIN (32 * 1024)
+#if defined(_WIN32) && !defined(STACK_SIZE_PARAM_IS_A_RESERVATION)
+#define STACK_SIZE_PARAM_IS_A_RESERVATION 0x00010000
+#endif
+static inline size_t lar_thread_stack(int64_t size) {
+    if (size <= 0) return 0;
+    if (size < LAR_STACK_MIN) size = LAR_STACK_MIN;
+#ifdef _WIN32
+    int64_t page = 64 * 1024;                          /* Windows reserves stacks in 64 KB steps */
+#else
+    int64_t page = (int64_t)sysconf(_SC_PAGESIZE);
+    if (page <= 0) page = 4096;
+#ifdef PTHREAD_STACK_MIN
+    if (size < (int64_t)PTHREAD_STACK_MIN) size = (int64_t)PTHREAD_STACK_MIN;
+#endif
+#endif
+    return (size_t)((size + page - 1) / page * page);
+}
 
 /* A synchronized object: a recursive lock, a condition, and its own memory for its fields. */
 typedef struct LarSync {
@@ -8130,7 +8153,7 @@ uint64_t std__lang__digitValue(uint8_t c) {
 void std__lang__addBytes(LarNative_std__lang__ByteText t, LarString s, int32_t from, int32_t to) {
     int32_t i = from;
     while (i < to) {
-        lar_byte_text_add(t, lar_string_byte(s, (int64_t)(i), LINE(75000319)));
+        lar_byte_text_add(t, lar_string_byte(s, (int64_t)(i), LINE(75000325)));
         i = ((int32_t)((uint32_t)(i) + (uint32_t)(1)));
     }
 }
@@ -8145,7 +8168,7 @@ LarString std__lang__padded(LarMemory* lar_result_memory, LarString s, int32_t w
         int32_t range_start = 0;
         int32_t range_end = missing;
         for (int32_t k = range_start; k < range_end; k++) {
-            lar_byte_text_add(t, lar_string_byte(fill, (int64_t)(lar_mod_i32(k, (fill).len, LINE(75000328))), LINE(75000328)));
+            lar_byte_text_add(t, lar_string_byte(fill, (int64_t)(lar_mod_i32(k, (fill).len, LINE(75000334))), LINE(75000334)));
         }
     }
     if (atStart) {
@@ -8172,7 +8195,7 @@ LarString stringOfRange(LarMemory* lar_result_memory, Slice_u8 bytes, int32_t fr
     LarNative_std__lang__ByteText t = lar_byte_text_sized(lar_result_memory, ((b > a) ? ((int32_t)((uint32_t)(b) - (uint32_t)(a))) : 0));
     int32_t i = a;
     while (i < b) {
-        lar_byte_text_add(t, (bytes).items[lar_index((int64_t)(i), (bytes).length, LINE(75000429))]);
+        lar_byte_text_add(t, (bytes).items[lar_index((int64_t)(i), (bytes).length, LINE(75000435))]);
         i = ((int32_t)((uint32_t)(i) + (uint32_t)(1)));
     }
     return lar_string_of_c(lar_byte_text_view(t));
@@ -47220,7 +47243,7 @@ codegen__cprogram__CProgram* codegen__gen__emitC(LarMemory* lar_result_memory) {
                     lar_text_builder_str(value_18->buf, lar_string("    (void)self;\n", 16));
                     if ((c)->thread && lar_string_eq((m)->name, lar_string("start", 5))) {
                         StringBuilder* value_19 = methods;
-                        lar_text_builder_str(value_19->buf, lar_string("    lar_thread_start(&self->_thread, lar_object_mem(self), Thread__entry, self, 0);\n}\n\n", 87));
+                        lar_text_builder_str(value_19->buf, lar_string("    lar_thread_start(&self->_thread, lar_object_mem(self), Thread__entry, self, self->stackSize, 0);\n}\n\n", 104));
                         lar_memory_free(&memory_3);
                         continue;
                     }
@@ -62653,20 +62676,20 @@ LarString std__platform__Platform_arch(LarMemory* lar_result_memory) {
 static void StringBuilder_add(StringBuilder* self_, LarString text_8165) {
     StringBuilder* self = (StringBuilder*)self_;
     (void)self;
-    LarMemory line75000377_temps = lar_memory_growable();
-    lar_text_buf_add((self)->buf, lar_text_to_c(text_8165, &line75000377_temps, LINE(75000377)));
-    lar_memory_free(&line75000377_temps);
+    LarMemory line75000383_temps = lar_memory_growable();
+    lar_text_buf_add((self)->buf, lar_text_to_c(text_8165, &line75000383_temps, LINE(75000383)));
+    lar_memory_free(&line75000383_temps);
 }
 
 static void StringBuilder_addLine(StringBuilder* self_, LarString text_8167) {
     StringBuilder* self = (StringBuilder*)self_;
     (void)self;
-    LarMemory line75000379_temps = lar_memory_growable();
-    lar_text_buf_add((self)->buf, lar_text_to_c(text_8167, &line75000379_temps, LINE(75000379)));
-    lar_memory_free(&line75000379_temps);
-    LarMemory line75000380_temps = lar_memory_growable();
-    lar_text_buf_add((self)->buf, lar_text_to_c(lar_string("\n", 1), &line75000380_temps, LINE(75000380)));
-    lar_memory_free(&line75000380_temps);
+    LarMemory line75000385_temps = lar_memory_growable();
+    lar_text_buf_add((self)->buf, lar_text_to_c(text_8167, &line75000385_temps, LINE(75000385)));
+    lar_memory_free(&line75000385_temps);
+    LarMemory line75000386_temps = lar_memory_growable();
+    lar_text_buf_add((self)->buf, lar_text_to_c(lar_string("\n", 1), &line75000386_temps, LINE(75000386)));
+    lar_memory_free(&line75000386_temps);
 }
 
 static int32_t StringBuilder_length(StringBuilder* self_) {
@@ -65817,7 +65840,7 @@ LarString String_substring(LarString self, LarMemory* lar_result_memory, int32_t
     (void)self;
     (void)lar_result_memory;
     LarString value = self;
-    return lar_string_sub(value, (int64_t)(from), (int64_t)((self).len), 75000066);
+    return lar_string_sub(value, (int64_t)(from), (int64_t)((self).len), 75000072);
 }
 
 Opt_i32 String_indexOf_2(LarString self, LarString s, int32_t from) {
@@ -65833,8 +65856,8 @@ Opt_i32 String_indexOf_2(LarString self, LarString s, int32_t from) {
         while (1) {
             bool condition = (j < m);
             if (condition) {
-                uint8_t value_2 = lar_string_byte(self, (int64_t)(((int32_t)((uint32_t)(i) + (uint32_t)(j)))), LINE(75000076));
-                condition = (value_2 == lar_string_byte(s, (int64_t)(j), LINE(75000076)));
+                uint8_t value_2 = lar_string_byte(self, (int64_t)(((int32_t)((uint32_t)(i) + (uint32_t)(j)))), LINE(75000082));
+                condition = (value_2 == lar_string_byte(s, (int64_t)(j), LINE(75000082)));
             }
             if (!(condition)) break;
             j = ((int32_t)((uint32_t)(j) + (uint32_t)(1)));
@@ -65862,7 +65885,7 @@ bool String_startsWith(LarString self, LarString prefix) {
     bool condition = ((prefix).len <= (self).len);
     if (condition) {
         LarString value = self;
-        condition = lar_string_eq(lar_string_sub(value, (int64_t)(0), (int64_t)((prefix).len), 75000088), prefix);
+        condition = lar_string_eq(lar_string_sub(value, (int64_t)(0), (int64_t)((prefix).len), 75000094), prefix);
     }
     return condition;
 }
@@ -65882,21 +65905,21 @@ LarString String_trim(LarString self, LarMemory* lar_result_memory) {
     (void)lar_result_memory;
     int32_t from = 0;
     int32_t to = (self).len;
-    while ((from < to) && std__lang__isSpace(lar_string_byte(self, (int64_t)(from), LINE(75000101)))) {
+    while ((from < to) && std__lang__isSpace(lar_string_byte(self, (int64_t)(from), LINE(75000107)))) {
         from = ((int32_t)((uint32_t)(from) + (uint32_t)(1)));
     }
-    while ((to > from) && std__lang__isSpace(lar_string_byte(self, (int64_t)(((int32_t)((uint32_t)(to) - (uint32_t)(1)))), LINE(75000102)))) {
+    while ((to > from) && std__lang__isSpace(lar_string_byte(self, (int64_t)(((int32_t)((uint32_t)(to) - (uint32_t)(1)))), LINE(75000108)))) {
         to = ((int32_t)((uint32_t)(to) - (uint32_t)(1)));
     }
     LarString value = self;
-    return lar_string_sub(value, (int64_t)(from), (int64_t)(to), 75000103);
+    return lar_string_sub(value, (int64_t)(from), (int64_t)(to), 75000109);
 }
 
 LarString String_trimStart(LarString self, LarMemory* lar_result_memory) {
     (void)self;
     (void)lar_result_memory;
     int32_t i = 0;
-    while ((i < (self).len) && std__lang__isSpace(lar_string_byte(self, (int64_t)(i), LINE(75000108)))) {
+    while ((i < (self).len) && std__lang__isSpace(lar_string_byte(self, (int64_t)(i), LINE(75000114)))) {
         i = ((int32_t)((uint32_t)(i) + (uint32_t)(1)));
     }
     return String_substring(self, NULL, i);
@@ -65906,11 +65929,11 @@ LarString String_trimEnd(LarString self, LarMemory* lar_result_memory) {
     (void)self;
     (void)lar_result_memory;
     int32_t i = (self).len;
-    while ((i > 0) && std__lang__isSpace(lar_string_byte(self, (int64_t)(((int32_t)((uint32_t)(i) - (uint32_t)(1)))), LINE(75000114)))) {
+    while ((i > 0) && std__lang__isSpace(lar_string_byte(self, (int64_t)(((int32_t)((uint32_t)(i) - (uint32_t)(1)))), LINE(75000120)))) {
         i = ((int32_t)((uint32_t)(i) - (uint32_t)(1)));
     }
     LarString value = self;
-    return lar_string_sub(value, (int64_t)(0), (int64_t)(i), 75000115);
+    return lar_string_sub(value, (int64_t)(0), (int64_t)(i), 75000121);
 }
 
 Opt_i32 String_lastIndexOf(LarString self, LarString needle) {
@@ -65921,8 +65944,8 @@ Opt_i32 String_lastIndexOf(LarString self, LarString needle) {
         while (1) {
             bool condition = (j < (needle).len);
             if (condition) {
-                uint8_t value_2 = lar_string_byte(self, (int64_t)(((int32_t)((uint32_t)(i) + (uint32_t)(j)))), LINE(75000122));
-                condition = (value_2 == lar_string_byte(needle, (int64_t)(j), LINE(75000122)));
+                uint8_t value_2 = lar_string_byte(self, (int64_t)(((int32_t)((uint32_t)(i) + (uint32_t)(j)))), LINE(75000128));
+                condition = (value_2 == lar_string_byte(needle, (int64_t)(j), LINE(75000128)));
             }
             if (!(condition)) break;
             j = ((int32_t)((uint32_t)(j) + (uint32_t)(1)));
@@ -65965,11 +65988,11 @@ LarString String_toLowerCase(LarString self, LarMemory* lar_result_memory) {
 LarString String_repeat(LarString self, LarMemory* lar_result_memory, int32_t n) {
     (void)self;
     if (n < 0) {
-        lar_panic_str(lar_string("repeat() needs a count of 0 or more", 35), LINE(75000169));
+        lar_panic_str(lar_string("repeat() needs a count of 0 or more", 35), LINE(75000175));
     }
     int64_t total = ((int64_t)((uint64_t)(((int64_t)((self).len))) * (uint64_t)(((int64_t)(n)))));
     if (total > 2147483632LL) {
-        lar_panic_str(lar_string("the repeated text would be too long", 35), LINE(75000171));
+        lar_panic_str(lar_string("the repeated text would be too long", 35), LINE(75000177));
     }
     LarNative_std__lang__ByteText t = lar_byte_text_sized(lar_result_memory, ((int32_t)(total)));
     {
@@ -66017,16 +66040,16 @@ Opt_i64 String_toInt(LarString self) {
     int32_t n = (self).len;
     int32_t i = 0;
     bool negative = false;
-    if ((i < n) && ((lar_string_byte(self, (int64_t)(i), LINE(75000208)) == (uint8_t)45) || (lar_string_byte(self, (int64_t)(i), LINE(75000208)) == (uint8_t)43))) {
-        negative = (lar_string_byte(self, (int64_t)(i), LINE(75000209)) == (uint8_t)45);
+    if ((i < n) && ((lar_string_byte(self, (int64_t)(i), LINE(75000214)) == (uint8_t)45) || (lar_string_byte(self, (int64_t)(i), LINE(75000214)) == (uint8_t)43))) {
+        negative = (lar_string_byte(self, (int64_t)(i), LINE(75000215)) == (uint8_t)45);
         i = ((int32_t)((uint32_t)(i) + (uint32_t)(1)));
     }
     uint64_t base = 10ULL;
-    if (((((int32_t)((uint32_t)(i) + (uint32_t)(1))) < n) && (lar_string_byte(self, (int64_t)(i), LINE(75000213)) == (uint8_t)48)) && ((lar_string_byte(self, (int64_t)(((int32_t)((uint32_t)(i) + (uint32_t)(1)))), LINE(75000213)) == (uint8_t)120) || (lar_string_byte(self, (int64_t)(((int32_t)((uint32_t)(i) + (uint32_t)(1)))), LINE(75000213)) == (uint8_t)88))) {
+    if (((((int32_t)((uint32_t)(i) + (uint32_t)(1))) < n) && (lar_string_byte(self, (int64_t)(i), LINE(75000219)) == (uint8_t)48)) && ((lar_string_byte(self, (int64_t)(((int32_t)((uint32_t)(i) + (uint32_t)(1)))), LINE(75000219)) == (uint8_t)120) || (lar_string_byte(self, (int64_t)(((int32_t)((uint32_t)(i) + (uint32_t)(1)))), LINE(75000219)) == (uint8_t)88))) {
         base = 16ULL;
         i = ((int32_t)((uint32_t)(i) + (uint32_t)(2)));
     } else {
-        if (((((int32_t)((uint32_t)(i) + (uint32_t)(1))) < n) && (lar_string_byte(self, (int64_t)(i), LINE(75000216)) == (uint8_t)48)) && ((lar_string_byte(self, (int64_t)(((int32_t)((uint32_t)(i) + (uint32_t)(1)))), LINE(75000216)) == (uint8_t)98) || (lar_string_byte(self, (int64_t)(((int32_t)((uint32_t)(i) + (uint32_t)(1)))), LINE(75000216)) == (uint8_t)66))) {
+        if (((((int32_t)((uint32_t)(i) + (uint32_t)(1))) < n) && (lar_string_byte(self, (int64_t)(i), LINE(75000222)) == (uint8_t)48)) && ((lar_string_byte(self, (int64_t)(((int32_t)((uint32_t)(i) + (uint32_t)(1)))), LINE(75000222)) == (uint8_t)98) || (lar_string_byte(self, (int64_t)(((int32_t)((uint32_t)(i) + (uint32_t)(1)))), LINE(75000222)) == (uint8_t)66))) {
             base = 2ULL;
             i = ((int32_t)((uint32_t)(i) + (uint32_t)(2)));
         }
@@ -66034,7 +66057,7 @@ Opt_i64 String_toInt(LarString self) {
     uint64_t v = 0ULL;
     bool digits = false;
     while (i < n) {
-        uint8_t c = lar_string_byte(self, (int64_t)(i), LINE(75000223));
+        uint8_t c = lar_string_byte(self, (int64_t)(i), LINE(75000229));
         i = ((int32_t)((uint32_t)(i) + (uint32_t)(1)));
         if ((c == (uint8_t)95) && digits) {
             continue;
@@ -66043,7 +66066,7 @@ Opt_i64 String_toInt(LarString self) {
         if (d >= base) {
             return ((Opt_i64){ .has = false });
         }
-        if (v > lar_div_u64(((uint64_t)((uint64_t)(18446744073709551615ULL) - (uint64_t)(d))), base, LINE(75000228))) {
+        if (v > lar_div_u64(((uint64_t)((uint64_t)(18446744073709551615ULL) - (uint64_t)(d))), base, LINE(75000234))) {
             return ((Opt_i64){ .has = false });
         }
         v = ((uint64_t)((uint64_t)(((uint64_t)((uint64_t)(v) * (uint64_t)(base)))) + (uint64_t)(d)));
@@ -66069,27 +66092,27 @@ Opt_i64 String_toInt(LarString self) {
 
 Opt_f64 String_toFloat(LarString self) {
     (void)self;
-    LarMemory line75000244_temps = lar_memory_growable();
-    if (!(lar_text_is_float(lar_text_to_c(self, &line75000244_temps, LINE(75000244)), (self).len))) {
+    LarMemory line75000250_temps = lar_memory_growable();
+    if (!(lar_text_is_float(lar_text_to_c(self, &line75000250_temps, LINE(75000250)), (self).len))) {
         Opt_f64 result = ((Opt_f64){ .has = false });
-        lar_memory_free(&line75000244_temps);
+        lar_memory_free(&line75000250_temps);
         return result;
     }
-    lar_memory_free(&line75000244_temps);
-    LarMemory line75000245_temps = lar_memory_growable();
-    Opt_f64 result_2 = ((Opt_f64){ .has = true, .value = lar_text_to_float(lar_text_to_c(self, &line75000245_temps, LINE(75000245))) });
-    lar_memory_free(&line75000245_temps);
+    lar_memory_free(&line75000250_temps);
+    LarMemory line75000251_temps = lar_memory_growable();
+    Opt_f64 result_2 = ((Opt_f64){ .has = true, .value = lar_text_to_float(lar_text_to_c(self, &line75000251_temps, LINE(75000251))) });
+    lar_memory_free(&line75000251_temps);
     return result_2;
 }
 
 List_i32* String_codePoints(LarString self, LarMemory* lar_result_memory) {
     (void)self;
-    List_i32* list = List_i32_new(lar_result_memory, LINE(75000265));
+    List_i32* list = List_i32_new(lar_result_memory, LINE(75000271));
     List_i32* out = list;
     int32_t n = (self).len;
     int32_t i = 0;
     while (i < n) {
-        int32_t c = ((int32_t)(lar_string_byte(self, (int64_t)(i), LINE(75000269))));
+        int32_t c = ((int32_t)(lar_string_byte(self, (int64_t)(i), LINE(75000275))));
         int32_t need = ((c < 128) ? 0 : ((((int32_t)((c) & (224))) == 192) ? 1 : ((((int32_t)((c) & (240))) == 224) ? 2 : ((((int32_t)((c) & (248))) == 240) ? 3 : (-1)))));
         if ((need < 0) || (((int32_t)((uint32_t)(i) + (uint32_t)(need))) >= ((int32_t)((uint32_t)(n) + (uint32_t)(((need == 0) ? 1 : 0)))))) {
             List_i32_push(out, ((need == 0) ? c : 65533));
@@ -66102,7 +66125,7 @@ List_i32* String_codePoints(LarString self, LarMemory* lar_result_memory) {
             int32_t range_start = 1;
             int32_t range_end = ((int32_t)((uint32_t)(need) + (uint32_t)(1)));
             for (int32_t k = range_start; k < range_end; k++) {
-                int32_t d = ((int32_t)(lar_string_byte(self, (int64_t)(((int32_t)((uint32_t)(i) + (uint32_t)(k)))), LINE(75000279))));
+                int32_t d = ((int32_t)(lar_string_byte(self, (int64_t)(((int32_t)((uint32_t)(i) + (uint32_t)(k)))), LINE(75000285))));
                 if (!(((int32_t)((d) & (192))) == 128)) {
                     ok = false;
                 }

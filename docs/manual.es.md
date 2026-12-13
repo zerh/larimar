@@ -2244,6 +2244,16 @@ worker.join();        // espera a que termine
   más que su memoria, y todo lo que usa sigue existiendo mientras corre. Los hilos en la memoria por
   defecto se esperan al terminar el programa.
 - `start()` arranca el hilo (una sola vez) y `join()` espera a que termine.
+- **Hilos más ligeros: `stackSize`.** Opcionalmente, el tamaño de su pila en bytes:
+  `{ run: ..., stackSize: 64 * 1024 }`. Sin él, el hilo tiene la pila del sistema (8 MB en Linux y macOS,
+  1 MB en Windows), que se reserva pero solo se usa según hace falta; una más pequeña permite tener muchos
+  más hilos a la vez. Se recomiendan 64 KB, que alcanzan para casi todo, TLS incluido (una recursión
+  profunda, o arreglos fijos grandes en variables locales, necesitan más); sin TLS, puede bastar menos,
+  hasta el mínimo del sistema (16 KB en Linux x86-64 y macOS, 128 KB en Linux ARM64): menos que eso se
+  sube a él, y el tamaño se redondea a páginas enteras (pasos
+  de 64 KB en Windows). No hay máximo propio: el sistema dice que no cuando no puede darla. Un hilo que
+  se pasa de su pila termina el programa. `ThreadPool`, `TcpServer` y `UdpServer` aceptan el mismo
+  `stackSize` para sus hilos.
 
 ### Compartir datos: `synchronized class`
 
