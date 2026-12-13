@@ -7,6 +7,10 @@ Each version of the compiler (`larimar --version`) and the version of the langua
 A version that changes the language toward one way for each thing. The decisions, and what is still
 open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
 
+- **`TcpServer` with keep-alive answers at once.** A connection that waits for its next request went
+  back to the server's loop, which saw it only at its next turn (every 200 ms), so each request after
+  the first one could wait up to 200 ms. Now giving it back wakes the loop (a pipe; two sockets of
+  127.0.0.1 on Windows): from some hundreds of requests a second to tens of thousands.
 - **`Files.readBytes` and `Files.writeBytes`** (`std.io.files`): a whole file as bytes, for what is not
   text; `readString` cuts at the first byte 0.
 - **Lighter threads: `stackSize`.** `Thread`, `ThreadPool`, `TcpServer` and `UdpServer` take an optional

@@ -147,6 +147,12 @@ native function lar_net_adopt(n: int64): Socket?;
 native function lar_net_readable(s: Socket, ms: int32): int32;
 native function lar_net_number(s: Socket): int64;
 native function lar_net_poll(fds: int64[], ready: int32[], ms: int32): int32;
+// What wakes a server's loop at once when a worker gives a connection back (a pipe, or two sockets on
+// Windows): pair[0] is watched with the rest, a byte sent to pair[1] wakes it.
+native function lar_net_wake_open(pair: int64[]): int32;
+native function lar_net_wake_send(n: int64): void;
+native function lar_net_wake_drain(n: int64): void;
+native function lar_net_wake_close(n: int64): void;
 
 // What std.net does differently on each system: the static functions of PosixNet and WindowsNet
 // (std/net/posix.lar, windows.lar), chosen by the system.
@@ -483,8 +489,33 @@ synchronized class Handoff {
 synchronized class Returns {
     let items: int64[*] = [];
     let head: int32 = 0;
+    /** What wakes the server's loop when one is put (-1: nothing, and the loop sees it within 200 ms). */
+    let wakeRead: int64 = -1;
+    let wakeWrite: int64 = -1;
 
-    function put(n: int64): void { self.items.push(n); }
+    function put(n: int64): void {
+        self.items.push(n);
+        if (self.wakeWrite >= 0) { lar_net_wake_send(self.wakeWrite); }
+    }
+
+    /** Opens what wakes the loop; without it, the loop still sees them, at its next turn. */
+    function openWaker(): void {
+        let pair: int64[2] = [-1, -1];
+        if (lar_net_wake_open(pair) == 0) {
+            self.wakeRead = pair[0];
+            self.wakeWrite = pair[1];
+        }
+    }
+
+    /** The socket the loop watches to be woken, or -1. */
+    function waker(): int64 { return self.wakeRead; }
+
+    function closeWaker(): void {
+        if (self.wakeRead >= 0) { lar_net_wake_close(self.wakeRead); }
+        if (self.wakeWrite >= 0) { lar_net_wake_close(self.wakeWrite); }
+        self.wakeRead = -1;
+        self.wakeWrite = -1;
+    }
 
     /** The next one, or -1 when there is none (it does not wait). */
     function next(): int64 {
@@ -574,6 +605,7 @@ public class TcpServer {
         let queue: Handoff = {};
         queue.setLimit(self.maxQueue);
         let returns: Returns = {};
+        returns.openWaker();
         {
             let workers: byte[*] in heap = [];            // freed at the '}': it waits for the threads
             for (i in 0..(self.threads > 1 ? self.threads : 1)) {
@@ -582,6 +614,7 @@ public class TcpServer {
             }
             acceptInto(listener, signal, queue, returns, limits);
         }
+        returns.closeWaker();                           // the threads ended at the '}'
     }
 }
 
@@ -658,8 +691,14 @@ public class EventLoop {
  * the signal says stop (or the program was asked to end), and closes the handoff, so the workers end too.
  */
 function acceptInto(listener: TcpListener, signal: StopSignal, queue: Handoff, returns: Returns, limits: Limits): void throws NetError {
-    let loop: EventLoop = {};                           // 0: the listener; then the kept connections
+    let loop: EventLoop = {};                           // 0: the listener; 1: the waker; then the kept connections
     loop.watch(lar_net_number(listener.socket!));
+    let wake: int64 = returns.waker();
+    let first: int32 = 1;                               // the first kept connection
+    if (wake >= 0) {
+        loop.watch(wake);
+        first = 2;
+    }
     try {
         while (!signal.isStopped() && !os.terminating()) {
             while (true) {                              // what the workers gave back
@@ -668,17 +707,18 @@ function acceptInto(listener: TcpListener, signal: StopSignal, queue: Handoff, r
                 loop.watch(n);
             }
             loop.wait(200);
+            if (first == 2 && loop.isReady(1)) { lar_net_wake_drain(wake); }   // a worker gave one back
             if (loop.isReady(0)) {
                 let client: TcpSocket = listener.accept();
                 let n: int64 = lar_net_dup(client.socket!);
                 if (n >= 0 && !queue.put(n)) { closeNumber(n); }    // every worker busy and the queue full
             }                                           // this copy closes; the worker has its own
             let i: int32 = loop.count() - 1;
-            while (i >= 1) {
-                let wake: bool = loop.isReady(i);
-                if (wake || (limits.idle > 0 && loop.waited(i) > limits.idle as int64)) {
+            while (i >= first) {
+                let sent: bool = loop.isReady(i);
+                if (sent || (limits.idle > 0 && loop.waited(i) > limits.idle as int64)) {
                     let n: int64 = loop.socket(i);
-                    if (!wake || !queue.put(n)) { closeNumber(n); }
+                    if (!sent || !queue.put(n)) { closeNumber(n); }
                     loop.unwatch(i);
                 }
                 i -= 1;
@@ -686,16 +726,16 @@ function acceptInto(listener: TcpListener, signal: StopSignal, queue: Handoff, r
         }
     } catch (NetError e) {
         queue.close();
-        closeKept(loop);
+        closeKept(loop, first);
         throw e;
     }
     queue.close();
-    closeKept(loop);
+    closeKept(loop, first);
 }
 
-/** Closes the kept connections a server's loop still watches (all but the listener, in place 0). */
-function closeKept(loop: EventLoop): void {
-    for (i in 1..loop.count()) { closeNumber(loop.socket(i)); }
+/** Closes the kept connections a server's loop still watches: from `first` on (before them, the listener and the waker). */
+function closeKept(loop: EventLoop, first: int32): void {
+    for (i in first..loop.count()) { closeNumber(loop.socket(i)); }
 }
 
 /** Closes a socket known only by its number. */

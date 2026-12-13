@@ -19,6 +19,38 @@ static int lar_net_readable(SOCKET s, int ms) {
     return WSAPoll(&p, 1, ms) > 0;
 }
 static long long lar_net_number(SOCKET s) { return (long long)s; }
+/* what wakes a server's loop when a worker gives a connection back: two connected sockets of 127.0.0.1
+   (WSAPoll watches only sockets); pair[0] is watched, a byte sent to pair[1] wakes it */
+static int lar_net_wake_open(long long* pair, int count) {
+    struct sockaddr_in addr = {0};
+    int length = (int)sizeof addr;
+    u_long on = 1;
+    SOCKET l, c = INVALID_SOCKET, a = INVALID_SOCKET;
+    if (count < 2) return -1;
+    l = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    if (l == INVALID_SOCKET) return -1;
+    addr.sin_family = AF_INET;
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    addr.sin_port = 0;
+    if (bind(l, (struct sockaddr*)&addr, sizeof addr) == 0 && listen(l, 1) == 0 &&
+        getsockname(l, (struct sockaddr*)&addr, &length) == 0) {
+        c = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+        if (c != INVALID_SOCKET && connect(c, (struct sockaddr*)&addr, sizeof addr) == 0) a = accept(l, NULL, NULL);
+    }
+    closesocket(l);
+    if (a == INVALID_SOCKET) {
+        if (c != INVALID_SOCKET) closesocket(c);
+        return -1;
+    }
+    ioctlsocket(a, FIONBIO, &on);
+    ioctlsocket(c, FIONBIO, &on);
+    pair[0] = (long long)a;
+    pair[1] = (long long)c;
+    return 0;
+}
+static void lar_net_wake_send(long long n) { char c = 1; send((SOCKET)n, &c, 1, 0); }
+static void lar_net_wake_drain(long long n) { char b[64]; while (recv((SOCKET)n, b, sizeof b, 0) > 0) {} }
+static void lar_net_wake_close(long long n) { closesocket((SOCKET)n); }
 /* which of these sockets (numbers) can be read (or were closed) within ms: 1 in ready[i] */
 static int lar_net_poll(long long* fds, int count, int* ready, int readyCount, int ms) {
     WSAPOLLFD few[64];
