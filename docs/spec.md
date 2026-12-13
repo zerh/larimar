@@ -8,7 +8,7 @@
 > a program reaches C through native interfaces that run in its own process (Appendix D); maps are
 > written `V[String]` (§5.3).
 >
-> **2.1:** a panic in a guarded call (`std.net.guarded`, around each request of a server) ends that call,
+> **2.1:** a panic in a guarded call (`guarded`, around each request of a server, a job, an entity of a game) ends that call,
 > not the program (§16.3).
 > The decisions behind it, and what is still open, are in [v2-decisiones.es.md](v2-decisiones.es.md).
 
@@ -1311,7 +1311,7 @@ The causes:
 `panic(text)` stops the program on purpose. A function can end with `panic(...)` instead of `return`.
 
 
-**Guarded calls.** `std.net.guarded(run)` calls `run`; a panic in it, in this thread, writes its message as
+**Guarded calls.** `guarded(run)` (`std.lang`) calls `run`; a panic in it, in this thread, writes its message as
 always and ends the call instead of the program, and `guarded` gives `true` (`false` when `run` returned).
 Before it ends the call:
 
@@ -1319,9 +1319,10 @@ Before it ends the call:
 - the memories that the call made (those of its blocks) are freed, with what they free (§11);
 - what the call made in memories older than the call (the default memory, a memory of the caller) stays.
 
-It is for the edge of a request in a server (`TcpServer` calls each handler like this), not for the flow of
-a program, and it is not a `catch`: a panic still means a mistake. Where the C compiler has no
-thread-local variables (tcc), a panic ends the program, guarded or not.
+It is for the edge of a unit of work (a request of a server, as `TcpServer` calls each handler; a job; an
+entity of a game), not for the flow of a program, and it is not a `catch`: a panic still means a mistake.
+In a program with threads compiled with tcc (which has no thread-local variables), a panic ends the
+program, guarded or not.
 
 ---
 
@@ -1600,6 +1601,7 @@ the compiler); their meaning is part of the language.
 | `panic(text: String)` | stops the program ([§16.3](#163-panics)) |
 | `release(x)` | releases a resource now ([§D.7](#d7-resources)) |
 | `stringOf(bytes: byte[]): String` | a new string with those bytes |
+| `guarded(run: () -> void): bool` | runs `run`; a panic in it ends the call, not the program: `true` if it panicked (§16.3) |
 | `stringOfRange(bytes: byte[], from: int32, to: int32): String` | a new string with the bytes `from` to `to - 1` |
 
 ### 23.2 Types

@@ -17,6 +17,20 @@
 
 /* The line of the .lar a check of the runtime reports when it fails (a panic says it). */
 #define LINE(n) (n)
+
+/* A panic in a guarded call (guarded, std.lang) goes back to its guard instead of ending the program.
+ * With threads its state is per thread (_Thread_local), which tcc does not have: with tcc a panic ends the
+ * program, guarded or not. */
+#if defined(LAR_THREADS) && defined(__TINYC__)
+#define LAR_GUARDS_ON 0
+#define LAR_TLS
+#elif defined(LAR_THREADS)
+#define LAR_GUARDS_ON 1
+#define LAR_TLS _Thread_local
+#else
+#define LAR_GUARDS_ON 1
+#define LAR_TLS
+#endif
 /*
  * runtime.threads: threads and locks of the system (pthreads, Win32).
  * Part of the runtime: the compiler copies into a program the C of here that it uses.
@@ -24,16 +38,9 @@
 
 /* ---- runtime: threads (POSIX or Windows) ------------------------------ */
 
-/* A panic in a guarded call (std.net.guarded, around each request of a server) goes back to its guard
- * instead of ending the program: it needs thread-local variables, which tcc does not have; with tcc a
- * panic ends the program, as without a guard. */
-#if !defined(__TINYC__)
-#define LAR_GUARDS 1
-static _Thread_local int32_t lar_shared_held = 0;      /* this thread holds the lock of the default memory */
+/* For a panic in a guarded call (runtime.memory): whether this thread holds the lock of the default memory. */
+static LAR_TLS int32_t lar_shared_held = 0;
 #define LAR_SHARED_HELD(n) (lar_shared_held += (n))
-#else
-#define LAR_SHARED_HELD(n) ((void)0)
-#endif
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -101,7 +108,7 @@ static inline void lar_shared_unlock(void) { LAR_SHARED_HELD(-1); pthread_mutex_
 
 /* ---- runtime: panics -------------------------------------------------- */
 
-#ifdef LAR_GUARDS
+#if 1   /* one paragraph with the guards (runtime pruning): setjmp.h comes with what uses it */
 #include <setjmp.h>
 /* Where a panic goes back to in a guarded call (lar_guarded, runtime.thread): the stack above `top` is the
  * guard's caller's; what the guarded call made lies below it. */
@@ -111,22 +118,21 @@ typedef struct LarGuard {
     int32_t syncs;              /* synchronized objects this thread held when it entered */
     struct LarGuard* outer;
 } LarGuard;
-static _Thread_local LarGuard* lar_guard = NULL;
-static void lar_guard_unwind(LarGuard* g, char* here);
+static LAR_TLS LarGuard* lar_guard = NULL;
+/* what a panic does before it goes back: set by lar_guarded (std/lang.c) */
+static void (*lar_guard_unwind)(LarGuard* g, char* here) = NULL;
 #endif
 
 static inline void lar_panic(const char* msg, int line) {
     fflush(stdout);
     if (line > 0) fprintf(stderr, "panic [line %d]: %s\n", line, msg);
     else fprintf(stderr, "panic: %s\n", msg);
-#ifdef LAR_GUARDS
-    if (lar_guard != NULL) {                    /* a guarded call: it ends there, the program goes on */
+    if (LAR_GUARDS_ON && lar_guard != NULL && lar_guard_unwind != NULL) {   /* a guarded call: it ends there */
         LarGuard* g = lar_guard;
         char here;
         lar_guard_unwind(g, &here);
         longjmp(g->back, 1);
     }
-#endif
     exit(101);
 }
 
@@ -198,15 +204,12 @@ typedef struct LarMemory {
     bool shared;        /* used by several threads: the default memory */
     size_t limit;       /* Memory.limit: the most it may obtain from the system (0: no limit) */
     const char* name;   /* its name, for the message when it passes its limit */
-#ifdef LAR_GUARDS
     struct LarMemory* listPrev;    /* the memories with blocks of this thread: a panic in a guarded */
     struct LarMemory* listNext;    /* call frees those of the call (lar_guard_unwind) */
     bool listed;
-#endif
 } LarMemory;
 
-#ifdef LAR_GUARDS
-static _Thread_local LarMemory* lar_listed = NULL;
+static LAR_TLS LarMemory* lar_listed = NULL;
 
 static inline void lar_memory_list(LarMemory* m) {
     if (m->listed || m->shared) return;
@@ -224,7 +227,6 @@ static inline void lar_memory_unlist(LarMemory* m) {
     if (m->listNext) m->listNext->listPrev = m->listPrev;
     m->listed = false;
 }
-#endif
 
 static inline size_t lar_align_up(size_t n) {
     return (n + (LAR_ALIGN - 1)) & ~(size_t)(LAR_ALIGN - 1);
@@ -270,9 +272,7 @@ static inline void lar_memory_finalize(LarMemory* m) {
 }
 
 static inline void lar_memory_free(LarMemory* m) {
-#ifdef LAR_GUARDS
     lar_memory_unlist(m);
-#endif
     lar_memory_finalize(m);
     LarMemoryBlock* c = m->chunks;
     while (c) {
@@ -327,9 +327,7 @@ static inline void* lar_memory_try_alloc_raw(LarMemory* m, size_t size) {
         m->cap = chunk;
         m->used = 0;
         m->reserved += chunk;
-#ifdef LAR_GUARDS
         lar_memory_list(m);
-#endif
     }
     void* p = m->base + m->used;
     m->used += span;
@@ -403,6 +401,17 @@ static inline void lar_memory_on_free(LarMemory* m, void (*fn)(void*), void* p, 
 /* The default memory: grows, lives for the whole program. */
 static LarMemory lar_default_memory = { NULL, 0, 0, 0, 0, 0, NULL, NULL, 0, true, NULL, true };
 
+/* ---- runtime: guarded calls ------------------------------------------- */
+
+#define LAR_SYNCS_KEPT 64
+static LAR_TLS void* lar_syncs[LAR_SYNCS_KEPT];     /* the synchronized objects this thread holds */
+static LAR_TLS int32_t lar_syncs_count = 0;
+static void lar_sync_let_go(void* s);                /* runtime.thread */
+/*
+ * runtime.thread: Thread and synchronized objects.
+ * Part of the runtime: the compiler copies into a program the C of here that it uses.
+ */
+
 /* ---- runtime: Thread and synchronized objects ------------------------- */
 
 /* The stack of a thread: 0 is the size of the system; one under the minimum of the system is raised to it,
@@ -451,74 +460,26 @@ static inline LarSync* lar_sync_new(LarMemory* mem, int line) {
     return s;
 }
 
-#ifdef LAR_GUARDS
-#define LAR_SYNCS_KEPT 64
-static _Thread_local LarSync* lar_syncs[LAR_SYNCS_KEPT];   /* the synchronized objects this thread holds */
-static _Thread_local int32_t lar_syncs_count = 0;
-#endif
-
 static inline void lar_sync_lock(LarSync* s) {
     lar_mutex_lock(&s->m);
     s->depth++;
-#ifdef LAR_GUARDS
-    if (lar_syncs_count < LAR_SYNCS_KEPT) lar_syncs[lar_syncs_count] = s;
+    if (lar_syncs_count < LAR_SYNCS_KEPT) lar_syncs[lar_syncs_count] = (void*)s;   /* for a guarded call */
     lar_syncs_count++;
-#endif
 }
 /* Leaving the last method of the object: whoever waits (wait until) looks at its condition again. */
 static inline void lar_sync_unlock(LarSync* s) {
-#ifdef LAR_GUARDS
     lar_syncs_count--;
-#endif
     s->depth--;
     if (s->depth == 0 && s->waiting > 0) lar_condition_broadcast(&s->c);
     lar_mutex_unlock(&s->m);
 }
 
-#ifdef LAR_GUARDS
-/* A panic in a guarded call, before it goes back to the guard: the synchronized objects the call took are
- * let go, the lock of the default memory too, and the memories of the call (the ones with blocks whose
- * place is on the stack between the panic and the guard) are freed, with their finalizers. */
-static void lar_guard_unwind(LarGuard* g, char* here) {
-    while (lar_syncs_count > g->syncs) {
-        lar_syncs_count--;
-        if (lar_syncs_count < LAR_SYNCS_KEPT) {
-            LarSync* s = lar_syncs[lar_syncs_count];
-            s->depth--;
-            lar_mutex_unlock(&s->m);
-        }
-    }
-    if (lar_shared_held > 0) lar_shared_unlock();
-    for (;;) {                                  /* again from the start: a finalizer may free others */
-        LarMemory* m = lar_listed;
-        while (m && !((char*)m > here && (char*)m < g->top)) m = m->listNext;
-        if (!m) break;
-        lar_memory_free(m);
-    }
+/* Lets go of a synchronized object that a guarded call held when it panicked (runtime.memory). */
+static void lar_sync_let_go(void* p) {
+    LarSync* s = (LarSync*)p;
+    s->depth--;
+    lar_mutex_unlock(&s->m);
 }
-
-/* Calls run(data); a panic in it ends the call, not the program: 1 if it panicked, 0 if it returned. */
-static int32_t lar_guarded(void (*run)(void*), void* data) {
-    LarGuard g;
-    char top;
-    g.top = &top;
-    g.syncs = lar_syncs_count;
-    g.outer = lar_guard;
-    lar_guard = &g;
-    if (setjmp(g.back) == 0) {
-        run(data);
-        lar_guard = g.outer;
-        return 0;
-    }
-    lar_guard = g.outer;
-    return 1;
-}
-#else
-static int32_t lar_guarded(void (*run)(void*), void* data) {
-    run(data);
-    return 0;
-}
-#endif
 /*
  * runtime.string: String: texts and their memory.
  * Part of the runtime: the compiler copies into a program the C of here that it uses.
@@ -1373,6 +1334,11 @@ typedef LarTextBuilder TextBuf;
 
 /* ByteText: a String built from bytes, of a size known first (it grows if it has to) */
 typedef struct { LarMemory* mem; char* bytes; int32_t length; int32_t capacity; } ByteText;
+
+/* Guarded calls (guarded, std.lang): a panic in one ends the call, not the program (runtime.panic). */
+#ifdef LAR_THREADS
+#else
+#endif
 
 
 /* ---- ccode (std) ----------------------------------------------------------- */
@@ -8324,7 +8290,7 @@ LarString stringOfRange(LarMemory* lar_result_memory, Slice_u8 bytes, int32_t fr
     LarNative_std__lang__ByteText t = lar_byte_text_sized(lar_result_memory, ((b > a) ? ((int32_t)((uint32_t)(b) - (uint32_t)(a))) : 0));
     int32_t i = a;
     while (i < b) {
-        lar_byte_text_add(t, (bytes).items[lar_index((int64_t)(i), (bytes).length, LINE(75000435))]);
+        lar_byte_text_add(t, (bytes).items[lar_index((int64_t)(i), (bytes).length, LINE(75000450))]);
         i = ((int32_t)((uint32_t)(i) + (uint32_t)(1)));
     }
     return lar_string_of_c(lar_byte_text_view(t));

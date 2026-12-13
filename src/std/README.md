@@ -103,6 +103,7 @@ std's own, imported only from std (the rule `std-own-import`).
   - `interface Task`: Work that runs apart, in a Thread: a lambda () -> { 
   - `class Thread`: A thread of the operating system: Thread { run: 
   - `class StringBuilder`
+  - `function guarded(run: () -> void): bool`: Runs `run` so that a panic in it (an index out of range, '!' on null...) ends the call, not the program: the message of the panic is written as always, what the call made in its own memories is freed, the synchronized objects it held are let go, and guarded gives true (false when run returned)
   - `function stringOf(bytes: byte[]): String`: A String with a copy of these bytes (UTF-8 expected, not checked)
   - `function stringOfRange(bytes: byte[], from: int32, to: int32): String`: A String with a copy of bytes[from..to) (UTF-8 expected, not checked): one allocation of the exact size, where the caller's result goes (`reader.readLine() in scratch` puts it in scratch)
 - **`std.math`**: the numbers every program ends up needing
@@ -138,7 +139,6 @@ std's own, imported only from std (the rule `std-own-import`).
   - `interface UdpHandler`: What serves the datagrams of a UdpServer: one in each of its threads (see UdpServer.handler)
   - `class TcpServer`: A TCP server, plain or with TLS (https): it listens on host:port and gives each connection to a TcpHandler, in one of its threads
   - `class EventLoop`: Waits on many sockets at once, by their numbers (TcpSocket.number()): watch them, wait, and see which are ready to read (or were closed)
-  - `function guarded(run: () -> void): bool`: Runs one request of a server: a panic in it (an index out of range, '!' on null...) ends that request, not the program; its message is written as always, and guarded gives true
   - `struct Address`: Where a datagram comes from or goes to: an IP (or a name, to send) and a port
   - `struct Datagram`: What receive() got: how many bytes of the buffer, and from where
   - `class UdpSocket implements Closeable`: A UDP socket: datagrams, each one whole, with no connection

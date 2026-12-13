@@ -5,7 +5,7 @@
 
 /* ---- runtime: panics -------------------------------------------------- */
 
-#ifdef LAR_GUARDS
+#if 1   /* one paragraph with the guards (runtime pruning): setjmp.h comes with what uses it */
 #include <setjmp.h>
 /* Where a panic goes back to in a guarded call (lar_guarded, runtime.thread): the stack above `top` is the
  * guard's caller's; what the guarded call made lies below it. */
@@ -15,8 +15,9 @@ typedef struct LarGuard {
     int32_t syncs;              /* synchronized objects this thread held when it entered */
     struct LarGuard* outer;
 } LarGuard;
-static _Thread_local LarGuard* lar_guard = NULL;
-static void lar_guard_unwind(LarGuard* g, char* here);
+static LAR_TLS LarGuard* lar_guard = NULL;
+/* what a panic does before it goes back: set by lar_guarded (std/lang.c) */
+static void (*lar_guard_unwind)(LarGuard* g, char* here) = NULL;
 #endif
 
 static inline void lar_panic(const char* msg, int line) {
@@ -28,14 +29,12 @@ static inline void lar_panic(const char* msg, int line) {
     if (line > 0) fprintf(stderr, "panic [line %d]: %s\n", line, msg);
 #endif
     else fprintf(stderr, "panic: %s\n", msg);
-#ifdef LAR_GUARDS
-    if (lar_guard != NULL) {                    /* a guarded call: it ends there, the program goes on */
+    if (LAR_GUARDS_ON && lar_guard != NULL && lar_guard_unwind != NULL) {   /* a guarded call: it ends there */
         LarGuard* g = lar_guard;
         char here;
         lar_guard_unwind(g, &here);
         longjmp(g->back, 1);
     }
-#endif
     exit(101);
 }
 

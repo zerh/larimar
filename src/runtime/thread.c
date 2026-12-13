@@ -98,25 +98,15 @@ static inline LarSync* lar_sync_new(LarMemory* mem, int line) {
     return s;
 }
 
-#ifdef LAR_GUARDS
-#define LAR_SYNCS_KEPT 64
-static _Thread_local LarSync* lar_syncs[LAR_SYNCS_KEPT];   /* the synchronized objects this thread holds */
-static _Thread_local int32_t lar_syncs_count = 0;
-#endif
-
 static inline void lar_sync_lock(LarSync* s) {
     lar_mutex_lock(&s->m);
     s->depth++;
-#ifdef LAR_GUARDS
-    if (lar_syncs_count < LAR_SYNCS_KEPT) lar_syncs[lar_syncs_count] = s;
+    if (lar_syncs_count < LAR_SYNCS_KEPT) lar_syncs[lar_syncs_count] = (void*)s;   /* for a guarded call */
     lar_syncs_count++;
-#endif
 }
 /* Leaving the last method of the object: whoever waits (wait until) looks at its condition again. */
 static inline void lar_sync_unlock(LarSync* s) {
-#ifdef LAR_GUARDS
     lar_syncs_count--;
-#endif
     s->depth--;
     if (s->depth == 0 && s->waiting > 0) lar_condition_broadcast(&s->c);
     lar_mutex_unlock(&s->m);
@@ -137,48 +127,10 @@ static inline void lar_sync_wait(LarSync* s) {
     s->depth = d;
 }
 
-#ifdef LAR_GUARDS
-/* A panic in a guarded call, before it goes back to the guard: the synchronized objects the call took are
- * let go, the lock of the default memory too, and the memories of the call (the ones with blocks whose
- * place is on the stack between the panic and the guard) are freed, with their finalizers. */
-static void lar_guard_unwind(LarGuard* g, char* here) {
-    while (lar_syncs_count > g->syncs) {
-        lar_syncs_count--;
-        if (lar_syncs_count < LAR_SYNCS_KEPT) {
-            LarSync* s = lar_syncs[lar_syncs_count];
-            s->depth--;
-            lar_mutex_unlock(&s->m);
-        }
-    }
-    if (lar_shared_held > 0) lar_shared_unlock();
-    for (;;) {                                  /* again from the start: a finalizer may free others */
-        LarMemory* m = lar_listed;
-        while (m && !((char*)m > here && (char*)m < g->top)) m = m->listNext;
-        if (!m) break;
-        lar_memory_free(m);
-    }
+/* Lets go of a synchronized object that a guarded call held when it panicked (runtime.memory). */
+static void lar_sync_let_go(void* p) {
+    LarSync* s = (LarSync*)p;
+    s->depth--;
+    lar_mutex_unlock(&s->m);
 }
-
-/* Calls run(data); a panic in it ends the call, not the program: 1 if it panicked, 0 if it returned. */
-static int32_t lar_guarded(void (*run)(void*), void* data) {
-    LarGuard g;
-    char top;
-    g.top = &top;
-    g.syncs = lar_syncs_count;
-    g.outer = lar_guard;
-    lar_guard = &g;
-    if (setjmp(g.back) == 0) {
-        run(data);
-        lar_guard = g.outer;
-        return 0;
-    }
-    lar_guard = g.outer;
-    return 1;
-}
-#else
-static int32_t lar_guarded(void (*run)(void*), void* data) {
-    run(data);
-    return 0;
-}
-#endif
 #endif

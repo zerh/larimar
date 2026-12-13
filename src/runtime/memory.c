@@ -53,15 +53,12 @@ typedef struct LarMemory {
     bool shared;        /* used by several threads: the default memory */
     size_t limit;       /* Memory.limit: the most it may obtain from the system (0: no limit) */
     const char* name;   /* its name, for the message when it passes its limit */
-#ifdef LAR_GUARDS
     struct LarMemory* listPrev;    /* the memories with blocks of this thread: a panic in a guarded */
     struct LarMemory* listNext;    /* call frees those of the call (lar_guard_unwind) */
     bool listed;
-#endif
 } LarMemory;
 
-#ifdef LAR_GUARDS
-static _Thread_local LarMemory* lar_listed = NULL;
+static LAR_TLS LarMemory* lar_listed = NULL;
 
 static inline void lar_memory_list(LarMemory* m) {
     if (m->listed || m->shared) return;
@@ -79,7 +76,6 @@ static inline void lar_memory_unlist(LarMemory* m) {
     if (m->listNext) m->listNext->listPrev = m->listPrev;
     m->listed = false;
 }
-#endif
 
 static inline size_t lar_align_up(size_t n) {
     return (n + (LAR_ALIGN - 1)) & ~(size_t)(LAR_ALIGN - 1);
@@ -153,9 +149,7 @@ static inline void lar_memory_finalize(LarMemory* m) {
 }
 
 static inline void lar_memory_free(LarMemory* m) {
-#ifdef LAR_GUARDS
     lar_memory_unlist(m);
-#endif
     lar_memory_finalize(m);
     LarMemoryBlock* c = m->chunks;
     while (c) {
@@ -217,9 +211,7 @@ static inline void* lar_memory_try_alloc_raw(LarMemory* m, size_t size) {
         m->cap = chunk;
         m->used = 0;
         m->reserved += chunk;
-#ifdef LAR_GUARDS
         lar_memory_list(m);
-#endif
     }
     void* p = m->base + m->used;
     m->used += span;
@@ -309,3 +301,12 @@ static inline void lar_memory_on_free(LarMemory* m, void (*fn)(void*), void* p, 
 static LarMemory lar_default_memory = { NULL, 0, 0, 0, 0, 0, NULL, NULL, 0, true, NULL, true };
 
 #ifdef LAR_THREADS
+
+/* ---- runtime: guarded calls ------------------------------------------- */
+
+#ifdef LAR_THREADS
+#define LAR_SYNCS_KEPT 64
+static LAR_TLS void* lar_syncs[LAR_SYNCS_KEPT];     /* the synchronized objects this thread holds */
+static LAR_TLS int32_t lar_syncs_count = 0;
+static void lar_sync_let_go(void* s);                /* runtime.thread */
+#endif

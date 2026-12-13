@@ -6,16 +6,9 @@
 #ifdef LAR_THREADS
 /* ---- runtime: threads (POSIX or Windows) ------------------------------ */
 
-/* A panic in a guarded call (std.net.guarded, around each request of a server) goes back to its guard
- * instead of ending the program: it needs thread-local variables, which tcc does not have; with tcc a
- * panic ends the program, as without a guard. */
-#if !defined(__TINYC__)
-#define LAR_GUARDS 1
-static _Thread_local int32_t lar_shared_held = 0;      /* this thread holds the lock of the default memory */
+/* For a panic in a guarded call (runtime.memory): whether this thread holds the lock of the default memory. */
+static LAR_TLS int32_t lar_shared_held = 0;
 #define LAR_SHARED_HELD(n) (lar_shared_held += (n))
-#else
-#define LAR_SHARED_HELD(n) ((void)0)
-#endif
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN

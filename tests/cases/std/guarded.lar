@@ -1,6 +1,5 @@
-// std.net.guarded: a panic in it ends the call, not the program; the synchronized object it held is let
+// guarded (std.lang): a panic in it ends the call, not the program; the synchronized object it held is let
 // go, and the memory it made is freed (the same call many times does not grow the program).
-import std.net { guarded };
 
 synchronized class Counter {
     let n: int32 = 0;

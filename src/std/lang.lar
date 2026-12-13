@@ -415,6 +415,21 @@ native function byte_text_add(t: ByteText, b: byte): void {
 
 native function byte_text_view(t: ByteText): String { return t->bytes; }
 
+// A call that a panic ends without ending the program (lar_guarded, runtime.memory): 1 if it panicked.
+native function lang_guarded(run: (void*) -> void, data: void*): int32 { return lar_guarded(run, data); }
+
+/**
+ * Runs `run` so that a panic in it (an index out of range, '!' on null...) ends the call, not the program:
+ * the message of the panic is written as always, what the call made in its own memories is freed, the
+ * synchronized objects it held are let go, and guarded gives true (false when run returned). For the edge
+ * of a unit of work: a request of a server (TcpServer calls its handlers like this), a job, an entity of a
+ * game. A panic is still a mistake to fix. (Programs compiled with tcc end at a panic, guarded or not.)
+ */
+public function guarded(run: () -> void): bool {
+    let call: (void*) -> void = (data) -> { run(); };
+    return lang_guarded(call, call) != 0;
+}
+
 /** A String with a copy of these bytes (UTF-8 expected, not checked). A byte 0 ends the text. */
 public function stringOf(bytes: byte[]): String {
     let t: ByteText = byte_text_sized(bytes.length);

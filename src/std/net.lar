@@ -161,8 +161,6 @@ native function lar_net_kq_arm(k: int64, fd: int64): int32;
 // Lends a socket to another thread: freeing this one's memory does not close it (1); 0 where it cannot
 // (Windows, or a number too large): then a copy is lent (lar_net_dup).
 native function lar_net_lend(n: int64): int32;
-// A call that a panic ends without ending the program (runtime.thread): 1 if it panicked.
-native function lar_guarded(run: (void*) -> void, data: void*): int32;
 native function lar_net_kq_wait(k: int64, got: int64[], ms: int32): int32;
 native function lar_net_kq_close(k: int64): void;
 
@@ -892,18 +890,6 @@ function lend(s: Socket): int64 {
     if (lar_net_lend(n) == 0) { return lar_net_dup(s); }
     release(s);                                         // now, before another thread can have it: it stays open
     return n;
-}
-
-/**
- * Runs one request of a server: a panic in it (an index out of range, '!' on null...) ends that request,
- * not the program; its message is written as always, and guarded gives true. What the request made in its
- * own memories is freed, and the synchronized objects it held are let go. TcpServer calls each handler like
- * this; a framework uses it to answer 500. It is for the edge of a request, not for the flow of a program:
- * a panic is still a mistake to fix. (Programs compiled with tcc end at a panic, as before.)
- */
-public function guarded(run: () -> void): bool {
-    let call: (void*) -> void = (data) -> { run(); };
-    return lar_guarded(call, call) != 0;
 }
 
 /** Closes a connection after a panic in its handler, whatever state it is in. */
