@@ -7,6 +7,8 @@ Each version of the compiler (`larimar --version`) and the version of the langua
 A version that changes the language toward one way for each thing. The decisions, and what is still
 open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
 
+- **`Files.readBytes` and `Files.writeBytes`** (`std.io.files`): a whole file as bytes, for what is not
+  text; `readString` cuts at the first byte 0.
 - **Lighter threads: `stackSize`.** `Thread`, `ThreadPool`, `TcpServer` and `UdpServer` take an optional
   stack size in bytes (`stackSize: 64 * 1024`); 0, the default, keeps the size of the system. Less than
   the minimum of the system is raised to it.

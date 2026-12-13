@@ -4,7 +4,7 @@ Every module of `std` a program can import, and everything it makes public: type
 
 > This file is **generated** from `src/std/` with `tools/std_reference.py`; it is not edited by hand. The [manual](manual.md#25-standard-library) explains the library with examples. The parts of std for std itself (`*.posix`, `*.windows`, `*.macos`, `*.common`, `*.internal`) are not here: a program cannot import them.
 
-**28 modules, 192 public names.**
+**28 modules, 194 public names.**
 
 ## Modules
 
@@ -502,8 +502,14 @@ over C's stdio; folders over each system's own functions (opendir, mkdir; FindFi
 `function message(e: IoError): String`  
 A message for the error (the same as std.io's): "not found: notes.txt"...
 
+`function readBytes(path: String): byte[*] throws IoError`  
+The whole file as bytes: for what is not text (an image, a zip).
+
 `function readString(path: String): String throws IoError`  
 The whole file as text.
+
+`function writeBytes(path: String, data: byte[]): void throws IoError`  
+Replaces the file with `data`, creating it if needed.
 
 `function writeString(path: String, text: String): void throws IoError`  
 Replaces the file with `text`, creating it if needed.
@@ -636,6 +642,9 @@ A thread of the operating system: Thread { run: ... } in a memory, then start() 
 - `run: Task`
 
 - `name: String`
+
+- `stackSize: int64`  
+  The size of its stack in bytes; 0 (the default) is the size of the system (8 MB on Linux, 1 MB on Windows). A smaller one makes the thread lighter: 64 1024 is enough for most work (TLS included); less than the minimum of the system is raised to it.
 
 - `function start(): void`  
   Starts it (the compiler writes it).
@@ -1035,6 +1044,9 @@ A TCP server, plain or with TLS (https): it listens on host:port and gives each 
 
 - `threads: int32`
 
+- `stackSize: int64`  
+  The stack of each thread in bytes, as in Thread (0: the size of the system).
+
 - `stop: StopSignal?`
 
 - `tls: OpenSslProvider?`
@@ -1134,6 +1146,9 @@ A UDP server: it receives on host:port and gives each datagram to a UdpHandler (
 - `port: int32`
 
 - `threads: int32`
+
+- `stackSize: int64`  
+  The stack of each thread in bytes, as in Thread (0: the size of the system).
 
 - `stop: StopSignal?`
 
@@ -1953,6 +1968,9 @@ Runs tasks on up to `threads` threads: let pool: ThreadPool = { threads: 8 }; po
 - `threads: int32`
 
 - `queue: int32`
+
+- `stackSize: int64`  
+  The stack of each thread in bytes, as in Thread (0: the size of the system).
 
 - `tasks: TaskQueue`
 

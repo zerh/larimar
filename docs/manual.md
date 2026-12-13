@@ -2734,6 +2734,8 @@ throws `IoError`, from `std.io` ([below](#stdio-reading-and-writing-no-matter-fr
 | `Files.readString(path): String` | the whole file, as text |
 | `Files.writeString(path, text)` | replaces the file (creates it if it does not exist) |
 | `Files.appendString(path, text)` | adds at the end |
+| `Files.readBytes(path): byte[*]` | the whole file, as bytes (for what is not text: an image, a zip) |
+| `Files.writeBytes(path, data)` | replaces the file with those bytes |
 | `Files.exists(path)`, `isFile(path)`, `isDirectory(path)` | what there is at that path |
 | `Files.list(path): String[*]` | the names of what is in a folder |
 | `Files.createDirectories(path)` | creates the folder and the missing ones above it |

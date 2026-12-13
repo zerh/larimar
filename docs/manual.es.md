@@ -2730,6 +2730,8 @@ de cualquier función (`Files.readString(path) in memory`, si se quiere elegir).
 | `Files.readString(path): String` | el archivo entero, como texto |
 | `Files.writeString(path, text)` | reemplaza el archivo (lo crea si no existe) |
 | `Files.appendString(path, text)` | añade al final |
+| `Files.readBytes(path): byte[*]` | el archivo entero, como bytes (para lo que no es texto: una imagen, un zip) |
+| `Files.writeBytes(path, data)` | reemplaza el archivo con esos bytes |
 | `Files.exists(path)`, `isFile(path)`, `isDirectory(path)` | qué hay en esa ruta |
 | `Files.list(path): String[*]` | los nombres de lo que hay en una carpeta |
 | `Files.createDirectories(path)` | crea la carpeta y las que falten por encima |

@@ -6,7 +6,7 @@ Cada módulo de `src/`, con su descripción y **todas** sus funciones, clases y 
 
 Para la visión de conjunto (fases, datos que pasan de una a otra, recetas), ver la guía de mantenimiento. Aquí está el detalle.
 
-**54 módulos, 1172 funciones y métodos** (610 con comentario, 562 sin él).
+**54 módulos, 1173 funciones y métodos** (611 con comentario, 562 sin él).
 
 ## Módulos
 
@@ -24,7 +24,7 @@ Para la visión de conjunto (fases, datos que pasan de una a otra, recetas), ver
 - [`src/compiler/semantics/analyzer/classes.lar`](#semantics-analyzer-classes) — 15 funciones
 - [`src/compiler/semantics/analyzer/declarations.lar`](#semantics-analyzer-declarations) — 26 funciones
 - [`src/compiler/semantics/analyzer/flow.lar`](#semantics-analyzer-flow) — 43 funciones
-- [`src/compiler/semantics/analyzer/narrowing.lar`](#semantics-analyzer-narrowing) — 15 funciones
+- [`src/compiler/semantics/analyzer/narrowing.lar`](#semantics-analyzer-narrowing) — 16 funciones
 - [`src/compiler/semantics/analyzer/order.lar`](#semantics-analyzer-order) — 8 funciones
 - [`src/compiler/semantics/analyzer/places.lar`](#semantics-analyzer-places) — 12 funciones
 - [`src/compiler/semantics/analyzer/statements.lar`](#semantics-analyzer-statements) — 24 funciones
@@ -383,7 +383,7 @@ The libraries the project of a file uses ([dependencies] of its larimar.toml, an
 
 ## syntax.ast
 
-`src/compiler/syntax/ast.lar` · 574 líneas · 6 funciones
+`src/compiler/syntax/ast.lar` · 575 líneas · 6 funciones
 syntax.ast: the syntax tree (Ast.java). One class per kind of node; the analyzer writes what it
 finds into the fields of Node, and the generator reads them from there.
 
@@ -541,14 +541,14 @@ One of expr, block (hasBlock) or throwStmt is the arm.
 
 `public function allStmts(body: Stmt[*] in out, out: Stmt[*]): void`  
 Every statement of a body, nested ones included (not inside lambdas).  
-<sub>línea 460</sub>
+<sub>línea 461</sub>
 
 `public function allExprs(body: Stmt[*] in out, lambdas: bool, out: Expr[*]): void`  
 Every expression of a body (into lambda bodies when `lambdas`).  
-<sub>línea 484</sub>
+<sub>línea 485</sub>
 
 `public function exprAll(e: Expr? in out, lambdas: bool, out: Expr[*]): void`
-<sub>línea 520</sub>
+<sub>línea 521</sub>
 
 ---
 
@@ -1509,7 +1509,7 @@ Does the body of the lambda call name.clone()? (It runs when the lambda is calle
 
 ## semantics.analyzer.narrowing
 
-`src/compiler/semantics/analyzer/narrowing.lar` · 290 líneas · 15 funciones
+`src/compiler/semantics/analyzer/narrowing.lar` · 335 líneas · 16 funciones
 semantics.analyzer.narrowing: where a T? variable is known not to be null.
 
 `public function nonNull(c: Expr in default, onTrue: bool): Symbol[*]`  
@@ -1544,23 +1544,27 @@ The variables a body assigns somewhere (not inside lambdas).
 <sub>línea 122</sub>
 
 `function splitsOnly(iterable: Expr in default, type: Type in default): bool`  
-text.split("x") (a separator written as a literal, not empty) gone over by a for: no list is needed.  
-<sub>línea 208</sub>
+text.split("x") (a separator written as a literal, not empty) or text.lines() gone over by a for: no list is needed.  
+<sub>línea 209</sub>
+
+`function markInside(f: ForStmt in default, index: Symbol in default): void`  
+for (i in 0..a.length), with a start that is a literal >= 0 and `a` a local variable or parameter whose length cannot change in the loop: every a[i] in it is inside, and needs no check. The length cannot change when nothing assigns `a`, nothing calls push, pop, remove, swapRemove or clear on it, and, for a list (others may reach it), the body calls nothing that could reach it either: no function, method or lambda.  
+<sub>línea 224</sub>
 
 `function loopBody(body: Stmt[*] in default): void`
-<sub>línea 216</sub>
+<sub>línea 261</sub>
 
 `public function analyzeThrow(t: ThrowStmt in default): void`
-<sub>línea 225</sub>
+<sub>línea 270</sub>
 
 `public function requireHandled(enumInfo: EnumInfo, line: int32, what: String): void`
-<sub>línea 238</sub>
+<sub>línea 283</sub>
 
 `public function analyzeTry(t: TryStmt in default): void`
-<sub>línea 254</sub>
+<sub>línea 299</sub>
 
 `function hasEnum(list: EnumInfo[*], enumInfo: EnumInfo): bool`
-<sub>línea 284</sub>
+<sub>línea 329</sub>
 
 ---
 
@@ -3214,7 +3218,7 @@ Adds a named type to "types" (once).
 
 ## codegen.expressions
 
-`src/compiler/codegen/expressions.lar` · 695 líneas · 52 funciones
+`src/compiler/codegen/expressions.lar` · 697 líneas · 52 funciones
 codegen.expressions: C99 code generation (Gen.java), part 2: expressions.
 An expression becomes a C expression; what needs statements first writes them with line().
 
@@ -3372,29 +3376,29 @@ A field's name in C: the exact one in a C struct, otherwise escaped.
 <sub>línea 629</sub>
 
 `function isLvalueExpr(e: Expr): bool`
-<sub>línea 650</sub>
+<sub>línea 652</sub>
 
 `public function lvalue(target: Expr in default): String`  
 The C lvalue of an assignment target (no narrowing).  
-<sub>línea 661</sub>
+<sub>línea 663</sub>
 
 `public function addrOf(e: Expr in default): String`  
 A pointer to the value of `e` (a temporary if `e` is not a variable or field).  
-<sub>línea 666</sub>
+<sub>línea 668</sub>
 
 `public function memoryRef(mem: Symbol): String`
-<sub>línea 671</sub>
+<sub>línea 673</sub>
 
 `public function placeMem(e: Expr in default): String`  
 C expression of type LarMemory* for an allocation.  
-<sub>línea 676</sub>
+<sub>línea 678</sub>
 
 `public function callMem(c: Expr in default): String`  
 The memory a call gives for its result: none (NULL) when the callee only returns data that already exists.  
-<sub>línea 679</sub>
+<sub>línea 681</sub>
 
 `public function placeMemOf(p: Place? in default): String`
-<sub>línea 681</sub>
+<sub>línea 683</sub>
 
 ---
 
@@ -3920,7 +3924,7 @@ For each class that declares `implements I`: thunks plus a table.
 
 ## codegen.gen.statements
 
-`src/compiler/codegen/gen/statements.lar` · 702 líneas · 32 funciones
+`src/compiler/codegen/gen/statements.lar` · 705 líneas · 32 funciones
 codegen.gen.statements: bodies and statements, switch included.
 
 `function usesErrors(body: Stmt[*] in default): bool`
@@ -4020,17 +4024,17 @@ Opens the block of a loop body.
 <sub>línea 455</sub>
 
 `public function throwStmt(t: ThrowStmt in default): void`
-<sub>línea 568</sub>
+<sub>línea 571</sub>
 
 `public function propagate(): void`  
 Sends the current error to the innermost try, or to the caller.  
-<sub>línea 577</sub>
+<sub>línea 580</sub>
 
 `function tryStmt(t: TryStmt in default): void`
-<sub>línea 593</sub>
+<sub>línea 596</sub>
 
 `public function switchCode(switchExpr: SwitchExpr in default, isExpr: bool): String`
-<sub>línea 633</sub>
+<sub>línea 636</sub>
 
 ---
 

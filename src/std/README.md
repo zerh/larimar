@@ -71,7 +71,9 @@ std's own, imported only from std (the rule `std-own-import`).
   - `function printError(text: String): void`: Writes a line to the standard error
 - **`std.io.files`**: files and folders: whole files in one call, like Java's Files, and an open File to read or write in parts
   - `function message(e: IoError): String`: A message for the error (the same as std.io's): "not found: notes.txt"
+  - `function readBytes(path: String): byte[*] throws IoError`: The whole file as bytes: for what is not text (an image, a zip)
   - `function readString(path: String): String throws IoError`: The whole file as text
+  - `function writeBytes(path: String, data: byte[]): void throws IoError`: Replaces the file with `data`, creating it if needed
   - `function writeString(path: String, text: String): void throws IoError`: Replaces the file with `text`, creating it if needed
   - `function appendString(path: String, text: String): void throws IoError`: Adds `text` at the end of the file, creating it if needed
   - `function exists(path: String): bool`: Is there a file or a folder with that path?

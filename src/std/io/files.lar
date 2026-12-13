@@ -121,8 +121,8 @@ function bytes(n: int32): byte[*] {
     return b;
 }
 
-/** The whole file as text. */
-public function readString(path: String): String throws IoError {
+/** The whole file as bytes: for what is not text (an image, a zip). */
+public function readBytes(path: String): byte[*] throws IoError {
     let f: FileHandle? = LibC.fopen(path, "rb");
     if (f == null) { raise(code(), path); }
     let all: byte[*] = [];
@@ -135,7 +135,24 @@ public function readString(path: String): String throws IoError {
     let failed: bool = LibC.ferror(f!) != 0;
     release(f);
     if (failed) { raise(3, path); }
+    return all;
+}
+
+/** The whole file as text. */
+public function readString(path: String): String throws IoError {
+    let all: byte[*] = readBytes(path);
     return stringOfRange(all, 0, all.length);
+}
+
+/** Replaces the file with `data`, creating it if needed. */
+public function writeBytes(path: String, data: byte[]): void throws IoError {
+    let f: FileHandle? = LibC.fopen(path, "wb");
+    if (f == null) { raise(code(), path); }
+    let n: uint64 = data.length as uint64;
+    let ok: bool = n == 0 || LibC.fwrite(data, 1, n, f!) == n;
+    ok = LibC.fflush(f!) == 0 && ok;
+    release(f);
+    if (!ok) { raise(3, path); }
 }
 
 function writeFile(path: String, text: String, mode: String): void throws IoError {
