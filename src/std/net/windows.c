@@ -51,6 +51,12 @@ static int lar_net_wake_open(long long* pair, int count) {
 static void lar_net_wake_send(long long n) { char c = 1; send((SOCKET)n, &c, 1, 0); }
 static void lar_net_wake_drain(long long n) { char b[64]; while (recv((SOCKET)n, b, sizeof b, 0) > 0) {} }
 static void lar_net_wake_close(long long n) { closesocket((SOCKET)n); }
+/* epoll and kqueue have no plain equal on Windows (IOCP works another way): the loop uses WSAPoll */
+static long long lar_net_kq_new(void) { return -1; }
+static int lar_net_kq_add(long long k, long long fd) { (void)k; (void)fd; return -1; }
+static int lar_net_kq_del(long long k, long long fd) { (void)k; (void)fd; return -1; }
+static int lar_net_kq_wait(long long k, long long* got, int count, int ms) { (void)k; (void)got; (void)count; (void)ms; return 0; }
+static void lar_net_kq_close(long long k) { (void)k; }
 /* which of these sockets (numbers) can be read (or were closed) within ms: 1 in ready[i] */
 static int lar_net_poll(long long* fds, int count, int* ready, int readyCount, int ms) {
     WSAPOLLFD few[64];

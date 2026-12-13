@@ -1066,6 +1066,9 @@ A TCP server, plain or with TLS (https): it listens on host:port and gives each 
 
 - `keepAlive: bool`
 
+- `keepAliveWait: int32`  
+  With keepAlive: how long a thread waits for the next request of a connection it just served before giving the connection back to the server's loop (ms; 0: at once). A client that sends again at once (a browser loading a page, a proxy, a program) is served by the same thread, without the trip.
+
 - `handler: () -> TcpHandler thread safe`  
   Makes the TcpHandler of each thread (it is called once in each).
 
@@ -1073,7 +1076,7 @@ A TCP server, plain or with TLS (https): it listens on host:port and gives each 
   Listens and serves until its StopSignal says stop (or os.catchTermination() saw Ctrl+C or SIGTERM). Throws when it cannot listen.
 
 ### class `EventLoop`
-Waits on many sockets at once, by their numbers (TcpSocket.number()): watch them, wait, and see which are ready to read (or were closed). It is the loop of TcpServer's own thread: the listener and the kept connections that wait for their next request. let loop: EventLoop = {}; loop.watch(listener.number()); while (true) { loop.wait(200); // ms at most for (i in 0..loop.count()) { if (loop.isReady(i)) { ... loop.socket(i) ... } } } unwatch(i) puts the last one in place i: walk the sockets from the end when taking some out. It uses poll (WSAPoll on Windows): enough for thousands of connections; epoll and kqueue would be its next step.
+Waits on many sockets at once, by their numbers (TcpSocket.number()): watch them, wait, and see which are ready to read (or were closed). It is the loop of TcpServer's own thread: the listener and the kept connections that wait for their next request. let loop: EventLoop = {}; loop.watch(listener.number()); while (true) { loop.wait(200); // ms at most for (i in 0..loop.count()) { if (loop.isReady(i)) { ... loop.socket(i) ... } } } unwatch(i) puts the last one in place i: walk the sockets from the end when taking some out. It uses poll (WSAPoll on Windows). TcpServer's own loop uses epoll (Linux) or kqueue (macOS, BSD) when there is one, and this one elsewhere.
 
 - `fds: int64[*]`
 

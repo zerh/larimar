@@ -29,6 +29,64 @@ static int lar_net_wake_open(long long* pair, int count) {
 static void lar_net_wake_send(long long n) { char c = 1; ssize_t r = write((int)n, &c, 1); (void)r; }
 static void lar_net_wake_drain(long long n) { char b[64]; while (read((int)n, b, sizeof b) > 0) {} }
 static void lar_net_wake_close(long long n) { close((int)n); }
+
+/* The loop of a server on Linux (epoll) and on macOS and the BSDs (kqueue): the sockets are registered
+   once, and a wait gives only the ready ones, by their numbers, however many are watched. Elsewhere
+   lar_net_kq_new gives -1, and the loop uses poll. */
+#if defined(__linux__)
+#include <sys/epoll.h>
+static long long lar_net_kq_new(void) { return (long long)epoll_create1(EPOLL_CLOEXEC); }
+static int lar_net_kq_add(long long k, long long fd) {
+    struct epoll_event e;
+    e.events = EPOLLIN;
+    e.data.u64 = (unsigned long long)fd;
+    return epoll_ctl((int)k, EPOLL_CTL_ADD, (int)fd, &e);
+}
+static int lar_net_kq_del(long long k, long long fd) {
+    struct epoll_event e;
+    e.events = 0;
+    e.data.u64 = 0;
+    return epoll_ctl((int)k, EPOLL_CTL_DEL, (int)fd, &e);
+}
+static int lar_net_kq_wait(long long k, long long* got, int count, int ms) {
+    struct epoll_event ev[256];
+    int n = epoll_wait((int)k, ev, count < 256 ? count : 256, ms);
+    for (int i = 0; i < n; i++) got[i] = (long long)ev[i].data.u64;
+    return n < 0 ? 0 : n;
+}
+#elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
+#include <sys/event.h>
+static long long lar_net_kq_new(void) {
+    int k = kqueue();
+    if (k >= 0) fcntl(k, F_SETFD, FD_CLOEXEC);
+    return (long long)k;
+}
+static int lar_net_kq_add(long long k, long long fd) {
+    struct kevent c;
+    EV_SET(&c, (uintptr_t)fd, EVFILT_READ, EV_ADD, 0, 0, NULL);
+    return kevent((int)k, &c, 1, NULL, 0, NULL);
+}
+static int lar_net_kq_del(long long k, long long fd) {
+    struct kevent c;
+    EV_SET(&c, (uintptr_t)fd, EVFILT_READ, EV_DELETE, 0, 0, NULL);
+    return kevent((int)k, &c, 1, NULL, 0, NULL);
+}
+static int lar_net_kq_wait(long long k, long long* got, int count, int ms) {
+    struct kevent ev[256];
+    struct timespec t;
+    t.tv_sec = ms / 1000;
+    t.tv_nsec = (long)(ms % 1000) * 1000000L;
+    int n = kevent((int)k, NULL, 0, ev, count < 256 ? count : 256, ms < 0 ? NULL : &t);
+    for (int i = 0; i < n; i++) got[i] = (long long)ev[i].ident;
+    return n < 0 ? 0 : n;
+}
+#else
+static long long lar_net_kq_new(void) { return -1; }
+static int lar_net_kq_add(long long k, long long fd) { (void)k; (void)fd; return -1; }
+static int lar_net_kq_del(long long k, long long fd) { (void)k; (void)fd; return -1; }
+static int lar_net_kq_wait(long long k, long long* got, int count, int ms) { (void)k; (void)got; (void)count; (void)ms; return 0; }
+#endif
+static void lar_net_kq_close(long long k) { if (k >= 0) close((int)k); }
 /* which of these sockets (numbers) can be read (or were closed) within ms: 1 in ready[i] */
 static int lar_net_poll(long long* fds, int count, int* ready, int readyCount, int ms) {
     struct pollfd few[64];

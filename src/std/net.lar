@@ -153,6 +153,12 @@ native function lar_net_wake_open(pair: int64[]): int32;
 native function lar_net_wake_send(n: int64): void;
 native function lar_net_wake_drain(n: int64): void;
 native function lar_net_wake_close(n: int64): void;
+// The loop of a server with epoll (Linux) or kqueue (macOS, BSD): -1 from lar_net_kq_new elsewhere.
+native function lar_net_kq_new(): int64;
+native function lar_net_kq_add(k: int64, fd: int64): int32;
+native function lar_net_kq_del(k: int64, fd: int64): int32;
+native function lar_net_kq_wait(k: int64, got: int64[], ms: int32): int32;
+native function lar_net_kq_close(k: int64): void;
 
 // What std.net does differently on each system: the static functions of PosixNet and WindowsNet
 // (std/net/posix.lar, windows.lar), chosen by the system.
@@ -589,6 +595,12 @@ public class TcpServer {
     let idleTimeout: int32 = 75000;
     let maxQueue: int32 = 100;
     let keepAlive: bool = false;
+    /**
+     * With keepAlive: how long a thread waits for the next request of a connection it just served before
+     * giving the connection back to the server's loop (ms; 0: at once). A client that sends again at once
+     * (a browser loading a page, a proxy, a program) is served by the same thread, without the trip.
+     */
+    let keepAliveWait: int32 = 1;
     /** Makes the TcpHandler of each thread (it is called once in each). */
     let handler: () -> TcpHandler thread safe;
 
@@ -599,7 +611,7 @@ public class TcpServer {
         let signal: StopSignal = signalOf(self.stop);
         let limits: Limits = {
             read: self.readTimeout, write: self.writeTimeout, request: self.requestTimeout, idle: self.idleTimeout,
-            handshake: self.handshakeTimeout, keepAlive: self.keepAlive
+            handshake: self.handshakeTimeout, keepAlive: self.keepAlive, wait: self.keepAliveWait
         };
         let provider: OpenSslProvider? = self.tls;
         let queue: Handoff = {};
@@ -618,6 +630,9 @@ public class TcpServer {
     }
 }
 
+/** The requests of one connection a thread serves in a row (keepAliveWait) before giving others their turn. */
+let SERVED_IN_A_ROW: int32 = 4;
+
 /** The limits of a server, for its threads (a value: each thread has a copy). */
 struct Limits {
     let read: int32;
@@ -626,6 +641,7 @@ struct Limits {
     let idle: int32;
     let handshake: int32;
     let keepAlive: bool;
+    let wait: int32;
 }
 
 /**
@@ -641,7 +657,8 @@ struct Limits {
  *   }
  *
  * unwatch(i) puts the last one in place i: walk the sockets from the end when taking some out. It uses
- * poll (WSAPoll on Windows): enough for thousands of connections; epoll and kqueue would be its next step.
+ * poll (WSAPoll on Windows). TcpServer's own loop uses epoll (Linux) or kqueue (macOS, BSD) when there is
+ * one, and this one elsewhere.
  */
 public class EventLoop {
     let fds: int64[*] = [];
@@ -691,6 +708,18 @@ public class EventLoop {
  * the signal says stop (or the program was asked to end), and closes the handoff, so the workers end too.
  */
 function acceptInto(listener: TcpListener, signal: StopSignal, queue: Handoff, returns: Returns, limits: Limits): void throws NetError {
+    let kernel: int64 = lar_net_kq_new();
+    if (kernel >= 0) {                                  // epoll or kqueue: the same loop, without walking every socket
+        let k: KernelLoop = { handle: kernel };
+        try {
+            acceptWithKernel(k, listener, signal, queue, returns, limits);
+        } catch (NetError e) {
+            lar_net_kq_close(kernel);
+            throw e;
+        }
+        lar_net_kq_close(kernel);
+        return;
+    }
     let loop: EventLoop = {};                           // 0: the listener; 1: the waker; then the kept connections
     loop.watch(lar_net_number(listener.socket!));
     let wake: int64 = returns.waker();
@@ -733,6 +762,107 @@ function acceptInto(listener: TcpListener, signal: StopSignal, queue: Handoff, r
     closeKept(loop, first);
 }
 
+/**
+ * The sockets of a server's loop in epoll or kqueue, by their numbers: a wait gives only the ready ones.
+ * The kept connections are the ones with a time in `since` (by their number: on Unix the numbers are
+ * small), so the ones that wait too long are found once a second, not at each turn.
+ */
+class KernelLoop {
+    let handle: int64;
+    let since: int64[*] = [];                           // by number: 1 + when it began to wait; 0: not a kept one
+    let got: int64[*] = [];
+    let count: int32 = 0;
+
+    function watch(n: int64, kept: bool): void {
+        if (lar_net_kq_add(self.handle, n) != 0) {
+            if (kept) { closeNumber(n); }
+            return;
+        }
+        if (!kept) { return; }
+        let i: int32 = n as int32;
+        while (self.since.length <= i) { self.since.push(0); }
+        self.since[i] = Time.monotonic() + 1;
+    }
+
+    /** Stops watching a kept one (before it goes to a worker, or is closed). */
+    function unwatch(n: int64): void {
+        lar_net_kq_del(self.handle, n);
+        let i: int32 = n as int32;
+        if (i < self.since.length) { self.since[i] = 0; }
+    }
+
+    function isKept(n: int64): bool {
+        let i: int32 = n as int32;
+        return i >= 0 && i < self.since.length && self.since[i] != 0;
+    }
+
+    /** Waits up to ms: how many are ready, their numbers in got[0 .. count). */
+    function wait(ms: int32): int32 {
+        if (self.got.length == 0) {
+            for (i in 0..256) { self.got.push(0); }
+        }
+        self.count = lar_net_kq_wait(self.handle, self.got, ms);
+        return self.count;
+    }
+}
+
+/** acceptInto with epoll or kqueue: the same work, touching only the sockets that are ready. */
+function acceptWithKernel(k: KernelLoop, listener: TcpListener, signal: StopSignal, queue: Handoff, returns: Returns, limits: Limits): void throws NetError {
+    let listening: int64 = lar_net_number(listener.socket!);
+    k.watch(listening, false);
+    let wake: int64 = returns.waker();
+    if (wake >= 0) { k.watch(wake, false); }
+    let swept: int64 = Time.monotonic();
+    try {
+        while (!signal.isStopped() && !os.terminating()) {
+            while (true) {                              // what the workers gave back
+                let n: int64 = returns.next();
+                if (n < 0) { break; }
+                k.watch(n, true);
+            }
+            let ready: int32 = k.wait(200);
+            for (j in 0..ready) {
+                let n: int64 = k.got[j];
+                if (n == listening) {
+                    let client: TcpSocket = listener.accept();
+                    let copy: int64 = lar_net_dup(client.socket!);
+                    if (copy >= 0 && !queue.put(copy)) { closeNumber(copy); }
+                } else if (n == wake) {
+                    lar_net_wake_drain(wake);
+                } else if (k.isKept(n)) {               // it sent its next request
+                    k.unwatch(n);
+                    if (!queue.put(n)) { closeNumber(n); }
+                }
+            }
+            let now: int64 = Time.monotonic();
+            if (limits.idle > 0 && now - swept >= 1000) {     // the ones that waited too long, once a second
+                swept = now;
+                for (i in 0..k.since.length) {
+                    if (k.since[i] != 0 && now - (k.since[i] - 1) > limits.idle as int64) {
+                        k.unwatch(i as int64);
+                        closeNumber(i as int64);
+                    }
+                }
+            }
+        }
+    } catch (NetError e) {
+        queue.close();
+        closeKeptIn(k);
+        throw e;
+    }
+    queue.close();
+    closeKeptIn(k);
+}
+
+function closeKeptIn(k: KernelLoop): void {
+    for (i in 0..k.since.length) {
+        if (k.since[i] != 0) {
+            k.unwatch(i as int64);
+            closeNumber(i as int64);
+        }
+    }
+}
+
 /** Closes the kept connections a server's loop still watches: from `first` on (before them, the listener and the waker). */
 function closeKept(loop: EventLoop, first: int32): void {
     for (i in first..loop.count()) { closeNumber(loop.socket(i)); }
@@ -759,6 +889,13 @@ function serveConnections(queue: Handoff, returns: Returns, limits: Limits, prov
         if (provider == null) {
             client.deadline = limits.request > 0 ? Time.monotonic() + (limits.request as int64) : 0;
             handler.handle(client);
+            let served: int32 = 1;                        // at most SERVED_IN_A_ROW, so the others get their turn
+            while (limits.keepAlive && limits.wait > 0 && served < SERVED_IN_A_ROW && client.isOpen()
+                && lar_net_readable(client.socket!, limits.wait) != 0) {
+                client.deadline = limits.request > 0 ? Time.monotonic() + (limits.request as int64) : 0;
+                handler.handle(client);                   // its next request came at once: served here
+                served += 1;
+            }
             if (limits.keepAlive && client.isOpen()) {   // it waits for its next request in the server's thread
                 let copy: int64 = lar_net_dup(client.socket!);
                 if (copy >= 0) { returns.put(copy); }
