@@ -1997,12 +1997,12 @@ detiene con un mensaje que dice el archivo y la línea, y el código de salida *
 Estos fallos no se capturan con `catch`: indican un error del programa, no una situación esperada.
 Un servidor es la excepción: un panic en el handler de una petición termina esa petición, no el servidor
 (ver *Servidores*, los límites). Cualquier programa puede poner ese borde alrededor de una unidad de
-trabajo con **`guarded`**: un panic dentro termina la llamada, su mensaje se escribe como siempre, y
-`guarded` da `true`:
+trabajo con **`panicked`**: un panic dentro termina la llamada, su mensaje se escribe como siempre, y
+`panicked` da `true`:
 
 ```ts
 for (job in jobs) {
-    if (guarded(() -> { process(job); })) {
+    if (panicked(() -> { process(job); })) {
         println("${job}: falló (el panic está en la salida de errores)");
     }
 }
@@ -3158,7 +3158,7 @@ Cuando se pasa un límite, la lectura o la escritura lanza `IoError.TimedOut`.
 **Un panic en un handler** (un índice fuera de rango, `!` sobre null...) termina esa conexión, no el
 servidor: su mensaje va a la salida de errores como siempre, lo que la petición creó en sus propias
 memorias se libera, los objetos synchronized que tenía se sueltan, y el hilo sigue con la siguiente
-conexión. Un framework que quiera responder 500 llama a su código con `guarded(() -> { ... })` (`std.lang`, no import),
+conexión. Un framework que quiera responder 500 llama a su código con `panicked(() -> { ... })` (`std.lang`, no import),
 que da `true` después de un panic. (Con tcc, un programa con hilos sigue terminando en un panic.)
 
 **Conexiones mantenidas.** Con `keepAlive: true`, la conexión no se cierra al volver el handler: cuando

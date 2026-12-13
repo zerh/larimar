@@ -26,7 +26,7 @@
   `function parse(s: String): int32 throws ParseError`. The caller handles it with
   `try { ... } catch (ParseError e) { ... }` or declares the same `throws`. Bugs (an index out of range,
   `!` on null) are panics, not errors. A panic ends the program, except in a server's handler: there it
-  ends the request (`guarded`, of `std.lang`), and the server goes on.
+  ends the request (`panicked`, of `std.lang`), and the server goes on.
 - **Enums can carry data.** Declared `enum Shape { Circle(radius: float64), Square(side: float64) }`, made
   as `Shape.Circle { radius: 1.0 }` or `Shape.Circle(1.0)`, taken apart in a `switch`:
   `case Circle { radius } -> ...`.

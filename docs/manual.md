@@ -1997,12 +1997,12 @@ a message that says the file and the line, and the exit code **101**:
 
 These failures are not caught with `catch`: they mean an error in the program, not an expected situation.
 A server is the exception: a panic in the handler of a request ends that request, not the server (see
-*Servers*, the limits). Any program can draw that edge around a unit of work with **`guarded`**: a panic
-inside ends the call, its message is written as always, and `guarded` gives `true`:
+*Servers*, the limits). Any program can draw that edge around a unit of work with **`panicked`**: a panic
+inside ends the call, its message is written as always, and `panicked` gives `true`:
 
 ```ts
 for (job in jobs) {
-    if (guarded(() -> { process(job); })) {
+    if (panicked(() -> { process(job); })) {
         println("${job}: failed (the panic is in the error output)");
     }
 }
@@ -3160,7 +3160,7 @@ When a limit is passed, the read or the write throws `IoError.TimedOut`.
 **A panic in a handler** (an index out of range, `!` on null...) ends that connection, not the server: its
 message goes to the error output as always, what the request made in its own memories is freed, the
 synchronized objects it held are let go, and the thread goes on with the next connection. A framework
-that wants to answer 500 calls its code with `guarded(() -> { ... })` (`std.lang`, no import), which gives `true` after
+that wants to answer 500 calls its code with `panicked(() -> { ... })` (`std.lang`, no import), which gives `true` after
 a panic. (With tcc, a program with threads still ends at a panic.)
 
 **Kept connections.** With `keepAlive: true`, the connection does not close when the handler returns:

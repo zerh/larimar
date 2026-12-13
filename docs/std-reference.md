@@ -766,8 +766,8 @@ A thread of the operating system: Thread { run: ... } in a memory, then start() 
 
 - `function clear(): void`
 
-`function guarded(run: () -> void): bool`  
-Runs `run` so that a panic in it (an index out of range, '!' on null...) ends the call, not the program: the message of the panic is written as always, what the call made in its own memories is freed, the synchronized objects it held are let go, and guarded gives true (false when run returned). For the edge of a unit of work: a request of a server (TcpServer calls its handlers like this), a job, an entity of a game. A panic is still a mistake to fix. (Programs compiled with tcc end at a panic, guarded or not.)
+`function panicked(run: () -> void): bool`  
+Runs `run` so that a panic in it (an index out of range, '!' on null...) ends the call, not the program: the message of the panic is written as always, what the call made in its own memories is freed, the synchronized objects it held are let go, and panicked gives true (false when run returned). For the edge of a unit of work: a request of a server (TcpServer calls its handlers like this), a job, an entity of a game. A panic is still a mistake to fix. (A program with threads compiled with tcc ends at a panic.)
 
 `function stringOf(bytes: byte[]): String`  
 A String with a copy of these bytes (UTF-8 expected, not checked). A byte 0 ends the text.

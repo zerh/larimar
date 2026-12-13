@@ -18,7 +18,7 @@
 /* The line of the .lar a check of the runtime reports when it fails (a panic says it). */
 #define LINE(n) (n)
 
-/* A panic in a guarded call (guarded, std.lang) goes back to its guard instead of ending the program.
+/* A panic in a guarded call (panicked, std.lang) goes back to its guard instead of ending the program.
  * With threads its state is per thread (_Thread_local), which tcc does not have: with tcc a panic ends the
  * program, guarded or not. */
 #if defined(LAR_THREADS) && defined(__TINYC__)
@@ -1335,7 +1335,7 @@ typedef LarTextBuilder TextBuf;
 /* ByteText: a String built from bytes, of a size known first (it grows if it has to) */
 typedef struct { LarMemory* mem; char* bytes; int32_t length; int32_t capacity; } ByteText;
 
-/* Guarded calls (guarded, std.lang): a panic in one ends the call, not the program (runtime.panic). */
+/* Guarded calls (panicked, std.lang): a panic in one ends the call, not the program (runtime.panic). */
 #ifdef LAR_THREADS
 #else
 #endif

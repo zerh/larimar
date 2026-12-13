@@ -13,7 +13,7 @@
 /* The line of the .lar a check of the runtime reports when it fails (a panic says it). */
 #define LINE(n) (n)
 
-/* A panic in a guarded call (guarded, std.lang) goes back to its guard instead of ending the program.
+/* A panic in a guarded call (panicked, std.lang) goes back to its guard instead of ending the program.
  * With threads its state is per thread (_Thread_local), which tcc does not have: with tcc a panic ends the
  * program, guarded or not. */
 #if defined(LAR_THREADS) && defined(__TINYC__)

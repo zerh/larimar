@@ -10,7 +10,7 @@ typedef LarTextBuilder TextBuf;
 /* ByteText: a String built from bytes, of a size known first (it grows if it has to) */
 typedef struct { LarMemory* mem; char* bytes; int32_t length; int32_t capacity; } ByteText;
 
-/* Guarded calls (guarded, std.lang): a panic in one ends the call, not the program (runtime.panic). */
+/* Guarded calls (panicked, std.lang): a panic in one ends the call, not the program (runtime.panic). */
 #ifdef LAR_THREADS
 static int32_t lar_guard_syncs(void) { return lar_syncs_count; }
 /* lets go of the synchronized objects taken after `syncs`, and of the lock of the default memory */

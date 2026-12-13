@@ -7,7 +7,7 @@ Each version of the compiler (`larimar --version`) and the version of the langua
 A version that changes the language toward one way for each thing. The decisions, and what is still
 open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
 
-- **A panic in a server's handler ends the request, not the server** (language 2.1). `guarded(run)` (`std.lang`)
+- **A panic in a server's handler ends the request, not the server** (language 2.1). `panicked(run)` (`std.lang`)
   runs `run` so that a panic in it ends the call: its message is written, the memories the call made are
   freed and the synchronized objects it held are let go, and the thread goes on. `TcpServer` and
   `UdpServer` call their handlers like this; any program can (a job, an entity of a game), with threads or

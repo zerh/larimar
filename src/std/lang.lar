@@ -421,11 +421,11 @@ native function lang_guarded(run: (void*) -> void, data: void*): int32 { return 
 /**
  * Runs `run` so that a panic in it (an index out of range, '!' on null...) ends the call, not the program:
  * the message of the panic is written as always, what the call made in its own memories is freed, the
- * synchronized objects it held are let go, and guarded gives true (false when run returned). For the edge
+ * synchronized objects it held are let go, and panicked gives true (false when run returned). For the edge
  * of a unit of work: a request of a server (TcpServer calls its handlers like this), a job, an entity of a
- * game. A panic is still a mistake to fix. (Programs compiled with tcc end at a panic, guarded or not.)
+ * game. A panic is still a mistake to fix. (A program with threads compiled with tcc ends at a panic.)
  */
-public function guarded(run: () -> void): bool {
+public function panicked(run: () -> void): bool {
     let call: (void*) -> void = (data) -> { run(); };
     return lang_guarded(call, call) != 0;
 }

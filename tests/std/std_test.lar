@@ -57,7 +57,7 @@ test function tlsServer(): void {
     ]);
 }
 
-// guarded (std.lang): a panic ends the call, not the program, and lets go of the lock it held.
-test function guardedCall(): void {
-    runs("tests/cases/std/guarded.lar", ["returned: false", "panicked: true", "failures: 2000", "still here: 2003"]);
+// panicked (std.lang): a panic ends the call, not the program, and lets go of the lock it held.
+test function panickedCall(): void {
+    runs("tests/cases/std/panicked.lar", ["returned: false", "panicked: true", "failures: 2000", "still here: 2003"]);
 }

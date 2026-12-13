@@ -8,7 +8,7 @@
 > a program reaches C through native interfaces that run in its own process (Appendix D); maps are
 > written `V[String]` (§5.3).
 >
-> **2.1:** a panic in a guarded call (`guarded`, around each request of a server, a job, an entity of a game) ends that call,
+> **2.1:** a panic in a guarded call (`panicked`, around each request of a server, a job, an entity of a game) ends that call,
 > not the program (§16.3).
 > The decisions behind it, and what is still open, are in [v2-decisiones.es.md](v2-decisiones.es.md).
 
@@ -1311,8 +1311,8 @@ The causes:
 `panic(text)` stops the program on purpose. A function can end with `panic(...)` instead of `return`.
 
 
-**Guarded calls.** `guarded(run)` (`std.lang`) calls `run`; a panic in it, in this thread, writes its message as
-always and ends the call instead of the program, and `guarded` gives `true` (`false` when `run` returned).
+**Guarded calls.** `panicked(run)` (`std.lang`) calls `run`; a panic in it, in this thread, writes its message as
+always and ends the call instead of the program, and `panicked` gives `true` (`false` when `run` returned).
 Before it ends the call:
 
 - the synchronized objects that the call took are let go;
@@ -1601,7 +1601,7 @@ the compiler); their meaning is part of the language.
 | `panic(text: String)` | stops the program ([§16.3](#163-panics)) |
 | `release(x)` | releases a resource now ([§D.7](#d7-resources)) |
 | `stringOf(bytes: byte[]): String` | a new string with those bytes |
-| `guarded(run: () -> void): bool` | runs `run`; a panic in it ends the call, not the program: `true` if it panicked (§16.3) |
+| `panicked(run: () -> void): bool` | runs `run`; a panic in it ends the call, not the program: `true` if it panicked (§16.3) |
 | `stringOfRange(bytes: byte[], from: int32, to: int32): String` | a new string with the bytes `from` to `to - 1` |
 
 ### 23.2 Types
