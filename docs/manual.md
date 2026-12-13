@@ -3136,7 +3136,7 @@ client cannot hold its threads; a limit of `0` means none:
 | `readTimeout`, `writeTimeout` | 30000 ms | one read, one write |
 | `requestTimeout` | 60000 ms | one call of the handler, all its reads and writes together: a client that sends one byte at a time is cut off |
 | `idleTimeout` | 75000 ms | how long a kept connection (`keepAlive`) waits for its next request |
-| `keepAliveWait` | 1 ms | how long a thread waits for the next request of the connection it just served before giving it back to the server's loop (`0`: at once); a client that sends again at once is served by the same thread, up to 4 requests in a row |
+| `keepAliveWait` | 1 ms | how long a thread waits for the next request of the connection it just served before giving it back to the server's loop (`0`: at once); a client that sends again at once is served by the same thread, up to 4 requests in a row, and only while no other connection waits for a thread |
 | `maxQueue` | 100 | connections waiting for a free thread; more are closed at once |
 | `handshakeTimeout` | 10000 ms | the TLS handshake |
 

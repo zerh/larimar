@@ -478,6 +478,9 @@ synchronized class Handoff {
 
     function close(): void { self.closed = true; }
 
+    /** Whether no connection waits for a thread (then a thread may wait for the next request of its own). */
+    function idle(): bool { return self.head == self.items.length; }
+
     /** The next one, waiting for it; -1 when closed and empty. */
     function take(): int64 wait until (self.head < self.items.length || self.closed) {
         if (self.head == self.items.length) { return -1; }
@@ -630,7 +633,10 @@ public class TcpServer {
     }
 }
 
-/** The requests of one connection a thread serves in a row (keepAliveWait) before giving others their turn. */
+/**
+ * The requests of one connection a thread serves in a row (keepAliveWait) before giving others their turn;
+ * it waits only while no other connection waits for a thread.
+ */
 let SERVED_IN_A_ROW: int32 = 4;
 
 /** The limits of a server, for its threads (a value: each thread has a copy). */
@@ -891,7 +897,7 @@ function serveConnections(queue: Handoff, returns: Returns, limits: Limits, prov
             handler.handle(client);
             let served: int32 = 1;                        // at most SERVED_IN_A_ROW, so the others get their turn
             while (limits.keepAlive && limits.wait > 0 && served < SERVED_IN_A_ROW && client.isOpen()
-                && lar_net_readable(client.socket!, limits.wait) != 0) {
+                && queue.idle() && lar_net_readable(client.socket!, limits.wait) != 0) {
                 client.deadline = limits.request > 0 ? Time.monotonic() + (limits.request as int64) : 0;
                 handler.handle(client);                   // its next request came at once: served here
                 served += 1;

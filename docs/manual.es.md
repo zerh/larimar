@@ -3133,7 +3133,7 @@ cliente lento o malicioso no retenga sus hilos; un límite de `0` es ninguno:
 | `readTimeout`, `writeTimeout` | 30000 ms | una lectura, una escritura |
 | `requestTimeout` | 60000 ms | una llamada de el handler, todas sus lecturas y escrituras juntas: un cliente que manda un byte cada vez queda cortado |
 | `idleTimeout` | 75000 ms | cuánto espera una conexión mantenida (`keepAlive`) su siguiente petición |
-| `keepAliveWait` | 1 ms | cuánto espera un hilo la siguiente petición de la conexión que acaba de atender antes de devolverla al loop del servidor (`0`: de inmediato); un cliente que vuelve a enviar enseguida lo atiende el mismo hilo, hasta 4 peticiones seguidas |
+| `keepAliveWait` | 1 ms | cuánto espera un hilo la siguiente petición de la conexión que acaba de atender antes de devolverla al loop del servidor (`0`: de inmediato); un cliente que vuelve a enviar enseguida lo atiende el mismo hilo, hasta 4 peticiones seguidas, y solo mientras ninguna otra conexión espera un hilo |
 | `maxQueue` | 100 | conexiones esperando un hilo libre; las demás se cierran en el acto |
 | `handshakeTimeout` | 10000 ms | el *handshake* TLS |
 

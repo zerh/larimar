@@ -11,7 +11,7 @@ open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
   BSDs (poll on Windows): a wait gives only the sockets that are ready, so thousands of kept connections
   cost what a few do. And a thread that served a request waits `keepAliveWait` (1 ms) for the next one of
   the same connection before giving it back to the loop: a client that sends again at once is served
-  without the trip, up to 4 requests in a row.
+  without the trip, up to 4 requests in a row and only while no other connection waits for a thread.
 - **`TcpServer` with keep-alive answers at once.** A connection that waits for its next request went
   back to the server's loop, which saw it only at its next turn (every 200 ms), so each request after
   the first one could wait up to 200 ms. Now giving it back wakes the loop (a pipe; two sockets of
