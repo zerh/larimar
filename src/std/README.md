@@ -132,6 +132,7 @@ std's own, imported only from std (the rule `std-own-import`).
   - `interface Connection`: A connection both ways: a TcpSocket and a TlsSocket are one, and so is what a TlsProvider (std.net.tls) gives
   - `enum NetError`: Why something of the network failed
   - `function message(e: NetError): String`: "connection refused", "host not found: example.org"
+  - `enum Arrival`: What tryRead found: some bytes, nothing yet, or the end
   - `class TcpSocket implements InputStream, OutputStream, Closeable, Connection`: A TCP connection
   - `class TcpListener implements Closeable`: Waits for connections on a port
   - `synchronized class StopSignal`: Tells a server to stop: give one to its literal (stop: quit) and call quit.stop() from anywhere, the handler included

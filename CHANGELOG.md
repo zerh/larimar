@@ -7,6 +7,11 @@ Each version of the compiler (`larimar --version`) and the version of the langua
 A version that changes the language toward one way for each thing. The decisions, and what is still
 open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
 
+- **`TcpSocket.tryRead` and `tryWrite`, and `EventLoop` for writing** (2.4.0). They never wait: `tryRead` gives
+  an `Arrival` (`Data(length)`, `NotYet`, `Closed`) and `tryWrite(bytes, from)` how many bytes fit now.
+  `EventLoop.watchWriting(i, on)` and `canWrite(i)` say when there is room for the rest. With them one thread
+  serves many connections that stay open and quiet (a chat, a game), and a client that does not read does not
+  stop the others. `read` and `write` are as before. Not on a `TlsSocket` yet.
 - **A panic in a server's handler ends the request, not the server** (language 2.1). `panicked(run)` (`std.lang`)
   runs `run` so that a panic in it ends the call: its message is written, the memories the call made are
   freed and the synchronized objects it held are let go, and the thread goes on. `TcpServer` and

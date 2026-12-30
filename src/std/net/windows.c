@@ -60,14 +60,45 @@ static int lar_net_kq_arm(long long k, long long fd) { (void)k; (void)fd; return
 static int lar_net_lend(long long n) { (void)n; return 0; }
 static int lar_net_kq_wait(long long k, long long* got, int count, int ms) { (void)k; (void)got; (void)count; (void)ms; return 0; }
 static void lar_net_kq_close(long long k) { (void)k; }
-/* which of these sockets (numbers) can be read (or were closed) within ms: 1 in ready[i] */
-static int lar_net_poll(long long* fds, int count, int* ready, int readyCount, int ms) {
+/* Reading and sending without waiting, on a socket that waits for the rest of its calls: Winsock has no flag
+   for one call, so the socket is put in that mode around it. -2: it would have to wait. */
+#define LAR_NET_NOT_NOW (-2)
+static void lar_net_waits(SOCKET s, bool waits) {
+    u_long now = waits ? 0 : 1;
+    int e = WSAGetLastError();
+    ioctlsocket(s, FIONBIO, &now);
+    WSASetLastError(e);
+}
+static int lar_net_try_result(int n) {
+    if (n != SOCKET_ERROR) return n;
+    return WSAGetLastError() == WSAEWOULDBLOCK ? LAR_NET_NOT_NOW : -1;
+}
+static int lar_net_try_receive(SOCKET s, uint8_t* buffer, int length) {
+    lar_net_waits(s, false);
+    int n = recv(s, (char*)buffer, length, 0);
+    lar_net_waits(s, true);
+    return lar_net_try_result(n);
+}
+static int lar_net_try_send(SOCKET s, uint8_t* bytes, int length, int from) {
+    lar_net_waits(s, false);
+    int n = send(s, (const char*)bytes + from, length - from, 0);
+    lar_net_waits(s, true);
+    return lar_net_try_result(n);
+}
+/* which of these sockets (numbers) can be read (or were closed), 1, and which of the ones in writing can be
+   written (or failed), 2, within ms: the bits of ready[i] */
+static int lar_net_poll(long long* fds, int count, bool* writing, int writingCount, int* ready, int readyCount, int ms) {
     WSAPOLLFD few[64];
     WSAPOLLFD* p = count <= 64 ? few : (WSAPOLLFD*)malloc(sizeof(WSAPOLLFD) * (size_t)count);
     int n = p ? count : 0;
-    for (int i = 0; i < n; i++) { p[i].fd = (SOCKET)fds[i]; p[i].events = POLLRDNORM; p[i].revents = 0; }
+    for (int i = 0; i < n; i++) { p[i].fd = (SOCKET)fds[i]; p[i].events = i < writingCount && writing[i] ? POLLRDNORM | POLLWRNORM : POLLRDNORM; p[i].revents = 0; }
     int r = n > 0 ? WSAPoll(p, (ULONG)n, ms) : -1;
-    for (int i = 0; i < readyCount; i++) ready[i] = i < n && r > 0 && p[i].revents != 0;
+    for (int i = 0; i < readyCount; i++) {
+        int got = i < n && r > 0 ? p[i].revents : 0;
+        bool canRead = (got & ~POLLWRNORM) != 0;
+        bool canWrite = i < writingCount && writing[i] && (got & ~POLLRDNORM) != 0;
+        ready[i] = (canRead ? 1 : 0) | (canWrite ? 2 : 0);
+    }
     if (p != few) free(p);
     return r;
 }

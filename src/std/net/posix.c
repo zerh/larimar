@@ -113,14 +113,48 @@ static int lar_net_kq_arm(long long k, long long fd) { (void)k; (void)fd; return
 static int lar_net_kq_wait(long long k, long long* got, int count, int ms) { (void)k; (void)got; (void)count; (void)ms; return 0; }
 #endif
 static void lar_net_kq_close(long long k) { if (k >= 0) close((int)k); }
-/* which of these sockets (numbers) can be read (or were closed) within ms: 1 in ready[i] */
-static int lar_net_poll(long long* fds, int count, int* ready, int readyCount, int ms) {
+/* Reading and sending without waiting, on a socket that waits for the rest of its calls: MSG_DONTWAIT for
+   this call only. -2: it would have to wait. macOS does not promise it for send: there the socket is put
+   in that mode around the call. */
+#define LAR_NET_NOT_NOW (-2)
+static int lar_net_try_result(ssize_t n) {
+    if (n >= 0) return (int)n;
+    return errno == EAGAIN || errno == EWOULDBLOCK ? LAR_NET_NOT_NOW : -1;
+}
+static int lar_net_try_receive(int s, uint8_t* buffer, int length) {
+    ssize_t n;
+    do { n = recv(s, buffer, (size_t)length, MSG_DONTWAIT); } while (n < 0 && errno == EINTR);
+    return lar_net_try_result(n);
+}
+static int lar_net_try_send(int s, uint8_t* bytes, int length, int from) {
+    ssize_t n;
+#if defined(__APPLE__)
+    int mode = fcntl(s, F_GETFL), e;
+    if (mode < 0) return -1;
+    if (!(mode & O_NONBLOCK) && fcntl(s, F_SETFL, mode | O_NONBLOCK) < 0) return -1;
+    do { n = send(s, bytes + from, (size_t)(length - from), 0); } while (n < 0 && errno == EINTR);
+    e = errno;
+    if (!(mode & O_NONBLOCK)) fcntl(s, F_SETFL, mode);
+    errno = e;
+#else
+    do { n = send(s, bytes + from, (size_t)(length - from), MSG_DONTWAIT); } while (n < 0 && errno == EINTR);
+#endif
+    return lar_net_try_result(n);
+}
+/* which of these sockets (numbers) can be read (or were closed), 1, and which of the ones in writing can be
+   written (or failed), 2, within ms: the bits of ready[i] */
+static int lar_net_poll(long long* fds, int count, bool* writing, int writingCount, int* ready, int readyCount, int ms) {
     struct pollfd few[64];
     struct pollfd* p = count <= 64 ? few : (struct pollfd*)malloc(sizeof(struct pollfd) * (size_t)count);
     int n = p ? count : 0;
-    for (int i = 0; i < n; i++) { p[i].fd = (int)fds[i]; p[i].events = POLLIN; p[i].revents = 0; }
+    for (int i = 0; i < n; i++) { p[i].fd = (int)fds[i]; p[i].events = i < writingCount && writing[i] ? POLLIN | POLLOUT : POLLIN; p[i].revents = 0; }
     int r = n > 0 ? poll(p, (nfds_t)n, ms) : -1;
-    for (int i = 0; i < readyCount; i++) ready[i] = i < n && r > 0 && p[i].revents != 0;
+    for (int i = 0; i < readyCount; i++) {
+        int got = i < n && r > 0 ? p[i].revents : 0;
+        bool canRead = (got & ~POLLOUT) != 0;
+        bool canWrite = i < writingCount && writing[i] && (got & ~POLLIN) != 0;
+        ready[i] = (canRead ? 1 : 0) | (canWrite ? 2 : 0);
+    }
     if (p != few) free(p);
     return r;
 }

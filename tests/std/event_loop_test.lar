@@ -1,7 +1,8 @@
 // std.net.EventLoop: it says which sockets can be read, and unwatch keeps the others in place.
-import std.test { check, checkInt };
+import std.test { check, checkInt, checkText };
 import std.net { TcpSocket, TcpListener, EventLoop, NetError };
-import std.io { IoError };
+import std.io { IoError, buffer };
+import std.time as Time;
 
 test function readySocketsAndUnwatch(): void throws NetError {
     let listener: TcpListener = TcpListener.bind("127.0.0.1", 0);
@@ -26,4 +27,119 @@ test function readySocketsAndUnwatch(): void throws NetError {
     check(loop.socket(1) == second.number(), "the second one moved to place 1");
     check(loop.wait(1000) == 1 && loop.isReady(1), "and it is still ready");
     try { a.close(); } catch (IoError e) {}
+}
+
+/** Two ends of one connection. */
+class Pair {
+    let near: TcpSocket;
+    let far: TcpSocket;
+}
+
+function connected(): Pair throws NetError {
+    let listener: TcpListener = TcpListener.bind("127.0.0.1", 0);
+    let near: TcpSocket = TcpSocket.connect("127.0.0.1", listener.port());
+    return { near: near, far: listener.accept() };
+}
+
+/** "3" for three bytes, "not yet", "closed". */
+function arrived(from: TcpSocket, into: byte[]): String throws IoError {
+    return switch (from.tryRead(into)) {
+        case Data { length } -> "${length}";
+        case NotYet -> "not yet";
+        case Closed -> "closed";
+    };
+}
+
+test function tryReadNeverWaits(): void throws NetError {
+    let pair: Pair = connected();
+    let chunk: byte[*] = buffer(16);
+    let loop: EventLoop = {};
+    loop.watch(pair.near.number());
+    try {
+        checkText("not yet", arrived(pair.near, chunk));
+        pair.far.writeText("hey");
+        check(loop.wait(1000) == 1 && loop.isReady(0), "something arrived");
+        checkText("3", arrived(pair.near, chunk));
+        check(chunk[0] == 104 && chunk[2] == 121, "the bytes, from the start of the buffer");
+        checkText("not yet", arrived(pair.near, chunk));
+        checkText("0", arrived(pair.near, []));
+        pair.far.close();
+        check(loop.wait(1000) == 1 && loop.isReady(0), "the end is ready to read too");
+        checkText("closed", arrived(pair.near, chunk));
+    } catch (IoError e) { check(false, "an error of the connection"); }
+}
+
+test function readStillWaitsAfterTryRead(): void throws NetError {
+    let pair: Pair = connected();
+    let chunk: byte[*] = buffer(16);
+    pair.near.setTimeout(100);
+    let start: int64 = Time.monotonic();
+    try {
+        checkText("not yet", arrived(pair.near, chunk));
+        checkInt(1, pair.near.tryWrite("x".bytes(), 0));
+        pair.near.read(chunk);
+        check(false, "there was nothing to read");
+    } catch (IoError e) {
+        let timedOut: bool = switch (e) { case TimedOut -> true; default -> false; };
+        check(timedOut, "read waited for its limit");
+    }
+    check(Time.monotonic() - start >= 80, "it did wait");
+}
+
+test function tryWriteTakesWhatFits(): void throws NetError {
+    let pair: Pair = connected();
+    let bytes: byte[*] = buffer(251 * 1000);                 // sent again and again
+    for (i in 0..bytes.length) { bytes[i] = (i % 251) as byte; }
+    let loop: EventLoop = {};
+    loop.watch(pair.near.number());
+    loop.watchWriting(0, true);
+    let sent: int32 = 0;
+    let got: int32 = 0;
+    let same: bool = true;
+    let chunk: byte[*] = buffer(65536);
+    try {
+        let refused: int32 = 0;
+        while (refused < 3 && sent < 100000000) {            // nobody reads: it fills, and does not wait
+            let n: int32 = pair.near.tryWrite(bytes, sent % bytes.length);
+            sent += n;
+            refused = n == 0 ? refused + 1 : 0;
+            if (n == 0) { Time.sleep(50); }                  // what was on its way settles
+        }
+        check(sent > 0 && sent < 100000000, "it takes some, not everything");
+        loop.wait(20);
+        check(!loop.canWrite(0), "it cannot be written now");
+        while (got < sent) {
+            let n: int32 = pair.far.read(chunk);
+            for (i in 0..n) { if (chunk[i] as int32 != (got + i) % 251) { same = false; } }
+            got += n;
+        }
+        check(same, "every byte, in its order");
+        check(loop.wait(1000) == 1 && loop.canWrite(0), "there is room again");
+        check(!loop.isReady(0), "writable is not readable");
+        checkInt(3, pair.near.tryWrite(bytes, bytes.length - 3));    // from a position to the end
+        checkInt(0, pair.near.tryWrite(bytes, bytes.length));        // nothing left
+        loop.watchWriting(0, false);
+        checkInt(0, loop.wait(20));
+        check(!loop.canWrite(0), "not watched for writing any more");
+    } catch (IoError e) { check(false, "an error of the connection"); }
+}
+
+test function unwatchKeepsWhoIsWatchedForWriting(): void throws NetError {
+    let one: Pair = connected();
+    let two: Pair = connected();
+    let loop: EventLoop = {};
+    loop.watch(one.near.number());
+    loop.watch(two.near.number());
+    loop.watchWriting(1, true);
+    loop.unwatch(0);                                         // the second takes place 0
+    check(loop.wait(1000) == 1 && loop.canWrite(0), "it is still watched for writing");
+}
+
+test function aClosedSocketThrows(): void throws NetError {
+    let pair: Pair = connected();
+    let failures: int32 = 0;
+    try { pair.near.close(); } catch (IoError e) {}
+    try { pair.near.tryRead(buffer(4)); } catch (IoError e) { failures += 1; }
+    try { pair.near.tryWrite("x".bytes(), 0); } catch (IoError e) { failures += 1; }
+    checkInt(2, failures);
 }

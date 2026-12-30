@@ -4,7 +4,7 @@ Every module of `std` a program can import, and everything it makes public: type
 
 > This file is **generated** from `src/std/` with `tools/std_reference.py`; it is not edited by hand. The [manual](manual.md#25-standard-library) explains the library with examples. The parts of std for std itself (`*.posix`, `*.windows`, `*.macos`, `*.common`, `*.internal`) are not here: a program cannot import them.
 
-**28 modules, 195 public names.**
+**28 modules, 196 public names.**
 
 ## Modules
 
@@ -914,7 +914,8 @@ it lives in is freed, so one accepted in a loop is never left open. On Windows (
 is linked with ws2_32 by larimar build.
 
 An EventLoop waits on many sockets at once (poll): TcpServer's own thread is one, watching the listener
-and the kept connections; it is there for a server of your own too.
+and the kept connections; it is there for a server of your own too. With it go tryRead and tryWrite, which
+never wait: one thread serves many connections that stay open and quiet (a chat, a game).
 
 Written in Larimar over the C functions of the system (BSD sockets, Winsock on Windows): the C here is
 declarations and a few small functions, and the TLS servers (OpenSSL, loaded at run time).
@@ -950,6 +951,9 @@ Why something of the network failed.
 `function message(e: NetError): String`  
 "connection refused", "host not found: example.org"...
 
+### enum `Arrival`
+What tryRead found: some bytes, nothing yet, or the end.
+
 ### class `TcpSocket implements InputStream, OutputStream, Closeable, Connection`
 A TCP connection.
 
@@ -975,6 +979,12 @@ A TCP connection.
 
 - `override function writeText(text: String): void throws IoError`  
   Writes a text (its UTF-8 bytes).
+
+- `function tryRead(buffer: byte[]): Arrival throws IoError`  
+  Reads what has already arrived, up to the length of buffer, without ever waiting. For a thread that serves many connections with an EventLoop; read() still waits, as always.
+
+- `function tryWrite(bytes: byte[], from: int32): int32 throws IoError`  
+  Writes the bytes from the position `from` on, as many as fit now, without ever waiting: how many went (0: none fits yet). What is left is sent later, when an EventLoop says it can (watchWriting, canWrite).
 
 - `override function input(): InputStream`
 
@@ -1079,7 +1089,7 @@ A TCP server, plain or with TLS (https): it listens on host:port and gives each 
   Listens and serves until its StopSignal says stop (or os.catchTermination() saw Ctrl+C or SIGTERM). Throws when it cannot listen.
 
 ### class `EventLoop`
-Waits on many sockets at once, by their numbers (TcpSocket.number()): watch them, wait, and see which are ready to read (or were closed). It is the loop of TcpServer's own thread: the listener and the kept connections that wait for their next request. let loop: EventLoop = {}; loop.watch(listener.number()); while (true) { loop.wait(200); // ms at most for (i in 0..loop.count()) { if (loop.isReady(i)) { ... loop.socket(i) ... } } } unwatch(i) puts the last one in place i: walk the sockets from the end when taking some out. It uses poll (WSAPoll on Windows). TcpServer's own loop uses epoll (Linux) or kqueue (macOS, BSD) when there is one, and this one elsewhere.
+Waits on many sockets at once, by their numbers (TcpSocket.number()): watch them, wait, and see which are ready to read (or were closed). It is the loop of TcpServer's own thread: the listener and the kept connections that wait for their next request. let loop: EventLoop = {}; loop.watch(listener.number()); while (true) { loop.wait(200); // ms at most for (i in 0..loop.count()) { if (loop.isReady(i)) { ... loop.socket(i) ... } } } unwatch(i) puts the last one in place i: walk the sockets from the end when taking some out. With TcpSocket.tryRead and tryWrite, one thread serves every connection. watchWriting(i, true) asks it to wake also when the one in place i can be written, for what tryWrite left; take it back with false when nothing is left, or wait() returns at once, always. It uses poll (WSAPoll on Windows). TcpServer's own loop uses epoll (Linux) or kqueue (macOS, BSD) when there is one, and this one elsewhere.
 
 - `fds: int64[*]`
 
@@ -1087,8 +1097,13 @@ Waits on many sockets at once, by their numbers (TcpSocket.number()): watch them
 
 - `ready: int32[*]`
 
+- `writing: bool[*]`
+
 - `function watch(number: int64): void`  
   Watches one more socket (its number); it is the last one, count() - 1.
+
+- `function watchWriting(i: int32, on: bool): void`  
+  Says whether wait() wakes also when the one in place i can be written (not, until this is called).
 
 - `function unwatch(i: int32): void`  
   Stops watching the one in place i (the last one takes its place).
@@ -1102,6 +1117,9 @@ Waits on many sockets at once, by their numbers (TcpSocket.number()): watch them
 
 - `function isReady(i: int32): bool`  
   After wait: the one in place i can be read without waiting (or was closed).
+
+- `function canWrite(i: int32): bool`  
+  After wait: the one in place i, watched for writing, takes more now (or failed, and tryWrite says why).
 
 - `function wait(ms: int32): int32`  
   Waits until one of them is ready, or ms pass; how many are ready (0: none, -1: error).

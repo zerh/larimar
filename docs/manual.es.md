@@ -3169,7 +3169,7 @@ HTTP con pocos hilos. Cuando un cliente mantenido cierra, el handler se llama un
 lectura da 0 (el `readLine` de un `Reader`, `null`): ciérrala entonces.
 
 **`EventLoop`.** El bucle de `run()` también es una clase de `std.net`, para un servidor propio: vigila
-sockets por su número (`TcpSocket.number()`, `TcpListener.number()`) y dice cuáles se pueden leer.
+sockets por su número (`TcpSocket.number()`, `TcpListener.number()`) y dice cuáles se pueden leer, y en cuáles se puede escribir.
 
 ```ts
 let listener: TcpListener = TcpListener.bind("127.0.0.1", 9000);
@@ -3190,8 +3190,56 @@ while (true) {
   `socket(i)` es su número y `waited(i)` los ms desde que se vigila.
 - `wait(ms)` da cuántos están listos (0 si pasó el tiempo). Listo también es cerrado por el otro lado: la
   lectura da entonces 0.
+- Con `watchWriting(i, true)`, `wait` despierta también cuando en el del lugar `i` se puede escribir, y
+  `canWrite(i)` lo dice; `watchWriting(i, false)` lo quita. En una conexión tranquila casi siempre se puede
+  escribir: vigílala para eso solo mientras quede algo por enviar, o `wait` no espera nunca.
 - Usa `poll` (`WSAPoll` en Windows), que basta para miles de conexiones; epoll (Linux) y kqueue (macOS)
   serían su siguiente paso, con los mismos métodos.
+
+**Un hilo, muchas conexiones calladas: `tryRead` y `tryWrite`.** En un chat o un juego las conexiones se
+quedan abiertas y casi nunca dicen nada. `read` y `write` esperan, así que un cliente lento detendría a
+todos; estos dos no esperan nunca:
+
+- `tryRead(buffer)` da un `Arrival`: `Data(length)`, `NotYet` (no ha llegado nada) o `Closed`.
+- `tryWrite(bytes, from)` envía desde esa posición lo que cabe ahora, y da cuántos bytes salieron (0:
+  ninguno). Lo que falta espera en una lista del programa, hasta que el loop diga que se puede escribir.
+
+```ts
+class Person {
+    let socket: TcpSocket;
+    let pending: byte[*] = [];                         // lo que falta por enviarle
+    let sent: int32 = 0;                               // cuánto de eso ya salió
+    let gone: bool = false;
+
+    function say(text: String): void { for (b in text.bytes()) { self.pending.push(b); } }
+
+    function flush(): bool throws IoError {            // true: no queda nada
+        self.sent += self.socket.tryWrite(self.pending, self.sent);
+        if (self.sent < self.pending.length) { return false; }
+        self.pending.clear();
+        self.sent = 0;
+        return true;
+    }
+}
+
+function hear(person: Person, chunk: byte[]): void throws IoError {
+    switch (person.socket.tryRead(chunk)) {
+        case Data { length } -> { person.say("${length} bytes\n"); }
+        case NotYet -> {}                              // callada: se sigue con otra
+        case Closed -> { person.gone = true; }          // se fue: hay que sacarla
+    }
+}
+
+// una vuelta del loop, en el único hilo
+loop.wait(200);
+for (i, person in people) { if (loop.isReady(i)) { hear(person, chunk); } }
+for (i, person in people) { loop.watchWriting(i, !person.flush()); }
+```
+
+- Ponle un límite a `pending`: con quien no lee nunca, crecería sin fin. Cierra esa conexión.
+- `read` y `write` del mismo socket siguen esperando, como siempre. Un socket es de un solo hilo a la vez.
+- Son de `TcpSocket`. Un `TlsSocket` aún no los tiene: con TLS, pon delante un proxy que descifre (Caddy,
+  nginx).
 
 **HTTPS.** Con `tls`, el mismo servidor es https: las conexiones llegan a el handler ya descifradas. El
 certificado y su clave se cargan una vez con `OpenSslProvider.load(certificado, clave)`, que lanza
