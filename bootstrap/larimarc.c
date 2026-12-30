@@ -120,7 +120,7 @@ typedef struct LarGuard {
 } LarGuard;
 static LAR_TLS LarGuard* lar_guard = NULL;
 /* what a panic does before it goes back: set by lar_guarded (std/lang.c) */
-static void (*lar_guard_unwind)(LarGuard* g, char* here) = NULL;
+static void (*lar_guard_unwind)(LarGuard* g) = NULL;
 #endif
 
 static inline void lar_panic(const char* msg, int line) {
@@ -129,8 +129,7 @@ static inline void lar_panic(const char* msg, int line) {
     else fprintf(stderr, "panic: %s\n", msg);
     if (LAR_GUARDS_ON && lar_guard != NULL && lar_guard_unwind != NULL) {   /* a guarded call: it ends there */
         LarGuard* g = lar_guard;
-        char here;
-        lar_guard_unwind(g, &here);
+        lar_guard_unwind(g);
         longjmp(g->back, 1);
     }
     exit(101);
@@ -1337,6 +1336,19 @@ typedef struct { LarMemory* mem; char* bytes; int32_t length; int32_t capacity; 
 
 /* Guarded calls (panicked, std.lang): a panic in one ends the call, not the program (runtime.panic). */
 #ifdef LAR_THREADS
+#else
+#endif
+
+/* A function with a place of its own on the stack, whatever the optimizer does. */
+#if defined(__GNUC__) || defined(__clang__)
+#define LAR_NOINLINE __attribute__((noinline))
+#else
+#define LAR_NOINLINE
+#endif
+
+/* Where a variable is on the stack. AddressSanitizer may keep the variables of a function outside of it
+ * (detect_stack_use_after_return), and says the place of the function they are of. */
+#ifdef LAR_ASAN
 #else
 #endif
 

@@ -17,7 +17,7 @@ typedef struct LarGuard {
 } LarGuard;
 static LAR_TLS LarGuard* lar_guard = NULL;
 /* what a panic does before it goes back: set by lar_guarded (std/lang.c) */
-static void (*lar_guard_unwind)(LarGuard* g, char* here) = NULL;
+static void (*lar_guard_unwind)(LarGuard* g) = NULL;
 #endif
 
 static inline void lar_panic(const char* msg, int line) {
@@ -31,8 +31,7 @@ static inline void lar_panic(const char* msg, int line) {
     else fprintf(stderr, "panic: %s\n", msg);
     if (LAR_GUARDS_ON && lar_guard != NULL && lar_guard_unwind != NULL) {   /* a guarded call: it ends there */
         LarGuard* g = lar_guard;
-        char here;
-        lar_guard_unwind(g, &here);
+        lar_guard_unwind(g);
         longjmp(g->back, 1);
     }
     exit(101);

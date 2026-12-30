@@ -12,6 +12,11 @@ open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
   `EventLoop.watchWriting(i, on)` and `canWrite(i)` say when there is room for the rest. With them one thread
   serves many connections that stay open and quiet (a chat, a game), and a client that does not read does not
   stop the others. `read` and `write` are as before. Not on a `TlsSocket` yet.
+- **After a panic inside `panicked`, the memories of the function that failed could stay behind** (2.4.0). Built
+  by clang with optimization (what a Mac uses), the program could hang or damage its memory afterwards;
+  `TcpServer` calls its handlers with `panicked`, so a server too. They were looked for by their place on the
+  stack, and the optimizer could put them out of the range. With AddressSanitizer it was reported as
+  `stack-use-after-return`.
 - **A panic in a server's handler ends the request, not the server** (language 2.1). `panicked(run)` (`std.lang`)
   runs `run` so that a panic in it ends the call: its message is written, the memories the call made are
   freed and the synchronized objects it held are let go, and the thread goes on. `TcpServer` and

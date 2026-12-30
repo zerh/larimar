@@ -13,6 +13,15 @@ synchronized class Counter {
     }
 }
 
+/** Panics with several memories of its own, in the same function. */
+function indexTooFar(n: int32): int32 {
+    let texts: String[*] = [];
+    for (i in 0..n) { texts.push("item ${i}"); }
+    let numbers: int32[*] = [];
+    numbers.push(n);
+    return numbers[n];
+}
+
 function main(): int32 {
     let c: Counter in default = {};
     println("returned: ${panicked(() -> { c.add(false); })}");
@@ -27,5 +36,10 @@ function main(): int32 {
     }
     println("failures: ${failures}");
     println("still here: ${c.add(false)}");
+    let kept: int32[*] = [];                    // of outside: it stays, though it grew inside
+    for (i in 0..300) {
+        panicked(() -> { kept.push(i); indexTooFar(50); });
+    }
+    println("kept: ${kept.length} ${kept[299]}");
     return 0;
 }
