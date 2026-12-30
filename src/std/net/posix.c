@@ -113,32 +113,45 @@ static int lar_net_kq_arm(long long k, long long fd) { (void)k; (void)fd; return
 static int lar_net_kq_wait(long long k, long long* got, int count, int ms) { (void)k; (void)got; (void)count; (void)ms; return 0; }
 #endif
 static void lar_net_kq_close(long long k) { if (k >= 0) close((int)k); }
-/* Reading and sending without waiting, on a socket that waits for the rest of its calls: MSG_DONTWAIT for
-   this call only. -2: it would have to wait. macOS does not promise it for send: there the socket is put
-   in that mode around the call. */
+/* Reading and sending without waiting, on a socket that waits for the rest of its calls: MSG_DONTWAIT, for
+   one call only. macOS hides it from standard C and does not promise it for send: there, and where there is
+   no such flag, the socket is put in that mode around the call. -2: it would have to wait. */
 #define LAR_NET_NOT_NOW (-2)
+#if defined(MSG_DONTWAIT) && !defined(__APPLE__)
+#define LAR_NET_TRY MSG_DONTWAIT
+static int lar_net_try_start(int s) { (void)s; return 0; }
+static void lar_net_try_end(int s, int mode) { (void)s; (void)mode; }
+#else
+#define LAR_NET_TRY 0
+static int lar_net_try_start(int s) {
+    int mode = fcntl(s, F_GETFL);
+    if (mode >= 0 && !(mode & O_NONBLOCK) && fcntl(s, F_SETFL, mode | O_NONBLOCK) < 0) return -1;
+    return mode;
+}
+static void lar_net_try_end(int s, int mode) {
+    int e = errno;
+    if (!(mode & O_NONBLOCK)) fcntl(s, F_SETFL, mode);
+    errno = e;
+}
+#endif
 static int lar_net_try_result(ssize_t n) {
     if (n >= 0) return (int)n;
     return errno == EAGAIN || errno == EWOULDBLOCK ? LAR_NET_NOT_NOW : -1;
 }
 static int lar_net_try_receive(int s, uint8_t* buffer, int length) {
     ssize_t n;
-    do { n = recv(s, buffer, (size_t)length, MSG_DONTWAIT); } while (n < 0 && errno == EINTR);
+    int mode = lar_net_try_start(s);
+    if (mode < 0) return -1;
+    do { n = recv(s, buffer, (size_t)length, LAR_NET_TRY); } while (n < 0 && errno == EINTR);
+    lar_net_try_end(s, mode);
     return lar_net_try_result(n);
 }
 static int lar_net_try_send(int s, uint8_t* bytes, int length, int from) {
     ssize_t n;
-#if defined(__APPLE__)
-    int mode = fcntl(s, F_GETFL), e;
+    int mode = lar_net_try_start(s);
     if (mode < 0) return -1;
-    if (!(mode & O_NONBLOCK) && fcntl(s, F_SETFL, mode | O_NONBLOCK) < 0) return -1;
-    do { n = send(s, bytes + from, (size_t)(length - from), 0); } while (n < 0 && errno == EINTR);
-    e = errno;
-    if (!(mode & O_NONBLOCK)) fcntl(s, F_SETFL, mode);
-    errno = e;
-#else
-    do { n = send(s, bytes + from, (size_t)(length - from), MSG_DONTWAIT); } while (n < 0 && errno == EINTR);
-#endif
+    do { n = send(s, bytes + from, (size_t)(length - from), LAR_NET_TRY); } while (n < 0 && errno == EINTR);
+    lar_net_try_end(s, mode);
     return lar_net_try_result(n);
 }
 /* which of these sockets (numbers) can be read (or were closed), 1, and which of the ones in writing can be
