@@ -1,6 +1,6 @@
 // std.net.EventLoop: it says which sockets can be read, and unwatch keeps the others in place.
 import std.test { check, checkInt, checkText };
-import std.net { TcpSocket, TcpListener, EventLoop, NetError };
+import std.net { TcpSocket, TcpListener, TcpServer, Connection, EventLoop, Waker, StopSignal, NetError };
 import std.io { IoError, buffer };
 import std.time as Time;
 
@@ -142,4 +142,87 @@ test function aClosedSocketThrows(): void throws NetError {
     try { pair.near.tryRead(buffer(4)); } catch (IoError e) { failures += 1; }
     try { pair.near.tryWrite("x".bytes(), 0); } catch (IoError e) { failures += 1; }
     checkInt(2, failures);
+}
+
+/** What a handler lets go of, for the thread of the loop. */
+synchronized class Left {
+    let number: int64 = -1;
+    function put(n: int64): void { self.number = n; }
+    function take(): int64 wait until (self.number >= 0) {
+        let n: int64 = self.number;
+        self.number = -1;
+        return n;
+    }
+}
+
+test function detachKeepsItOpen(): void throws NetError {
+    let pair: Pair = connected();
+    let chunk: byte[*] = buffer(16);
+    let n: int64 = pair.near.detach();
+    check(n >= 0 && !pair.near.isOpen(), "this object no longer has it");
+    check(pair.near.detach() == -1, "only once");
+    try {
+        for (i in 0..3) {                                    // a turn takes it and lets go of it again
+            let turn: TcpSocket = TcpSocket.attach(n);
+            pair.far.writeText("hey");
+            checkInt(3, turn.read(chunk));
+            turn.writeText("you");
+            checkInt(3, pair.far.read(chunk));
+            n = turn.detach();
+        }
+        { let last: TcpSocket = TcpSocket.attach(n); }       // nobody let go of it: closed with its block
+        checkInt(0, pair.far.read(chunk));
+    } catch (IoError e) { check(false, "an error of the connection"); }
+    check(!TcpSocket.attach(-1).isOpen(), "no connection");
+}
+
+test function aHandlerLetsGoOfItsConnection(): void throws NetError {
+    let probe: TcpListener = TcpListener.bind("127.0.0.1", 0);
+    let port: int32 = probe.port();
+    try { probe.close(); } catch (IoError e) {}
+    let left: Left in default = {};
+    let quit: StopSignal in default = {};
+    let t: Thread = {
+        run: () -> {
+            try {
+                let server: TcpServer = {
+                    port: port, keepAlive: true, stop: quit,
+                    handler: () -> (client: Connection) -> { if (client is TcpSocket s) { left.put(s.detach()); } }
+                };
+                server.run();
+            } catch (NetError e) {}
+        }
+    };
+    t.start();
+    Time.sleep(100);
+    let far: TcpSocket = TcpSocket.connect("127.0.0.1", port);
+    let chunk: byte[*] = buffer(16);
+    try {
+        far.writeText("hello");
+        let near: TcpSocket = TcpSocket.attach(left.take());
+        quit.stop();
+        t.join();                                            // the server ended, and the connection is still here
+        checkInt(5, near.read(chunk));
+        near.writeText("bye");
+        checkInt(3, far.read(chunk));
+    } catch (IoError e) { check(false, "an error of the connection"); }
+}
+
+test function anotherThreadWakesTheLoop(): void {
+    let bell: Waker = {};
+    checkInt(-1, bell.number() as int32);
+    bell.wake();                                             // not open: nothing happens
+    check(bell.open(), "it opens");
+    let loop: EventLoop = {};
+    loop.watch(bell.number());
+    let t: Thread = { run: () -> { Time.sleep(50); bell.wake(); bell.wake(); } };
+    let start: int64 = Time.monotonic();
+    t.start();
+    check(loop.wait(5000) == 1 && loop.isReady(0), "it was woken");
+    check(Time.monotonic() - start < 2000, "at once");
+    t.join();
+    bell.drain();
+    checkInt(0, loop.wait(20));
+    bell.close();
+    checkInt(-1, bell.number() as int32);
 }

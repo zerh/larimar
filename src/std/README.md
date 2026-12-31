@@ -136,6 +136,7 @@ std's own, imported only from std (the rule `std-own-import`).
   - `class TcpSocket implements InputStream, OutputStream, Closeable, Connection`: A TCP connection
   - `class TcpListener implements Closeable`: Waits for connections on a port
   - `synchronized class StopSignal`: Tells a server to stop: give one to its literal (stop: quit) and call quit.stop() from anywhere, the handler included
+  - `synchronized class Waker`: What wakes an EventLoop from another thread: the loop watches number(), and wake() ends its wait at once
   - `interface TcpHandler`: What serves the connections of a TcpServer: one in each of its threads (see TcpServer.handler)
   - `interface UdpHandler`: What serves the datagrams of a UdpServer: one in each of its threads (see UdpServer.handler)
   - `class TcpServer`: A TCP server, plain or with TLS (https): it listens on host:port and gives each connection to a TcpHandler, in one of its threads

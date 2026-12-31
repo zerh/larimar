@@ -3241,6 +3241,25 @@ for (i, person in people) { loop.watchWriting(i, !person.flush()); }
 - Son de `TcpSocket`. Un `TlsSocket` aún no los tiene: con TLS, pon delante un proxy que descifre (Caddy,
   nginx).
 
+**De un servidor a ese hilo: `detach`, `attach` y `Waker`.** Un `TcpServer` atiende peticiones, y una de ellas
+puede convertirse en una conversación larga. Su handler suelta la conexión, y el hilo del bucle la toma:
+
+```ts
+if (client is TcpSocket s) { inbox.put(s.detach()); bell.wake(); }     // el handler; el servidor la olvida
+
+loop.watch(bell.number());                             // el otro hilo: el puesto 0 de su bucle
+loop.wait(1000);
+if (loop.isReady(0)) { bell.drain(); }                 // alguien dejó algo en el buzón
+let person: TcpSocket = TcpSocket.attach(inbox.next());
+```
+
+- `detach()` da un número, y nadie cierra un número: dáselo a `attach` una vez, y solo una. El objeto que hace
+  `attach` cierra la conexión cuando se libera su memoria, salvo que se suelte otra vez.
+- Así un bucle puede guardar solo números, y tomar uno nada más para el turno en que lee o escribe. En Windows
+  el número puede cambiar cada vez: `loop.renumber(i, number)` se lo dice al bucle.
+- `Waker` es una clase `synchronized`: se abre una vez con `open()`, `wake()` la despierta desde cualquier hilo,
+  y el bucle llama a `drain()` antes de mirar el buzón (una clase `synchronized` tuya).
+
 **HTTPS.** Con `tls`, el mismo servidor es https: las conexiones llegan a el handler ya descifradas. El
 certificado y su clave se cargan una vez con `OpenSslProvider.load(certificado, clave)`, que lanza
 `NetError` si un archivo no se puede usar o la clave no es la del certificado:

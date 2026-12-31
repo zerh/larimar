@@ -374,6 +374,19 @@ public class TcpSocket implements InputStream, OutputStream, Closeable, Connecti
     /** Its number for the system (the descriptor): what an EventLoop watches; -1 once closed. */
     function number(): int64 { return self.socket != null ? lar_net_number(self.socket!) : -1; }
 
+    /**
+     * Lets go of the connection without closing it, and gives its number: another thread, or a later turn of
+     * this one, takes it back with TcpSocket.attach(number). This object is closed after it (isOpen() is
+     * false), so in a TcpHandler the server no longer looks after that connection. Nobody closes a number:
+     * attach it to do it. -1 if it was closed.
+     */
+    function detach(): int64 {
+        if (self.socket == null) { return -1; }
+        let n: int64 = lend(self.socket!);
+        self.socket = null;
+        return n;
+    }
+
     /** The local port of the connection. */
     function localPort(): int32 { return portOf(self.socket); }
 
@@ -407,6 +420,13 @@ function TcpSocket.connect(host: String, port: int32): TcpSocket throws NetError
     freeaddrinfo(list);
     if (s.socket == null) { raise(code, host); }
     option(s.socket!, IPPROTO_TCP, TCP_NODELAY);      // small writes go out now
+    return s;
+}
+
+/** The connection that detach() let go of, by its number, which it was given only once. It is closed with this object. */
+function TcpSocket.attach(number: int64): TcpSocket {
+    let s: TcpSocket = {};
+    if (number >= 0) { s.socket = lar_net_adopt(number); }
     return s;
 }
 
@@ -541,37 +561,66 @@ synchronized class Handoff {
     }
 }
 
+/**
+ * What wakes an EventLoop from another thread: the loop watches number(), and wake() ends its wait at once.
+ * Create it where every thread that uses it reaches it (the default memory, for a server).
+ *
+ *   let bell: Waker in default = {};
+ *   bell.open();
+ *   loop.watch(bell.number());                           // the first one: place 0
+ *   ...
+ *   loop.wait(1000);
+ *   if (loop.isReady(0)) { bell.drain(); }               // before looking at what the others left
+ */
+public synchronized class Waker {
+    let reads: int64 = -1;
+    let writes: int64 = -1;
+
+    /** False if the system has no room for it: the loop then sees things only when its wait ends. */
+    function open(): bool {
+        if (self.reads >= 0) { return true; }
+        let pair: int64[2] = [-1, -1];
+        if (lar_net_wake_open(pair) != 0) { return false; }
+        self.reads = pair[0];
+        self.writes = pair[1];
+        return true;
+    }
+
+    /** What the loop watches; -1 while it is not open. */
+    function number(): int64 { return self.reads; }
+
+    /** Any thread: the loop stops waiting. */
+    function wake(): void { if (self.writes >= 0) { lar_net_wake_send(self.writes); } }
+
+    /** The thread of the loop: it was heard, and the next wake() is a new one. */
+    function drain(): void { if (self.reads >= 0) { lar_net_wake_drain(self.reads); } }
+
+    function close(): void {
+        if (self.reads >= 0) { lar_net_wake_close(self.reads); }
+        if (self.writes >= 0) { lar_net_wake_close(self.writes); }
+        self.reads = -1;
+        self.writes = -1;
+    }
+}
+
 /** Connections a worker gives back to wait for their next request (keepAlive), as socket numbers. */
 synchronized class Returns {
     let items: int64[*] = [];
     let head: int32 = 0;
-    /** What wakes the server's loop when one is put (-1: nothing, and the loop sees it within 200 ms). */
-    let wakeRead: int64 = -1;
-    let wakeWrite: int64 = -1;
+    /** What wakes the server's loop when one is put; without it, the loop sees it within 200 ms. */
+    let bell: Waker = {};
 
     function put(n: int64): void {
         self.items.push(n);
-        if (self.wakeWrite >= 0) { lar_net_wake_send(self.wakeWrite); }
+        self.bell.wake();
     }
 
-    /** Opens what wakes the loop; without it, the loop still sees them, at its next turn. */
-    function openWaker(): void {
-        let pair: int64[2] = [-1, -1];
-        if (lar_net_wake_open(pair) == 0) {
-            self.wakeRead = pair[0];
-            self.wakeWrite = pair[1];
-        }
-    }
+    function openWaker(): void { self.bell.open(); }
 
     /** The socket the loop watches to be woken, or -1. */
-    function waker(): int64 { return self.wakeRead; }
+    function waker(): int64 { return self.bell.number(); }
 
-    function closeWaker(): void {
-        if (self.wakeRead >= 0) { lar_net_wake_close(self.wakeRead); }
-        if (self.wakeWrite >= 0) { lar_net_wake_close(self.wakeWrite); }
-        self.wakeRead = -1;
-        self.wakeWrite = -1;
-    }
+    function closeWaker(): void { self.bell.close(); }
 
     /** The next one, or -1 when there is none (it does not wait). */
     function next(): int64 {
@@ -751,6 +800,9 @@ public class EventLoop {
         self.ready.pop();
         self.writing.pop();
     }
+
+    /** The one in place i has another number now (what detach() gave: on Windows it is not always the same). */
+    function renumber(i: int32, number: int64): void { self.fds[i] = number; }
 
     function count(): int32 { return self.fds.length; }
     function socket(i: int32): int64 { return self.fds[i]; }

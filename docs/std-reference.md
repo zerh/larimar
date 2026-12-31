@@ -4,7 +4,7 @@ Every module of `std` a program can import, and everything it makes public: type
 
 > This file is **generated** from `src/std/` with `tools/std_reference.py`; it is not edited by hand. The [manual](manual.md#25-standard-library) explains the library with examples. The parts of std for std itself (`*.posix`, `*.windows`, `*.macos`, `*.common`, `*.internal`) are not here: a program cannot import them.
 
-**28 modules, 196 public names.**
+**28 modules, 197 public names.**
 
 ## Modules
 
@@ -1007,6 +1007,9 @@ A TCP connection.
 - `function number(): int64`  
   Its number for the system (the descriptor): what an EventLoop watches; -1 once closed.
 
+- `function detach(): int64`  
+  Lets go of the connection without closing it, and gives its number: another thread, or a later turn of this one, takes it back with TcpSocket.attach(number). This object is closed after it (isOpen() is false), so in a TcpHandler the server no longer looks after that connection. Nobody closes a number: attach it to do it. -1 if it was closed.
+
 - `function localPort(): int32`  
   The local port of the connection.
 
@@ -1037,6 +1040,27 @@ Tells a server to stop: give one to its literal (stop: quit) and call quit.stop(
 - `function stop(): void`
 
 - `function isStopped(): bool`
+
+### synchronized class `Waker`
+What wakes an EventLoop from another thread: the loop watches number(), and wake() ends its wait at once. Create it where every thread that uses it reaches it (the default memory, for a server). let bell: Waker in default = {}; bell.open(); loop.watch(bell.number()); // the first one: place 0 ... loop.wait(1000); if (loop.isReady(0)) { bell.drain(); } // before looking at what the others left
+
+- `reads: int64`
+
+- `writes: int64`
+
+- `function open(): bool`  
+  False if the system has no room for it: the loop then sees things only when its wait ends.
+
+- `function number(): int64`  
+  What the loop watches; -1 while it is not open.
+
+- `function wake(): void`  
+  Any thread: the loop stops waiting.
+
+- `function drain(): void`  
+  The thread of the loop: it was heard, and the next wake() is a new one.
+
+- `function close(): void`
 
 ### interface `TcpHandler`
 What serves the connections of a TcpServer: one in each of its threads (see TcpServer.handler).
@@ -1107,6 +1131,9 @@ Waits on many sockets at once, by their numbers (TcpSocket.number()): watch them
 
 - `function unwatch(i: int32): void`  
   Stops watching the one in place i (the last one takes its place).
+
+- `function renumber(i: int32, number: int64): void`  
+  The one in place i has another number now (what detach() gave: on Windows it is not always the same).
 
 - `function count(): int32`
 

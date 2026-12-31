@@ -7,6 +7,11 @@ Each version of the compiler (`larimar --version`) and the version of the langua
 A version that changes the language toward one way for each thing. The decisions, and what is still
 open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
 
+- **A connection can leave a `TcpServer`: `detach` and `attach`, and `Waker`** (2.5.0). `TcpSocket.detach()` lets
+  go of a connection without closing it and gives its number, and `TcpSocket.attach(number)` takes it in
+  another thread, or in a later turn of the same one: a handler answers what a client asked first and gives
+  the connection to the thread that keeps it (the WebSockets of a web server). `Waker` ends the wait of an
+  `EventLoop` from another thread, and `EventLoop.renumber(i, number)` keeps its place if the number changes.
 - **`TcpSocket.tryRead` and `tryWrite`, and `EventLoop` for writing** (2.4.0). They never wait: `tryRead` gives
   an `Arrival` (`Data(length)`, `NotYet`, `Closed`) and `tryWrite(bytes, from)` how many bytes fit now.
   `EventLoop.watchWriting(i, on)` and `canWrite(i)` say when there is room for the rest. With them one thread

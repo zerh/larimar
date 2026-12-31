@@ -3243,6 +3243,25 @@ for (i, person in people) { loop.watchWriting(i, !person.flush()); }
 - They are of `TcpSocket`. A `TlsSocket` does not have them yet: with TLS, put a proxy that decrypts (Caddy,
   nginx) in front.
 
+**From a server to that thread: `detach`, `attach` and `Waker`.** A `TcpServer` serves requests, and one of them
+can turn into a long conversation. Its handler lets go of the connection, and the thread of the loop takes it:
+
+```ts
+if (client is TcpSocket s) { inbox.put(s.detach()); bell.wake(); }     // the handler; the server forgets it
+
+loop.watch(bell.number());                             // the other thread: place 0 of its loop
+loop.wait(1000);
+if (loop.isReady(0)) { bell.drain(); }                 // someone left something in the inbox
+let person: TcpSocket = TcpSocket.attach(inbox.next());
+```
+
+- `detach()` gives a number, and nobody closes a number: give it to `attach` once, and only once. The object
+  that `attach` makes closes the connection when its memory is freed, unless it is detached again.
+- So a loop can keep only numbers, and attach one just for the turn in which it reads or writes. On Windows the
+  number can change each time: `loop.renumber(i, number)` tells the loop.
+- `Waker` is a `synchronized` class: `open()` it once, `wake()` it from any thread, and `drain()` it in the
+  loop before looking at the inbox (a `synchronized` class of yours).
+
 **HTTPS.** With `tls`, the same server is https: the connections reach the handler already decrypted.
 The certificate and its key are loaded once with `OpenSslProvider.load(certificate, key)`, which throws
 `NetError` if a file cannot be used or the key is not the certificate's:
