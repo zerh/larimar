@@ -24,7 +24,7 @@ import project.cc { selfPath };
 import editor.opendocuments { setOpenDocument, openDocument };
 import editor.ide {
     hoverJson, definitionJson, referencesJson, symbolsJson, completionJson, signatureJson, diagnosticsJson,
-    prepareCompletion, pathOfUri, fileIndex
+    codeActionsJson, prepareCompletion, pathOfUri, fileIndex
 };
 
 const VERSION: String = "0.1";
@@ -80,7 +80,8 @@ function capabilities(): String {
     let simple: String = "\"hoverProvider\":true,\"definitionProvider\":true,\"referencesProvider\":true,\"documentSymbolProvider\":true";
     let completion: String = "\"completionProvider\":{\"triggerCharacters\":[\".\"]}";
     let signature: String = "\"signatureHelpProvider\":{\"triggerCharacters\":[\"(\",\",\"]}";
-    return "{\"capabilities\":{${sync},${simple},${completion},${signature}},\"serverInfo\":{\"name\":\"larimar\",\"version\":\"${VERSION}\"}}";
+    let actions: String = "\"codeActionProvider\":{\"codeActionKinds\":[\"quickfix\"]}";
+    return "{\"capabilities\":{${sync},${simple},${completion},${signature},${actions}},\"serverInfo\":{\"name\":\"larimar\",\"version\":\"${VERSION}\"}}";
 }
 
 /** The normalized path of a message's text document. */
@@ -176,6 +177,12 @@ function handle(body: String, docs: Documents): int32 {
         case "textDocument/hover", "textDocument/definition", "textDocument/references",
              "textDocument/documentSymbol", "textDocument/completion", "textDocument/signatureHelp" -> {
             respond(id, ask(body, docs));
+        }
+        case "textDocument/codeAction" -> {
+            // the editor asks each time the cursor moves: the hint says all it takes, with no analysis
+            let i: int32 = docs.find(docPath(msg));
+            let text: String = i < 0 ? "" : readFile(docs.textFile(i)) ?? "";
+            respond(id, codeActionsJson((msg.params.textDocument.uri is String v_ ? v_ : ""), text, msg.params.context));
         }
         case "$/cancelRequest", "$/setTrace", "workspace/didChangeConfiguration", "workspace/didChangeWatchedFiles" -> {}
         default -> {

@@ -20,7 +20,7 @@ Larimar's names. No line of C: what it starts, it starts with `std.os.process`.
 
 - **`editor.dap`**: larimar dap, the debugger for editors (Debug Adapter Protocol on stdin and stdout)
   - `function serveDebugger(args: String[*]): int32`
-- **`editor.ide`**: answers the editor's questions (larimar lsp) from an analyzed program: errors, hover, go to definition, references, the symbols of a file, completion and the signature being written
+- **`editor.ide`**: answers the editor's questions (larimar lsp) from an analyzed program: errors, hover, go to definition, references, the symbols of a file, completion, the signature being written, and the clone() that is not needed (a hint, with the quick fix that takes it out)
   - `function lineText(index: int32, line: int32): String`: The text of a line (from 1) of a file, without its end
   - `function fileIndex(path: String): int32`: The file index of a path in the analysis, or -1
   - `function utf16Col(line: String, byteCol: int32): int32`: UTF-16 units of the first `byteCol` bytes of a line (what the editor counts)
@@ -35,6 +35,7 @@ Larimar's names. No line of C: what it starts, it starts with `std.os.process`.
   - `function completionJson(path: String, line0: int32, char16: int32): String in default`: Completion, after prepareCompletion and the analysis
   - `function signatureJson(path: String): String in default`: The signature of the call being written, after prepareCompletion(..., true) and the analysis
   - `function diagnosticsJson(requested: String): String`: The errors of the analysis, per file: one { uri, diagnostics } per line, for every file of the program that is not part of std (so a file whose errors are fixed gets an empty list), and for any file with errors
+  - `function codeActionsJson(uri: String, text: String, context: Table): String`: The quick fixes for the hints the editor sends back (context.diagnostics): take the clone() out
 - **`editor.lsp`**: larimar lsp, the language server editors start (Language Server Protocol, JSON-RPC on stdin and stdout, each message after a "Content-Length: N" header)
   - `function serve(): int32`: larimar lsp
   - `function worker(reqPath: String, respPath: String): int32`: larimarc lsp-worker: answers one question written to a file by the server

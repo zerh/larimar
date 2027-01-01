@@ -1,0 +1,16 @@
+// What tests/lsp/lsp_test.lar opens in the editor: each clone() that is not needed is on a line that says so.
+class Box { let name: String = ""; let items: String[*] = []; }
+
+function main(): int32 {
+    let box: Box = {};
+    for (i in 0..2) {
+        let s: String = "ñ💎${i}".clone();                                // not needed
+        box.name = s.clone();
+        box.items.push(s.trim().clone());
+        box.items.push("é".clone()); box.items.push(s.replace("(", ")").clone());  // not needed, twice
+        box.items.push(s.clone()); box.items.push(s.toUpperCase().clone());    // not needed
+        box.items.push((i > 0 ? "a" : s).clone());
+    }
+    println("${box.name} ${box.items.join(" ").clone()}");               // not needed
+    return 0;
+}

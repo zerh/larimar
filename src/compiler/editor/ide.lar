@@ -1,5 +1,6 @@
 // editor.ide: answers the editor's questions (larimar lsp) from an analyzed program: errors, hover, go to
-// definition, references, the symbols of a file, completion and the signature being written.
+// definition, references, the symbols of a file, completion, the signature being written, and the clone()
+// that is not needed (a hint, with the quick fix that takes it out).
 //
 // It runs in a process made only for one question (see lsp.lar): it may keep what it builds for the
 // whole process, which ends when it answers. Positions come from the editor as (line, character) from 0,
@@ -13,10 +14,10 @@ import std.encoding.json as Json;
 import syntax.ast {
     allExprs, allStmts, Call, ClassDecl, ConstDecl, declName, EnumDecl, Expr, exprAll, ExternFunctionDecl,
     ExternTypeDecl, ExternValueDecl, ForStmt, FunctionDecl, Ident, InterfaceDecl, Lambda, Member, NativeTypeDecl,
-    Node, Stmt, StructDecl, TryStmt, VarDecl
+    Node, Stmt, StringLit, StructDecl, TryStmt, VarDecl
 };
 import semantics.types {
-    allFields, ArrayKind, CallInfo, CallK, chain, ClassInfo, classOf, declared, EnumInfo, enumOf,
+    allFields, ArrayKind, BuiltinKind, CallInfo, CallK, chain, ClassInfo, classOf, declared, EnumInfo, enumOf,
     externInfoOf, ExternTypeInfo, FieldInfo, findMethod, FunctionInfo, functionOf, InterfaceInfo,
     interfaceOf, LambdaInfo, MemberInfo, MemberKind, MethodInfo, StructInfo, structOf, Symbol, SymbolKind,
     T_ANY, T_STRING, Type, TypeKind, VariantInfo
@@ -1480,7 +1481,8 @@ function methodOf(firstType: Type, name: String): MethodInfo? in default {
 
 /**
  * The errors of the analysis, per file: one { uri, diagnostics } per line, for every file of the program that is not
- * part of std (so a file whose errors are fixed gets an empty list), and for any file with errors.
+ * part of std (so a file whose errors are fixed gets an empty list), and for any file with errors. The hints
+ * (a clone() that is not needed) go with them; only the editor gets hints, never larimar check.
  */
 public function diagnosticsJson(requested: String): String {
     let found: Diagnostic[*] = diagnostics();
@@ -1507,7 +1509,124 @@ public function diagnosticsJson(requested: String): String {
                 : "{\"start\":{\"line\":${line - 1},\"character\":0},\"end\":{\"line\":${line - 1},\"character\":1}}";
             ds.push("{\"range\":${range},\"severity\":1,\"source\":\"larimar\",\"message\":${Json.quote(d.message)}}");
         }
+        if (index >= 0) { cloneHints(index, ds); }
         builder.add("{\"uri\":${Json.quote(uriOfPath(file))},\"diagnostics\":[${ds.join(",")}]}");
     }
     return builder.toString().clone();
+}
+
+// ---- a clone() that is not needed -----------------------------------------------------------
+
+/** The code of the hint, by which the quick fix finds it. */
+const REDUNDANT_CLONE: String = "redundant-clone";
+const CLONE_CALL: String = ".clone()";
+
+/** The methods of String (and join, of a list) that always make a new text. */
+const NEW_TEXT_METHODS: String = " toUpperCase toLowerCase repeat replace padStart padEnd join clone ";
+
+/**
+ * Is it the clone() of a text that was just made, or that is written in the code? The text is created where
+ * it goes, or lives for the whole program, so the copy changes nothing. A clone() of a text that was there
+ * before is never one of these: it may be there to let a longer text go.
+ */
+function redundantClone(c: Call): bool {
+    if (!isClone(c) || c.call!.receiverType == null || c.call!.receiverType! != T_STRING) { return false; }
+    if (!(c.callee is Member m)) { return false; }
+    if (m.object is StringLit) { return true; }
+    if (!(m.object is Call made) || made.call == null || !(made.callee is Member name)) { return false; }
+    let how: CallInfo = made.call!;
+    if (how.kind == CallK.NativeMethod) { return how.method!.owner == "String" && makesText(name.name); }
+    return how.kind == CallK.Builtin && (how.builtin == BuiltinKind.Join || isClone(made));
+}
+
+function isClone(c: Call): bool { return c.call != null && c.call!.kind == CallK.Builtin && c.call!.builtin == BuiltinKind.Clone; }
+
+function makesText(method: String): bool { return NEW_TEXT_METHODS.contains(" ${method} "); }
+
+/** Adds to `out` a hint for each clone() of a file that is not needed, on the clone() itself. */
+function cloneHints(index: int32, out: String[*]): void {
+    collect();
+    let onLine: int32[String] = {};             // how many the analysis found on each line
+    let lines: int32[*] = [];
+    for (e in exprs) {
+        if (!(e is Call c) || fileOf(c.line) != index || !redundantClone(c)) { continue; }
+        let line: int32 = lineOf(c.line);
+        if (!onLine.containsKey("${line}")) { lines.push(line); }
+        onLine["${line}"] += 1;
+    }
+    for (line in lines) {
+        // the analysis knows the line, not the column: when the text does not show the same ones, no hint
+        let columns: int32[*] = cloneColumns(lineText(index, line));
+        if (columns.length != (onLine["${line}"] ?? 0)) { continue; }
+        for (at in columns) {
+            out.push("{\"range\":${rangeJson(index, line, at, at + CLONE_CALL.length)},\"severity\":4,\"tags\":[1],\"code\":\"${REDUNDANT_CLONE}\",\"source\":\"larimar\",\"message\":\"This clone() is not needed: the text before it is already new, or lives for the whole program, so it only makes one more copy.\"}");
+        }
+    }
+}
+
+/** The bytes of a line where a .clone() comes after a text in quotes or a method that makes a new text. */
+function cloneColumns(text: String): int32[*] {
+    let out: int32[*] = [];
+    let at: int32? = text.indexOf(CLONE_CALL);
+    while (at != null) {
+        let a: int32 = at!;
+        if (a > 0 && (text[a - 1] == '"' || text[a - 1] == ')' && makesText(methodBefore(text, a - 1)))) { out.push(a); }
+        at = text.indexOf(CLONE_CALL, a + CLONE_CALL.length);
+    }
+    return out;
+}
+
+/** x.name(...) whose ')' is at `close`: name; "" when it is not a method, or its '(' is on another line. */
+function methodBefore(text: String, close: int32): String {
+    let depth: int32 = 0;
+    let quoted: bool = false;
+    let i: int32 = close;
+    while (i >= 0) {
+        let c: byte = text[i];
+        if (c == '"') {
+            quoted = !quoted;
+        } else if (!quoted && c == ')') {
+            depth += 1;
+        } else if (!quoted && c == '(') {
+            depth -= 1;
+            if (depth == 0) { break; }
+        }
+        i -= 1;
+    }
+    if (i <= 0) { return ""; }
+    let from: int32 = i;
+    while (from > 0 && nameByte(text[from - 1])) { from -= 1; }
+    return from > 0 && text[from - 1] == '.' ? text.substring(from, i) : "";
+}
+
+/**
+ * The quick fixes for the hints the editor sends back (context.diagnostics): take the clone() out. `text` is
+ * the document as it is now: a hint that no longer falls on such a clone() gives nothing.
+ */
+public function codeActionsJson(uri: String, text: String, context: Table): String {
+    let actions: String[*] = [];
+    for (i, d in context.diagnostics) {
+        if ((d.code is String v_ ? v_ : "") != REDUNDANT_CLONE) { continue; }
+        let line: int32 = (d.range.start.line is int32 v_ ? v_ : -1);
+        let from: int32 = (d.range.start.character is int32 v_ ? v_ : -1);
+        if (line < 0 || from < 0 || (d.range.end.line is int32 v_ ? v_ : -1) != line) { continue; }
+        let written: String = documentLine(text, line);
+        let at: int32 = byteCol(written, from);
+        if (!cloneColumns(written).contains(at)) { continue; }
+        let range: String = "{\"start\":{\"line\":${line},\"character\":${from}},\"end\":{\"line\":${line},\"character\":${from + CLONE_CALL.length}}}";
+        let edit: String = "{\"changes\":{${Json.quote(uri)}:[{\"range\":${range},\"newText\":\"\"}]}}";
+        actions.push("{\"title\":\"Remove clone()\",\"kind\":\"quickfix\",\"isPreferred\":true,\"diagnostics\":[${Json.stringify(d)}],\"edit\":${edit}}");
+    }
+    return "[${actions.join(",")}]";
+}
+
+/** A line (from 0) of a text, without its end; "" when there is none. */
+function documentLine(text: String, line: int32): String {
+    let from: int32 = 0;
+    for (k in 0..line) {
+        let end: int32? = text.indexOf("\n", from);
+        if (end == null) { return ""; }
+        from = end! + 1;
+    }
+    return text.substring(from, text.indexOf("\n", from) ?? text.length);
 }

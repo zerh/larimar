@@ -6,7 +6,7 @@ Cada módulo de `src/`, con su descripción y **todas** sus funciones, clases y 
 
 Para la visión de conjunto (fases, datos que pasan de una a otra, recetas), ver la guía de mantenimiento. Aquí está el detalle.
 
-**54 módulos, 1173 funciones y métodos** (611 con comentario, 562 sin él).
+**54 módulos, 1181 funciones y métodos** (617 con comentario, 564 sin él).
 
 ## Módulos
 
@@ -60,7 +60,7 @@ Para la visión de conjunto (fases, datos que pasan de una a otra, recetas), ver
 - [`src/compiler/project/libraries.lar`](#project-libraries) — 10 funciones
 - [`src/compiler/project/testing.lar`](#project-testing) — 27 funciones
 - [`src/compiler/editor/dap.lar`](#editor-dap) — 62 funciones
-- [`src/compiler/editor/ide.lar`](#editor-ide) — 74 funciones
+- [`src/compiler/editor/ide.lar`](#editor-ide) — 82 funciones
 - [`src/compiler/editor/lsp.lar`](#editor-lsp) — 21 funciones
 - [`src/compiler/editor/opendocuments.lar`](#editor-opendocuments) — 2 funciones
 - [`src/compiler/editor/session.lar`](#editor-session) — 9 funciones
@@ -4719,9 +4719,10 @@ lldb-dap: the one given, $LARIMAR_LLDB_DAP, on the PATH, or Xcode's (xcrun).
 
 ## editor.ide
 
-`src/compiler/editor/ide.lar` · 1514 líneas · 74 funciones
+`src/compiler/editor/ide.lar` · 1633 líneas · 82 funciones
 editor.ide: answers the editor's questions (larimar lsp) from an analyzed program: errors, hover, go to
-definition, references, the symbols of a file, completion and the signature being written.
+definition, references, the symbols of a file, completion, the signature being written, and the clone()
+that is not needed (a hint, with the quick fix that takes it out).
 
 It runs in a process made only for one question (see lsp.lar): it may keep what it builds for the
 whole process, which ends when it answers. Positions come from the editor as (line, character) from 0,
@@ -4733,280 +4734,310 @@ text of its line.
 The start of each line of a file (by file index), computed when first needed.
 
 `function linesOf(index: int32): Lines in default`
-<sub>línea 41</sub>
+<sub>línea 42</sub>
 
 `public function lineText(index: int32, line: int32): String`  
 The text of a line (from 1) of a file, without its end.  
-<sub>línea 56</sub>
+<sub>línea 57</sub>
 
 `function lineCount(index: int32): int32`
-<sub>línea 65</sub>
+<sub>línea 66</sub>
 
 `public function fileIndex(path: String): int32`  
 The file index of a path in the analysis, or -1.  
-<sub>línea 68</sub>
+<sub>línea 69</sub>
 
 `function fileOf(encoded: int32): int32`
-<sub>línea 76</sub>
+<sub>línea 77</sub>
 
 `function lineOf(encoded: int32): int32`
-<sub>línea 77</sub>
+<sub>línea 78</sub>
 
 `public function utf16Col(line: String, byteCol: int32): int32`  
 UTF-16 units of the first `byteCol` bytes of a line (what the editor counts).  
-<sub>línea 80</sub>
+<sub>línea 81</sub>
 
 `public function byteCol(line: String, units: int32): int32`  
 The byte of a line where the editor's UTF-16 column falls.  
-<sub>línea 92</sub>
+<sub>línea 93</sub>
 
 `function nameByte(c: byte): bool`
-<sub>línea 104</sub>
+<sub>línea 105</sub>
 
 `function wordColumns(text: String, word: String, dotted: int32): int32[*]`  
 The byte columns where `word` is written as a whole name; dotted: 1 after a '.', 0 not after one, -1 any.  
-<sub>línea 107</sub>
+<sub>línea 108</sub>
 
 ### class `Word`
 The name the cursor is on (bytes from..to of the line), and whether a '.' comes before it.
 
 `function wordAt(line: String, col: int32): Word`
-<sub>línea 133</sub>
+<sub>línea 134</sub>
 
 `function rangeJson(index: int32, line: int32, from: int32, to: int32): String in default`  
 A range of the editor, as JSON, for bytes from..to of a line (from 1) of a file.  
-<sub>línea 147</sub>
+<sub>línea 148</sub>
 
 `function lineRangeJson(index: int32, line: int32): String`  
 The range of a whole line, without its indentation.  
-<sub>línea 155</sub>
+<sub>línea 156</sub>
 
 `public function uriOfPath(path: String): String`  
 file:///a/b%20c.lar  
-<sub>línea 164</sub>
+<sub>línea 165</sub>
 
 `public function pathOfUri(uri: String): String`  
 The path of a file:// URI.  
-<sub>línea 180</sub>
+<sub>línea 181</sub>
 
 `function hexValue(c: byte): int32`
-<sub>línea 206</sub>
+<sub>línea 207</sub>
 
 `function isStdFile(path: String): bool`
-<sub>línea 213</sub>
+<sub>línea 214</sub>
 
 `function shortName(name: String): String`  
 The name as written: geo__shapes__Shape -> Shape, Order.make -> make.  
-<sub>línea 223</sub>
+<sub>línea 224</sub>
 
 `function shown(name: String): String`  
 The name to show: geo__shapes__Shape -> geo.shapes.Shape.  
-<sub>línea 233</sub>
+<sub>línea 234</sub>
 
 `function typeText(t: Type?): String`
-<sub>línea 235</sub>
+<sub>línea 236</sub>
 
 `function collect(): void`
-<sub>línea 246</sub>
+<sub>línea 247</sub>
 
 `function method(m: MethodInfo in default): void`
-<sub>línea 285</sub>
+<sub>línea 286</sub>
 
 `function body(b: Stmt[*] in default): void`
-<sub>línea 293</sub>
+<sub>línea 294</sub>
 
 `function statements(b: Stmt[*] in default): void in default`
-<sub>línea 298</sub>
+<sub>línea 299</sub>
 
 ### class `Target`
 
 `function none(): Target in default`
-<sub>línea 345</sub>
+<sub>línea 346</sub>
 
 `function ofSymbol(s: Symbol in default): Target in default`
-<sub>línea 347</sub>
+<sub>línea 348</sub>
 
 `function ofFunc(functionInfo: FunctionInfo in default): Target in default`
-<sub>línea 361</sub>
+<sub>línea 362</sub>
 
 `function ofMethod(m: MethodInfo in default): Target in default`
-<sub>línea 365</sub>
+<sub>línea 366</sub>
 
 `function ofField(f: FieldInfo in default): Target in default`
-<sub>línea 369</sub>
+<sub>línea 370</sub>
 
 `function ofVariant(enumInfo: EnumInfo in default, v: VariantInfo in default): Target in default`
-<sub>línea 373</sub>
+<sub>línea 374</sub>
 
 `function ofType(linked: String): Target in default`  
 A type by its name after linking, or K_NONE.  
-<sub>línea 378</sub>
+<sub>línea 379</sub>
 
 `function ofLinked(linked: String): Target in default`  
 A declaration by its name after linking (geo__shapes__area).  
-<sub>línea 400</sub>
+<sub>línea 401</sub>
 
 `function targetAt(index: int32, line: int32, w: Word): Target in default`  
 What the name under the cursor refers to.  
-<sub>línea 415</sub>
+<sub>línea 416</sub>
 
 `function signature(name: String, params: String[*], ret: String, throwsText: String): String in default`
-<sub>línea 525</sub>
+<sub>línea 526</sub>
 
 `function funcParams(functionInfo: FunctionInfo): String[*]`
-<sub>línea 531</sub>
+<sub>línea 532</sub>
 
 `function methodParams(method: MethodInfo): String[*]`
-<sub>línea 542</sub>
+<sub>línea 543</sub>
 
 `function funcLabel(functionInfo: FunctionInfo): String`
-<sub>línea 552</sub>
+<sub>línea 553</sub>
 
 `function methodLabel(method: MethodInfo): String`
-<sub>línea 558</sub>
+<sub>línea 559</sub>
 
 `function detail(target: Target): String`  
 The code shown on hover.  
-<sub>línea 564</sub>
+<sub>línea 565</sub>
 
 `function typeOfConst(c: ConstDecl): String`
-<sub>línea 618</sub>
+<sub>línea 619</sub>
 
 `function typeDetail(linked: String): String`
-<sub>línea 620</sub>
+<sub>línea 621</sub>
 
 `function cText(c: String): String`  
 C's name or type as a native declaration writes it: a plain name (FILE*) as it is, anything else as c"...".  
-<sub>línea 675</sub>
+<sub>línea 676</sub>
 
 `function docAbove(index: int32, line: int32): String`  
 The comment written right above a declaration (// lines or a doc block), as text.  
-<sub>línea 689</sub>
+<sub>línea 690</sub>
 
 ### class `Place`
 Where a target is declared: file index, line and the byte columns of its name.
 
 `function placeOf(target: Target): Place`
-<sub>línea 725</sub>
+<sub>línea 726</sub>
 
 `function locationJson(p: Place): String in default`
-<sub>línea 744</sub>
+<sub>línea 745</sub>
 
 ### class `Cursor`
 The cursor: a file index, a line from 1 and a byte column.
 
 `function cursorOf(path: String, line0: int32, char16: int32): Cursor`
-<sub>línea 760</sub>
+<sub>línea 761</sub>
 
 `public function hoverJson(path: String, line0: int32, char16: int32): String in default`  
 Hover: the declaration, as code, and its comment.  
-<sub>línea 769</sub>
+<sub>línea 770</sub>
 
 `function ownerNote(target: Target): String`
-<sub>línea 786</sub>
+<sub>línea 787</sub>
 
 `public function definitionJson(path: String, line0: int32, char16: int32): String`  
 Go to definition.  
-<sub>línea 800</sub>
+<sub>línea 801</sub>
 
 `public function referencesJson(path: String, line0: int32, char16: int32, withDecl: bool): String`  
 Every place that names the same thing (with its declaration when `withDecl`).  
-<sub>línea 809</sub>
+<sub>línea 810</sub>
 
 `function refersTo(e: Expr, target: Target): int32`  
 Whether an expression names the target: -1 no; else how its name is written (1 after a '.', 0 not, -1 any).  
-<sub>línea 864</sub>
+<sub>línea 865</sub>
 
 `public function symbolsJson(path: String): String in default`  
 The symbols of a file: its declarations, with the members of its types inside.  
-<sub>línea 909</sub>
+<sub>línea 910</sub>
 
 `function symbolJson(name: String, kind: int32, encoded: int32, word: String, kids: String[*]): String in default`
-<sub>línea 966</sub>
+<sub>línea 967</sub>
 
 `function blockEnd(index: int32, line: int32): int32`  
 The line where the block a declaration opens on `line` closes (the same line when it has none).  
-<sub>línea 979</sub>
+<sub>línea 980</sub>
 
 `public function prepareCompletion(path: String, line0: int32, char16: int32, signatureHelp: bool): void`  
 Before analyzing for completion or signature help: the line being written does not compile yet, so in this process the document gets a line that does (the rest of the program stays as it is).  
-<sub>línea 1028</sub>
+<sub>línea 1029</sub>
 
 `function probeStatement(text: String, before: String, chainStart: int32, indent: String): String`  
 A line that compiles and has `chain.probe()`, so the analysis gives the type of what comes before the '.'; "" when the names alone answer (a module or a type before the '.': the program must still link).  
-<sub>línea 1075</sub>
+<sub>línea 1076</sub>
 
 `function needsNoProbe(text: String, chain: String): bool`  
 A module alias (import ... as chain) or a type name: completed from the names, without a probe.  
-<sub>línea 1086</sub>
+<sub>línea 1087</sub>
 
 `function openParen(before: String): int32`  
 The '(' still open before the cursor, or -1.  
-<sub>línea 1095</sub>
+<sub>línea 1096</sub>
 
 `function commasAfter(before: String, open: int32): int32`
-<sub>línea 1110</sub>
+<sub>línea 1111</sub>
 
 `function chainBefore(line: String, dot: int32): String`  
 The expression that ends right before byte `dot` (a '.'): names, dots, calls and indexes.  
-<sub>línea 1129</sub>
+<sub>línea 1130</sub>
 
 ### class `Items`
 
 `function add(items: Items, label: String, kind: int32, detailText: String, doc: String): void`
-<sub>línea 1180</sub>
+<sub>línea 1181</sub>
 
 `public function completionJson(path: String, line0: int32, char16: int32): String in default`  
 Completion, after prepareCompletion and the analysis.  
-<sub>línea 1190</sub>
+<sub>línea 1191</sub>
 
 `function probeObject(index: int32): Expr?`  
 The probe left by prepareCompletion: the object before the '.'.  
-<sub>línea 1204</sub>
+<sub>línea 1205</sub>
 
 `function memberItems(items: Items, index: int32): void`
-<sub>línea 1213</sub>
+<sub>línea 1214</sub>
 
 `function memberItem(items: Items, method: MethodInfo): void`  
 A method, or a native let (read without parentheses).  
-<sub>línea 1242</sub>
+<sub>línea 1243</sub>
 
 `function typeMembers(items: Items, t: Type): void`
-<sub>línea 1250</sub>
+<sub>línea 1251</sub>
 
 `function docOf(encoded: int32): String`
-<sub>línea 1321</sub>
+<sub>línea 1322</sub>
 
 `function nameItem(items: Items, name: String, linked: String): void`  
 A name a file can see, by its name after linking.  
-<sub>línea 1327</sub>
+<sub>línea 1328</sub>
 
 `function nameItems(items: Items, index: int32): void`
-<sub>línea 1351</sub>
+<sub>línea 1352</sub>
 
 `function enclosingStart(index: int32, line: int32): int32`  
 The line where the function or method around a line starts, or 0.  
-<sub>línea 1375</sub>
+<sub>línea 1376</sub>
 
 `function closer(best: int32, index: int32, start: int32, line: int32): int32`
-<sub>línea 1390</sub>
+<sub>línea 1391</sub>
 
 `public function signatureJson(path: String): String in default`  
 The signature of the call being written, after prepareCompletion(..., true) and the analysis.  
-<sub>línea 1398</sub>
+<sub>línea 1399</sub>
 
 `function methodOf(firstType: Type, name: String): MethodInfo? in default`
-<sub>línea 1453</sub>
+<sub>línea 1454</sub>
 
 `public function diagnosticsJson(requested: String): String`  
-The errors of the analysis, per file: one { uri, diagnostics } per line, for every file of the program that is not part of std (so a file whose errors are fixed gets an empty list), and for any file with errors.  
-<sub>línea 1485</sub>
+The errors of the analysis, per file: one { uri, diagnostics } per line, for every file of the program that is not part of std (so a file whose errors are fixed gets an empty list), and for any file with errors. The hints (a clone() that is not needed) go with them; only the editor gets hints, never larimar check.  
+<sub>línea 1487</sub>
+
+`function redundantClone(c: Call): bool`  
+Is it the clone() of a text that was just made, or that is written in the code? The text is created where it goes, or lives for the whole program, so the copy changes nothing. A clone() of a text that was there before is never one of these: it may be there to let a longer text go.  
+<sub>línea 1532</sub>
+
+`function isClone(c: Call): bool`
+<sub>línea 1542</sub>
+
+`function makesText(method: String): bool`
+<sub>línea 1544</sub>
+
+`function cloneHints(index: int32, out: String[*]): void`  
+Adds to `out` a hint for each clone() of a file that is not needed, on the clone() itself.  
+<sub>línea 1547</sub>
+
+`function cloneColumns(text: String): int32[*]`  
+The bytes of a line where a .clone() comes after a text in quotes or a method that makes a new text.  
+<sub>línea 1568</sub>
+
+`function methodBefore(text: String, close: int32): String`  
+x.name(...) whose ')' is at `close`: name; "" when it is not a method, or its '(' is on another line.  
+<sub>línea 1580</sub>
+
+`public function codeActionsJson(uri: String, text: String, context: Table): String`  
+The quick fixes for the hints the editor sends back (context.diagnostics): take the clone() out. `text` is the document as it is now: a hint that no longer falls on such a clone() gives nothing.  
+<sub>línea 1606</sub>
+
+`function documentLine(text: String, line: int32): String`  
+A line (from 0) of a text, without its end; "" when there is none.  
+<sub>línea 1624</sub>
 
 ---
 
 ## editor.lsp
 
-`src/compiler/editor/lsp.lar` · 364 líneas · 21 funciones
+`src/compiler/editor/lsp.lar` · 371 líneas · 21 funciones
 editor.lsp: larimar lsp, the language server editors start (Language Server Protocol, JSON-RPC on stdin and
 stdout, each message after a "Content-Length: N" header).
 
@@ -5044,59 +5075,59 @@ The next message's body, or null when the editor closed the input.
 
 `function docPath(msg: Table): String`  
 The normalized path of a message's text document.  
-<sub>línea 87</sub>
+<sub>línea 88</sub>
 
 ### class `Documents`
 The open documents: their paths, and the slot whose errors are still to be published (-1: none). The texts change on every key, so they are kept in files (one per slot, in `folder`), not in memory: the server runs for hours, and its memory would keep every text it replaced.
 
 - `function textFile(i: int32): String`  
   The file with the text of slot i.  
-  <sub>línea 107</sub>
+  <sub>línea 108</sub>
 
 - `function find(path: String): int32`  
   Where a path is ("" finds a free slot), or -1.  
-  <sub>línea 110</sub>
+  <sub>línea 111</sub>
 
 `public function serve(): int32`  
 larimar lsp  
-<sub>línea 119</sub>
+<sub>línea 120</sub>
 
 `function handle(body: String, docs: Documents): int32`  
 A message of the editor: -1 to go on, or the exit code of the server.  
-<sub>línea 147</sub>
+<sub>línea 148</sub>
 
 `function keep(docs: Documents, path: String, text: String): void`  
 The editor's new text of a file; its errors are published once the editor stops typing.  
-<sub>línea 189</sub>
+<sub>línea 196</sub>
 
 `function publish(path: String, docs: Documents): void`  
 Publishes the errors of the program a file belongs to.  
-<sub>línea 209</sub>
+<sub>línea 216</sub>
 
 `function parsed(body: String): Table`
-<sub>línea 217</sub>
+<sub>línea 224</sub>
 
 `function pathOf(msg: Table): String`
-<sub>línea 225</sub>
+<sub>línea 232</sub>
 
 `function answer(msg: Table, path: String, main: String): String?`  
 The answer after analyzing `main`, or null when that program does not reach the file.  
-<sub>línea 232</sub>
+<sub>línea 239</sub>
 
 `function readFile(path: String): String?`
-<sub>línea 260</sub>
+<sub>línea 267</sub>
 
 `function ask(body: String, docs: Documents): String`  
 The answer (JSON) to a message, from a new process: a worker gets it and the editor's texts.  
-<sub>línea 275</sub>
+<sub>línea 282</sub>
 
 `function runWorker(req: String, resp: String): int32`  
 Runs `larimarc lsp-worker req resp` and waits for it (at most WORKER_MS: then it is ended). What it writes is read and dropped: the standard output is the editor's, and a worker says nothing there.  
-<sub>línea 316</sub>
+<sub>línea 323</sub>
 
 `public function worker(reqPath: String, respPath: String): int32`  
 larimarc lsp-worker: answers one question written to a file by the server.  
-<sub>línea 336</sub>
+<sub>línea 343</sub>
 
 ---
 

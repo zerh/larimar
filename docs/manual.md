@@ -3765,6 +3765,10 @@ it through the standard input and output. It answers:
 | File symbols | the Outline: functions, types and their members |
 | Completion | after `.`: fields and methods according to the type, public names of a module (`shapes.`), variants of an enum; without `.`: local variables, visible names, modules and keywords |
 | Signature help | the parameters of the function you are calling, with the current one highlighted |
+| A `clone()` that is not needed | greyed out, with a quick fix that takes it out: the one of a text in quotes, or of a method that already makes a new text (`"${a}".clone()`, `s.toUpperCase().clone()`) |
+
+The hint about `clone()` is only for the editor: it is not an error, `larimar check` and `larimar build` do
+not give it, and the copy is made as long as it is written.
 
 How it works:
 
@@ -4406,8 +4410,8 @@ rejected. **Each failure that is found first goes in as a test**, and then it is
 
 Three test files start other programs with `std.os.process` and talk to them as an editor would, without
 Python. `tests/lsp/lsp_test.lar` tests `larimar check --json` and talks to `larimar lsp` over the project
-in `tests/lsp/project`: published errors, hover, definition, references, symbols, completion and
-signature help.
+in `tests/lsp/project`: published errors, hover, definition, references, symbols, completion,
+signature help and the `clone()` that is not needed (`tests/lsp/hints.lar`).
 `tests/debug/debug_test.lar` compiles `tests/debug/values.lar` with `--debug`, stops with lldb and with
 gdb (whichever there are) on a line of the `.lar` and checks how the values look; with `lldb-dap`, it
 talks to `larimar dap` like an editor (stack, variables, children, paths in evaluate, and a panic of

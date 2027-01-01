@@ -109,7 +109,7 @@ La meta de la versión 2: **una forma para cada cosa, reglas claras, sin excepci
     existir, y el código del repo se migra con un script interno.
   - Después, en el editor (sin cambiar el lenguaje): el LSP muestra dónde vive cada valor al pasar el
     ratón y, opcionalmente, en gris junto a la declaración; y ofrece como acción rápida los arreglos que
-    piden los errores ("agrega `in self` al parámetro `c`", "este `clone()` sobra").
+    piden los errores ("agrega `in self` al parámetro `c`").
 
 ### Proyectos
 

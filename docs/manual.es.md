@@ -3764,6 +3764,10 @@ habla por la entrada y la salida estándar. Responde:
 | Símbolos del archivo | el esquema (Outline): funciones, tipos y sus miembros |
 | Autocompletado | tras `.`: campos y métodos según el tipo, nombres públicos de un módulo (`shapes.`), variantes de un enum; sin `.`: variables locales, nombres visibles, módulos y palabras clave |
 | Ayuda de firma | los parámetros de la función que estás llamando, con el actual resaltado |
+| `clone()` que sobra | en gris, con un arreglo rápido que lo quita: el de un texto entre comillas o el de un método que ya crea un texto nuevo (`"${a}".clone()`, `s.toUpperCase().clone()`) |
+
+El aviso de `clone()` es solo del editor: no es un error, `larimar check` y `larimar build` no lo dan, y la
+copia se hace mientras esté escrita.
 
 Cómo trabaja:
 
@@ -4409,7 +4413,7 @@ rechazarse. **Cada fallo que se encuentre entra primero como prueba**, y despué
 Tres archivos de pruebas lanzan otros programas con `std.os.process` y les hablan como lo haría un editor,
 sin Python. `tests/lsp/lsp_test.lar` prueba `larimar check --json` y habla con `larimar lsp` sobre el
 proyecto de `tests/lsp/project`: errores publicados, hover, definición, referencias, símbolos,
-autocompletado y ayuda de firma.
+autocompletado, ayuda de firma y el `clone()` que sobra (`tests/lsp/hints.lar`).
 `tests/debug/debug_test.lar` compila `tests/debug/values.lar` con `--debug`, para con lldb y con gdb (los
 que haya) en una línea del `.lar` y comprueba cómo se ven los valores; con `lldb-dap`, habla con
 `larimar dap` como un editor (pila, variables, hijos, caminos en evaluate, y un panic de

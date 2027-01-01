@@ -20,6 +20,7 @@ function project(): String { return Paths.absolute("tests/lsp/project"); }
 function mainFile(): String { return Paths.join(project(), "src/main.lar"); }
 function shapesFile(): String { return Paths.join(project(), "src/geo/shapes.lar"); }
 function extraFile(): String { return Paths.join(project(), "src/extra.lar"); }
+function hintsFile(): String { return Paths.absolute("tests/lsp/hints.lar"); }
 
 /** file:// and the path, with what is not a letter, a digit or one of / _ . - ~ written as %XX (a space is %20). */
 function uri(path: String): String {
@@ -248,3 +249,46 @@ test function languageServer(): void throws ProcessError {
     session([]);
 }
 
+/** The clone() that is not needed: a hint, and the quick fix that takes it out. */
+test function redundantClones(): void throws ProcessError {
+    let server: Process = { program: compiler(), args: ["lsp"] };
+    server.start();
+    let editor: Editor = { server: server };
+    let capabilities: Table = editor.request("initialize", { capabilities: {} });
+    checkText("quickfix", (capabilities.capabilities.codeActionProvider.codeActionKinds[0] is String v_ ? v_ : ""));
+    let file: String = uri(hintsFile());
+    let text: String = readFile(hintsFile());
+    editor.notify("textDocument/didOpen", { textDocument: { uri: file, languageId: "larimar", version: 1, text: text } });
+
+    let hints: Table = editor.diagnosticsOf(file);
+    let places: String[*] = [];
+    for (i, h in hints) {
+        checkInt(4, (h.severity is int32 v_ ? v_ : -1));
+        places.push("${h.range.start.line}:${h.range.start.character}");
+    }
+    checkText("6:33 9:26 9:71 10:65 13:46", places.join(" "));
+
+    let asked: Table = { textDocument: { uri: file }, range: hints[0].range, context: { diagnostics: hints } };
+    let actions: Table = editor.request("textDocument/codeAction", asked);
+    checkInt(5, actions.length);
+    checkText("Remove clone()", (actions[0].title is String v_ ? v_ : ""));
+    let edit: Table = actions[0].edit.changes[file][0];
+    checkText("", (edit.newText is String v_ ? v_ : "?"));
+    checkText("6:33-6:41", "${edit.range.start.line}:${edit.range.start.character}-${edit.range.end.line}:${edit.range.end.character}");
+
+    // the document changed and the hints are old: they fall on nothing to take out
+    editor.notify("textDocument/didChange", { textDocument: { uri: file, version: 2 }, contentChanges: { { text: "\n${text}" } } });
+    checkInt(0, editor.request("textDocument/codeAction", asked).length);
+
+    editor.request("shutdown", null);
+    editor.notify("exit", null);
+    checkInt(0, server.wait(10000) ?? -1);
+}
+
+/** Only the editor gets the hints: for larimar check there is nothing to say. */
+test function checkSaysNothingOfAClone(): void throws ProcessError {
+    let checker: Process = { program: compiler(), args: ["check", hintsFile(), "--json"] };
+    checker.start();
+    checkText("[]", checker.readAll(60000).trim());
+    checkInt(0, checker.wait(10000) ?? -1);
+}
