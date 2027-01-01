@@ -608,7 +608,7 @@ function fieldsPreview(frame: int32, entry: Table, access: String, preview: bool
         }
         count += 1;
     }
-    return "${display} {${parts.join(", ")}}".clone();
+    return "${display} {${parts.join(", ")}}";
 }
 
 /** The JSON of one variable for the editor. */

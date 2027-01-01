@@ -103,7 +103,7 @@ public function chooseCompiler(home: String, wanted: String, script: bool, tls: 
     if (wanted != "") {
         if (wanted == "tcc" && tcc != "" && os.runCommand(windows() ? "tcc -v >NUL 2>&1" : "tcc -v >/dev/null 2>&1") != 0) {
             if (tls) {
-                problem.push("this program uses TLS (https), which the bundled tcc cannot build. Install a C compiler: ${installHint()}".clone());
+                problem.push("this program uses TLS (https), which the bundled tcc cannot build. Install a C compiler: ${installHint()}");
                 return null;
             }
             return tccCompiler(tcc);
@@ -125,7 +125,7 @@ public function chooseCompiler(home: String, wanted: String, script: bool, tls: 
         c.fallback = true;
         return c;
     }
-    problem.push("no C compiler found. Install one: ${installHint()}".clone());
+    problem.push("no C compiler found. Install one: ${installHint()}");
     return null;
 }
 

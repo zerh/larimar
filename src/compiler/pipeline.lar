@@ -117,7 +117,7 @@ class LinkPass implements Pass {
         let mainName: String = Paths.relative(unit.shownFrom, unit.main);
         let source: String? = readSource(unit.main);
         if (source == null) {
-            unit.unread = "Cannot read ${mainName}: no such file".clone();
+            unit.unread = "Cannot read ${mainName}: no such file";
             return;
         }
         linking.showFrom = Paths.absolute(unit.shownFrom).clone();

@@ -198,7 +198,7 @@ public function findProgram(name: String): String? {
         if (dir == "") { continue; }
         let candidate: String = "${dir}/${name}";
         if (isRunnable(candidate)) { return candidate.clone(); }
-        if (windows && isRunnable("${candidate}.exe")) { return "${candidate}.exe".clone(); }
+        if (windows && isRunnable("${candidate}.exe")) { return "${candidate}.exe"; }
     }
     return null;
 }

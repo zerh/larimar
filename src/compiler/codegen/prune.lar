@@ -98,7 +98,7 @@ public function prune(program: CProgram, roots: String[*]): String {
 /** The lines gathered so far become a piece. */
 function flush(pieces: Piece[*], lines: String[*], root: bool): void {
     if (lines.length == 0) { return; }
-    pieces.push(Piece { text: lines.join("\n").clone(), root });
+    pieces.push(Piece { text: lines.join("\n"), root });
     describe(pieces[pieces.length - 1]);
     lines.clear();
 }
@@ -106,7 +106,7 @@ function flush(pieces: Piece[*], lines: String[*], root: bool): void {
 /** The lines of a header of a native interface become a piece: it defines what its comment says it gives. */
 function flushHeader(pieces: Piece[*], lines: String[*]): void {
     if (lines.length == 0) { return; }
-    pieces.push(Piece { text: lines.join("\n").clone() });
+    pieces.push(Piece { text: lines.join("\n") });
     let p: Piece = pieces[pieces.length - 1];
     for (ln in lines) {
         let t: String = ln.trim();
@@ -203,7 +203,7 @@ public function selectRuntime(program: String, threads: bool, files: bool, allHe
 /** The lines gathered so far become a paragraph: a heading when it is only a comment. */
 function paragraph(pieces: Piece[*], lines: String[*]): void {
     if (lines.length == 0) { return; }
-    pieces.push(Piece { text: lines.join("\n").clone() });
+    pieces.push(Piece { text: lines.join("\n") });
     let p: Piece = pieces[pieces.length - 1];
     describe(p);
     p.heading = p.defines.length == 0 && p.uses.length == 0;

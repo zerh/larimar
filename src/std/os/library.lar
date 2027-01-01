@@ -66,7 +66,7 @@ function Library.open(library: String): Library throws LoadError {
         let handle: int64 = openFile(n);
         if (handle != 0) { return Library { name: library.clone(), handle }; }
     }
-    throw LoadError.NotFound(library.clone(), names.join(", ").clone());
+    throw LoadError.NotFound(library.clone(), names.join(", "));
 }
 
 /**

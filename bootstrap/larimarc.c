@@ -33685,14 +33685,8 @@ LarString semantics__rules__stdPublicOf(LarMemory* lar_result_memory, LarString 
             List_s_push(kept, p);
         }
     }
-    LarMemory line47000062_temps = lar_memory_growable();
     List_s* value = kept;
-    LarCloneMap clones = lar_clone_map();
-    LarString copy = clone_s(lar_string_join(value->items, value->length, lar_string(".", 1), &line47000062_temps, LINE(47000062)), lar_result_memory, &clones);
-    lar_clone_done(&clones);
-    LarString result = copy;
-    lar_memory_free(&line47000062_temps);
-    return result;
+    return lar_string_join(value->items, value->length, lar_string(".", 1), lar_result_memory, LINE(47000062));
 }
 
 Opt_s semantics__rules__internalOwner(LarMemory* lar_result_memory, LarString path) {
@@ -33728,14 +33722,8 @@ Opt_s semantics__rules__internalOwner(LarMemory* lar_result_memory, LarString pa
                         List_s_push(kept, (parts)->items[lar_index((int64_t)(j), (parts)->length, LINE(47000085))]);
                     }
                 }
-                LarMemory line47000086_temps = lar_memory_growable();
                 List_s* value_5 = kept;
-                LarCloneMap clones = lar_clone_map();
-                LarString copy = clone_s(lar_string_join(value_5->items, value_5->length, lar_string(".", 1), &line47000086_temps, LINE(47000086)), lar_result_memory, &clones);
-                lar_clone_done(&clones);
-                Opt_s result = ((Opt_s){ .has = true, .value = copy });
-                lar_memory_free(&line47000086_temps);
-                return result;
+                return ((Opt_s){ .has = true, .value = lar_string_join(value_5->items, value_5->length, lar_string(".", 1), lar_result_memory, LINE(47000086)) });
             }
         }
     }
@@ -34196,18 +34184,13 @@ void codegen__prune__flush(List_codegen__prune__Piece* pieces, List_s* lines, bo
     if ((lines)->length == 0) {
         return;
     }
-    LarMemory line51000101_temps = lar_memory_growable();
     LarMemory* place = (pieces)->mem;
     codegen__prune__Piece* new_codegen__prune__Piece = (codegen__prune__Piece*)lar_memory_alloc(place, sizeof(codegen__prune__Piece), LINE(51000101));
     List_s* value = lines;
-    LarCloneMap clones = lar_clone_map();
-    LarString copy = clone_s(lar_string_join(value->items, value->length, lar_string("\n", 1), &line51000101_temps, LINE(51000101)), (pieces)->mem, &clones);
-    lar_clone_done(&clones);
     List_s* list = List_s_new(place, LINE(51000030));
     List_s* list_2 = List_s_new(place, LINE(51000031));
-    *new_codegen__prune__Piece = (codegen__prune__Piece){ .header = { (const void*)&methods_codegen__prune__Piece, place }, .text = copy, .heading = false, .root = root, .include = false, .blankAfter = false, .defines = list, .uses = list_2 };
+    *new_codegen__prune__Piece = (codegen__prune__Piece){ .header = { (const void*)&methods_codegen__prune__Piece, place }, .text = lar_string_join(value->items, value->length, lar_string("\n", 1), (pieces)->mem, LINE(51000101)), .heading = false, .root = root, .include = false, .blankAfter = false, .defines = list, .uses = list_2 };
     List_codegen__prune__Piece_push(pieces, new_codegen__prune__Piece);
-    lar_memory_free(&line51000101_temps);
     codegen__prune__describe((pieces)->items[lar_index((int64_t)(((int32_t)((uint32_t)((pieces)->length) - (uint32_t)(1)))), (pieces)->length, LINE(51000102))]);
     ((void)((lines)->length = 0));
 }
@@ -34216,18 +34199,13 @@ void codegen__prune__flushHeader(List_codegen__prune__Piece* pieces, List_s* lin
     if ((lines)->length == 0) {
         return;
     }
-    LarMemory line51000109_temps = lar_memory_growable();
     LarMemory* place = (pieces)->mem;
     codegen__prune__Piece* new_codegen__prune__Piece = (codegen__prune__Piece*)lar_memory_alloc(place, sizeof(codegen__prune__Piece), LINE(51000109));
     List_s* value = lines;
-    LarCloneMap clones = lar_clone_map();
-    LarString copy = clone_s(lar_string_join(value->items, value->length, lar_string("\n", 1), &line51000109_temps, LINE(51000109)), (pieces)->mem, &clones);
-    lar_clone_done(&clones);
     List_s* list = List_s_new(place, LINE(51000030));
     List_s* list_2 = List_s_new(place, LINE(51000031));
-    *new_codegen__prune__Piece = (codegen__prune__Piece){ .header = { (const void*)&methods_codegen__prune__Piece, place }, .text = copy, .heading = false, .root = false, .include = false, .blankAfter = false, .defines = list, .uses = list_2 };
+    *new_codegen__prune__Piece = (codegen__prune__Piece){ .header = { (const void*)&methods_codegen__prune__Piece, place }, .text = lar_string_join(value->items, value->length, lar_string("\n", 1), (pieces)->mem, LINE(51000109)), .heading = false, .root = false, .include = false, .blankAfter = false, .defines = list, .uses = list_2 };
     List_codegen__prune__Piece_push(pieces, new_codegen__prune__Piece);
-    lar_memory_free(&line51000109_temps);
     codegen__prune__Piece* p = (pieces)->items[lar_index((int64_t)(((int32_t)((uint32_t)((pieces)->length) - (uint32_t)(1)))), (pieces)->length, LINE(51000110))];
     {
         List_s* list_3 = lines;
@@ -34245,10 +34223,10 @@ void codegen__prune__flushHeader(List_codegen__prune__Piece* pieces, List_s* lin
                     LarString n = lar_string(text_2.ptr + start, (found < 0 ? text_2.len : found) - start);
                     (void)index_2;
                     if (!lar_string_eq(n, lar_string("", 0))) {
-                        LarCloneMap clones_2 = lar_clone_map();
-                        LarString copy_2 = clone_s(n, ((p)->defines)->mem, &clones_2);
-                        lar_clone_done(&clones_2);
-                        List_s_push((p)->defines, copy_2);
+                        LarCloneMap clones = lar_clone_map();
+                        LarString copy = clone_s(n, ((p)->defines)->mem, &clones);
+                        lar_clone_done(&clones);
+                        List_s_push((p)->defines, copy);
                     }
                 }
             }
@@ -34460,18 +34438,13 @@ void codegen__prune__paragraph(List_codegen__prune__Piece* pieces, List_s* lines
     if ((lines)->length == 0) {
         return;
     }
-    LarMemory line51000206_temps = lar_memory_growable();
     LarMemory* place = (pieces)->mem;
     codegen__prune__Piece* new_codegen__prune__Piece = (codegen__prune__Piece*)lar_memory_alloc(place, sizeof(codegen__prune__Piece), LINE(51000206));
     List_s* value = lines;
-    LarCloneMap clones = lar_clone_map();
-    LarString copy = clone_s(lar_string_join(value->items, value->length, lar_string("\n", 1), &line51000206_temps, LINE(51000206)), (pieces)->mem, &clones);
-    lar_clone_done(&clones);
     List_s* list = List_s_new(place, LINE(51000030));
     List_s* list_2 = List_s_new(place, LINE(51000031));
-    *new_codegen__prune__Piece = (codegen__prune__Piece){ .header = { (const void*)&methods_codegen__prune__Piece, place }, .text = copy, .heading = false, .root = false, .include = false, .blankAfter = false, .defines = list, .uses = list_2 };
+    *new_codegen__prune__Piece = (codegen__prune__Piece){ .header = { (const void*)&methods_codegen__prune__Piece, place }, .text = lar_string_join(value->items, value->length, lar_string("\n", 1), (pieces)->mem, LINE(51000206)), .heading = false, .root = false, .include = false, .blankAfter = false, .defines = list, .uses = list_2 };
     List_codegen__prune__Piece_push(pieces, new_codegen__prune__Piece);
-    lar_memory_free(&line51000206_temps);
     codegen__prune__Piece* p = (pieces)->items[lar_index((int64_t)(((int32_t)((uint32_t)((pieces)->length) - (uint32_t)(1)))), (pieces)->length, LINE(51000207))];
     codegen__prune__describe(p);
     (p)->heading = ((((p)->defines)->length == 0) && (((p)->uses)->length == 0));
@@ -48678,10 +48651,7 @@ Opt_s project__libraries__git(LarMemory* lar_result_memory, List_s* args, List_s
         std__os__process__ProcessError e = err.as.e_std__os__process__ProcessError;
         (void)e;
         err.kind = 0;
-        LarCloneMap clones = lar_clone_map();
-        LarString copy = clone_s(lar_string("git is needed for libraries from a repository, and it did not start", 67), (problems_6344)->mem, &clones);
-        lar_clone_done(&clones);
-        List_s_push(problems_6344, copy);
+        List_s_push(problems_6344, lar_string("git is needed for libraries from a repository, and it did not start", 67));
         return ((Opt_s){ .has = false });
     } else {
         lar_panic("uncaught error", 0);
@@ -48691,23 +48661,20 @@ Opt_s project__libraries__git(LarMemory* lar_result_memory, List_s* args, List_s
     Opt_i32 code = std__os__process__internal__Child_wait__dispatch((std__os__process__internal__Child*)p, 600000);
     if ((!(code).has) || (!(code.value == 0))) {
         LarMemory line63000101_temps = lar_memory_growable();
-        LarTextBuilder text = lar_text_builder_mem(&line63000101_temps, LINE(63000101));
+        LarTextBuilder text = lar_text_builder_mem((problems_6344)->mem, LINE(63000101));
         lar_text_builder_add(&text, "git ", 4);
         List_s* value_2 = args;
         lar_text_builder_str(&text, lar_string_join(value_2->items, value_2->length, lar_string(" ", 1), &line63000101_temps, LINE(63000101)));
         lar_text_builder_add(&text, ": ", 2);
         lar_text_builder_str(&text, String_trim(out, NULL));
-        LarCloneMap clones_2 = lar_clone_map();
-        LarString copy_2 = clone_s(lar_text_builder_finish(&text), (problems_6344)->mem, &clones_2);
-        lar_clone_done(&clones_2);
-        List_s_push(problems_6344, copy_2);
+        List_s_push(problems_6344, lar_text_builder_finish(&text));
         lar_memory_free(&line63000101_temps);
         return ((Opt_s){ .has = false });
     }
-    LarCloneMap clones_3 = lar_clone_map();
-    LarString copy_3 = clone_s(String_trim(out, NULL), lar_result_memory, &clones_3);
-    lar_clone_done(&clones_3);
-    return ((Opt_s){ .has = true, .value = copy_3 });
+    LarCloneMap clones = lar_clone_map();
+    LarString copy = clone_s(String_trim(out, NULL), lar_result_memory, &clones);
+    lar_clone_done(&clones);
+    return ((Opt_s){ .has = true, .value = copy });
 }
 
 Opt_s project__libraries__fetched(LarMemory* lar_result_memory, LarString name, LarString url, LarString tag, project__libraries__Lock* lock, List_s* problems_6353) {
@@ -48783,8 +48750,7 @@ Opt_s project__libraries__fetched(LarMemory* lar_result_memory, LarString name, 
         project__libraries__Lock_add__dispatch((project__libraries__Lock*)lock, name, url, tag, commit.value);
     } else {
         if (!lar_string_eq(locked, commit.value)) {
-            LarMemory line63000124_temps = lar_memory_growable();
-            LarTextBuilder text_2 = lar_text_builder_mem(&line63000124_temps, LINE(63000124));
+            LarTextBuilder text_2 = lar_text_builder_mem((problems_6353)->mem, LINE(63000124));
             lar_text_builder_add(&text_2, "library '", 9);
             lar_text_builder_str(&text_2, name);
             lar_text_builder_add(&text_2, "': ", 3);
@@ -48796,20 +48762,16 @@ Opt_s project__libraries__fetched(LarMemory* lar_result_memory, LarString name, 
             lar_text_builder_add(&text_2, ", but larimar.lock says ", 24);
             lar_text_builder_str(&text_2, locked);
             lar_text_builder_add(&text_2, " (the tag moved: remove its line from larimar.lock to take the new one)", 71);
-            LarCloneMap clones = lar_clone_map();
-            LarString copy = clone_s(lar_text_builder_finish(&text_2), (problems_6353)->mem, &clones);
-            lar_clone_done(&clones);
-            List_s_push(problems_6353, copy);
-            lar_memory_free(&line63000124_temps);
+            List_s_push(problems_6353, lar_text_builder_finish(&text_2));
             Opt_s result_3 = ((Opt_s){ .has = false });
             lar_memory_free(&memory);
             return result_3;
         }
     }
-    LarCloneMap clones_2 = lar_clone_map();
-    LarString copy_2 = clone_s(folder, lar_result_memory, &clones_2);
-    lar_clone_done(&clones_2);
-    Opt_s result_4 = ((Opt_s){ .has = true, .value = copy_2 });
+    LarCloneMap clones = lar_clone_map();
+    LarString copy = clone_s(folder, lar_result_memory, &clones);
+    lar_clone_done(&clones);
+    Opt_s result_4 = ((Opt_s){ .has = true, .value = copy });
     lar_memory_free(&memory);
     return result_4;
 }
@@ -48851,8 +48813,7 @@ void project__libraries__collect(LarString dir, LarAny config, LarString of, Lis
                 LarMemory memory_3 = lar_memory_growable();
                 LarString tag = (lar_any_has_s(lar_any_get(where, lar_string("tag", 3)), &t__6375) ? t__6375 : lar_string("", 0));
                 if (lar_string_eq(tag, lar_string("", 0))) {
-                    LarMemory line63000140_temps = lar_memory_growable();
-                    LarTextBuilder text_2 = lar_text_builder_mem(&line63000140_temps, LINE(63000140));
+                    LarTextBuilder text_2 = lar_text_builder_mem((problems_6365)->mem, LINE(63000140));
                     lar_text_builder_str(&text_2, name);
                     lar_text_builder_add(&text_2, " in [dependencies] comes from ", 30);
                     lar_text_builder_str(&text_2, url);
@@ -48862,11 +48823,7 @@ void project__libraries__collect(LarString dir, LarAny config, LarString of, Lis
                     lar_text_builder_str(&text_2, url);
                     lar_text_builder_add(&text_2, "\", tag = \"v1.0.0\" }", 19);
                     lar_text_builder_str(&text_2, from);
-                    LarCloneMap clones = lar_clone_map();
-                    LarString copy = clone_s(lar_text_builder_finish(&text_2), (problems_6365)->mem, &clones);
-                    lar_clone_done(&clones);
-                    List_s_push(problems_6365, copy);
-                    lar_memory_free(&line63000140_temps);
+                    List_s_push(problems_6365, lar_text_builder_finish(&text_2));
                     lar_memory_free(&memory_3);
                     lar_memory_free(&memory_2);
                     continue;
@@ -48877,15 +48834,14 @@ void project__libraries__collect(LarString dir, LarAny config, LarString of, Lis
                     lar_memory_free(&memory_2);
                     continue;
                 }
-                LarCloneMap clones_2 = lar_clone_map();
-                LarString copy_2 = clone_s(got.value, &memory_2, &clones_2);
-                lar_clone_done(&clones_2);
-                folder = copy_2;
+                LarCloneMap clones = lar_clone_map();
+                LarString copy = clone_s(got.value, &memory_2, &clones);
+                lar_clone_done(&clones);
+                folder = copy;
                 lar_memory_free(&memory_3);
             } else {
                 if (!(path).has) {
-                    LarMemory line63000147_temps = lar_memory_growable();
-                    LarTextBuilder text_3 = lar_text_builder_mem(&line63000147_temps, LINE(63000147));
+                    LarTextBuilder text_3 = lar_text_builder_mem((problems_6365)->mem, LINE(63000147));
                     lar_text_builder_str(&text_3, name);
                     lar_text_builder_add(&text_3, " in [dependencies] is the folder of the library, or its repository", 66);
                     lar_text_builder_str(&text_3, from);
@@ -48896,11 +48852,7 @@ void project__libraries__collect(LarString dir, LarAny config, LarString of, Lis
                     lar_text_builder_add(&text_3, "\", or ", 6);
                     lar_text_builder_str(&text_3, name);
                     lar_text_builder_add(&text_3, " = { url = \"https://...\", tag = \"v1.0.0\" }", 42);
-                    LarCloneMap clones_3 = lar_clone_map();
-                    LarString copy_3 = clone_s(lar_text_builder_finish(&text_3), (problems_6365)->mem, &clones_3);
-                    lar_clone_done(&clones_3);
-                    List_s_push(problems_6365, copy_3);
-                    lar_memory_free(&line63000147_temps);
+                    List_s_push(problems_6365, lar_text_builder_finish(&text_3));
                     lar_memory_free(&memory_2);
                     continue;
                 } else {
@@ -48912,8 +48864,7 @@ void project__libraries__collect(LarString dir, LarAny config, LarString of, Lis
             project__libraries__LarimarLibrary* known = project__libraries__named(NULL, out, name);
             if (!(known == NULL)) {
                 if (!lar_string_eq((known)->project, folder)) {
-                    LarMemory line63000155_temps = lar_memory_growable();
-                    LarTextBuilder text_4 = lar_text_builder_mem(&line63000155_temps, LINE(63000155));
+                    LarTextBuilder text_4 = lar_text_builder_mem((problems_6365)->mem, LINE(63000155));
                     lar_text_builder_add(&text_4, "two libraries are called '", 26);
                     lar_text_builder_str(&text_4, name);
                     lar_text_builder_add(&text_4, "': ", 3);
@@ -48921,11 +48872,7 @@ void project__libraries__collect(LarString dir, LarAny config, LarString of, Lis
                     lar_text_builder_add(&text_4, " and ", 5);
                     lar_text_builder_str(&text_4, folder);
                     lar_text_builder_str(&text_4, from);
-                    LarCloneMap clones_4 = lar_clone_map();
-                    LarString copy_4 = clone_s(lar_text_builder_finish(&text_4), (problems_6365)->mem, &clones_4);
-                    lar_clone_done(&clones_4);
-                    List_s_push(problems_6365, copy_4);
-                    lar_memory_free(&line63000155_temps);
+                    List_s_push(problems_6365, lar_text_builder_finish(&text_4));
                 }
                 lar_memory_free(&memory_2);
                 continue;
@@ -48952,7 +48899,7 @@ void project__libraries__collect(LarString dir, LarAny config, LarString of, Lis
             lar_text_builder_add(&text_6, ".lar", 4);
             if ((!lar_string_eq(std__io__path__fileName(NULL, main__6381), lar_text_builder_finish(&text_6))) || (!(std__io__files__isFile(main__6381)))) {
                 LarMemory line63000163_temps = lar_memory_growable();
-                LarTextBuilder text_7 = lar_text_builder_mem(&line63000163_temps, LINE(63000163));
+                LarTextBuilder text_7 = lar_text_builder_mem((problems_6365)->mem, LINE(63000163));
                 lar_text_builder_add(&text_7, "library '", 9);
                 lar_text_builder_str(&text_7, name);
                 lar_text_builder_add(&text_7, "': its main file is ", 20);
@@ -48960,10 +48907,7 @@ void project__libraries__collect(LarString dir, LarAny config, LarString of, Lis
                 lar_text_builder_add(&text_7, ", and it must be <folder of its modules>/", 41);
                 lar_text_builder_str(&text_7, name);
                 lar_text_builder_add(&text_7, ".lar", 4);
-                LarCloneMap clones_5 = lar_clone_map();
-                LarString copy_5 = clone_s(lar_text_builder_finish(&text_7), (problems_6365)->mem, &clones_5);
-                lar_clone_done(&clones_5);
-                List_s_push(problems_6365, copy_5);
+                List_s_push(problems_6365, lar_text_builder_finish(&text_7));
                 lar_memory_free(&line63000163_temps);
                 lar_memory_free(&line63000162_temps);
                 lar_memory_free(&memory_2);
@@ -48972,18 +48916,18 @@ void project__libraries__collect(LarString dir, LarAny config, LarString of, Lis
             lar_memory_free(&line63000162_temps);
             LarMemory* place = (out)->mem;
             project__libraries__LarimarLibrary* new_project__libraries__LarimarLibrary = (project__libraries__LarimarLibrary*)lar_memory_alloc(place, sizeof(project__libraries__LarimarLibrary), LINE(63000166));
-            LarCloneMap clones_6 = lar_clone_map();
-            LarString copy_6 = clone_s(name, (out)->mem, &clones_6);
-            lar_clone_done(&clones_6);
-            LarString value_4 = copy_6;
-            LarCloneMap clones_7 = lar_clone_map();
-            LarString copy_7 = clone_s(std__io__path__parent(NULL, main__6381), (out)->mem, &clones_7);
-            lar_clone_done(&clones_7);
-            LarString value_5 = copy_7;
-            LarCloneMap clones_8 = lar_clone_map();
-            LarString copy_8 = clone_s(folder, (out)->mem, &clones_8);
-            lar_clone_done(&clones_8);
-            *new_project__libraries__LarimarLibrary = (project__libraries__LarimarLibrary){ .header = { (const void*)&methods_project__libraries__LarimarLibrary, place }, .name = value_4, .dir = value_5, .project = copy_8 };
+            LarCloneMap clones_2 = lar_clone_map();
+            LarString copy_2 = clone_s(name, (out)->mem, &clones_2);
+            lar_clone_done(&clones_2);
+            LarString value_4 = copy_2;
+            LarCloneMap clones_3 = lar_clone_map();
+            LarString copy_3 = clone_s(std__io__path__parent(NULL, main__6381), (out)->mem, &clones_3);
+            lar_clone_done(&clones_3);
+            LarString value_5 = copy_3;
+            LarCloneMap clones_4 = lar_clone_map();
+            LarString copy_4 = clone_s(folder, (out)->mem, &clones_4);
+            lar_clone_done(&clones_4);
+            *new_project__libraries__LarimarLibrary = (project__libraries__LarimarLibrary){ .header = { (const void*)&methods_project__libraries__LarimarLibrary, place }, .name = value_4, .dir = value_5, .project = copy_4 };
             List_project__libraries__LarimarLibrary_push(out, new_project__libraries__LarimarLibrary);
             project__libraries__collect(folder, found, name, out, problems_6365, lock);
             lar_memory_free(&memory_2);
@@ -49027,15 +48971,10 @@ LarAny project__libraries__libraryConfig(LarMemory* lar_result_memory, LarString
             std__io__IoError e = err.as.e_std__io__IoError;
             (void)e;
             err.kind = 0;
-            LarMemory line63000182_temps = lar_memory_growable();
-            LarTextBuilder text = lar_text_builder_mem(&line63000182_temps, LINE(63000182));
+            LarTextBuilder text = lar_text_builder_mem((problems_6385)->mem, LINE(63000182));
             lar_text_builder_add(&text, "cannot read ", 12);
             lar_text_builder_str(&text, toml);
-            LarCloneMap clones = lar_clone_map();
-            LarString copy = clone_s(lar_text_builder_finish(&text), (problems_6385)->mem, &clones);
-            lar_clone_done(&clones);
-            List_s_push(problems_6385, copy);
-            lar_memory_free(&line63000182_temps);
+            List_s_push(problems_6385, lar_text_builder_finish(&text));
             LarAny result = lar_any_null();
             lar_memory_free(&memory);
             return result;
@@ -49044,14 +48983,11 @@ LarAny project__libraries__libraryConfig(LarMemory* lar_result_memory, LarString
             (void)e;
             err.kind = 0;
             LarMemory line63000185_temps = lar_memory_growable();
-            LarTextBuilder text_2 = lar_text_builder_mem(&line63000185_temps, LINE(63000185));
+            LarTextBuilder text_2 = lar_text_builder_mem((problems_6385)->mem, LINE(63000185));
             lar_text_builder_str(&text_2, toml);
             lar_text_builder_add(&text_2, ": ", 2);
             lar_text_builder_str(&text_2, std__encoding__toml__message(&line63000185_temps, e));
-            LarCloneMap clones_2 = lar_clone_map();
-            LarString copy_2 = clone_s(lar_text_builder_finish(&text_2), (problems_6385)->mem, &clones_2);
-            lar_clone_done(&clones_2);
-            List_s_push(problems_6385, copy_2);
+            List_s_push(problems_6385, lar_text_builder_finish(&text_2));
             lar_memory_free(&line63000185_temps);
             LarAny result_2 = lar_any_null();
             lar_memory_free(&memory);
@@ -49064,19 +49000,14 @@ LarAny project__libraries__libraryConfig(LarMemory* lar_result_memory, LarString
     } else {
         LarMemory line63000188_temps = lar_memory_growable();
         if (!(std__io__files__isDirectory(std__io__path__join(&line63000188_temps, folder, lar_string("src", 3))))) {
-            LarMemory line63000189_temps = lar_memory_growable();
-            LarTextBuilder text_3 = lar_text_builder_mem(&line63000189_temps, LINE(63000189));
+            LarTextBuilder text_3 = lar_text_builder_mem((problems_6385)->mem, LINE(63000189));
             lar_text_builder_add(&text_3, "library '", 9);
             lar_text_builder_str(&text_3, name);
             lar_text_builder_add(&text_3, "': ", 3);
             lar_text_builder_str(&text_3, folder);
             lar_text_builder_add(&text_3, " has no larimar.toml and no src/", 32);
             lar_text_builder_str(&text_3, from);
-            LarCloneMap clones_3 = lar_clone_map();
-            LarString copy_3 = clone_s(lar_text_builder_finish(&text_3), (problems_6385)->mem, &clones_3);
-            lar_clone_done(&clones_3);
-            List_s_push(problems_6385, copy_3);
-            lar_memory_free(&line63000189_temps);
+            List_s_push(problems_6385, lar_text_builder_finish(&text_3));
             LarAny result_3 = lar_any_null();
             lar_memory_free(&line63000188_temps);
             lar_memory_free(&memory);
@@ -49114,26 +49045,20 @@ LarAny project__libraries__libraryConfig(LarMemory* lar_result_memory, LarString
     try_end_2: ;
     LarString kind = (lar_any_has_s(lar_any_get(lar_any_get(config, lar_string("project", 7)), lar_string("kind", 4)), &k__6397) ? k__6397 : (String_contains(source, lar_string("function main(", 14)) ? lar_string("program", 7) : lar_string("library", 7)));
     if (!lar_string_eq(kind, lar_string("library", 7))) {
-        LarMemory line63000201_temps = lar_memory_growable();
-        LarTextBuilder text_5 = lar_text_builder_mem(&line63000201_temps, LINE(63000201));
+        LarTextBuilder text_5 = lar_text_builder_mem((problems_6385)->mem, LINE(63000201));
         lar_text_builder_add(&text_5, "library '", 9);
         lar_text_builder_str(&text_5, name);
         lar_text_builder_add(&text_5, "': ", 3);
         lar_text_builder_str(&text_5, folder);
         lar_text_builder_add(&text_5, " is a program, not a library (its main file has a main)", 55);
         lar_text_builder_str(&text_5, from);
-        LarCloneMap clones_4 = lar_clone_map();
-        LarString copy_4 = clone_s(lar_text_builder_finish(&text_5), (problems_6385)->mem, &clones_4);
-        lar_clone_done(&clones_4);
-        List_s_push(problems_6385, copy_4);
-        lar_memory_free(&line63000201_temps);
+        List_s_push(problems_6385, lar_text_builder_finish(&text_5));
         LarAny result_4 = lar_any_null();
         lar_memory_free(&memory);
         return result_4;
     }
     if (!lar_string_eq(own, name)) {
-        LarMemory line63000205_temps = lar_memory_growable();
-        LarTextBuilder text_6 = lar_text_builder_mem(&line63000205_temps, LINE(63000205));
+        LarTextBuilder text_6 = lar_text_builder_mem((problems_6385)->mem, LINE(63000205));
         lar_text_builder_add(&text_6, "library '", 9);
         lar_text_builder_str(&text_6, name);
         lar_text_builder_add(&text_6, "': the library in ", 18);
@@ -49142,11 +49067,7 @@ LarAny project__libraries__libraryConfig(LarMemory* lar_result_memory, LarString
         lar_text_builder_str(&text_6, own);
         lar_text_builder_add(&text_6, "'", 1);
         lar_text_builder_str(&text_6, from);
-        LarCloneMap clones_5 = lar_clone_map();
-        LarString copy_5 = clone_s(lar_text_builder_finish(&text_6), (problems_6385)->mem, &clones_5);
-        lar_clone_done(&clones_5);
-        List_s_push(problems_6385, copy_5);
-        lar_memory_free(&line63000205_temps);
+        List_s_push(problems_6385, lar_text_builder_finish(&text_6));
         LarAny result_5 = lar_any_null();
         lar_memory_free(&memory);
         return result_5;
@@ -49828,15 +49749,10 @@ project__cc__CCompiler* project__cc__chooseCompiler(LarMemory* lar_result_memory
     if (!lar_string_eq(wanted, lar_string("", 0))) {
         if ((lar_string_eq(wanted, lar_string("tcc", 3)) && (!lar_string_eq(tcc, lar_string("", 0)))) && (!(std__os__runCommand((project__cc__windows() ? lar_string("tcc -v >NUL 2>&1", 16) : lar_string("tcc -v >/dev/null 2>&1", 22))) == 0))) {
             if (tls) {
-                LarMemory line70000106_temps = lar_memory_growable();
-                LarTextBuilder text = lar_text_builder_mem(&line70000106_temps, LINE(70000106));
+                LarTextBuilder text = lar_text_builder_mem((problem)->mem, LINE(70000106));
                 lar_text_builder_add(&text, "this program uses TLS (https), which the bundled tcc cannot build. Install a C compiler: ", 89);
                 lar_text_builder_str(&text, project__cc__installHint(NULL));
-                LarCloneMap clones = lar_clone_map();
-                LarString copy = clone_s(lar_text_builder_finish(&text), (problem)->mem, &clones);
-                lar_clone_done(&clones);
-                List_s_push(problem, copy);
-                lar_memory_free(&line70000106_temps);
+                List_s_push(problem, lar_text_builder_finish(&text));
                 return NULL;
             }
             return project__cc__tccCompiler(lar_result_memory, tcc);
@@ -49869,10 +49785,10 @@ project__cc__CCompiler* project__cc__chooseCompiler(LarMemory* lar_result_memory
             lar_text_builder_str(&text_3, project__cc__installHint(NULL));
             value = lar_text_builder_finish(&text_3);
         }
-        LarCloneMap clones_2 = lar_clone_map();
-        LarString copy_2 = clone_s(value, (problem)->mem, &clones_2);
-        lar_clone_done(&clones_2);
-        List_s_push(problem, copy_2);
+        LarCloneMap clones = lar_clone_map();
+        LarString copy = clone_s(value, (problem)->mem, &clones);
+        lar_clone_done(&clones);
+        List_s_push(problem, copy);
         lar_memory_free(&line70000116_temps);
         return NULL;
     }
@@ -49891,15 +49807,10 @@ project__cc__CCompiler* project__cc__chooseCompiler(LarMemory* lar_result_memory
         (c)->fallback = true;
         return c;
     }
-    LarMemory line70000128_temps = lar_memory_growable();
-    LarTextBuilder text_4 = lar_text_builder_mem(&line70000128_temps, LINE(70000128));
+    LarTextBuilder text_4 = lar_text_builder_mem((problem)->mem, LINE(70000128));
     lar_text_builder_add(&text_4, "no C compiler found. Install one: ", 34);
     lar_text_builder_str(&text_4, project__cc__installHint(NULL));
-    LarCloneMap clones_3 = lar_clone_map();
-    LarString copy_3 = clone_s(lar_text_builder_finish(&text_4), (problem)->mem, &clones_3);
-    lar_clone_done(&clones_3);
-    List_s_push(problem, copy_3);
-    lar_memory_free(&line70000128_temps);
+    List_s_push(problem, lar_text_builder_finish(&text_4));
     return NULL;
 }
 
@@ -57659,16 +57570,13 @@ LarString editor__dap__fieldsPreview(LarMemory* lar_result_memory, int32_t frame
         }
     }
     LarMemory line73000611_temps = lar_memory_growable();
-    LarTextBuilder text_4 = lar_text_builder_mem(&line73000611_temps, LINE(73000611));
+    LarTextBuilder text_4 = lar_text_builder_mem(lar_result_memory, LINE(73000611));
     lar_text_builder_str(&text_4, display);
     lar_text_builder_add(&text_4, " {", 2);
     List_s* value_2 = parts;
     lar_text_builder_str(&text_4, lar_string_join(value_2->items, value_2->length, lar_string(", ", 2), &line73000611_temps, LINE(73000611)));
     lar_text_builder_add(&text_4, "}", 1);
-    LarCloneMap clones_2 = lar_clone_map();
-    LarString copy_2 = clone_s(lar_text_builder_finish(&text_4), lar_result_memory, &clones_2);
-    lar_clone_done(&clones_2);
-    LarString result_2 = copy_2;
+    LarString result_2 = lar_text_builder_finish(&text_4);
     lar_memory_free(&line73000611_temps);
     lar_memory_free(&memory);
     return result_2;
@@ -60880,13 +60788,13 @@ int32_t plugin(LarString cmd, Slice_s args) {
 }
 
 int32_t version(void) {
-    printf("larimar %.*s (language %.*s)\n", (int)(lar_string("2.6.0", 5)).len, (lar_string("2.6.0", 5)).ptr, (int)(lar_string("2.1", 3)).len, (lar_string("2.1", 3)).ptr);
+    printf("larimar %.*s (language %.*s)\n", (int)(lar_string("2.6.1", 5)).len, (lar_string("2.6.1", 5)).ptr, (int)(lar_string("2.1", 3)).len, (lar_string("2.1", 3)).ptr);
     return 0;
 }
 
 int32_t usage(void) {
     LarMemory memory = lar_memory_growable();
-    printf("larimar %.*s (language %.*s)\n\n  larimar new <name> [--library] create a project in a new folder (a program, or a library)\n  larimar build [folder]        compile the project (larimar.toml) to an executable (a library: check it;\n                                programs use it from their [dependencies])\n  larimar run [folder] [-- args] build, then run it with the arguments\n  larimar build --debug         with -g -O0 and the .lar lines, for a debugger (lldb, gdb, VS Code)\n  larimar check [file|folder]   find the errors without generating C (--json for tools)\n  larimar test [file|folder]... run the tests (tests/ by default; --only <text>, --test <name>,\n                                --list, --json, --no-sanitize)\n  larimar lsp                   language server for editors (speaks LSP on stdin/stdout)\n  larimar dap [--backend <lldb-dap>]  debugger for editors (DAP on stdin/stdout, over lldb-dap)\n  larimar <file.lar> [args]     build one file and run it (with the bundled tcc when there is one:\n                                it starts fast); its own arguments after '--' when they look like ours\n  larimar c <file.lar>          print the generated C of a file\n  larimar <file.lar> -o <out.c> write the generated C of a file\n  larimar build --cc <program>  build with that C compiler instead of the project's ('tcc': the bundled one)\n  larimar ... --target <platform>  generate the C of one platform only (linux, macos, windows, unix),\n                                with no #if: by default the same C builds on every one\n\n", (int)(lar_string("2.6.0", 5)).len, (lar_string("2.6.0", 5)).ptr, (int)(lar_string("2.1", 3)).len, (lar_string("2.1", 3)).ptr);
+    printf("larimar %.*s (language %.*s)\n\n  larimar new <name> [--library] create a project in a new folder (a program, or a library)\n  larimar build [folder]        compile the project (larimar.toml) to an executable (a library: check it;\n                                programs use it from their [dependencies])\n  larimar run [folder] [-- args] build, then run it with the arguments\n  larimar build --debug         with -g -O0 and the .lar lines, for a debugger (lldb, gdb, VS Code)\n  larimar check [file|folder]   find the errors without generating C (--json for tools)\n  larimar test [file|folder]... run the tests (tests/ by default; --only <text>, --test <name>,\n                                --list, --json, --no-sanitize)\n  larimar lsp                   language server for editors (speaks LSP on stdin/stdout)\n  larimar dap [--backend <lldb-dap>]  debugger for editors (DAP on stdin/stdout, over lldb-dap)\n  larimar <file.lar> [args]     build one file and run it (with the bundled tcc when there is one:\n                                it starts fast); its own arguments after '--' when they look like ours\n  larimar c <file.lar>          print the generated C of a file\n  larimar <file.lar> -o <out.c> write the generated C of a file\n  larimar build --cc <program>  build with that C compiler instead of the project's ('tcc': the bundled one)\n  larimar ... --target <platform>  generate the C of one platform only (linux, macos, windows, unix),\n                                with no #if: by default the same C builds on every one\n\n", (int)(lar_string("2.6.1", 5)).len, (lar_string("2.6.1", 5)).ptr, (int)(lar_string("2.1", 3)).len, (lar_string("2.1", 3)).ptr);
     List_s* list_2 = List_s_new(&memory, LINE(230));
     List_s* problems_7998 = list_2;
     List_Plugin* found = plugins(&memory, problems_7998);
@@ -61024,29 +60932,21 @@ List_Plugin* plugins(LarMemory* lar_result_memory, List_s* problems_8003) {
                 std__io__IoError e = err.as.e_std__io__IoError;
                 (void)e;
                 err.kind = 0;
-                LarMemory line293_temps = lar_memory_growable();
-                LarTextBuilder text_2 = lar_text_builder_mem(&line293_temps, LINE(293));
+                LarTextBuilder text_2 = lar_text_builder_mem((problems_8003)->mem, LINE(293));
                 lar_text_builder_add(&text_2, "cannot read ", 12);
                 lar_text_builder_str(&text_2, shown);
-                LarCloneMap clones = lar_clone_map();
-                LarString copy = clone_s(lar_text_builder_finish(&text_2), (problems_8003)->mem, &clones);
-                lar_clone_done(&clones);
-                List_s_push(problems_8003, copy);
-                lar_memory_free(&line293_temps);
+                List_s_push(problems_8003, lar_text_builder_finish(&text_2));
                 continue;
             } else if (err.kind == 23) {
                 std__encoding__toml__TomlError e = err.as.e_std__encoding__toml__TomlError;
                 (void)e;
                 err.kind = 0;
                 LarMemory line296_temps = lar_memory_growable();
-                LarTextBuilder text_3 = lar_text_builder_mem(&line296_temps, LINE(296));
+                LarTextBuilder text_3 = lar_text_builder_mem((problems_8003)->mem, LINE(296));
                 lar_text_builder_str(&text_3, shown);
                 lar_text_builder_add(&text_3, ": ", 2);
                 lar_text_builder_str(&text_3, std__encoding__toml__message(&line296_temps, e));
-                LarCloneMap clones_2 = lar_clone_map();
-                LarString copy_2 = clone_s(lar_text_builder_finish(&text_3), (problems_8003)->mem, &clones_2);
-                lar_clone_done(&clones_2);
-                List_s_push(problems_8003, copy_2);
+                List_s_push(problems_8003, lar_text_builder_finish(&text_3));
                 lar_memory_free(&line296_temps);
                 continue;
             } else {
@@ -61056,15 +60956,10 @@ List_Plugin* plugins(LarMemory* lar_result_memory, List_s* problems_8003) {
             try_end_2: ;
             LarString program = (lar_any_has_s(lar_any_get(lar_any_get(config, lar_string("plugin", 6)), lar_string("program", 7)), &v__8013) ? v__8013 : lar_string("", 0));
             if ((lar_string_eq(program, lar_string("", 0)) || String_contains(program, lar_string("/", 1))) || String_contains(program, lar_string("\\", 1))) {
-                LarMemory line301_temps = lar_memory_growable();
-                LarTextBuilder text_4 = lar_text_builder_mem(&line301_temps, LINE(301));
+                LarTextBuilder text_4 = lar_text_builder_mem((problems_8003)->mem, LINE(301));
                 lar_text_builder_str(&text_4, shown);
                 lar_text_builder_add(&text_4, " needs [plugin] program = \"<a program of bin/>\"", 47);
-                LarCloneMap clones_3 = lar_clone_map();
-                LarString copy_3 = clone_s(lar_text_builder_finish(&text_4), (problems_8003)->mem, &clones_3);
-                lar_clone_done(&clones_3);
-                List_s_push(problems_8003, copy_3);
-                lar_memory_free(&line301_temps);
+                List_s_push(problems_8003, lar_text_builder_finish(&text_4));
                 continue;
             }
             {
@@ -61081,17 +60976,12 @@ List_Plugin* plugins(LarMemory* lar_result_memory, List_s* problems_8003) {
                     lar_text_builder_str(&text_5, command_8015);
                     lar_text_builder_add(&text_5, " ", 1);
                     if (String_contains(lar_string(" new build run check test test-main lsp lsp-worker dap c version help --version --help -h ", 90), lar_text_builder_finish(&text_5))) {
-                        LarMemory line306_temps = lar_memory_growable();
-                        LarTextBuilder text_6 = lar_text_builder_mem(&line306_temps, LINE(306));
+                        LarTextBuilder text_6 = lar_text_builder_mem((problems_8003)->mem, LINE(306));
                         lar_text_builder_str(&text_6, shown);
                         lar_text_builder_add(&text_6, " cannot take 'larimar ", 22);
                         lar_text_builder_str(&text_6, command_8015);
                         lar_text_builder_add(&text_6, "': it is a command of larimar", 29);
-                        LarCloneMap clones_4 = lar_clone_map();
-                        LarString copy_4 = clone_s(lar_text_builder_finish(&text_6), (problems_8003)->mem, &clones_4);
-                        lar_clone_done(&clones_4);
-                        List_s_push(problems_8003, copy_4);
-                        lar_memory_free(&line306_temps);
+                        List_s_push(problems_8003, lar_text_builder_finish(&text_6));
                         lar_memory_free(&line305_temps);
                         continue;
                     }
@@ -61107,19 +60997,14 @@ List_Plugin* plugins(LarMemory* lar_result_memory, List_s* problems_8003) {
                         }
                     }
                     if (!lar_string_eq(taken, lar_string("", 0))) {
-                        LarMemory line314_temps = lar_memory_growable();
-                        LarTextBuilder text_7 = lar_text_builder_mem(&line314_temps, LINE(314));
+                        LarTextBuilder text_7 = lar_text_builder_mem((problems_8003)->mem, LINE(314));
                         lar_text_builder_add(&text_7, "'larimar ", 9);
                         lar_text_builder_str(&text_7, command_8015);
                         lar_text_builder_add(&text_7, "' is taken by ", 14);
                         lar_text_builder_str(&text_7, taken);
                         lar_text_builder_add(&text_7, " and by ", 8);
                         lar_text_builder_str(&text_7, shown);
-                        LarCloneMap clones_5 = lar_clone_map();
-                        LarString copy_5 = clone_s(lar_text_builder_finish(&text_7), (problems_8003)->mem, &clones_5);
-                        lar_clone_done(&clones_5);
-                        List_s_push(problems_8003, copy_5);
-                        lar_memory_free(&line314_temps);
+                        List_s_push(problems_8003, lar_text_builder_finish(&text_7));
                         continue;
                     }
                     List_s* list_6 = List_s_new(lar_result_memory, LINE(317));
@@ -61133,26 +61018,26 @@ List_Plugin* plugins(LarMemory* lar_result_memory, List_s* problems_8003) {
                             int32_t i = index_4;
                             (void)i;
                             LarAny a = table_3->items[index_4];
-                            LarCloneMap clones_6 = lar_clone_map();
-                            LarString copy_6 = clone_s((lar_any_has_s(a, &v__8022) ? v__8022 : lar_string("", 0)), (args)->mem, &clones_6);
-                            lar_clone_done(&clones_6);
-                            List_s_push(args, copy_6);
+                            LarCloneMap clones = lar_clone_map();
+                            LarString copy = clone_s((lar_any_has_s(a, &v__8022) ? v__8022 : lar_string("", 0)), (args)->mem, &clones);
+                            lar_clone_done(&clones);
+                            List_s_push(args, copy);
                         }
                     }
                     LarMemory* place = (out)->mem;
                     Plugin* new_Plugin = (Plugin*)lar_memory_alloc(place, sizeof(Plugin), LINE(319));
-                    LarCloneMap clones_7 = lar_clone_map();
-                    LarString copy_7 = clone_s(shown, (out)->mem, &clones_7);
-                    lar_clone_done(&clones_7);
-                    LarString value_6 = copy_7;
-                    LarCloneMap clones_8 = lar_clone_map();
-                    LarString copy_8 = clone_s(program, (out)->mem, &clones_8);
-                    lar_clone_done(&clones_8);
-                    LarString value_7 = copy_8;
-                    LarCloneMap clones_9 = lar_clone_map();
-                    LarString copy_9 = clone_s(command_8015, (out)->mem, &clones_9);
-                    lar_clone_done(&clones_9);
-                    *new_Plugin = (Plugin){ .header = { (const void*)&methods_Plugin, place }, .file = value_6, .program = value_7, .command = copy_9, .args = args };
+                    LarCloneMap clones_2 = lar_clone_map();
+                    LarString copy_2 = clone_s(shown, (out)->mem, &clones_2);
+                    lar_clone_done(&clones_2);
+                    LarString value_6 = copy_2;
+                    LarCloneMap clones_3 = lar_clone_map();
+                    LarString copy_3 = clone_s(program, (out)->mem, &clones_3);
+                    lar_clone_done(&clones_3);
+                    LarString value_7 = copy_3;
+                    LarCloneMap clones_4 = lar_clone_map();
+                    LarString copy_4 = clone_s(command_8015, (out)->mem, &clones_4);
+                    lar_clone_done(&clones_4);
+                    *new_Plugin = (Plugin){ .header = { (const void*)&methods_Plugin, place }, .file = value_6, .program = value_7, .command = copy_4, .args = args };
                     List_Plugin_push(out, new_Plugin);
                 }
             }
@@ -61181,7 +61066,7 @@ int32_t runPlugin(Plugin* plugin_8023, Slice_s args) {
     LarString exe = std__io__path__join(&memory, value_2, value_3);
     if (!(std__io__files__isFile(exe))) {
         LarMemory line330_temps = lar_memory_growable();
-        LarTextBuilder text_2 = lar_text_builder_mem(&line330_temps, LINE(330));
+        LarTextBuilder text_2 = lar_text_builder_mem(&lar_default_memory, LINE(330));
         lar_text_builder_add(&text_2, "'larimar ", 9);
         lar_text_builder_str(&text_2, (plugin_8023)->command);
         lar_text_builder_add(&text_2, "' is answered by ", 17);
@@ -61192,10 +61077,7 @@ int32_t runPlugin(Plugin* plugin_8023, Slice_s args) {
         lar_text_builder_str(&text_2, std__io__path__join(&line330_temps, lar_string("bin", 3), std__io__path__fileName(NULL, exe)));
         lar_text_builder_add(&text_2, " does not exist in ", 19);
         lar_text_builder_str(&text_2, home);
-        LarCloneMap clones = lar_clone_map();
-        LarString copy = clone_s(lar_text_builder_finish(&text_2), &lar_default_memory, &clones);
-        lar_clone_done(&clones);
-        int32_t result = fail(copy);
+        int32_t result = fail(lar_text_builder_finish(&text_2));
         lar_memory_free(&line330_temps);
         lar_memory_free(&memory);
         return result;
@@ -61248,15 +61130,10 @@ int32_t runPlugin(Plugin* plugin_8023, Slice_s args) {
         std__os__process__ProcessError e = err.as.e_std__os__process__ProcessError;
         (void)e;
         err.kind = 0;
-        LarMemory line339_temps = lar_memory_growable();
-        LarTextBuilder text_4 = lar_text_builder_mem(&line339_temps, LINE(339));
+        LarTextBuilder text_4 = lar_text_builder_mem(&lar_default_memory, LINE(339));
         lar_text_builder_add(&text_4, "cannot start ", 13);
         lar_text_builder_str(&text_4, exe);
-        LarCloneMap clones_2 = lar_clone_map();
-        LarString copy_2 = clone_s(lar_text_builder_finish(&text_4), &lar_default_memory, &clones_2);
-        lar_clone_done(&clones_2);
-        int32_t result_2 = fail(copy_2);
-        lar_memory_free(&line339_temps);
+        int32_t result_2 = fail(lar_text_builder_finish(&text_4));
         lar_memory_free(&memory);
         return result_2;
     } else {
@@ -62765,15 +62642,10 @@ int32_t runScript(LarString file_8198, List_s* args) {
         std__io__IoError e = err.as.e_std__io__IoError;
         (void)e;
         err.kind = 0;
-        LarMemory line889_temps = lar_memory_growable();
-        LarTextBuilder text_4 = lar_text_builder_mem(&line889_temps, LINE(889));
+        LarTextBuilder text_4 = lar_text_builder_mem(&lar_default_memory, LINE(889));
         lar_text_builder_add(&text_4, "cannot write ", 13);
         lar_text_builder_str(&text_4, cFile);
-        LarCloneMap clones_2 = lar_clone_map();
-        LarString copy_2 = clone_s(lar_text_builder_finish(&text_4), &lar_default_memory, &clones_2);
-        lar_clone_done(&clones_2);
-        int32_t result_4 = fail(copy_2);
-        lar_memory_free(&line889_temps);
+        int32_t result_4 = fail(lar_text_builder_finish(&text_4));
         lar_memory_free(&memory);
         return result_4;
     } else {
@@ -62807,10 +62679,10 @@ int32_t runScript(LarString file_8198, List_s* args) {
         List_s* list_4 = project__cc__systemLibraries(&line896_temps, generated);
         for (int32_t index_3 = 0; index_3 < list_4->length; index_3++) {
             LarString l = list_4->items[index_3];
-            LarCloneMap clones_3 = lar_clone_map();
-            LarString copy_3 = clone_s(l, (cmd)->mem, &clones_3);
-            lar_clone_done(&clones_3);
-            List_s_push(cmd, copy_3);
+            LarCloneMap clones_2 = lar_clone_map();
+            LarString copy_2 = clone_s(l, (cmd)->mem, &clones_2);
+            lar_clone_done(&clones_2);
+            List_s_push(cmd, copy_2);
         }
     }
     lar_memory_free(&line896_temps);
@@ -62848,19 +62720,14 @@ int32_t runScript(LarString file_8198, List_s* args) {
             lar_panic("uncaught error", 0);
         }
         try_end_2: ;
-        LarMemory line902_temps = lar_memory_growable();
-        LarTextBuilder text_7 = lar_text_builder_mem(&line902_temps, LINE(902));
+        LarTextBuilder text_7 = lar_text_builder_mem(&lar_default_memory, LINE(902));
         lar_text_builder_add(&text_7, "the C compiler failed (exit ", 28);
         lar_text_builder_i64(&text_7, (int64_t)(code));
         lar_text_builder_add(&text_7, "): ", 3);
         lar_text_builder_str(&text_7, String_trim(said, NULL));
         lar_text_builder_add(&text_7, "\nThe generated C is in ", 23);
         lar_text_builder_str(&text_7, cFile);
-        LarCloneMap clones_4 = lar_clone_map();
-        LarString copy_4 = clone_s(lar_text_builder_finish(&text_7), &lar_default_memory, &clones_4);
-        lar_clone_done(&clones_4);
-        int32_t result_5 = fail(copy_4);
-        lar_memory_free(&line902_temps);
+        int32_t result_5 = fail(lar_text_builder_finish(&text_7));
         lar_memory_free(&memory_2);
         lar_memory_free(&memory);
         return result_5;
@@ -65576,24 +65443,19 @@ static void codegen__cprogram__CProgram_add(codegen__cprogram__CProgram* self_, 
     }
     int32_t n = ((self)->parts)->length;
     if ((n > 0) && ((((self)->parts)->items[lar_index((int64_t)(((int32_t)((uint32_t)(n) - (uint32_t)(1)))), ((self)->parts)->length, LINE(48000032))])->cFunction == NULL)) {
-        LarMemory line48000033_temps = lar_memory_growable();
         codegen__cprogram__CPart* value = ((self)->parts)->items[lar_index((int64_t)(((int32_t)((uint32_t)(n) - (uint32_t)(1)))), ((self)->parts)->length, LINE(48000033))];
-        LarTextBuilder text_2 = lar_text_builder_mem(&line48000033_temps, LINE(48000033));
+        LarTextBuilder text_2 = lar_text_builder_mem(lar_object_mem(value), LINE(48000033));
         lar_text_builder_str(&text_2, (((self)->parts)->items[lar_index((int64_t)(((int32_t)((uint32_t)(n) - (uint32_t)(1)))), ((self)->parts)->length, LINE(48000033))])->text);
         lar_text_builder_str(&text_2, text_8508);
-        LarCloneMap clones = lar_clone_map();
-        LarString copy = clone_s(lar_text_builder_finish(&text_2), lar_object_mem(value), &clones);
-        lar_clone_done(&clones);
-        (value)->text = copy;
-        lar_memory_free(&line48000033_temps);
+        (value)->text = lar_text_builder_finish(&text_2);
         return;
     }
     LarMemory* place = ((self)->parts)->mem;
     codegen__cprogram__CPart* new_codegen__cprogram__CPart = (codegen__cprogram__CPart*)lar_memory_alloc(place, sizeof(codegen__cprogram__CPart), LINE(48000036));
-    LarCloneMap clones_2 = lar_clone_map();
-    LarString copy_2 = clone_s(text_8508, ((self)->parts)->mem, &clones_2);
-    lar_clone_done(&clones_2);
-    *new_codegen__cprogram__CPart = (codegen__cprogram__CPart){ .header = { (const void*)&methods_codegen__cprogram__CPart, place }, .text = copy_2, .cFunction = NULL };
+    LarCloneMap clones = lar_clone_map();
+    LarString copy = clone_s(text_8508, ((self)->parts)->mem, &clones);
+    lar_clone_done(&clones);
+    *new_codegen__cprogram__CPart = (codegen__cprogram__CPart){ .header = { (const void*)&methods_codegen__cprogram__CPart, place }, .text = copy, .cFunction = NULL };
     List_codegen__cprogram__CPart_push((self)->parts, new_codegen__cprogram__CPart);
 }
 
@@ -65943,15 +65805,10 @@ static void project__libraries__Lock_read(project__libraries__Lock* self_, List_
         std__io__IoError e = err.as.e_std__io__IoError;
         (void)e;
         err.kind = 0;
-        LarMemory line63000055_temps = lar_memory_growable();
-        LarTextBuilder text_2 = lar_text_builder_mem(&line63000055_temps, LINE(63000055));
+        LarTextBuilder text_2 = lar_text_builder_mem((problems_8568)->mem, LINE(63000055));
         lar_text_builder_add(&text_2, "cannot read ", 12);
         lar_text_builder_str(&text_2, (self)->path);
-        LarCloneMap clones_2 = lar_clone_map();
-        LarString copy_2 = clone_s(lar_text_builder_finish(&text_2), (problems_8568)->mem, &clones_2);
-        lar_clone_done(&clones_2);
-        List_s_push(problems_8568, copy_2);
-        lar_memory_free(&line63000055_temps);
+        List_s_push(problems_8568, lar_text_builder_finish(&text_2));
     } else {
         lar_panic("uncaught error", 0);
     }
@@ -66069,15 +65926,10 @@ static void project__libraries__Lock_write(project__libraries__Lock* self_, List
         std__io__IoError e = err.as.e_std__io__IoError;
         (void)e;
         err.kind = 0;
-        LarMemory line63000084_temps = lar_memory_growable();
-        LarTextBuilder text_2 = lar_text_builder_mem(&line63000084_temps, LINE(63000084));
+        LarTextBuilder text_2 = lar_text_builder_mem((problems_8587)->mem, LINE(63000084));
         lar_text_builder_add(&text_2, "cannot write ", 13);
         lar_text_builder_str(&text_2, (self)->path);
-        LarCloneMap clones = lar_clone_map();
-        LarString copy = clone_s(lar_text_builder_finish(&text_2), (problems_8587)->mem, &clones);
-        lar_clone_done(&clones);
-        List_s_push(problems_8587, copy);
-        lar_memory_free(&line63000084_temps);
+        List_s_push(problems_8587, lar_text_builder_finish(&text_2));
     } else {
         lar_panic("uncaught error", 0);
     }
@@ -66104,25 +65956,20 @@ static void pipeline__LinkPass_run(pipeline__LinkPass* self_, pipeline__Compilat
     LarString mainName = std__io__path__relative(&memory, (unit)->shownFrom, (unit)->main_);
     Opt_s source = semantics__linker__readSource(NULL, (unit)->main_);
     if (!(source).has) {
-        LarMemory line45000120_temps = lar_memory_growable();
-        LarTextBuilder text = lar_text_builder_mem(&line45000120_temps, LINE(45000120));
+        LarTextBuilder text = lar_text_builder_mem(lar_object_mem(unit), LINE(45000120));
         lar_text_builder_add(&text, "Cannot read ", 12);
         lar_text_builder_str(&text, mainName);
         lar_text_builder_add(&text, ": no such file", 14);
-        LarCloneMap clones = lar_clone_map();
-        LarString copy = clone_s(lar_text_builder_finish(&text), lar_object_mem(unit), &clones);
-        lar_clone_done(&clones);
-        (unit)->unread = copy;
-        lar_memory_free(&line45000120_temps);
+        (unit)->unread = lar_text_builder_finish(&text);
         lar_memory_free(&memory);
         return;
     }
     LarMemory line45000123_temps = lar_memory_growable();
     semantics__linker__Linking* value_2 = semantics__linker__linking;
-    LarCloneMap clones_2 = lar_clone_map();
-    LarString copy_2 = clone_s(std__io__path__absolute(&line45000123_temps, (unit)->shownFrom), lar_object_mem(value_2), &clones_2);
-    lar_clone_done(&clones_2);
-    (value_2)->showFrom = copy_2;
+    LarCloneMap clones = lar_clone_map();
+    LarString copy = clone_s(std__io__path__absolute(&line45000123_temps, (unit)->shownFrom), lar_object_mem(value_2), &clones);
+    lar_clone_done(&clones);
+    (value_2)->showFrom = copy;
     lar_memory_free(&line45000123_temps);
     LarMemory line45000124_temps = lar_memory_growable();
     LarString mainPath = std__io__path__normalize(&memory, std__io__path__absolute(&line45000124_temps, (unit)->main_));
@@ -66130,23 +65977,23 @@ static void pipeline__LinkPass_run(pipeline__LinkPass* self_, pipeline__Compilat
     LarString root = ((!lar_string_eq((unit)->sourceRoot, lar_string("", 0))) ? (unit)->sourceRoot : std__io__path__parent(NULL, std__io__path__absolute(&memory, (unit)->main_)));
     pipeline__findLibraryRoots(mainPath);
     int32_t start = (((unit)->linking)->linkErrors)->length;
-    LarCloneMap clones_3 = lar_clone_map();
-    LarString copy_3 = clone_s(mainName, &lar_default_memory, &clones_3);
-    lar_clone_done(&clones_3);
-    LarString value_3 = copy_3;
+    LarCloneMap clones_2 = lar_clone_map();
+    LarString copy_2 = clone_s(mainName, &lar_default_memory, &clones_2);
+    lar_clone_done(&clones_2);
+    LarString value_3 = copy_2;
     LarString value_4 = source.value;
+    LarCloneMap clones_3 = lar_clone_map();
+    LarString copy_3 = clone_s(root, &lar_default_memory, &clones_3);
+    lar_clone_done(&clones_3);
+    LarString value_5 = copy_3;
     LarCloneMap clones_4 = lar_clone_map();
-    LarString copy_4 = clone_s(root, &lar_default_memory, &clones_4);
+    LarString copy_4 = clone_s((unit)->std, &lar_default_memory, &clones_4);
     lar_clone_done(&clones_4);
-    LarString value_5 = copy_4;
+    LarString value_6 = copy_4;
     LarCloneMap clones_5 = lar_clone_map();
-    LarString copy_5 = clone_s((unit)->std, &lar_default_memory, &clones_5);
+    LarString copy_5 = clone_s(mainPath, &lar_default_memory, &clones_5);
     lar_clone_done(&clones_5);
-    LarString value_6 = copy_5;
-    LarCloneMap clones_6 = lar_clone_map();
-    LarString copy_6 = clone_s(mainPath, &lar_default_memory, &clones_6);
-    lar_clone_done(&clones_6);
-    semantics__linker__link(value_3, value_4, value_5, value_6, copy_6);
+    semantics__linker__link(value_3, value_4, value_5, value_6, copy_5);
     pipeline__gather(unit, ((unit)->linking)->linkErrors, start);
     lar_memory_free(&memory);
 }
@@ -66291,30 +66138,23 @@ static void std__os__process__Process_start(std__os__process__Process* self_, La
     err.kind = 0;
     LarMemory memory = lar_memory_growable();
     if (lar_string_eq((self)->_super.program, lar_string("", 0))) {
-        LarCloneMap clones = lar_clone_map();
-        LarString copy = clone_s(lar_string("", 0), &lar_default_memory, &clones);
-        lar_clone_done(&clones);
-        LarString value_2 = copy;
-        LarCloneMap clones_2 = lar_clone_map();
-        LarString copy_2 = clone_s(lar_string("it has no program to run", 24), &lar_default_memory, &clones_2);
-        lar_clone_done(&clones_2);
         err.kind = 24;
-        err.as.e_std__os__process__ProcessError = ((std__os__process__ProcessError){ .tag = std__os__process__ProcessError_CannotStart, .as.CannotStart = { .program = value_2, .why = copy_2 } });
+        err.as.e_std__os__process__ProcessError = ((std__os__process__ProcessError){ .tag = std__os__process__ProcessError_CannotStart, .as.CannotStart = { .program = lar_string("", 0), .why = lar_string("it has no program to run", 24) } });
         lar_memory_free(&memory);
         *err_out = err;
         return;
     }
     Opt_s why = std__os__process__internal__Child_launch__dispatch((std__os__process__internal__Child*)self, &memory);
     if (!(!(why).has)) {
-        LarCloneMap clones_3 = lar_clone_map();
-        LarString copy_3 = clone_s((self)->_super.program, &lar_default_memory, &clones_3);
-        lar_clone_done(&clones_3);
-        LarString value_3 = copy_3;
-        LarCloneMap clones_4 = lar_clone_map();
-        LarString copy_4 = clone_s(why.value, &lar_default_memory, &clones_4);
-        lar_clone_done(&clones_4);
+        LarCloneMap clones = lar_clone_map();
+        LarString copy = clone_s((self)->_super.program, &lar_default_memory, &clones);
+        lar_clone_done(&clones);
+        LarString value_2 = copy;
+        LarCloneMap clones_2 = lar_clone_map();
+        LarString copy_2 = clone_s(why.value, &lar_default_memory, &clones_2);
+        lar_clone_done(&clones_2);
         err.kind = 24;
-        err.as.e_std__os__process__ProcessError = ((std__os__process__ProcessError){ .tag = std__os__process__ProcessError_CannotStart, .as.CannotStart = { .program = value_3, .why = copy_4 } });
+        err.as.e_std__os__process__ProcessError = ((std__os__process__ProcessError){ .tag = std__os__process__ProcessError_CannotStart, .as.CannotStart = { .program = value_2, .why = copy_2 } });
         lar_memory_free(&memory);
         *err_out = err;
         return;

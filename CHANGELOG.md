@@ -7,6 +7,8 @@ Each version of the compiler (`larimar --version`) and the version of the langua
 A version that changes the language toward one way for each thing. The decisions, and what is still
 open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
 
+- **39 copies less in the compiler and std** (2.6.1): each `clone()` the editor's hint found there, of a text that
+  was already new. Nothing else changes.
 - **The editor shows a `clone()` that is not needed** (2.6.0). `larimar lsp` greys out the one of a text in quotes
   or of a method that already makes a new text (`"${a}".clone()`, `s.toUpperCase().clone()`, `xs.join(",").clone()`),
   which only makes one more copy, and offers to take it out (a quick fix, `textDocument/codeAction`). It is a

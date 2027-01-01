@@ -35,7 +35,7 @@ import std.encoding.toml as Toml;
 import std.encoding.toml { TomlError };
 import std.os.process { Process, ProcessError };
 
-const VERSION: String = "2.6.0";
+const VERSION: String = "2.6.1";
 
 /** The version of the language this compiler implements (docs/spec.md). */
 const LANGUAGE: String = "2.1";
@@ -290,20 +290,20 @@ function plugins(problems: String[*]): Plugin[*] {
         try {
             config = Toml.parse(Files.readString(Paths.join(dir, name)));
         } catch (IoError e) {
-            problems.push("cannot read ${shown}".clone());
+            problems.push("cannot read ${shown}");
             continue;
         } catch (TomlError e) {
-            problems.push("${shown}: ${Toml.message(e)}".clone());
+            problems.push("${shown}: ${Toml.message(e)}");
             continue;
         }
         let program: String = (config.plugin.program is String v_ ? v_ : "");
         if (program == "" || program.contains("/") || program.contains("\\")) {
-            problems.push("${shown} needs [plugin] program = \"<a program of bin/>\"".clone());
+            problems.push("${shown} needs [plugin] program = \"<a program of bin/>\"");
             continue;
         }
         for (command, value in config.commands.fields) {
             if (OWN_COMMANDS.contains(" ${command} ")) {
-                problems.push("${shown} cannot take 'larimar ${command}': it is a command of larimar".clone());
+                problems.push("${shown} cannot take 'larimar ${command}': it is a command of larimar");
                 continue;
             }
             let taken: String = "";
@@ -311,7 +311,7 @@ function plugins(problems: String[*]): Plugin[*] {
                 if (other.command == command) { taken = other.file; }
             }
             if (taken != "") {
-                problems.push("'larimar ${command}' is taken by ${taken} and by ${shown}".clone());
+                problems.push("'larimar ${command}' is taken by ${taken} and by ${shown}");
                 continue;
             }
             let args: String[*] = [];
@@ -327,7 +327,7 @@ function runPlugin(plugin: Plugin, args: String[]): int32 in default {
     let home: String = larimarHome();
     let exe: String = Paths.join(Paths.join(home, "bin"), windows() ? "${plugin.program}.exe" : plugin.program);
     if (!Files.isFile(exe)) {
-        return fail("'larimar ${plugin.command}' is answered by ${plugin.program} (${plugin.file}), but ${Paths.join("bin", Paths.fileName(exe))} does not exist in ${home}".clone());
+        return fail("'larimar ${plugin.command}' is answered by ${plugin.program} (${plugin.file}), but ${Paths.join("bin", Paths.fileName(exe))} does not exist in ${home}");
     }
     let all: String[*] = [];
     for (a in plugin.args) { all.push(a); }
@@ -336,7 +336,7 @@ function runPlugin(plugin: Plugin, args: String[]): int32 in default {
     try {
         p.start();
     } catch (ProcessError e) {
-        return fail("cannot start ${exe}".clone());
+        return fail("cannot start ${exe}");
     }
     while (true) {
         let code: int32? = p.wait(60000);
@@ -886,7 +886,7 @@ function runScript(file: String, args: String[*]): int32 in default {
         Files.createDirectories(dir);
         Files.writeString(cFile, generated);
     } catch (IoError e) {
-        return fail("cannot write ${cFile}".clone());
+        return fail("cannot write ${cFile}");
     }
     let cmd: String[*] = [cc.program];
     for (a in cc.first) { cmd.push(a); }
@@ -899,7 +899,7 @@ function runScript(file: String, args: String[*]): int32 in default {
     if (code != 0) {
         let said: String = "";
         try { said = Files.readString(log); } catch (IoError e) {}
-        return fail("the C compiler failed (exit ${code}): ${said.trim()}\nThe generated C is in ${cFile}".clone());
+        return fail("the C compiler failed (exit ${code}): ${said.trim()}\nThe generated C is in ${cFile}");
     }
     let result: int32 = execute(exe, args);
     let made: String[] = [cFile, exe, log];

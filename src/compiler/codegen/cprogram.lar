@@ -30,7 +30,7 @@ public class CProgram {
         if (text == "") { return; }
         let n: int32 = self.parts.length;
         if (n > 0 && self.parts[n - 1].cFunction == null) {
-            self.parts[n - 1].text = "${self.parts[n - 1].text}${text}".clone();
+            self.parts[n - 1].text = "${self.parts[n - 1].text}${text}";
             return;
         }
         self.parts.push(CPart { text: text.clone() });

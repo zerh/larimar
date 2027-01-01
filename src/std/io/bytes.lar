@@ -94,7 +94,7 @@ public class ByteReader {
     /** A String that putString wrote. */
     function getString(): String throws IoError {
         let n: int32 = self.getInt32();
-        if (n < 0) { throw IoError.Failed("ByteReader: a text of ${n} bytes".clone()); }
+        if (n < 0) { throw IoError.Failed("ByteReader: a text of ${n} bytes"); }
         self.need(n);
         let text: String = stringOfRange(self.data, self.position, self.position + n);
         self.position += n;
@@ -122,7 +122,7 @@ public class ByteReader {
 
     function need(count: int32): void throws IoError {
         if (count > self.data.length - self.position) {
-            throw IoError.Failed("ByteReader: ${count} byte(s) wanted at ${self.position}, ${self.data.length - self.position} left".clone());
+            throw IoError.Failed("ByteReader: ${count} byte(s) wanted at ${self.position}, ${self.data.length - self.position} left");
         }
     }
 }

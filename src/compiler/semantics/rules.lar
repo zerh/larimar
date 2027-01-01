@@ -59,7 +59,7 @@ public function stdPublicOf(path: String): String {
         if (stdOwnPart(p)) { break; }
         kept.push(p);
     }
-    return kept.join(".").clone();
+    return kept.join(".");
 }
 
 /** A part of std for std itself is imported only from std. */
@@ -83,7 +83,7 @@ public function internalOwner(path: String): String? {
         if (p == "internal") {
             let kept: String[*] = [];
             for (j in 0..i) { kept.push(parts[j]); }
-            return kept.join(".").clone();
+            return kept.join(".");
         }
     }
     return null;
