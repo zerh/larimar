@@ -1,17 +1,18 @@
 // codegen.gen.statements: bodies and statements, switch included.
 
 import syntax.ast {
-    allExprs, allStmts, AssignStmt, Binary, BlockStmt, BreakStmt, Call, ContinueStmt, Expr, ExprStmt, ForStmt,
-    IfStmt, Index, IsExpr, Member, ReturnStmt, Stmt, SwitchExpr, SwitchStmt, ThrowStmt, TryStmt, VarDecl, WhileStmt,
+    allExprs, allStmts, AssignStmt, Binary, BlockStmt, BoolLit, BreakStmt, Call, ContinueStmt, Expr, ExprStmt,
+    FloatLit, ForStmt, Ident, IfStmt, Index, IntLit, IsExpr, Member, ReturnStmt, Stmt, SwitchExpr, SwitchStmt, ThrowStmt, TryStmt, VarDecl, WhileStmt,
 };
 import semantics.types {
-    ArrayKind, CatchInfo, EnumInfo, enumOf, ForInfo, isOpt, isStruct, LambdaInfo, MemberKind, MemberInfo, optIsPointer,
-    PatternInfo, platformCondition, SwitchInfo, Symbol, T_ANY, T_STRING, T_VOID, TypeKind, Type
+    ArrayKind, BuiltinKind, CatchInfo, EnumInfo, enumOf, ForInfo, isArray, isNumeric, isOpt, isStruct, LambdaInfo, MemberKind, MemberInfo, optIsPointer,
+    PatternInfo, platformCondition, SwitchInfo, Symbol, T_ANY, T_BOOL, T_INT32, T_STRING, T_VOID, TypeKind, Type
 };
 import codegen.expressions {
     structName, hoistIfNeeded,
     addrOf, cType, discard, expr, forget, hoist, inOrder, isPure, lazy, lazyPre, lvalue, strip, typeCName, value, zero
 };
+import codegen.expressions.calls { receiver };
 import codegen.expressions.patterns { bindPattern, patternTest };
 import codegen.expressions.strings { stringLiteral };
 import codegen.gen {
@@ -452,6 +453,24 @@ function indexVar(ix: Symbol? in default, value: String): void {
     if (!ix.used) { line("(void)${ix.cName};"); }
 }
 
+/**
+ * The push of `for (i in a..b) { xs.push(0); }`, when that is all the loop does, xs is a list of numbers or
+ * bool, and what is pushed is a literal: the list takes them all at once (collectionHelpers, _fill) instead
+ * of growing one by one. null for any other loop. With --debug the loop stays, to stop inside it.
+ */
+function fillOf(f: ForStmt in default): Call? in default {
+    if (generation.debugLines || !f.forInfo!.range || f.forInfo!.elemType! != T_INT32 || f.body.length != 1) { return null; }
+    let only: Stmt = f.body[0];
+    if (only is ExprStmt s && s.expr is Call c && c.call != null && c.call!.builtin == BuiltinKind.Push) {
+        let list: Type? = c.call!.receiverType;
+        if (list == null || !isArray(list!, ArrayKind.Growable)) { return null; }
+        if (!isNumeric(list!.elem!) && list!.elem! != T_BOOL) { return null; }
+        let pushed: Expr = c.args[0];
+        if (receiver(c) is Ident && (pushed is IntLit || pushed is FloatLit || pushed is BoolLit)) { return c; }
+    }
+    return null;
+}
+
 function forStmt(f: ForStmt in default): void {
     let info: ForInfo = f.forInfo!;
     let saved: Block? = generation.loopBlock;
@@ -466,6 +485,15 @@ function forStmt(f: ForStmt in default): void {
         let end: String = tmp("range_end");
         line("${cTypeText} ${start} = ${expr(f.iterable)};");
         line("${cTypeText} ${end} = ${expr(f.rangeEnd!)};");
+        let fill: Call? = fillOf(f);
+        if (fill != null) {
+            let list: String = expr(receiver(fill!));
+            line("${structName(fill!.call!.receiverType!)}_fill(${list}, ${value(fill!.args[0])}, (int64_t)${end} - ${start});");
+            popBlock();
+            generation.writing.indent -= 1;
+            line("}");
+            return;
+        }
         line("for (${cTypeText} ${v.cName} = ${start}; ${v.cName} < ${end}; ${v.cName}++) {");
         if (!v.used) { line("    (void)${v.cName};"); }
     } else if (info.any != 0) {

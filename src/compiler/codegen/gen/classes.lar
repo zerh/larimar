@@ -2,8 +2,8 @@
 
 import semantics.types {
     allFields, ArrayKind, ClassInfo, cSuffix, declared, findMethod, FunctionInfo, InterfaceInfo,
-    interfaceOf, isArray, isMemory, isMemParam, LambdaInfo, MemoryKind, MethodInfo, nativeOwner,
-    optionalOf, optIsPointer, parentOf, StructInfo, structOf, Symbol, T_VOID, Type, TypeKind
+    interfaceOf, isArray, isMemory, isMemParam, isNumeric, LambdaInfo, MemoryKind, MethodInfo, nativeOwner,
+    optionalOf, optIsPointer, parentOf, StructInfo, structOf, Symbol, T_BOOL, T_VOID, Type, TypeKind
 };
 import semantics.expressions.conversions { hasRefs };
 import semantics.linker { linking };
@@ -241,6 +241,29 @@ public function collectionHelpers(out: StringBuilder, type: Type in default): vo
             }
             static inline void ${n}_add(${n}* l, ${e} v, int line) { if (!${n}_push(l, v)) lar_panic("memory is full", line); }
             """);
+        if (isNumeric(type.elem!) || type.elem! == T_BOOL) {
+            // count pushes of v in one go; what does not fit that way is pushed, so a full memory ends the same
+            out.add("""
+                static void ${n}_fill(${n}* l, ${e} v, int64_t count) {
+                    int64_t need = (int64_t)l->length + count;
+                    if (count > 0 && need > l->capacity && need <= 0x7fffffff) {
+                        int64_t nc = (int64_t)l->capacity * 2 > need ? (int64_t)l->capacity * 2 : need;
+                        if (nc > 0x7fffffff) nc = 0x7fffffff;
+                        ${e}* ni = (${e}*)lar_memory_try_realloc(l->mem, l->items, sizeof(${e}) * (size_t)l->capacity, sizeof(${e}) * (size_t)nc);
+                        if (ni) { l->items = ni; l->capacity = (int32_t)nc; }
+                    }
+                    int64_t room = (int64_t)l->capacity - l->length;
+                    int64_t n = count < room ? count : room;
+                    if (n > 0) {
+                        ${e}* at = l->items + l->length;
+                        for (int64_t i = 0; i < n; i++) at[i] = v;
+                        l->length += (int32_t)n;
+                        count -= n;
+                    }
+                    for (; count > 0; count--) { if (!${n}_push(l, v)) return; }
+                }
+                """);
+        }
     } else if (isArray(type, ArrayKind.Fixed)) {
         let n: String = structName(type);
         let e: String = cType(type.elem!);

@@ -6,7 +6,7 @@ Cada módulo de `src/`, con su descripción y **todas** sus funciones, clases y 
 
 Para la visión de conjunto (fases, datos que pasan de una a otra, recetas), ver la guía de mantenimiento. Aquí está el detalle.
 
-**54 módulos, 1181 funciones y métodos** (617 con comentario, 564 sin él).
+**54 módulos, 1182 funciones y métodos** (618 con comentario, 564 sin él).
 
 ## Módulos
 
@@ -52,7 +52,7 @@ Para la visión de conjunto (fases, datos que pasan de una a otra, recetas), ver
 - [`src/compiler/codegen/expressions/strings.lar`](#codegen-expressions-strings) — 8 funciones
 - [`src/compiler/codegen/gen.lar`](#codegen-gen) — 25 funciones
 - [`src/compiler/codegen/gen/classes.lar`](#codegen-gen-classes) — 28 funciones
-- [`src/compiler/codegen/gen/statements.lar`](#codegen-gen-statements) — 32 funciones
+- [`src/compiler/codegen/gen/statements.lar`](#codegen-gen-statements) — 33 funciones
 - [`src/compiler/codegen/gen/types.lar`](#codegen-gen-types) — 12 funciones
 - [`src/compiler/codegen/localnames.lar`](#codegen-localnames) — 6 funciones
 - [`src/compiler/codegen/prune.lar`](#codegen-prune) — 21 funciones
@@ -3830,7 +3830,7 @@ Like Java's stripIndent().strip(): removes the common indentation and the blank 
 
 ## codegen.gen.classes
 
-`src/compiler/codegen/gen/classes.lar` · 441 líneas · 28 funciones
+`src/compiler/codegen/gen/classes.lar` · 464 líneas · 28 funciones
 codegen.gen.classes: classes, interfaces and closures in C; globals and the entry point.
 
 `function errParam(throwsOut: bool): String`
@@ -3909,132 +3909,136 @@ For each class that declares `implements I`: thunks plus a table.
 <sub>línea 224</sub>
 
 `public function initGlobals(): String`
-<sub>línea 353</sub>
+<sub>línea 376</sub>
 
 `public function mainWrapper(): String`
-<sub>línea 375</sub>
+<sub>línea 398</sub>
 
 `public function clonePrototypes(): String`
-<sub>línea 418</sub>
+<sub>línea 441</sub>
 
 `public function classClone(out: StringBuilder, classInfo: ClassInfo in default): void`
-<sub>línea 424</sub>
+<sub>línea 447</sub>
 
 ---
 
 ## codegen.gen.statements
 
-`src/compiler/codegen/gen/statements.lar` · 705 líneas · 32 funciones
+`src/compiler/codegen/gen/statements.lar` · 733 líneas · 33 funciones
 codegen.gen.statements: bodies and statements, switch included.
 
 `function usesErrors(body: Stmt[*] in default): bool`
-<sub>línea 24</sub>
+<sub>línea 25</sub>
 
 `public function body(stmts: Stmt[*] in default, ret: Type in default, throwsOut: bool, lambda: LambdaInfo? in default,`  
 lock != "": a method of a synchronized class, locked for its whole run (unlocked on every exit).  
-<sub>línea 45</sub>
+<sub>línea 46</sub>
 
 `public function endsWithJump(stmts: Stmt[*]): bool`
-<sub>línea 98</sub>
+<sub>línea 99</sub>
 
 `function emitCleanups(blockCode: Block): void`
-<sub>línea 104</sub>
+<sub>línea 105</sub>
 
 `public function block(stmts: Stmt[*] in default): void`
-<sub>línea 112</sub>
+<sub>línea 113</sub>
 
 `function bracedBlock(stmts: Stmt[*] in default): void`  
 A block between braces, one level in.  
-<sub>línea 122</sub>
+<sub>línea 123</sub>
 
 `public function cleanupsUntil(stop: Block): void`  
 Emits the cleanups of every block from the innermost up to `stop` (inclusive).  
-<sub>línea 129</sub>
+<sub>línea 130</sub>
 
 `function anyCleanups(stop: Block): bool`
-<sub>línea 139</sub>
+<sub>línea 140</sub>
 
 `public function stmt(s: Stmt in default): void`  
 A statement; what it creates without a place lives in its temporary memory, freed when it ends.  
-<sub>línea 151</sub>
+<sub>línea 152</sub>
 
 `public function openMemory(stmts: Stmt[*] in default): void`  
 A block whose variables hold data gets its memory, freed when the block ends.  
-<sub>línea 183</sub>
+<sub>línea 184</sub>
 
 `public function tempMem(): String`  
 The current statement's temporary memory (declared before it the first time it is used).  
-<sub>línea 191</sub>
+<sub>línea 192</sub>
 
 `function stmtInner(s: Stmt in default): void`
-<sub>línea 201</sub>
+<sub>línea 202</sub>
 
 `function assign(s: AssignStmt in default): void`
-<sub>línea 226</sub>
+<sub>línea 227</sub>
 
 `function placeParts(target: Expr in default, parts: Expr[*] in default): void`  
 The parts of a place that are computed, in order: the object and the index of a[i], the object of a.f. An object that is a value (a struct, a T[N]) is not copied: its own place is looked into.  
-<sub>línea 250</sub>
+<sub>línea 251</sub>
 
 `function placeObject(o: Expr in default, parts: Expr[*] in default): void`
-<sub>línea 261</sub>
+<sub>línea 262</sub>
 
 `function assignTo(s: AssignStmt in default, target: Expr in default): void`
-<sub>línea 270</sub>
+<sub>línea 271</sub>
 
 `function mapAssign(s: AssignStmt in default, x: Index in default): void`  
 m[k] = v: the value first, then its entry (made if it is not there). m[k] += v: the right side first, then the entry (at 0 when it was not there), read and written through one pointer.  
-<sub>línea 300</sub>
+<sub>línea 301</sub>
 
 `function varDecl(v: VarDecl in default): void`
-<sub>línea 318</sub>
+<sub>línea 319</sub>
 
 `public function ret(r: ReturnStmt in default): void`
-<sub>línea 343</sub>
+<sub>línea 344</sub>
 
 `function ifStmt(i: IfStmt in default): void`
-<sub>línea 361</sub>
+<sub>línea 362</sub>
 
 `function whenStmt(ifStmt: IfStmt in default): void`  
 An if for platforms (IfStmt.platform): C's #if / #elif / #else / #endif, with no braces, so what a branch declares stays for the code after it. Every branch is written (the C compiler keeps one); what a branch leaves to free at the end of the block is freed only where that branch is kept.  
-<sub>línea 381</sub>
+<sub>línea 382</sub>
 
 `function keptWhen(c: String, above: String[*]): String`  
 When the C compiler keeps a branch: its condition, and none of the ones above.  
-<sub>línea 402</sub>
+<sub>línea 403</sub>
 
 `function whenBranch(stmts: Stmt[*] in default, kept: String): void`
-<sub>línea 407</sub>
+<sub>línea 408</sub>
 
 `function loopBlockOpen(): Block`  
 Opens the block of a loop body.  
-<sub>línea 417</sub>
+<sub>línea 418</sub>
 
 `function loopBody(body: Stmt[*] in default, blockCode: Block in default): void`
-<sub>línea 424</sub>
+<sub>línea 425</sub>
 
 `function whileStmt(w: WhileStmt in default): void`
-<sub>línea 431</sub>
+<sub>línea 432</sub>
 
 `function indexVar(ix: Symbol? in default, value: String): void`  
 `int32_t i = idx;` for the index variable of a for, if it has one.  
-<sub>línea 449</sub>
+<sub>línea 450</sub>
+
+`function fillOf(f: ForStmt in default): Call? in default`  
+The push of `for (i in a..b) { xs.push(0); }`, when that is all the loop does, xs is a list of numbers or bool, and what is pushed is a literal: the list takes them all at once (collectionHelpers, _fill) instead of growing one by one. null for any other loop. With --debug the loop stays, to stop inside it.  
+<sub>línea 461</sub>
 
 `function forStmt(f: ForStmt in default): void`
-<sub>línea 455</sub>
+<sub>línea 474</sub>
 
 `public function throwStmt(t: ThrowStmt in default): void`
-<sub>línea 571</sub>
+<sub>línea 599</sub>
 
 `public function propagate(): void`  
 Sends the current error to the innermost try, or to the caller.  
-<sub>línea 580</sub>
+<sub>línea 608</sub>
 
 `function tryStmt(t: TryStmt in default): void`
-<sub>línea 596</sub>
+<sub>línea 624</sub>
 
 `public function switchCode(switchExpr: SwitchExpr in default, isExpr: bool): String`
-<sub>línea 636</sub>
+<sub>línea 664</sub>
 
 ---
 

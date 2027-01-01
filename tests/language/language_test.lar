@@ -450,3 +450,46 @@ test function loopsAndBuilders(): void {
 test function aListThatShrinksKeepsItsCheck(): void {
     panics("tests/cases/language/loop_shrinks.lar", "index 2 out of range (length 1)");
 }
+
+/** for (i in a..b) { xs.push(literal); } fills the list at once, and leaves it as the pushes would. */
+test function pushingALiteralInARangeFills(): void {
+    runs(caseFile("fill.lar", raw"""
+        function zeros(n: int32): byte[*] {
+            let b: byte[*] = [];
+            for (i in 0..n) { b.push(0); }
+            return b;
+        }
+        function sum(xs: byte[]): int32 {
+            let total: int32 = 0;
+            for (x in xs) { total += x as int32; }
+            return total;
+        }
+        function main(): int32 {
+            println("${zeros(4096).length} ${sum(zeros(4096))} ${zeros(0).length} ${zeros(-3).length}");
+            let xs: int64[*] = [1, 2, 3];
+            for (i in 5..8) { xs.push(-7 + 16); }                  // not a literal: the loop
+            for (i in 5..8) { xs.push(9); }
+            xs.push(4);
+            println("${xs.length} ${xs[2]} ${xs[3]} ${xs[6]} ${xs[8]} ${xs[9]}");
+            for (i in 0..xs.length) { xs.push(1); }                // the end is read once
+            println("${xs.length} ${xs[10]} ${xs.last}");
+            let fs: float64[*] = [];
+            let bs: bool[*] = [];
+            for (round in 0..3) {
+                for (i in 0..100) { fs.push(0.5); }
+                for (i in 0..100) { bs.push(true); }
+            }
+            let trues: int32 = 0;
+            for (b in bs) { if (b) { trues += 1; } }
+            println("${fs.length} ${fs[299]} ${trues}");
+            let fixed: int32[4] = [];
+            for (i in 0..10) { fixed.push(6); }                    // a T[N] takes what fits
+            println("${fixed.length} ${fixed[3]}");
+            let reused: byte[*] = zeros(10);
+            reused.clear();
+            for (i in 0..5) { reused.push(8); }
+            println("${reused.length} ${sum(reused)}");
+            return 0;
+        }
+        """), ["4096 0 0 0", "10 3 9 9 9 4", "20 1 1", "300 0.5 300", "4 6", "5 40"]);
+}
