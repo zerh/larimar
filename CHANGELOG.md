@@ -7,6 +7,9 @@ Each version of the compiler (`larimar --version`) and the version of the langua
 A version that changes the language toward one way for each thing. The decisions, and what is still
 open, are in [docs/v2-decisiones.es.md](docs/v2-decisiones.es.md).
 
+- **Decimals of few digits become text much faster** (2.6.3). `"${x}"` of a `float64` of up to 15 digits (`4.5`, `19.99`)
+  no longer tries one precision after another with `snprintf` and `strtod`; the text is the same. It is most felt in
+  JSON with many decimals. `float32` and longer decimals are as before.
 - **Filling a list is one step** (2.6.2). `for (i in a..b) { xs.push(0); }`, with a list of numbers or `bool` and a
   literal, reserves the room once and writes it, instead of growing one element at a time. The language does not
   change, and with `--debug` the loop stays. `buffer(n)` of `std.io` is that loop, and a `Reader` makes one of 4 KB:

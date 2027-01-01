@@ -493,3 +493,29 @@ test function pushingALiteralInARangeFills(): void {
         }
         """), ["4096 0 0 0", "10 3 9 9 9 4", "20 1 1", "300 0.5 300", "4 6", "5 40"]);
 }
+
+/** Decimals of few digits take a shorter way to their text; it ends where the long one begins. */
+test function decimalsToText(): void {
+    runs(caseFile("decimals.lar", raw"""
+        function main(): int32 {
+            let short: float64[*] = [4.5, 73.5, 19.99, -19.99, 0.1, 2.0, -3.0, 100.0, 1234567.0, 0.07, 1.005];
+            for (x in short) { print("${x} "); }
+            println("");
+            let sum: float64 = 0.1 + 0.2;
+            let third: float64 = 1.0 / 3.0;
+            let zero: float64 = 0.0;
+            println("${sum} ${third} ${zero} ${-zero}");
+            let edges: float64[*] = [0.0001, 0.00012, 0.00009, 999999999999999.0, 1000000000000000.0, 99999999999999.9, 123456789.012345];
+            for (x in edges) { print("${x} "); }
+            println("");
+            let single: float32 = 0.1;
+            println("${single} ${single as float64}");
+            return 0;
+        }
+        """), [
+        "4.5 73.5 19.99 -19.99 0.1 2.0 -3.0 100.0 1234567.0 0.07 1.005 ",
+        "0.30000000000000004 0.3333333333333333 0.0 -0.0",
+        "0.0001 0.00012 9e-05 999999999999999.0 1e+15 99999999999999.9 123456789.012345 ",
+        "0.1 0.10000000149011612"
+    ]);
+}

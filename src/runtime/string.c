@@ -135,12 +135,44 @@ static inline void lar_text_builder_u64(LarTextBuilder* b, uint64_t v) {
     lar_text_builder_add(b, t + i, 24 - i);
 }
 
+/* The text of a float64 of few digits (up to 15, from 1e-4 up to 1e15) without snprintf: 4.5, 19.99, 2.0.
+   The smallest power of ten that makes it an integer which, divided by it, gives the same value back: both are
+   exact, so the division is the value its digits read as. 0 when there is none (lar_fmt_float goes on). */
+static int lar_fmt_short(char* t, double v) {
+    static const double tens[] = { 1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15 };
+    double a = v < 0 ? -v : v;
+    if (!(a >= 1e-4 && a < 1e15)) return 0;
+    for (int p = 0; p <= 15; p++) {
+        double scaled = a * tens[p];
+        if (scaled >= 1e15) return 0;
+        uint64_t whole = (uint64_t)(scaled + 0.5);
+        if ((double)whole / tens[p] != a) continue;      /* it reads back as another value: a digit is missing */
+        int decimals = p > 0 ? p : 1;                    /* 2.0: always a decimal */
+        if (p == 0) whole *= 10;
+        char r[24];
+        int i = 24;
+        for (int k = 0; k < decimals; k++) { r[--i] = (char)('0' + whole % 10); whole /= 10; }
+        r[--i] = '.';
+        do { r[--i] = (char)('0' + whole % 10); whole /= 10; } while (whole);
+        int n = 0;
+        if (v < 0) t[n++] = '-';
+        while (i < 24) t[n++] = r[i++];
+        t[n] = 0;
+        return n;
+    }
+    return 0;
+}
+
 /* The text of a decimal: the fewest digits that read back as the same value (17 at most for a float64,
    9 for a float32). From 1e-4 up to 1e15 it is written without an exponent; always with a '.' or an
    exponent, so that it reads as a decimal: 2.0, 0.1, 0.30000000000000004, 1e+20. */
 static int lar_fmt_float(char* t, size_t size, double v, bool single) {
     if (v != v) return snprintf(t, size, "nan");
     if (v - v != 0) return snprintf(t, size, v > 0 ? "inf" : "-inf");
+    if (!single) {
+        int length = lar_fmt_short(t, v);
+        if (length > 0) return length;
+    }
     int most = single ? 9 : 17;
     char e[48];
     int digits = 1;
