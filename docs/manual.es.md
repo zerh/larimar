@@ -2596,8 +2596,59 @@ function main(): int32 {
   mientras corre el programa.
 - Un tipo de C que es un puntero puede tener campos, y decir al final qué lo libera:
   `type Archivo = FILE* { let _flags: int32; } released by fclose;`.
-- **Dos ejemplos completos**: [`examples/sqlite`](https://github.com/zerh/larimar/tree/main/examples/sqlite) y [`examples/mysql`](https://github.com/zerh/larimar/tree/main/examples/mysql)
-  (MySQL y MariaDB) llaman a una librería de C desde un módulo pequeño, con sus textos, sus errores y lo que libera.
+
+#### Una interfaz completa
+
+Lo que pide una librería real, con la de MySQL y MariaDB: un valor que hay que cerrar, funciones llamadas tal cual, y
+una escrita en C, para lo que Larimar no puede decir. Escapa un texto para ponerlo en una consulta:
+
+```ts
+native interface Mysql "<mysql.h>", "<stdlib.h>", "<string.h>" {
+    type MYSQL released by mysql_close;    // MYSQL*: se cierra con su memoria
+    function mysql_init(reuse: void*): MYSQL?;    // C puede dar NULL: null
+    function mysql_close(db: MYSQL): void;
+    function free(text: String): void;
+
+    function quote(db: MYSQL, value: String): String? released by free {    // escrita en C
+        unsigned long length = strlen(value);
+        char* text = malloc(2 * length + 3);
+        if (text == NULL) return NULL;
+        unsigned long end = mysql_real_escape_string(db, text + 1, value, length);
+        if (end == (unsigned long)-1) { free(text); return NULL; }
+        text[0] = '\'';
+        strcpy(text + 1 + end, "'");
+        return text;
+    }
+}
+
+function main(): int32 {
+    let db: MYSQL? = Mysql.mysql_init(null);
+    if (db == null) { return 1; }
+    println(Mysql.quote(db!, "O'Neill") ?? "");
+    return 0;
+}
+```
+
+```toml
+# larimar.toml             (Debian y Ubuntu: apt install libmariadb-dev)
+[c]
+include = ["/usr/include/mariadb"]
+system = ["mariadb"]
+```
+
+Salida: `'O\'Neill'`
+
+- **`type MYSQL released by mysql_close`**: nadie llama a `mysql_close`. Cuando se libera la memoria de `db`, en la `}` de
+  `main`, lo hace Larimar. La función que libera también se declara.
+- **Un `?` donde C puede fallar**: `mysql_init` da `NULL` cuando no puede, y el compilador no deja usar `db` sin
+  mirarlo.
+- **Las llaves de `quote` tienen C**, no Larimar: `value` llega como un `const char*`, y `strlen`, `malloc` y `unsigned long`
+  son los de C. Los headers de arriba son los que necesita.
+- **`released by free`** después de un `String`: el texto es de C, hecho con `malloc`. Larimar lo copia a su memoria y
+  llama a `free` enseguida.
+
+[`examples/mysql`](https://github.com/zerh/larimar/tree/main/examples/mysql) sigue desde aquí hasta las consultas y sus filas, y [`examples/sqlite`](https://github.com/zerh/larimar/tree/main/examples/sqlite) hace lo
+mismo con SQLite.
 
 ### Otros programas
 
