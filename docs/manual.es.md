@@ -2596,24 +2596,8 @@ function main(): int32 {
   mientras corre el programa.
 - Un tipo de C que es un puntero puede tener campos, y decir al final qué lo libera:
   `type Archivo = FILE* { let _flags: int32; } released by fclose;`.
-
-### Bases de datos
-
-La librería estándar no trae bases de datos: un programa llama a la librería de C de la que use, con una
-interfaz nativa. Dos ejemplos lo traen hecho, en un `database.lar` para copiar:
-[`examples/sqlite`](https://github.com/zerh/larimar/tree/main/examples/sqlite) y [`examples/mysql`](https://github.com/zerh/larimar/tree/main/examples/mysql) (MySQL y MariaDB). Los dos se usan igual:
-
-```ts
-let db: Database = open("people.db");
-db.query("insert into people values (?, ?)", ["Ana Peralta", "Backend"]);
-for (row in db.query("select name, role from people where name like ?", ["%an%"])) {
-    println("${row[0]!}: ${row[1] ?? "sin rol"}");       // una columna es un String?: NULL es null
-}
-```
-
-- **Los valores van aparte, en los `?`**, nunca dentro del texto del SQL: un nombre como `O'Neill` lo
-  rompería, y quien escribe el nombre podría escribir también SQL.
-- **Una conexión es de un solo hilo**: cada hilo abre la suya; en un servidor, cada petición.
+- **Dos ejemplos completos**: [`examples/sqlite`](https://github.com/zerh/larimar/tree/main/examples/sqlite) y [`examples/mysql`](https://github.com/zerh/larimar/tree/main/examples/mysql)
+  (MySQL y MariaDB) llaman a una librería de C desde un módulo pequeño, con sus textos, sus errores y lo que libera.
 
 ### Otros programas
 

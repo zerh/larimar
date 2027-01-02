@@ -2597,24 +2597,8 @@ function main(): int32 {
   the program runs.
 - A C type that is a pointer may have fields, and say at the end what releases it:
   `type File = FILE* { let _flags: int32; } released by fclose;`.
-
-### Databases
-
-The standard library has no databases: a program calls the C library of the one it uses, with a native
-interface. Two examples have it done, in a `database.lar` to copy: [`examples/sqlite`](https://github.com/zerh/larimar/tree/main/examples/sqlite) and
-[`examples/mysql`](https://github.com/zerh/larimar/tree/main/examples/mysql) (MySQL and MariaDB). Both are used the same way:
-
-```ts
-let db: Database = open("people.db");
-db.query("insert into people values (?, ?)", ["Ana Peralta", "Backend"]);
-for (row in db.query("select name, role from people where name like ?", ["%an%"])) {
-    println("${row[0]!}: ${row[1] ?? "no role"}");       // a column is a String?: NULL is null
-}
-```
-
-- **The values go apart, in the `?`**, never inside the text of the SQL: a name like `O'Neill` would break
-  it, and whoever writes the name could write SQL too.
-- **A connection is for one thread**: each thread opens its own; in a server, each request.
+- **Two whole examples**: [`examples/sqlite`](https://github.com/zerh/larimar/tree/main/examples/sqlite) and [`examples/mysql`](https://github.com/zerh/larimar/tree/main/examples/mysql)
+  (MySQL and MariaDB) call a C library from a small module, with its texts, its errors and what it releases.
 
 ### Other programs
 
