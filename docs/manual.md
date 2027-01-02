@@ -2598,6 +2598,238 @@ function main(): int32 {
 - A C type that is a pointer may have fields, and say at the end what releases it:
   `type File = FILE* { let _flags: int32; } released by fclose;`.
 
+### Databases: SQLite, MySQL and MariaDB
+
+The standard library has no databases: a program calls the C library of the one it uses, with a native
+interface. Each of the two modules below goes whole in `src/database.lar`, and both give the same:
+`open(...)`, and a `Database` whose `query(sql, values)` runs a statement and gives its rows.
+
+This is the program, with SQLite:
+
+```ts
+import database { open, Database, DatabaseError };
+
+function main(): int32 {
+    try {
+        let db: Database = open("people.db");
+        db.query("create table if not exists people (name varchar(80) not null, role varchar(80))", []);
+        db.query("delete from people", []);
+        db.query("insert into people values (?, ?)", ["Ana Peralta", "Backend"]);
+        db.query("insert into people (name) values (?)", ["Juan O'Neill"]);
+        for (row in db.query("select name, role from people where name like ?", ["%an%"])) {
+            println("${row[0]!}: ${row[1] ?? "no role"}");
+        }
+    } catch (DatabaseError e) {
+        switch (e) {
+            case CannotOpen -> println("cannot open the database");
+            case BadQuery { why } -> println(why);
+        }
+        return 1;
+    }
+    return 0;
+}
+```
+
+Output:
+```
+Ana Peralta: Backend
+Juan O'Neill: no role
+```
+
+- **The values go apart, in the `?`**, never inside the text of the SQL: `"... where name = '${name}'"`
+  breaks with an `O'Neill`, and lets whoever writes the name write SQL too.
+- A column is a `String?`, and a `NULL` of the database is `null`. A number is read with `toInt()` or `toFloat()`.
+- The connection closes by itself when the memory of the `Database` is freed.
+- **A connection is for one thread.** Each thread opens its own ([chapter 22](#22-threads)); in a server,
+  each request.
+- Several statements that go together: `begin`, the statements and `commit`, each one with `query`.
+
+#### SQLite
+
+The database is a file (or `":memory:"`), and there is no server.
+
+```toml
+# larimar.toml             (Debian and Ubuntu: apt install libsqlite3-dev; macOS has it)
+[c]
+system = ["sqlite3"]
+```
+
+```ts
+native interface Sqlite "<sqlite3.h>" {
+    type sqlite3 released by sqlite3_close;
+    type sqlite3_stmt released by sqlite3_finalize;
+    function sqlite3_close(db: sqlite3): int32;
+    function sqlite3_finalize(query: sqlite3_stmt): int32;
+    function sqlite3_step(query: sqlite3_stmt): int32;
+    function sqlite3_column_count(query: sqlite3_stmt): int32;
+    function sqlite3_errmsg(db: sqlite3): String;
+    const SQLITE_ROW: int32;
+    const SQLITE_DONE: int32;
+
+    function open(path: String): sqlite3? {
+        sqlite3* db = NULL;
+        if (sqlite3_open(path, &db) == SQLITE_OK) {
+            sqlite3_busy_timeout(db, 5000);
+            return db;
+        }
+        sqlite3_close(db);
+        return NULL;
+    }
+    function prepare(db: sqlite3, sql: String): sqlite3_stmt? {
+        sqlite3_stmt* query = NULL;
+        sqlite3_prepare_v2(db, sql, -1, &query, NULL);
+        return query;
+    }
+    function bind(query: sqlite3_stmt, place: int32, value: String): int32 {
+        return sqlite3_bind_text(query, place, value, -1, SQLITE_TRANSIENT);
+    }
+    function column(query: sqlite3_stmt, i: int32): String? {
+        return (const char*)sqlite3_column_text(query, i);
+    }
+}
+
+public enum DatabaseError { CannotOpen, BadQuery(why: String) }
+
+public class Database {
+    let _db: sqlite3;
+
+    /** Runs one statement; each ? is a value, in order. Gives the rows, with their columns as texts. */
+    function query(sql: String, values: String[]): String?[*][*] throws DatabaseError {
+        let query: sqlite3_stmt? = Sqlite.prepare(self._db, sql);
+        if (query == null) { throw DatabaseError.BadQuery { why: Sqlite.sqlite3_errmsg(self._db).clone() }; }
+        for (i in 0..values.length) { Sqlite.bind(query!, i + 1, values[i]); }
+        let rows: String?[*][*] = [];
+        let step: int32 = Sqlite.sqlite3_step(query!);
+        while (step == Sqlite.SQLITE_ROW) {
+            rows.push([]);
+            for (i in 0..Sqlite.sqlite3_column_count(query!)) {
+                let text: String? = Sqlite.column(query!, i);
+                rows.last.push(text == null ? null : text!.clone());
+            }
+            step = Sqlite.sqlite3_step(query!);
+        }
+        if (step != Sqlite.SQLITE_DONE) { throw DatabaseError.BadQuery { why: Sqlite.sqlite3_errmsg(self._db).clone() }; }
+        return rows;
+    }
+}
+
+public function open(path: String): Database throws DatabaseError {
+    let db: sqlite3? = Sqlite.open(path);
+    if (db == null) { throw DatabaseError.CannotOpen; }
+    return Database { _db: db! };
+}
+```
+
+The text of a column belongs to SQLite, which uses that memory again for the next row: that is why it is
+kept with `.clone()`. `sqlite3_busy_timeout` makes a write wait for another one, up to 5 seconds,
+instead of failing at once.
+
+#### MySQL and MariaDB
+
+They share the C library's functions, so one module serves both; what changes is the library in `larimar.toml`:
+
+```toml
+# larimar.toml             (Debian and Ubuntu: apt install libmariadb-dev)
+[c]
+include = ["/usr/include/mariadb"]       # MySQL's own client: "/usr/include/mysql"
+system = ["mariadb"]                     # MySQL's own client: "mysqlclient"
+```
+
+Either library talks to either server. `mariadb_config --include --libs` (or `mysql_config`) says where
+it is on another system. In the program only the `open` changes:
+
+```ts
+let db: Database = open("127.0.0.1", 3306, "ana", password, "shop");
+```
+
+```ts
+native interface Mysql "<mysql.h>", "<stdlib.h>", "<string.h>" {
+    type MYSQL released by mysql_close;
+    type MYSQL_RES released by mysql_free_result;
+    type Row = MYSQL_ROW;
+    function mysql_close(db: MYSQL): void;
+    function mysql_free_result(rows: MYSQL_RES): void;
+    function mysql_query(db: MYSQL, sql: String): int32;
+    function mysql_store_result(db: MYSQL): MYSQL_RES?;
+    function mysql_num_fields(rows: MYSQL_RES): uint32;
+    function mysql_fetch_row(rows: MYSQL_RES): Row?;
+    function mysql_errno(db: MYSQL): uint32;
+    function mysql_error(db: MYSQL): String;
+    function free(text: String): void;
+
+    function connect(host: String, port: uint32, user: String, password: String,
+                     name: String): MYSQL? {
+        MYSQL* db = mysql_init(NULL);
+        if (db == NULL) return NULL;
+        mysql_options(db, MYSQL_SET_CHARSET_NAME, "utf8mb4");
+        if (mysql_real_connect(db, host, user, password, name, port, NULL, 0) != NULL) return db;
+        mysql_close(db);
+        return NULL;
+    }
+    function quote(db: MYSQL, value: String): String? released by free {
+        unsigned long length = strlen(value);
+        char* text = malloc(2 * length + 3);
+        if (text == NULL) return NULL;
+        unsigned long end = mysql_real_escape_string(db, text + 1, value, length);
+        if (end == (unsigned long)-1) { free(text); return NULL; }
+        text[0] = '\'';
+        strcpy(text + 1 + end, "'");
+        return text;
+    }
+    function column(row: Row, i: int32): String? { return row[i]; }
+}
+
+public enum DatabaseError { CannotOpen, BadQuery(why: String) }
+
+public class Database {
+    let _db: MYSQL;
+
+    /** Runs one statement; each ? is a value, in order. Gives the rows, with their columns as texts. */
+    function query(sql: String, values: String[]): String?[*][*] throws DatabaseError {
+        let parts: String[*] = sql.split("?");
+        if (parts.length != values.length + 1) { throw DatabaseError.BadQuery { why: "a value for each ?" }; }
+        let text: StringBuilder = {};
+        text.add(parts[0]);
+        for (i in 0..values.length) {
+            let value: String? = Mysql.quote(self._db, values[i]);
+            if (value == null) { throw DatabaseError.BadQuery { why: "a value cannot be quoted" }; }
+            text.add("${value!}${parts[i + 1]}");
+        }
+        let rows: String?[*][*] = [];
+        if (Mysql.mysql_query(self._db, text.toString()) == 0) {
+            let result: MYSQL_RES? = Mysql.mysql_store_result(self._db);
+            if (result != null) {
+                let row: Row? = Mysql.mysql_fetch_row(result!);
+                while (row != null) {
+                    rows.push([]);
+                    for (i in 0..Mysql.mysql_num_fields(result!) as int32) {
+                        let cell: String? = Mysql.column(row!, i);
+                        rows.last.push(cell == null ? null : cell!.clone());
+                    }
+                    row = Mysql.mysql_fetch_row(result!);
+                }
+            }
+        }
+        if (Mysql.mysql_errno(self._db) != 0) {
+            throw DatabaseError.BadQuery { why: Mysql.mysql_error(self._db).clone() };
+        }
+        return rows;
+    }
+}
+
+public function open(host: String, port: uint32, user: String, password: String,
+                     name: String): Database throws DatabaseError {
+    let db: MYSQL? = Mysql.connect(host, port, user, password, name);
+    if (db == null) { throw DatabaseError.CannotOpen; }
+    return Database { _db: db! };
+}
+```
+
+- `quote` asks the library to escape each value, with the character set of the connection (`utf8mb4`).
+- Every `?` of the SQL is a value: a literal `?` goes as a value too.
+- The values go as texts. Where MySQL wants a number (`limit`), write it from an integer: `"limit ${n}"`.
+- The password does not go in the code: read it from the environment (`os.env("DB_PASSWORD")`).
+
 ### Other programs
 
 A program that is not Larimar's is started with `Process { program, args }` and talked to through its
