@@ -1,0 +1,6 @@
+[project]
+name = "sqlite"
+main = "src/main.lar"
+
+[c]
+system = ["sqlite3"]

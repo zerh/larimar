@@ -1,0 +1,28 @@
+// People in a MySQL or MariaDB database: the program uses database.lar, which talks to the C library.
+// Copy it to yours. It is the program of examples/sqlite: only the open() changes.
+//
+//   Debian and Ubuntu: apt install libmariadb-dev (in another system, mariadb_config --include --libs says where it is)
+//   DB_PASSWORD=... larimar run examples/mysql        (the user ana, in the database shop of this machine)
+
+import std.os as os;
+import database { open, Database, DatabaseError };
+
+function main(): int32 {
+    try {
+        let db: Database = open("127.0.0.1", 3306, "ana", os.env("DB_PASSWORD") ?? "", "shop");
+        db.query("create table if not exists people (name varchar(80) not null, role varchar(80))", []);
+        db.query("delete from people", []);
+        db.query("insert into people values (?, ?)", ["Ana Peralta", "Backend"]);
+        db.query("insert into people (name) values (?)", ["Juan O'Neill"]);
+        for (row in db.query("select name, role from people where name like ?", ["%an%"])) {
+            println("${row[0]!}: ${row[1] ?? "no role"}");
+        }
+    } catch (DatabaseError e) {
+        switch (e) {
+            case CannotOpen -> println("cannot open the database");
+            case BadQuery { why } -> println(why);
+        }
+        return 1;
+    }
+    return 0;
+}

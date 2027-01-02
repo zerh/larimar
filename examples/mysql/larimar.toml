@@ -1,0 +1,8 @@
+[project]
+name = "mysql"
+main = "src/main.lar"
+
+[c]
+# MySQL's own client: "/usr/include/mysql" and "mysqlclient"
+include = ["/usr/include/mariadb"]
+system = ["mariadb"]
