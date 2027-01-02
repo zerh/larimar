@@ -2572,6 +2572,7 @@ Its C runs in the program's process.
 ```ts
 native interface Sqlite "<sqlite3.h>" from "sqlite3" {          // loaded before main
     type sqlite3 released by sqlite3_close;
+    function sqlite3_close(db: sqlite3): int32;
     function sqlite3_libversion(): String;
 }
 
@@ -4120,11 +4121,17 @@ module ([chapter 23](#23-other-programs-and-c)). Its C runs in the program's pro
 `from`), or loaded before `main` (`from "sqlite3"`).
 
 ```ts
-native interface Sqlite "<sqlite3.h>" from "sqlite3" {
+native interface Sqlite "<sqlite3.h>" {
     type sqlite3 released by sqlite3_close;
-    function sqlite3_open(path: String, db: sqlite3?*): int32;
+    function sqlite3_close(db: sqlite3): int32;
     function sqlite3_exec(db: sqlite3, sql: String, row: (void*, int32, String[], String?[]) -> int32,
                           data: void*, error: void*): int32;
+    function open(path: String): sqlite3? {          // in C: sqlite3_open gives the database in a sqlite3**
+        sqlite3* db = NULL;
+        if (sqlite3_open(path, &db) == SQLITE_OK) return db;
+        sqlite3_close(db);
+        return NULL;
+    }
 }
 
 public function names(db: sqlite3): String[*] {
@@ -4141,6 +4148,10 @@ public function names(db: sqlite3): String[*] {
 - **A C type** is a `type` in the interface: `type FILE released by fclose;` is C's `FILE*`, and the
   memory it is in calls `fclose` when it is freed. When the pointer has fields that are used, they go in
   braces, and `released by` at the end. A function that takes a pointer says `T*`, and the call gives `&x`.
+  The function that releases it is declared in the interface too (`sqlite3_close`, above).
+- **A pointer to a pointer** (`sqlite3**`, where C leaves what it opens) has no type in Larimar: a function
+  written in C in the interface (`open`, above) asks for it and returns the pointer, or `null`. An interface
+  with a function in C has no `from`: the library is linked, `system = ["sqlite3"]` in `[c]` of `larimar.toml`.
 - **Callbacks**: a C function that calls back takes a function and its "this", a `void*`. Larimar passes
   the same pair: a lambda and itself (`row, row`, as above; a method goes in a lambda that calls it), or
   a function without state (a lambda that captures nothing, `::compare`) and `null`. The "this" comes

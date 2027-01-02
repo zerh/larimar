@@ -2064,6 +2064,7 @@ what it passes as the function:
 ```ts
 native interface Sqlite "<sqlite3.h>" from "sqlite3" {
     type sqlite3 released by sqlite3_close;
+    function sqlite3_close(db: sqlite3): int32;
     function sqlite3_exec(db: sqlite3, sql: String, row: (void*, int32, String[], String?[]) -> int32,
                           data: void*, error: void*): int32;
 }

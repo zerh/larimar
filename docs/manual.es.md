@@ -2571,6 +2571,7 @@ Su C corre en el proceso del programa.
 ```ts
 native interface Sqlite "<sqlite3.h>" from "sqlite3" {          // se carga antes de main
     type sqlite3 released by sqlite3_close;
+    function sqlite3_close(db: sqlite3): int32;
     function sqlite3_libversion(): String;
 }
 
@@ -4123,11 +4124,17 @@ módulo ([capítulo 23](#23-otros-programas-y-c)). Su C corre en el proceso del 
 (sin `from`), o cargado antes de `main` (`from "sqlite3"`).
 
 ```ts
-native interface Sqlite "<sqlite3.h>" from "sqlite3" {
+native interface Sqlite "<sqlite3.h>" {
     type sqlite3 released by sqlite3_close;
-    function sqlite3_open(path: String, db: sqlite3?*): int32;
+    function sqlite3_close(db: sqlite3): int32;
     function sqlite3_exec(db: sqlite3, sql: String, row: (void*, int32, String[], String?[]) -> int32,
                           data: void*, error: void*): int32;
+    function abrir(path: String): sqlite3? {          // en C: sqlite3_open da la base en un sqlite3**
+        sqlite3* db = NULL;
+        if (sqlite3_open(path, &db) == SQLITE_OK) return db;
+        sqlite3_close(db);
+        return NULL;
+    }
 }
 
 public function nombres(db: sqlite3): String[*] {
@@ -4144,6 +4151,10 @@ public function nombres(db: sqlite3): String[*] {
 - **Un tipo de C** es un `type` en la interfaz: `type FILE released by fclose;` es el `FILE*` de C, y la
   memoria donde está llama a `fclose` cuando se libera. Si el puntero tiene campos que se usan, van entre
   llaves, y `released by` al final. Una función que recibe un puntero dice `T*`, y la llamada da `&x`.
+  La función que lo libera también se declara en la interfaz (`sqlite3_close`, arriba).
+- **Un puntero a puntero** (`sqlite3**`, donde C deja lo que abre) no tiene tipo en Larimar: una función
+  escrita en C en la interfaz (`abrir`, arriba) lo pide y devuelve el puntero, o `null`. Una interfaz con una
+  función en C no lleva `from`: la biblioteca se enlaza, `system = ["sqlite3"]` en `[c]` de `larimar.toml`.
 - **Callbacks**: una función de C que llama de vuelta recibe una función y su "this", un `void*`. Larimar
   pasa el mismo par: una lambda y ella misma (`row, row`, como arriba; un método va en una lambda que lo
   llama), o una función sin estado (una lambda que no captura nada, `::compare`) y `null`. El "this"
